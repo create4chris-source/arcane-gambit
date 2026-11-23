@@ -1,0 +1,141 @@
+import type { Color } from 'chess.js';
+import type { EvaluatedMove, MoveClassification } from './types';
+
+export interface TurningPoint {
+  ply: number;
+  moveNumber: number;
+  color: Color;
+  san: string;
+  classification: MoveClassification;
+  evalSwingCp: number;
+  explanation: string;
+}
+
+export interface ReviewAnalytics {
+  whiteAccuracy: number;
+  blackAccuracy: number;
+  whiteCounts: Record<MoveClassification, number>;
+  blackCounts: Record<MoveClassification, number>;
+  turningPoints: TurningPoint[];
+}
+
+function emptyCounts(): Record<MoveClassification, number> {
+  return {
+    brilliant: 0,
+    great: 0,
+    best: 0,
+    excellent: 0,
+    good: 0,
+    book: 0,
+    inaccuracy: 0,
+    mistake: 0,
+    blunder: 0,
+  };
+}
+
+export function computeReviewAnalytics(moves: EvaluatedMove[]): ReviewAnalytics {
+  const whiteCounts = emptyCounts();
+  const blackCounts = emptyCounts();
+  let wSum = 0;
+  let wN = 0;
+  let bSum = 0;
+  let bN = 0;
+
+  const candidates: TurningPoint[] = [];
+
+  for (const m of moves) {
+    if (m.color === 'w') {
+      whiteCounts[m.classification]++;
+      wSum += m.accuracy;
+      wN++;
+    } else {
+      blackCounts[m.classification]++;
+      bSum += m.accuracy;
+      bN++;
+    }
+
+    const swing = Math.abs(m.evalAfterCp - m.evalBeforeCp);
+    const isNotable =
+      m.classification === 'brilliant' ||
+      m.classification === 'great' ||
+      m.classification === 'blunder' ||
+      m.classification === 'mistake' ||
+      m.isCheckmate ||
+      swing >= 180;
+
+    if (isNotable) {
+      candidates.push({
+        ply: m.ply,
+        moveNumber: Math.ceil(m.ply / 2),
+        color: m.color,
+        san: m.san,
+        classification: m.classification,
+        evalSwingCp: swing,
+        explanation: m.explanation,
+      });
+    }
+  }
+
+  // Prioritize brilliancies, checkmate, and largest swings
+  candidates.sort((a, b) => {
+    const scoreA =
+      (a.classification === 'brilliant' ? 2000 : 0) +
+      (a.classification === 'great' ? 900 : 0) +
+      (a.classification === 'blunder' ? 1200 : 0) +
+      Math.min(a.evalSwingCp, 1500);
+    const scoreB =
+      (b.classification === 'brilliant' ? 2000 : 0) +
+      (b.classification === 'great' ? 900 : 0) +
+      (b.classification === 'blunder' ? 1200 : 0) +
+      Math.min(b.evalSwingCp, 1500);
+    return scoreB - scoreA;
+  });
+
+  return {
+    whiteAccuracy: wN > 0 ? Math.round(wSum / wN) : 100,
+    blackAccuracy: bN > 0 ? Math.round(bSum / bN) : 100,
+    whiteCounts,
+    blackCounts,
+    turningPoints: candidates.slice(0, 5),
+  };
+}
+
+/**
+ * Standard Elo update for player vs Bot match.
+ */
+export function calculateNewElo(
+  playerElo: number,
+  opponentElo: number,
+  result: 'win' | 'loss' | 'draw',
+): { newElo: number; delta: number } {
+  const k = 32;
+  const expected = 1 / (1 + Math.pow(10, (opponentElo - playerElo) / 400));
+  const actual = result === 'win' ? 1 : result === 'draw' ? 0.5 : 0;
+  const delta = Math.round(k * (actual - expected));
+  const newElo = Math.max(200, playerElo + delta);
+  return { newElo, delta: newElo - playerElo };
+}
+
+/**
+ * Format centipawn / mate evaluation cleanly for EvalBar & Coach Pill.
+ */
+export function formatEvalLabel(cp: number, mateIn: number | null): string {
+  if (mateIn !== null && mateIn !== undefined) {
+    return `${mateIn > 0 ? '+' : '-'}M${Math.abs(mateIn)}`;
+  }
+  const pawns = cp / 100;
+  if (Math.abs(pawns) < 0.05) return '0.0';
+  return `${pawns > 0 ? '+' : ''}${pawns.toFixed(1)}`;
+}
+
+/**
+ * Convert centipawn/mate evaluation to White's bar fill percentage (4%..96% or 0%/100% on mate).
+ */
+export function evalToWhitePercent(cp: number, mateIn: number | null): number {
+  if (mateIn !== null && mateIn !== undefined) {
+    return mateIn > 0 ? 100 : 0;
+  }
+  // Logistic mapping clamped smoothly between 4% and 96%
+  const sigmoid = 1 / (1 + Math.exp(-cp / 320));
+  return Math.max(4, Math.min(96, sigmoid * 100));
+}

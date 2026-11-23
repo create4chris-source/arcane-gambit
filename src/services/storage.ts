@@ -1,0 +1,164 @@
+import type { MatchSummary, PlayerProfile, SavedGameState, UserPreferences } from '../chess/types';
+
+const DB_NAME = 'arcane_gambit_offline_db';
+const DB_VERSION = 1;
+const STORE_KV = 'kv_store';
+const LS_PREFIX = 'arcane_gambit_v1_';
+
+export const DEFAULT_PREFERENCES: UserPreferences = {
+  theme: 'gothic',
+  viewMode: '3d',
+  muted: false,
+  showEvalBar: true,
+  threatRadar: true,
+  autoFlipPassAndPlay: true,
+  trainingMode: true,
+};
+
+export const DEFAULT_PROFILE: PlayerProfile = {
+  elo: 1000,
+  eloHistory: [{ dateIso: new Date().toISOString(), elo: 1000 }],
+  unlockedBadges: [],
+  gamesPlayed: 0,
+  wins: 0,
+  draws: 0,
+  losses: 0,
+  preferences: DEFAULT_PREFERENCES,
+};
+
+let dbPromise: Promise<IDBDatabase | null> | null = null;
+
+function openDb(): Promise<IDBDatabase | null> {
+  if (dbPromise) return dbPromise;
+  if (typeof indexedDB === 'undefined') {
+    dbPromise = Promise.resolve(null);
+    return dbPromise;
+  }
+  dbPromise = new Promise((resolve) => {
+    try {
+      const req = indexedDB.open(DB_NAME, DB_VERSION);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(STORE_KV)) {
+          db.createObjectStore(STORE_KV);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+  return dbPromise;
+}
+
+async function kvGet<T>(key: string): Promise<T | null> {
+  const db = await openDb();
+  if (db) {
+    try {
+      const val = await new Promise<T | null>((resolve, reject) => {
+        const tx = db.transaction(STORE_KV, 'readonly');
+        const store = tx.objectStore(STORE_KV);
+        const req = store.get(key);
+        req.onsuccess = () => resolve((req.result as T) ?? null);
+        req.onerror = () => reject(req.error);
+      });
+      if (val !== null) return val;
+    } catch {
+      // fall through to localStorage
+    }
+  }
+
+  try {
+    const raw = localStorage.getItem(LS_PREFIX + key);
+    return raw ? (JSON.parse(raw) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function kvSet<T>(key: string, value: T): Promise<void> {
+  try {
+    localStorage.setItem(LS_PREFIX + key, JSON.stringify(value));
+  } catch {
+    // ignore quota errors
+  }
+
+  const db = await openDb();
+  if (db) {
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction(STORE_KV, 'readwrite');
+        const store = tx.objectStore(STORE_KV);
+        const req = store.put(value, key);
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    } catch {
+      // already mirrored in localStorage
+    }
+  }
+}
+
+async function kvDelete(key: string): Promise<void> {
+  try {
+    localStorage.removeItem(LS_PREFIX + key);
+  } catch {
+    // ignore
+  }
+  const db = await openDb();
+  if (db) {
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction(STORE_KV, 'readwrite');
+        const store = tx.objectStore(STORE_KV);
+        const req = store.delete(key);
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    } catch {
+      // ignore
+    }
+  }
+}
+
+export async function loadProfile(): Promise<PlayerProfile> {
+  const stored = await kvGet<PlayerProfile>('profile');
+  if (!stored) return { ...DEFAULT_PROFILE, preferences: { ...DEFAULT_PREFERENCES } };
+  return {
+    ...DEFAULT_PROFILE,
+    ...stored,
+    preferences: {
+      ...DEFAULT_PREFERENCES,
+      ...(stored.preferences ?? {}),
+    },
+  };
+}
+
+export async function saveProfile(profile: PlayerProfile): Promise<void> {
+  await kvSet('profile', profile);
+}
+
+export async function loadActiveGame(): Promise<SavedGameState | null> {
+  return kvGet<SavedGameState>('active_game');
+}
+
+export async function saveActiveGame(game: SavedGameState): Promise<void> {
+  await kvSet('active_game', game);
+}
+
+export async function clearActiveGame(): Promise<void> {
+  await kvDelete('active_game');
+}
+
+export async function loadMatchHistory(): Promise<MatchSummary[]> {
+  const list = await kvGet<MatchSummary[]>('match_history');
+  return Array.isArray(list) ? list : [];
+}
+
+export async function saveMatchSummary(summary: MatchSummary): Promise<MatchSummary[]> {
+  const existing = await loadMatchHistory();
+  const next = [summary, ...existing.filter((m) => m.id !== summary.id)].slice(0, 40);
+  await kvSet('match_history', next);
+  return next;
+}

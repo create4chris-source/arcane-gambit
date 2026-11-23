@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="38%" r="68%">
+      <stop offset="0%" stop-color="#1A2033" />
+      <stop offset="100%" stop-color="#0B0D14" />
+    </radialGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F2D77E" />
+      <stop offset="50%" stop-color="#D4AF37" />
+      <stop offset="100%" stop-color="#8C6B1A" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="url(#bg)" />
+  <rect x="28" y="28" width="456" height="456" rx="76" fill="none" stroke="url(#gold)" stroke-width="6" opacity="0.45" />
+  <!-- Arcane Geometric Diamond -->
+  <polygon points="256,64 448,256 256,448 64,256" fill="none" stroke="url(#gold)" stroke-width="4" opacity="0.3" />
+  <!-- Crowned Chess King / Wizard Spire Silhouette -->
+  <g fill="url(#gold)">
+    <rect x="244" y="88" width="24" height="72" rx="4" />
+    <rect x="220" y="108" width="72" height="22" rx="4" />
+    <path d="M174 198 C174 168 214 156 256 156 C298 156 338 168 338 198 L314 276 L198 276 Z" />
+    <rect x="184" y="288" width="144" height="24" rx="10" />
+    <path d="M196 322 L316 322 L346 392 L166 392 Z" />
+    <rect x="148" y="402" width="216" height="28" rx="8" />
+  </g>
+</svg>
