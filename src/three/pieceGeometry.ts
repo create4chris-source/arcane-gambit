@@ -212,6 +212,7 @@ export function createPieceGeometryLibrary(): PieceGeometryLibrary {
     shadow.position.y = 0.008;
     shadow.renderOrder = 1;
     group.add(shadow);
+    group.userData.shadowMesh = shadow;
 
     // Weighted base accent ring
     const baseRing = new THREE.Mesh(baseRingGeo, trimMat);

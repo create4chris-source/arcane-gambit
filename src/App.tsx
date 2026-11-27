@@ -1,20 +1,60 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Chess, type Color, type Move, type PieceSymbol, type Square } from 'chess.js';
-import { Flag, Volume2, VolumeX } from 'lucide-react';
+import { Crosshair, Sparkles, Zap } from 'lucide-react';
 import { getBotById } from './chess/bots';
 import { engineClient } from './chess/engineClient';
+import { computeMaterialState } from './chess/material';
 import { identifyOpening } from './chess/openings';
 import { computeThreatRadar } from './chess/radar';
 import { calculateNewElo, computeReviewAnalytics } from './chess/review';
 import {
-  CLASSIFICATION_META,
-  type EvaluatedMove,
-  type GameMode,
-  type MatchSummary,
-  type PlayerProfile,
-  type SavedGameState,
-  type ThemeId,
+  decodeWhatsAppMatchPayload,
+  extractCompactMovetext,
+  recordRivalryMatchResult,
+} from './chess/rivalry';
+import {
+  buildLastMoveVisual,
+  deriveCastlingRookSquares,
+  deriveEnPassantCapturedSquare,
+  findKingSquareOnBoard,
+  getGameEndDelayMs,
+  getSpecialMoveSfxKind,
+} from './chess/specialMoves';
+import { computeFogOfWarVisibility, recordTowerVictory } from './chess/tower';
+import type {
+  EvaluatedMove,
+  GameMode,
+  MatchSummary,
+  PieceFinishId,
+  PlayerProfile,
+  ProfileBorderId,
+  SavedGameState,
+  TacticalMotif,
 } from './chess/types';
+import { AppModalSheets } from './components/AppModalSheets';
+import { BottomDock } from './components/BottomDock';
+import { ChessBoard2D } from './components/ChessBoard2D';
+import { ChessScene3D, type LastMoveVisual } from './components/ChessScene3D';
+import { CoachPill } from './components/CoachPill';
+import {
+  DojoChronicleSidebar,
+  MatchChronicleSidebar,
+  PuzzleChronicleSidebar,
+} from './components/DesktopSidebars';
+import { DojoBanner } from './components/DojoBanner';
+import { DojoBottomDock } from './components/DojoBottomDock';
+import { EvalBar } from './components/EvalBar';
+import { OpponentStrip } from './components/OpponentStrip';
+import { PuzzleBanner } from './components/PuzzleBanner';
+import { PuzzleBottomDock } from './components/PuzzleBottomDock';
+import type { TrainingLibraryTab } from './components/PuzzleLibraryModal';
+import { TowerHudBanner } from './components/TowerHudBanner';
+import { WhatsAppTurnBanner } from './components/WhatsAppTurnBanner';
+import { useDojoSession } from './hooks/useDojoSession';
+import { useModeLaunchers } from './hooks/useModeLaunchers';
+import { usePuzzleSession, type AppScreenState } from './hooks/usePuzzleSession';
+import { useTowerMode } from './hooks/useTowerMode';
+import { useWhatsAppRivalry } from './hooks/useWhatsAppRivalry';
 import { audioEngine } from './services/audio';
 import {
   clearActiveGame,
@@ -26,18 +66,6 @@ import {
   saveMatchSummary,
   saveProfile,
 } from './services/storage';
-import { BottomDock } from './components/BottomDock';
-import { ChessBoard2D } from './components/ChessBoard2D';
-import { ChessScene3D, type LastMoveVisual } from './components/ChessScene3D';
-import { CoachPill } from './components/CoachPill';
-import { EvalBar } from './components/EvalBar';
-import { MenuDrawer } from './components/MenuDrawer';
-import { PostGameReview } from './components/PostGameReview';
-import { PromotionModal } from './components/PromotionModal';
-import { TitleScreen } from './components/TitleScreen';
-import { WizardAvatar } from './components/WizardAvatar';
-
-type ScreenState = 'title' | 'playing' | 'gameover';
 
 export default function App() {
   // Core chess instance managed via ref + synced fen string for React renders
@@ -45,7 +73,7 @@ export default function App() {
   const gameSessionIdRef = useRef<number>(1);
   const moveNonceRef = useRef<number>(1);
 
-  const [screen, setScreen] = useState<ScreenState>(() => {
+  const [screen, setScreen] = useState<AppScreenState>(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
       if (params.get('autostart') === '1') return 'playing';
@@ -72,7 +100,9 @@ export default function App() {
   const [mateIn, setMateIn] = useState<number | null>(null);
   const [selectedSquare, setSelectedSquare] = useState<Square | null>(null);
   const [lastMoveVisual, setLastMoveVisual] = useState<LastMoveVisual | null>(null);
-  const [pendingPromotion, setPendingPromotion] = useState<{ from: Square; to: Square } | null>(null);
+  const [pendingPromotion, setPendingPromotion] = useState<{ from: Square; to: Square } | null>(
+    null,
+  );
 
   // Async Engine States
   const [isBotThinking, setIsBotThinking] = useState(false);
@@ -82,18 +112,238 @@ export default function App() {
   const [coachExpanded, setCoachExpanded] = useState(false);
   const [showBestMoveArrow, setShowBestMoveArrow] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [dnaDrawerOpen, setDnaDrawerOpen] = useState(false);
   const [resetCameraNonce, setResetCameraNonce] = useState(0);
 
   // Post-Game Review & Replay Scrubber
   const [reviewSummary, setReviewSummary] = useState<MatchSummary | null>(null);
   const [replayPly, setReplayPly] = useState<number>(0);
 
-  const activeBot = useMemo(() => getBotById(botId), [botId]);
+  const [enPassantBannerVisible, setEnPassantBannerVisible] = useState<boolean>(false);
+  const lastEnPassantBannerKeyRef = useRef<string>('');
+
+  // Real-Time Tactical Motif Detector state (Fork, Absolute Pin, Skewer, Discovered Check)
+  const [activeTacticalMotif, setActiveTacticalMotif] = useState<TacticalMotif | null>(null);
+  const [motifBannerVisible, setMotifBannerVisible] = useState<boolean>(false);
+  const motifNonceRef = useRef<number>(1);
+  const motifClearTimerRef = useRef<number | null>(null);
+
+  const clearTacticalMotif = useCallback(() => {
+    if (motifClearTimerRef.current !== null) {
+      window.clearTimeout(motifClearTimerRef.current);
+      motifClearTimerRef.current = null;
+    }
+    setMotifBannerVisible(false);
+    setActiveTacticalMotif(null);
+  }, []);
+
+  const detectAndTriggerMotif = useCallback(
+    (fenBefore: string, moveUci: string, fenAfter: string, sessionId: number) => {
+      engineClient
+        .detectMotif(fenBefore, moveUci, fenAfter)
+        .then((motif) => {
+          if (gameSessionIdRef.current !== sessionId || !motif) return;
+          const stamped: TacticalMotif = {
+            ...motif,
+            nonce: ++motifNonceRef.current,
+          };
+          audioEngine.playTacticalMotif(stamped.type);
+          setActiveTacticalMotif(stamped);
+          setMotifBannerVisible(true);
+
+          if (motifClearTimerRef.current !== null) {
+            window.clearTimeout(motifClearTimerRef.current);
+          }
+          motifClearTimerRef.current = window.setTimeout(() => {
+            setMotifBannerVisible(false);
+            setActiveTacticalMotif(null);
+            motifClearTimerRef.current = null;
+          }, 1450);
+        })
+        .catch(() => {});
+    },
+    [],
+  );
+
+  const movesRef = useRef<EvaluatedMove[]>(moves);
+  movesRef.current = moves;
+  const finalizeGameRef = useRef<
+    (
+      finalMoves: EvaluatedMove[],
+      forcedReason?: string,
+      forcedResult?: 'win' | 'loss' | 'draw',
+    ) => Promise<void>
+  >(async () => {});
+
+  // Modular Wizard's Tower Campaign hook
+  const tower = useTowerMode({
+    chessRef,
+    gameSessionIdRef,
+    movesRef,
+    finalizeGameRef,
+    profile,
+    mode,
+    screen,
+    reviewSummary,
+    menuOpen,
+    isBotThinking,
+    playerColor,
+    fen,
+    setMode,
+    setBotId,
+    setPlayerColor,
+    setOrientation,
+    setFen,
+    setMoves,
+    setOpeningName,
+    setEvalCp,
+    setMateIn,
+    setSelectedSquare,
+    setLastMoveVisual,
+    setPendingPromotion,
+    setIsBotThinking,
+    setIsEvaluating,
+    setCoachExpanded,
+    setShowBestMoveArrow,
+    setReviewSummary,
+    setScreen,
+    setSavedGame,
+  });
+
+  // Modular Serverless WhatsApp Rivalry & Local Friend Rivalry hook
+  const rivalry = useWhatsAppRivalry({
+    chessRef,
+    gameSessionIdRef,
+    moveNonceRef,
+    finalizeGameRef,
+    mode,
+    playerColor,
+    moves,
+    profile,
+    setProfile,
+    setMode,
+    setPlayerColor,
+    setOrientation,
+    setTowerClockMs: tower.setTowerClockMs,
+    setFen,
+    setMoves,
+    setOpeningName,
+    setEvalCp,
+    setMateIn,
+    setSelectedSquare,
+    setLastMoveVisual,
+    setPendingPromotion,
+    setIsBotThinking,
+    setIsEvaluating,
+    setCoachExpanded,
+    setShowBestMoveArrow,
+    setReviewSummary,
+    setMenuOpen,
+    setScreen,
+    setSavedGame,
+  });
+
+  // Modular Daily & Practice Puzzle Session hook
+  const puzzle = usePuzzleSession({
+    chessRef,
+    gameSessionIdRef,
+    moveNonceRef,
+    profile,
+    setProfile,
+    setFen,
+    setOrientation,
+    setSelectedSquare,
+    setPendingPromotion,
+    setIsBotThinking,
+    setIsEvaluating,
+    setReviewSummary,
+    setMenuOpen,
+    setShowBestMoveArrow,
+    setLastMoveVisual,
+    setScreen,
+    onMoveCommitted: detectAndTriggerMotif,
+  });
+
+  const [trainingLibraryTab, setTrainingLibraryTab] = useState<TrainingLibraryTab>('puzzles');
+
+  // Modular Offline Endgame Dojo Session hook (8 interactive 3D drills vs Grandmaster Web Worker)
+  const dojo = useDojoSession({
+    chessRef,
+    gameSessionIdRef,
+    moveNonceRef,
+    setProfile,
+    setFen,
+    setOrientation,
+    setSelectedSquare,
+    setPendingPromotion,
+    setIsBotThinking,
+    setIsEvaluating,
+    setReviewSummary,
+    setMenuOpen,
+    setShowBestMoveArrow,
+    setLastMoveVisual,
+    setScreen,
+    setPuzzleLibraryOpen: puzzle.setPuzzleLibraryOpen,
+    onMoveCommitted: detectAndTriggerMotif,
+  });
+
+  const openTrainingLibrary = useCallback(
+    (tab: TrainingLibraryTab) => {
+      audioEngine.playUiClick();
+      setTrainingLibraryTab(tab);
+      puzzle.setPuzzleLibraryOpen(true);
+    },
+    [puzzle.setPuzzleLibraryOpen],
+  );
+
+  const effectiveThreatRadar = !tower.trialSealsRadarAndEval && profile.preferences.threatRadar;
+  const effectiveShowEvalBar = !tower.trialSealsRadarAndEval && profile.preferences.showEvalBar;
+
+  const activeBot = useMemo(
+    () => getBotById(mode === 'tower' ? tower.activeTowerSpec.botId : botId),
+    [mode, tower.activeTowerSpec.botId, botId],
+  );
 
   // Mirror screen state to document.body.dataset.state for clean state-machine observability
   useEffect(() => {
     document.body.dataset.state = menuOpen && screen === 'playing' ? 'paused' : screen;
-  }, [screen, menuOpen]);
+    if (screen === 'title') {
+      clearTacticalMotif();
+    }
+  }, [screen, menuOpen, clearTacticalMotif]);
+
+  // Ensure any motif auto-clear timer is released cleanly on unmount
+  useEffect(() => clearTacticalMotif, [clearTacticalMotif]);
+
+  // Helper to update preferences and persist immediately
+  const updatePrefs = useCallback((patch: Partial<PlayerProfile['preferences']>) => {
+    setProfile((prev) => {
+      const next: PlayerProfile = {
+        ...prev,
+        preferences: {
+          ...prev.preferences,
+          ...patch,
+        },
+      };
+      if (patch.muted !== undefined) {
+        audioEngine.setMuted(patch.muted);
+      }
+      saveProfile(next).catch(() => {});
+      return next;
+    });
+  }, []);
+
+  const handleSelectProfileBorder = useCallback((profileBorder: ProfileBorderId) => {
+    audioEngine.playUiClick();
+    setProfile((prev) => {
+      if (profileBorder !== 'default' && !prev.unlockedProfileBorders.includes(profileBorder)) {
+        return prev;
+      }
+      const next: PlayerProfile = { ...prev, profileBorder };
+      saveProfile(next).catch(() => {});
+      return next;
+    });
+  }, []);
 
   // Load persisted profile, match history & unfinished game from IndexedDB/localStorage on mount
   useEffect(() => {
@@ -106,43 +356,32 @@ export default function App() {
       ]);
       if (cancelled) return;
       setProfile(loadedProfile);
+      rivalry.setPlayerName(loadedProfile.displayName || 'You');
+      if (loadedProfile.rivals.length > 0) {
+        rivalry.setFriendName((prev) => prev || loadedProfile.rivals[0].name);
+      }
+      tower.setTowerFloor(loadedProfile.towerProgress.highestUnlockedFloor);
       audioEngine.setMuted(loadedProfile.preferences.muted);
       setMatchHistory(loadedHistory);
 
       if (loadedSaved && loadedSaved.moves.length > 0) {
         setSavedGame(loadedSaved);
-        // Auto-resume if user opened directly with ?autostart=1 or has unfinished game on reload
-        const params = new URLSearchParams(window.location.search);
-        if (params.get('autostart') === '1') {
-          // Keep fresh board for ?autostart=1 deterministic tests
+      }
+
+      // Check for an incoming serverless WhatsApp Rivalry `#match=...` hash link
+      if (typeof window !== 'undefined' && window.location.hash) {
+        const decoded = decodeWhatsAppMatchPayload(window.location.hash);
+        if (decoded) {
+          rivalry.lastWrittenHashRef.current = window.location.hash;
+          rivalry.loadIncomingHashRef.current(decoded);
         }
       }
     })();
     return () => {
       cancelled = true;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  // Helper to update preferences and persist immediately
-  const updatePrefs = useCallback(
-    (patch: Partial<PlayerProfile['preferences']>) => {
-      setProfile((prev) => {
-        const next: PlayerProfile = {
-          ...prev,
-          preferences: {
-            ...prev.preferences,
-            ...patch,
-          },
-        };
-        if (patch.muted !== undefined) {
-          audioEngine.setMuted(patch.muted);
-        }
-        saveProfile(next).catch(() => {});
-        return next;
-      });
-    },
-    [],
-  );
 
   // Compute displayed FEN (either live match or Post-Game Review scrubber position)
   const displayedFen = useMemo(() => {
@@ -154,12 +393,22 @@ export default function App() {
     return fen;
   }, [reviewSummary, replayPly, fen]);
 
-  // Tactical Threat Radar derived purely from displayed FEN
+  // Tactical Threat Radar, Floor 5 Fog of War visibility, & live captured material derived purely from displayed FEN
   const threats = useMemo(() => computeThreatRadar(displayedFen), [displayedFen]);
+  const material = useMemo(() => computeMaterialState(displayedFen), [displayedFen]);
+  const fogState = useMemo(() => {
+    if (!tower.trialEnablesFogOfWar || screen !== 'playing' || reviewSummary) return null;
+    return computeFogOfWarVisibility(displayedFen, playerColor);
+  }, [tower.trialEnablesFogOfWar, screen, reviewSummary, displayedFen, playerColor]);
 
   // Legal targets for currently selected square
   const { legalTargetSquares, captureTargetSquares } = useMemo(() => {
-    if (!selectedSquare || reviewSummary || screen !== 'playing' || isBotThinking) {
+    const canInteractPlaying = screen === 'playing' && !reviewSummary && !isBotThinking;
+    const canInteractPuzzle =
+      screen === 'puzzle' && !puzzle.isPuzzleReplying && puzzle.puzzleFeedback !== 'solved';
+    const canInteractDojo =
+      screen === 'dojo' && !dojo.isDojoThinking && dojo.dojoStatus === 'playing';
+    if (!selectedSquare || (!canInteractPlaying && !canInteractPuzzle && !canInteractDojo)) {
       return { legalTargetSquares: [] as Square[], captureTargetSquares: [] as Square[] };
     }
     const legal = chessRef.current.moves({ square: selectedSquare, verbose: true });
@@ -170,7 +419,17 @@ export default function App() {
       if (m.captured || m.flags.includes('e')) captures.push(m.to);
     }
     return { legalTargetSquares: targets, captureTargetSquares: captures };
-  }, [selectedSquare, fen, reviewSummary, screen, isBotThinking]);
+  }, [
+    selectedSquare,
+    fen,
+    reviewSummary,
+    screen,
+    isBotThinking,
+    puzzle.isPuzzleReplying,
+    puzzle.puzzleFeedback,
+    dojo.isDojoThinking,
+    dojo.dojoStatus,
+  ]);
 
   const latestMove = useMemo(() => {
     if (reviewSummary) {
@@ -179,8 +438,26 @@ export default function App() {
     return moves.length > 0 ? moves[moves.length - 1] : null;
   }, [reviewSummary, replayPly, moves]);
 
-  // Best Move translucent green arrow (from -> to)
+  // Best Move / Puzzle Hint Stage-2 translucent green arrow (from -> to)
   const bestMoveArrow = useMemo(() => {
+    if (screen === 'puzzle') {
+      if (
+        puzzle.puzzleHintLevel >= 2 &&
+        puzzle.activePuzzle &&
+        puzzle.puzzleFeedback !== 'solved' &&
+        !puzzle.isPuzzleReplying
+      ) {
+        const expected = puzzle.activePuzzle.solutionUci[puzzle.puzzleStepIndex];
+        if (expected && expected.length >= 4) {
+          return {
+            from: expected.slice(0, 2) as Square,
+            to: expected.slice(2, 4) as Square,
+          };
+        }
+      }
+      return null;
+    }
+
     if (!showBestMoveArrow || !latestMove?.bestMoveUci || latestMove.bestMoveUci.length < 4) {
       return null;
     }
@@ -188,19 +465,44 @@ export default function App() {
       from: latestMove.bestMoveUci.slice(0, 2) as Square,
       to: latestMove.bestMoveUci.slice(2, 4) as Square,
     };
-  }, [showBestMoveArrow, latestMove]);
+  }, [
+    screen,
+    puzzle.puzzleHintLevel,
+    puzzle.activePuzzle,
+    puzzle.puzzleFeedback,
+    puzzle.isPuzzleReplying,
+    puzzle.puzzleStepIndex,
+    showBestMoveArrow,
+    latestMove,
+  ]);
 
   // Displayed LastMoveVisual (supports review scrubber too)
   const displayedLastMove = useMemo<LastMoveVisual | null>(() => {
     if (reviewSummary) {
       if (!latestMove) return null;
+      const reviewChess = latestMove.isCheckmate ? new Chess(latestMove.fenAfter) : null;
+      const castleRook = latestMove.isCastle
+        ? deriveCastlingRookSquares(latestMove.from, latestMove.to, latestMove.color)
+        : null;
       return {
         from: latestMove.from,
         to: latestMove.to,
+        color: latestMove.color,
         piece: latestMove.piece,
-        captured: Boolean(latestMove.captured),
+        captured: Boolean(latestMove.captured) || Boolean(latestMove.isEnPassant),
+        capturedPiece: latestMove.captured,
         isCheck: latestMove.isCheck,
         isCheckmate: latestMove.isCheckmate,
+        isDraw: latestMove.isDraw,
+        isCastle: latestMove.isCastle,
+        castleRookFrom: castleRook?.rookFrom ?? null,
+        castleRookTo: castleRook?.rookTo ?? null,
+        promotion: latestMove.promotion,
+        isEnPassant: latestMove.isEnPassant,
+        enPassantCapturedSquare: latestMove.isEnPassant
+          ? deriveEnPassantCapturedSquare(latestMove.from, latestMove.to)
+          : null,
+        defeatedKingSquare: reviewChess ? findKingSquareOnBoard(reviewChess, reviewChess.turn()) : null,
         classification: latestMove.classification,
         nonce: replayPly,
       };
@@ -208,7 +510,23 @@ export default function App() {
     return lastMoveVisual;
   }, [reviewSummary, latestMove, replayPly, lastMoveVisual]);
 
-  // Finish match, compute Elo + unlocked badges + save to Chronicle
+  // Crisp "EN PASSANT" micro-banner auto-hide whenever a Phantom Strike lands
+  useEffect(() => {
+    if (screen === 'title' || !displayedLastMove?.isEnPassant) {
+      setEnPassantBannerVisible(false);
+      return;
+    }
+    const key = `${displayedFen}|${displayedLastMove.from}-${displayedLastMove.to}`;
+    if (key === lastEnPassantBannerKeyRef.current) return;
+    lastEnPassantBannerKeyRef.current = key;
+    setEnPassantBannerVisible(true);
+    const timer = window.setTimeout(() => {
+      setEnPassantBannerVisible(false);
+    }, 1650);
+    return () => window.clearTimeout(timer);
+  }, [displayedFen, displayedLastMove, screen]);
+
+  // Finish match, compute Elo + unlocked badges + Tower progression + Head-to-Head Rivalry stats
   const finalizeGame = useCallback(
     async (
       finalMoves: EvaluatedMove[],
@@ -216,18 +534,27 @@ export default function App() {
       forcedResult?: 'win' | 'loss' | 'draw',
     ) => {
       const chess = chessRef.current;
+      const isVsBot = mode === 'bot' || mode === 'tower';
+      const isRivalryMode = mode === 'whatsapp_rivalry' || mode === 'pass_and_play';
       let result: 'win' | 'loss' | 'draw' = forcedResult ?? 'draw';
       let reason = forcedReason ?? 'Draw';
 
       if (!forcedResult) {
         if (chess.isCheckmate()) {
           const winner: Color = chess.turn() === 'w' ? 'b' : 'w';
-          if (mode === 'bot') {
+          if (isVsBot || mode === 'whatsapp_rivalry') {
             result = winner === playerColor ? 'win' : 'loss';
           } else {
             result = winner === 'w' ? 'win' : 'loss';
           }
-          reason = `Checkmate · ${winner === 'w' ? 'White' : 'Black'} wins`;
+          const winnerLabel = isRivalryMode
+            ? winner === 'w'
+              ? rivalry.rivalryWhiteName
+              : rivalry.rivalryBlackName
+            : winner === 'w'
+              ? 'White'
+              : 'Black';
+          reason = `Checkmate · ${winnerLabel} wins`;
         } else if (chess.isStalemate()) {
           result = 'draw';
           reason = 'Draw by Stalemate';
@@ -244,19 +571,56 @@ export default function App() {
       }
 
       const analytics = computeReviewAnalytics(finalMoves);
-      let eloBefore = profile.elo;
+      const eloBefore = profile.elo;
       let eloAfter = profile.elo;
       let eloDelta = 0;
+      let newlyUnlockedFloor: number | null = null;
+      let newlyUnlockedFinish: PieceFinishId | null = null;
+      let newlyUnlockedCampaignBadge = false;
+      let newlyUnlockedProfileBorder: ProfileBorderId | null = null;
+      const activeRivalName =
+        mode === 'whatsapp_rivalry'
+          ? playerColor === 'w'
+            ? rivalry.rivalryBlackName
+            : rivalry.rivalryWhiteName
+          : mode === 'pass_and_play'
+            ? rivalry.rivalryBlackName
+            : undefined;
 
-      if (mode === 'bot') {
+      if (isVsBot) {
         const calc = calculateNewElo(profile.elo, activeBot.elo, result);
         eloAfter = calc.newElo;
         eloDelta = calc.delta;
 
-        const nextBadges =
+        let nextBadges =
           result === 'win' && !profile.unlockedBadges.includes(activeBot.id)
             ? [...profile.unlockedBadges, activeBot.id]
             : profile.unlockedBadges;
+
+        let nextTowerProgress = profile.towerProgress;
+        let nextProfileBorder: ProfileBorderId = profile.profileBorder;
+        let nextUnlockedProfileBorders: ProfileBorderId[] = profile.unlockedProfileBorders;
+
+        if (mode === 'tower' && result === 'win') {
+          const outcome = recordTowerVictory(
+            profile.towerProgress,
+            tower.towerFloor,
+            tower.towerTrialEnabled,
+            {
+              unlockedBadges: nextBadges,
+              unlockedProfileBorders: profile.unlockedProfileBorders,
+              profileBorder: profile.profileBorder,
+            },
+          );
+          nextTowerProgress = outcome.nextProgress;
+          newlyUnlockedFloor = outcome.newlyUnlockedFloor;
+          newlyUnlockedFinish = outcome.newlyUnlockedFinish;
+          newlyUnlockedCampaignBadge = outcome.newlyUnlockedCampaignBadge;
+          newlyUnlockedProfileBorder = outcome.newlyUnlockedProfileBorder;
+          nextBadges = outcome.nextUnlockedBadges;
+          nextUnlockedProfileBorders = outcome.nextUnlockedProfileBorders;
+          nextProfileBorder = outcome.nextProfileBorder;
+        }
 
         const updatedProfile: PlayerProfile = {
           ...profile,
@@ -266,6 +630,9 @@ export default function App() {
             { dateIso: new Date().toISOString(), elo: eloAfter },
           ],
           unlockedBadges: nextBadges,
+          profileBorder: nextProfileBorder,
+          unlockedProfileBorders: nextUnlockedProfileBorders,
+          towerProgress: nextTowerProgress,
           gamesPlayed: profile.gamesPlayed + 1,
           wins: profile.wins + (result === 'win' ? 1 : 0),
           draws: profile.draws + (result === 'draw' ? 1 : 0),
@@ -273,20 +640,62 @@ export default function App() {
         };
         setProfile(updatedProfile);
         await saveProfile(updatedProfile);
+      } else if (isRivalryMode && activeRivalName && finalMoves.length > 0) {
+        const localColor: Color = mode === 'whatsapp_rivalry' ? playerColor : 'w';
+        const localAccuracy =
+          localColor === 'w' ? analytics.whiteAccuracy : analytics.blackAccuracy;
+        const localBrilliant = finalMoves.filter(
+          (m) => m.color === localColor && m.classification === 'brilliant',
+        ).length;
+        const nextRivals = recordRivalryMatchResult(profile.rivals, {
+          rivalName: activeRivalName,
+          outcome: result,
+          playerAccuracy: localAccuracy,
+          brilliantMoves: localBrilliant,
+        });
+        const updatedProfile: PlayerProfile = {
+          ...profile,
+          rivals: nextRivals,
+        };
+        setProfile(updatedProfile);
+        await saveProfile(updatedProfile);
+      }
+
+      let shareHashUrl: string | undefined;
+      if (mode === 'whatsapp_rivalry') {
+        const lastMove = finalMoves[finalMoves.length - 1];
+        const ts = Date.now();
+        rivalry.setRivalryLastMoveTs(ts);
+        shareHashUrl = rivalry.syncWhatsAppHash({
+          v: 1,
+          id: rivalry.rivalryMatchId,
+          pgn: extractCompactMovetext(chess),
+          w: rivalry.rivalryWhiteName,
+          b: rivalry.rivalryBlackName,
+          t: profile.preferences.theme,
+          ts,
+          lc: lastMove?.classification,
+        });
       }
 
       const summary: MatchSummary = {
         id: `match_${Date.now()}`,
         dateIso: new Date().toISOString(),
         mode,
-        botId: mode === 'bot' ? activeBot.id : null,
+        botId: isVsBot ? activeBot.id : null,
         botName:
-          mode === 'bot'
-            ? activeBot.title
-            : mode === 'pass_and_play'
-              ? 'Pass & Play'
-              : 'Analysis Board',
-        botElo: mode === 'bot' ? activeBot.elo : profile.elo,
+          mode === 'tower'
+            ? `Floor ${tower.towerFloor} · ${activeBot.title}`
+            : mode === 'bot'
+              ? activeBot.title
+              : mode === 'whatsapp_rivalry'
+                ? `${activeRivalName || 'Friend'} (WhatsApp)`
+                : mode === 'pass_and_play'
+                  ? activeRivalName
+                    ? `${activeRivalName} (Pass & Play)`
+                    : 'Pass & Play'
+                  : 'Analysis Board',
+        botElo: isVsBot ? activeBot.elo : profile.elo,
         playerColor,
         result,
         resultReason: reason,
@@ -299,6 +708,17 @@ export default function App() {
         totalPlies: finalMoves.length,
         openingName: openingName || 'Classical Opening',
         moves: finalMoves,
+        towerFloor: mode === 'tower' ? tower.towerFloor : undefined,
+        towerTrialId: tower.activeTowerTrial?.id ?? null,
+        newlyUnlockedFloor,
+        newlyUnlockedFinish,
+        newlyUnlockedCampaignBadge,
+        newlyUnlockedProfileBorder,
+        whiteName: isRivalryMode ? rivalry.rivalryWhiteName : undefined,
+        blackName: isRivalryMode ? rivalry.rivalryBlackName : undefined,
+        rivalName: activeRivalName,
+        rivalryMatchId: mode === 'whatsapp_rivalry' ? rivalry.rivalryMatchId : undefined,
+        shareHashUrl,
       };
 
       const updatedHistory = await saveMatchSummary(summary);
@@ -310,22 +730,47 @@ export default function App() {
       setReplayPly(finalMoves.length);
       setScreen('gameover');
     },
-    [mode, playerColor, profile, activeBot, openingName],
+    [
+      mode,
+      playerColor,
+      profile,
+      activeBot,
+      openingName,
+      tower.towerFloor,
+      tower.towerTrialEnabled,
+      tower.activeTowerTrial,
+      rivalry.rivalryWhiteName,
+      rivalry.rivalryBlackName,
+      rivalry.rivalryMatchId,
+      rivalry.setRivalryLastMoveTs,
+      rivalry.syncWhatsAppHash,
+    ],
   );
+  finalizeGameRef.current = finalizeGame;
 
   // Trigger Bot Move inside Web Worker
   const triggerBotTurn = useCallback(
-    async (sessionId: number, currentMoves: EvaluatedMove[]) => {
+    async (
+      sessionId: number,
+      currentMoves: EvaluatedMove[],
+      overrides?: { mode?: GameMode; botId?: string; playerColor?: Color },
+    ) => {
+      const effMode = overrides?.mode ?? mode;
+      const effBotId =
+        overrides?.botId ?? (effMode === 'tower' ? tower.activeTowerSpec.botId : botId);
+      const effPlayerColor = overrides?.playerColor ?? playerColor;
+      const effBot = getBotById(effBotId);
+
       const chess = chessRef.current;
       if (chess.isGameOver()) return;
-      if (mode !== 'bot' || chess.turn() === playerColor) return;
+      if ((effMode !== 'bot' && effMode !== 'tower') || chess.turn() === effPlayerColor) return;
 
       setIsBotThinking(true);
       const thinkStart = performance.now();
 
       try {
         const fenBefore = chess.fen();
-        const res = await engineClient.getBotMove(fenBefore, botId);
+        const res = await engineClient.getBotMove(fenBefore, effBotId);
         if (gameSessionIdRef.current !== sessionId) return;
         if (!res.uci) {
           setIsBotThinking(false);
@@ -351,15 +796,27 @@ export default function App() {
         const fenAfter = chess.fen();
         const ply = currentMoves.length + 1;
         const uciList = [...currentMoves.map((m) => m.uci), res.uci];
-        const detectedOpening = res.openingName || identifyOpening(fenAfter, uciList) || openingName;
+        const detectedOpening =
+          res.openingName || identifyOpening(fenAfter, uciList) || openingName;
         if (detectedOpening) setOpeningName(detectedOpening);
 
-        // Play procedural audio for bot move
-        if (chess.isCheckmate()) audioEngine.playCheckmate();
-        else if (chess.isCheck()) audioEngine.playCheck();
-        else if (executed.flags.includes('k') || executed.flags.includes('q')) audioEngine.playCastle();
-        else if (executed.captured) audioEngine.playCapture();
-        else audioEngine.playSlide();
+        const isCheckmate = chess.isCheckmate();
+        const isDraw = !isCheckmate && chess.isDraw();
+        const isCastle = executed.flags.includes('k') || executed.flags.includes('q');
+        const isEnPassant = executed.flags.includes('e');
+
+        // Play signature procedural audio for bot move
+        audioEngine.playMoveKind(
+          getSpecialMoveSfxKind({
+            isCheckmate,
+            isDraw,
+            promotion: executed.promotion,
+            isEnPassant,
+            isCastle,
+            isCheck: chess.isCheck(),
+            captured: Boolean(executed.captured),
+          }),
+        );
 
         const botEvalMove: EvaluatedMove = {
           ply,
@@ -382,12 +839,14 @@ export default function App() {
           bestMoveUci: res.uci,
           bestMoveSan: executed.san,
           explanation: res.isBook
-            ? `${activeBot.title} follows opening theory (${detectedOpening || 'Classical line'}).`
-            : `${activeBot.title} plays ${executed.san}.`,
+            ? `${effBot.title} follows opening theory (${detectedOpening || 'Classical line'}).`
+            : `${effBot.title} plays ${executed.san}.`,
           openingName: detectedOpening,
           isCheck: chess.isCheck(),
-          isCheckmate: chess.isCheckmate(),
-          isCastle: executed.flags.includes('k') || executed.flags.includes('q'),
+          isCheckmate,
+          isCastle,
+          isEnPassant,
+          isDraw,
         };
 
         const nextMoves = [...currentMoves, botEvalMove];
@@ -395,43 +854,67 @@ export default function App() {
         setFen(fenAfter);
         setEvalCp(res.evalCp);
         setMateIn(res.mateIn);
-        setLastMoveVisual({
-          from: executed.from,
-          to: executed.to,
-          piece: executed.piece,
-          captured: Boolean(executed.captured),
-          isCheck: chess.isCheck(),
-          isCheckmate: chess.isCheckmate(),
-          classification: res.isBook ? 'book' : undefined,
-          nonce: ++moveNonceRef.current,
-        });
+        setLastMoveVisual(
+          buildLastMoveVisual(
+            chess,
+            executed,
+            ++moveNonceRef.current,
+            res.isBook ? 'book' : undefined,
+          ),
+        );
+        detectAndTriggerMotif(fenBefore, res.uci, fenAfter, sessionId);
         setIsBotThinking(false);
 
         // Save unfinished game offline
         const savePayload: SavedGameState = {
           fen: fenAfter,
           pgn: chess.pgn(),
-          mode,
-          botId,
-          playerColor,
+          mode: effMode,
+          botId: effBotId,
+          playerColor: effPlayerColor,
           trainingMode: profile.preferences.trainingMode,
           moves: nextMoves,
           openingName: detectedOpening,
           evalCp: res.evalCp,
           mateIn: res.mateIn,
           updatedAt: Date.now(),
+          towerFloor: effMode === 'tower' ? tower.towerFloor : undefined,
+          towerTrialEnabled: effMode === 'tower' ? tower.towerTrialEnabled : undefined,
+          towerClockRemainingMs:
+            effMode === 'tower' ? tower.towerClockMsRef.current ?? undefined : undefined,
         };
         saveActiveGame(savePayload).catch(() => {});
         setSavedGame(savePayload);
 
         if (chess.isGameOver()) {
-          setTimeout(() => finalizeGame(nextMoves), 550);
+          const reducedMotion =
+            typeof window !== 'undefined' &&
+            Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+          const delayMs = getGameEndDelayMs(isCheckmate, isDraw, reducedMotion);
+          setTimeout(() => {
+            if (gameSessionIdRef.current === sessionId) {
+              finalizeGame(nextMoves);
+            }
+          }, delayMs);
         }
       } catch {
         setIsBotThinking(false);
       }
     },
-    [mode, playerColor, botId, openingName, evalCp, activeBot, profile.preferences.trainingMode, finalizeGame],
+    [
+      mode,
+      playerColor,
+      botId,
+      tower.activeTowerSpec.botId,
+      tower.towerFloor,
+      tower.towerTrialEnabled,
+      tower.towerClockMsRef,
+      openingName,
+      evalCp,
+      profile.preferences.trainingMode,
+      detectAndTriggerMotif,
+      finalizeGame,
+    ],
   );
 
   // Execute a player move + trigger asynchronous Web Worker Move Classification + Bot Reply
@@ -457,12 +940,23 @@ export default function App() {
       setPendingPromotion(null);
       setShowBestMoveArrow(false);
 
-      // Immediate tactile procedural audio
-      if (chess.isCheckmate()) audioEngine.playCheckmate();
-      else if (chess.isCheck()) audioEngine.playCheck();
-      else if (executed.flags.includes('k') || executed.flags.includes('q')) audioEngine.playCastle();
-      else if (executed.captured) audioEngine.playCapture();
-      else audioEngine.playSlide();
+      const isCheckmate = chess.isCheckmate();
+      const isDraw = !isCheckmate && chess.isDraw();
+      const isCastle = executed.flags.includes('k') || executed.flags.includes('q');
+      const isEnPassant = executed.flags.includes('e');
+
+      // Immediate tactile procedural audio for special moves
+      audioEngine.playMoveKind(
+        getSpecialMoveSfxKind({
+          isCheckmate,
+          isDraw,
+          promotion: executed.promotion,
+          isEnPassant,
+          isCastle,
+          isCheck: chess.isCheck(),
+          captured: Boolean(executed.captured),
+        }),
+      );
 
       const uciHistory = [...moves.map((m) => m.uci), moveUci];
       const detectedOpening = identifyOpening(fenAfter, uciHistory) || openingName;
@@ -491,26 +985,36 @@ export default function App() {
         explanation: 'Evaluating tactical accuracy…',
         openingName: detectedOpening,
         isCheck: chess.isCheck(),
-        isCheckmate: chess.isCheckmate(),
-        isCastle: executed.flags.includes('k') || executed.flags.includes('q'),
+        isCheckmate,
+        isCastle,
+        isEnPassant,
+        isDraw,
       };
 
       const provisionalList = [...moves, provisionalMove];
       setMoves(provisionalList);
       setFen(fenAfter);
-      setLastMoveVisual({
-        from: executed.from,
-        to: executed.to,
-        piece: executed.piece,
-        captured: Boolean(executed.captured),
-        isCheck: chess.isCheck(),
-        isCheckmate: chess.isCheckmate(),
-        nonce: ++moveNonceRef.current,
-      });
+      setLastMoveVisual(buildLastMoveVisual(chess, executed, ++moveNonceRef.current));
+      detectAndTriggerMotif(fenBefore, moveUci, fenAfter, sessionId);
 
       // Auto-flip in Pass & Play mode
       if (mode === 'pass_and_play' && profile.preferences.autoFlipPassAndPlay && !chess.isGameOver()) {
         setOrientation(chess.turn());
+      }
+
+      // Immediately update compact #match= URL hash for WhatsApp Rivalry turns
+      if (mode === 'whatsapp_rivalry') {
+        const nowTs = Date.now();
+        rivalry.setRivalryLastMoveTs(nowTs);
+        rivalry.syncWhatsAppHash({
+          v: 1,
+          id: rivalry.rivalryMatchId,
+          pgn: extractCompactMovetext(chess),
+          w: rivalry.rivalryWhiteName,
+          b: rivalry.rivalryBlackName,
+          t: profile.preferences.theme,
+          ts: nowTs,
+        });
       }
 
       // Evaluate player move asynchronously inside Web Worker
@@ -548,16 +1052,25 @@ export default function App() {
           audioEngine.playBlunder();
         }
 
-        setLastMoveVisual({
-          from: executed.from,
-          to: executed.to,
-          piece: executed.piece,
-          captured: Boolean(executed.captured),
-          isCheck: chess.isCheck(),
-          isCheckmate: chess.isCheckmate(),
-          classification: evalRes.classification,
-          nonce: ++moveNonceRef.current,
-        });
+        setLastMoveVisual(
+          buildLastMoveVisual(chess, executed, ++moveNonceRef.current, evalRes.classification),
+        );
+
+        // Refresh #match= hash with the evaluated move classification so the friend sees the exact badge popup!
+        if (mode === 'whatsapp_rivalry') {
+          const nowTs = Date.now();
+          rivalry.setRivalryLastMoveTs(nowTs);
+          rivalry.syncWhatsAppHash({
+            v: 1,
+            id: rivalry.rivalryMatchId,
+            pgn: extractCompactMovetext(chess),
+            w: rivalry.rivalryWhiteName,
+            b: rivalry.rivalryBlackName,
+            t: profile.preferences.theme,
+            ts: nowTs,
+            lc: evalRes.classification,
+          });
+        }
       } catch {
         // Keep provisional move if worker errored
       } finally {
@@ -568,12 +1081,17 @@ export default function App() {
 
       if (gameSessionIdRef.current !== sessionId) return;
 
+      // Reset Floor 2 Blitz Torch 45s burning fuse after every player move
+      if (mode === 'tower' && tower.activeTowerTrial?.perMoveSeconds) {
+        tower.setTowerClockMs(tower.activeTowerTrial.perMoveSeconds * 1000);
+      }
+
       // Persist active match offline
       const savePayload: SavedGameState = {
         fen: fenAfter,
         pgn: chess.pgn(),
         mode,
-        botId,
+        botId: mode === 'tower' ? tower.activeTowerSpec.botId : botId,
         playerColor,
         trainingMode: profile.preferences.trainingMode,
         moves: evaluatedList,
@@ -581,18 +1099,44 @@ export default function App() {
         evalCp: evaluatedList[evaluatedList.length - 1]?.evalAfterCp ?? evalCp,
         mateIn: evaluatedList[evaluatedList.length - 1]?.mateIn ?? mateIn,
         updatedAt: Date.now(),
+        towerFloor: mode === 'tower' ? tower.towerFloor : undefined,
+        towerTrialEnabled: mode === 'tower' ? tower.towerTrialEnabled : undefined,
+        towerClockRemainingMs:
+          mode === 'tower'
+            ? tower.activeTowerTrial?.perMoveSeconds
+              ? tower.activeTowerTrial.perMoveSeconds * 1000
+              : tower.towerClockMsRef.current ?? undefined
+            : undefined,
+        whiteName:
+          mode === 'whatsapp_rivalry' || mode === 'pass_and_play'
+            ? rivalry.rivalryWhiteName
+            : undefined,
+        blackName:
+          mode === 'whatsapp_rivalry' || mode === 'pass_and_play'
+            ? rivalry.rivalryBlackName
+            : undefined,
+        rivalryMatchId: mode === 'whatsapp_rivalry' ? rivalry.rivalryMatchId : undefined,
+        rivalryLastMoveTs: mode === 'whatsapp_rivalry' ? Date.now() : undefined,
       };
       saveActiveGame(savePayload).catch(() => {});
       setSavedGame(savePayload);
 
-      // Check game end
+      // Check game end (allow 1.4s slow-motion checkmate finisher or draw twilight to breathe)
       if (chess.isGameOver()) {
-        setTimeout(() => finalizeGame(evaluatedList), 550);
+        const reducedMotion =
+          typeof window !== 'undefined' &&
+          Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+        const delayMs = getGameEndDelayMs(isCheckmate, isDraw, reducedMotion);
+        setTimeout(() => {
+          if (gameSessionIdRef.current === sessionId) {
+            finalizeGame(evaluatedList);
+          }
+        }, delayMs);
         return;
       }
 
-      // If vs Bot and it is now Bot's turn, request Bot move
-      if (mode === 'bot' && chess.turn() !== playerColor) {
+      // If vs Bot / Tower Guardian and it is now Bot's turn, request Bot move
+      if ((mode === 'bot' || mode === 'tower') && chess.turn() !== playerColor) {
         triggerBotTurn(sessionId, evaluatedList);
       }
     },
@@ -603,9 +1147,22 @@ export default function App() {
       mateIn,
       mode,
       botId,
+      tower.activeTowerSpec.botId,
+      tower.activeTowerTrial,
+      tower.towerFloor,
+      tower.towerTrialEnabled,
+      tower.towerClockMsRef,
+      tower.setTowerClockMs,
       playerColor,
       profile.preferences.autoFlipPassAndPlay,
       profile.preferences.trainingMode,
+      profile.preferences.theme,
+      rivalry.rivalryMatchId,
+      rivalry.rivalryWhiteName,
+      rivalry.rivalryBlackName,
+      rivalry.setRivalryLastMoveTs,
+      rivalry.syncWhatsAppHash,
+      detectAndTriggerMotif,
       finalizeGame,
       triggerBotTurn,
     ],
@@ -614,10 +1171,85 @@ export default function App() {
   // Handle square tap/click on either 3D or 2D board
   const handleSquareClick = useCallback(
     (sq: Square) => {
+      if (screen === 'puzzle') {
+        if (!puzzle.activePuzzle || puzzle.isPuzzleReplying || puzzle.puzzleFeedback === 'solved') {
+          return;
+        }
+        const chess = chessRef.current;
+
+        if (selectedSquare && legalTargetSquares.includes(sq)) {
+          const piece = chess.get(selectedSquare);
+          const isPromo =
+            piece?.type === 'p' &&
+            ((piece.color === 'w' && sq[1] === '8') || (piece.color === 'b' && sq[1] === '1'));
+          if (isPromo) {
+            setPendingPromotion({ from: selectedSquare, to: sq });
+            return;
+          }
+          puzzle.executePuzzleAttempt(selectedSquare, sq);
+          return;
+        }
+
+        const clickedPiece = chess.get(sq);
+        if (clickedPiece && clickedPiece.color === chess.turn()) {
+          if (puzzle.puzzleFeedback === 'wrong') {
+            puzzle.clearWrongPuzzleFeedback();
+          }
+          if (selectedSquare === sq) {
+            setSelectedSquare(null);
+          } else {
+            audioEngine.playUiClick();
+            setSelectedSquare(sq);
+          }
+        } else {
+          setSelectedSquare(null);
+        }
+        return;
+      }
+
+      if (screen === 'dojo') {
+        if (!dojo.activeDrill || dojo.isDojoThinking || dojo.dojoStatus !== 'playing') {
+          return;
+        }
+        const chess = chessRef.current;
+        if (chess.turn() !== dojo.activeDrill.playerColor) return;
+
+        if (selectedSquare && legalTargetSquares.includes(sq)) {
+          const piece = chess.get(selectedSquare);
+          const isPromo =
+            piece?.type === 'p' &&
+            ((piece.color === 'w' && sq[1] === '8') || (piece.color === 'b' && sq[1] === '1'));
+          if (isPromo) {
+            setPendingPromotion({ from: selectedSquare, to: sq });
+            return;
+          }
+          dojo.executeDojoPlayerMove(selectedSquare, sq);
+          return;
+        }
+
+        const clickedPiece = chess.get(sq);
+        if (clickedPiece && clickedPiece.color === chess.turn()) {
+          if (selectedSquare === sq) {
+            setSelectedSquare(null);
+          } else {
+            audioEngine.playUiClick();
+            setSelectedSquare(sq);
+          }
+        } else {
+          setSelectedSquare(null);
+        }
+        return;
+      }
+
       if (screen !== 'playing' || reviewSummary || isBotThinking) return;
       const chess = chessRef.current;
       if (chess.isGameOver()) return;
-      if (mode === 'bot' && chess.turn() !== playerColor) return;
+      if (
+        (mode === 'bot' || mode === 'tower' || mode === 'whatsapp_rivalry') &&
+        chess.turn() !== playerColor
+      ) {
+        return;
+      }
 
       // If clicking a legal target for the already-selected piece, make the move
       if (selectedSquare && legalTargetSquares.includes(sq)) {
@@ -646,171 +1278,139 @@ export default function App() {
         setSelectedSquare(null);
       }
     },
-    [screen, reviewSummary, isBotThinking, mode, playerColor, selectedSquare, legalTargetSquares, executePlayerMove],
+    [
+      screen,
+      puzzle.activePuzzle,
+      puzzle.isPuzzleReplying,
+      puzzle.puzzleFeedback,
+      puzzle.executePuzzleAttempt,
+      puzzle.clearWrongPuzzleFeedback,
+      dojo.activeDrill,
+      dojo.isDojoThinking,
+      dojo.dojoStatus,
+      dojo.executeDojoPlayerMove,
+      reviewSummary,
+      isBotThinking,
+      mode,
+      playerColor,
+      selectedSquare,
+      legalTargetSquares,
+      executePlayerMove,
+    ],
   );
 
-  // Start a fresh match
-  const handleStartNewMatch = useCallback(() => {
+  // Unified Mode Launchers, Resume, Undo & Wizard's DNA Target Jump hook
+  const launchers = useModeLaunchers({
+    chessRef,
+    gameSessionIdRef,
+    moveNonceRef,
+    towerClockMsRef: tower.towerClockMsRef,
+    mode,
+    botId,
+    playerColor,
+    playerName: rivalry.playerName,
+    friendName: rivalry.friendName,
+    rivalryWhiteName: rivalry.rivalryWhiteName,
+    rivalryBlackName: rivalry.rivalryBlackName,
+    rivalryMatchId: rivalry.rivalryMatchId,
+    rivalryLastMoveTs: rivalry.rivalryLastMoveTs,
+    rivalryMinPlyForUndo: rivalry.rivalryMinPlyForUndo,
+    towerFloor: tower.towerFloor,
+    towerTrialEnabled: tower.towerTrialEnabled,
+    activeTowerBotId: tower.activeTowerSpec.botId,
+    trialDisablesRewind: tower.trialDisablesRewind,
+    profile,
+    savedGame,
+    moves,
+    reviewSummary,
+    dailyPuzzleId: puzzle.dailyPuzzle.id,
+    setProfile,
+    setMode,
+    setBotId,
+    setPlayerColor,
+    setOrientation,
+    setTowerFloor: tower.setTowerFloor,
+    setTowerTrialEnabled: tower.setTowerTrialEnabled,
+    setTowerClockMs: tower.setTowerClockMs,
+    setRivalryWhiteName: rivalry.setRivalryWhiteName,
+    setRivalryBlackName: rivalry.setRivalryBlackName,
+    setRivalryMatchId: rivalry.setRivalryMatchId,
+    setRivalryLastMoveTs: rivalry.setRivalryLastMoveTs,
+    setRivalryMinPlyForUndo: rivalry.setRivalryMinPlyForUndo,
+    setFen,
+    setMoves,
+    setOpeningName,
+    setEvalCp,
+    setMateIn,
+    setSelectedSquare,
+    setLastMoveVisual,
+    setPendingPromotion,
+    setIsBotThinking,
+    setIsEvaluating,
+    setCoachExpanded,
+    setShowBestMoveArrow,
+    setReviewSummary,
+    setMenuOpen,
+    setDnaDrawerOpen,
+    setScreen,
+    setSavedGame,
+    updatePrefs,
+    syncWhatsAppHash: rivalry.syncWhatsAppHash,
+    handleStartTowerFloor: tower.handleStartTowerFloor,
+    handleStartWhatsAppRivalry: rivalry.handleStartWhatsAppRivalry,
+    launchPuzzle: puzzle.launchPuzzle,
+    triggerBotTurn,
+  });
+
+  // Open Wizard's DNA Player Profile Drawer
+  const handleOpenDnaDrawer = useCallback(() => {
     audioEngine.playUiClick();
-    if (document.activeElement instanceof HTMLElement) {
-      document.activeElement.blur();
-    }
+    setDnaDrawerOpen(true);
+  }, []);
+
+  const handleReturnToTitle = useCallback((playClick = false) => {
+    if (playClick) audioEngine.playUiClick();
     gameSessionIdRef.current++;
-    const fresh = new Chess();
-    chessRef.current = fresh;
-    setFen(fresh.fen());
-    setMoves([]);
-    setOpeningName('');
-    setEvalCp(15);
-    setMateIn(null);
-    setSelectedSquare(null);
-    setLastMoveVisual(null);
-    setPendingPromotion(null);
     setIsBotThinking(false);
-    setIsEvaluating(false);
-    setCoachExpanded(false);
-    setShowBestMoveArrow(false);
     setReviewSummary(null);
-    setOrientation(mode === 'bot' ? playerColor : 'w');
-    setScreen('playing');
-    clearActiveGame().catch(() => {});
-    setSavedGame(null);
+    setScreen('title');
+  }, []);
 
-    // If playing vs Bot as Black, Bot makes the opening move immediately
-    if (mode === 'bot' && playerColor === 'b') {
-      const sid = gameSessionIdRef.current;
-      setTimeout(() => triggerBotTurn(sid, []), 320);
-    }
-  }, [mode, playerColor, triggerBotTurn]);
+  const handleResignAndReview = useCallback(() => {
+    const isVsBot = mode === 'bot' || mode === 'tower';
+    const reason =
+      mode === 'tower'
+        ? `Resigned Floor ${tower.towerFloor}`
+        : mode === 'bot'
+          ? 'Resigned Match'
+          : 'Match Ended for Review';
+    const res = isVsBot ? 'loss' : 'draw';
+    finalizeGame(moves, reason, res);
+  }, [finalizeGame, mode, moves, tower.towerFloor]);
 
-  // Resume saved unfinished match from IndexedDB/localStorage
-  const handleResumeSavedMatch = useCallback(() => {
-    if (!savedGame) return;
-    audioEngine.playUiClick();
-    gameSessionIdRef.current++;
-    const restored = new Chess();
-    if (savedGame.pgn) {
-      try {
-        restored.loadPgn(savedGame.pgn);
-      } catch {
-        restored.load(savedGame.fen);
-      }
-    } else {
-      restored.load(savedGame.fen);
-    }
-    chessRef.current = restored;
-    setMode(savedGame.mode);
-    setBotId(savedGame.botId);
-    setPlayerColor(savedGame.playerColor);
-    setOrientation(savedGame.mode === 'bot' ? savedGame.playerColor : restored.turn());
-    setFen(restored.fen());
-    setMoves(savedGame.moves);
-    setOpeningName(savedGame.openingName);
-    setEvalCp(savedGame.evalCp);
-    setMateIn(savedGame.mateIn);
-    const last = savedGame.moves[savedGame.moves.length - 1];
-    setLastMoveVisual(
-      last
-        ? {
-            from: last.from,
-            to: last.to,
-            piece: last.piece,
-            classification: last.classification,
-            nonce: ++moveNonceRef.current,
-          }
-        : null,
-    );
-    setReviewSummary(null);
-    setScreen('playing');
-
-    if (savedGame.mode === 'bot' && restored.turn() !== savedGame.playerColor && !restored.isGameOver()) {
-      const sid = gameSessionIdRef.current;
-      setTimeout(() => triggerBotTurn(sid, savedGame.moves), 320);
-    }
-  }, [savedGame, triggerBotTurn]);
-
-  // Undo / Time-Turner Rewind
-  const handleUndo = useCallback(() => {
-    if (moves.length === 0 || reviewSummary) return;
-    audioEngine.playUiClick();
-    gameSessionIdRef.current++; // cancel any in-flight bot calculation
-    setIsBotThinking(false);
-    setIsEvaluating(false);
-    setSelectedSquare(null);
-    setShowBestMoveArrow(false);
-
-    const chess = chessRef.current;
-    // In vs Bot mode, rewind back to player's turn (usually 2 plies if bot already replied, or 1 ply if bot hasn't moved yet)
-    let pliesToUndo = 1;
-    if (mode === 'bot' && chess.turn() === playerColor && moves.length >= 2) {
-      pliesToUndo = 2;
-    }
-
-    const remaining = moves.slice(0, Math.max(0, moves.length - pliesToUndo));
-    const rebuilt = new Chess();
-    for (const m of remaining) {
-      try {
-        rebuilt.move({ from: m.from, to: m.to, promotion: m.promotion });
-      } catch {
-        break;
-      }
-    }
-    chessRef.current = rebuilt;
-    setMoves(remaining);
-    setFen(rebuilt.fen());
-    const last = remaining[remaining.length - 1];
-    setEvalCp(last ? last.evalAfterCp : 15);
-    setMateIn(last ? last.mateIn ?? null : null);
-    setOpeningName(last?.openingName ?? '');
-    setLastMoveVisual(
-      last
-        ? {
-            from: last.from,
-            to: last.to,
-            piece: last.piece,
-            classification: last.classification,
-            nonce: ++moveNonceRef.current,
-          }
-        : null,
-    );
-
-    if (remaining.length === 0) {
-      clearActiveGame().catch(() => {});
-      setSavedGame(null);
-    } else {
-      const payload: SavedGameState = {
-        fen: rebuilt.fen(),
-        pgn: rebuilt.pgn(),
-        mode,
-        botId,
-        playerColor,
-        trainingMode: profile.preferences.trainingMode,
-        moves: remaining,
-        openingName: last?.openingName ?? '',
-        evalCp: last ? last.evalAfterCp : 15,
-        mateIn: last ? last.mateIn ?? null : null,
-        updatedAt: Date.now(),
-      };
-      saveActiveGame(payload).catch(() => {});
-      setSavedGame(payload);
-    }
-  }, [moves, reviewSummary, mode, playerColor, botId, profile.preferences.trainingMode]);
-
-  // Keyboard shortcuts: Enter/Space on Title starts game; Escape toggles Menu in Playing
+  // Keyboard shortcuts: Enter/Space on Title starts game; Escape toggles Menu or Puzzle Library
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (screen === 'title' && (e.key === 'Enter' || e.key === ' ')) {
-        if (document.activeElement?.tagName !== 'BUTTON') {
+        const tag = document.activeElement?.tagName;
+        if (tag !== 'BUTTON' && tag !== 'INPUT' && tag !== 'TEXTAREA') {
           e.preventDefault();
-          handleStartNewMatch();
+          launchers.handleStartNewMatch();
         }
       } else if (screen === 'playing' && e.key === 'Escape') {
         setMenuOpen((prev) => !prev);
+      } else if ((screen === 'puzzle' || screen === 'dojo') && e.key === 'Escape') {
+        if (puzzle.puzzleLibraryOpen) {
+          puzzle.setPuzzleLibraryOpen(false);
+        } else {
+          gameSessionIdRef.current++;
+          setScreen('title');
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [screen, handleStartNewMatch]);
+  }, [screen, launchers.handleStartNewMatch, puzzle.puzzleLibraryOpen, puzzle.setPuzzleLibraryOpen]);
 
   // Build paired move rows for desktop Move Sheet
   const moveRows = useMemo(() => {
@@ -828,13 +1428,11 @@ export default function App() {
 
   const canUndo =
     !reviewSummary &&
+    !tower.trialDisablesRewind &&
     moves.length > 0 &&
-    (mode !== 'bot' || profile.preferences.trainingMode);
-
-  const canRewindBlunder =
-    !reviewSummary &&
-    moves.length > 0 &&
-    (mode !== 'bot' || profile.preferences.trainingMode);
+    (mode === 'whatsapp_rivalry'
+      ? moves.length > rivalry.rivalryMinPlyForUndo
+      : (mode !== 'bot' && mode !== 'tower') || profile.preferences.trainingMode);
 
   const currentTurn = new Chess(displayedFen).turn();
 
@@ -844,106 +1442,164 @@ export default function App() {
       <div className="relative flex-1 min-h-0 flex flex-col lg:flex-row">
         {/* Center Game Column: Top Coach Pill + Dominant Board + Bottom Dock */}
         <div className="relative flex-1 min-w-0 min-h-0 flex flex-col">
-          {/* Top Compact HUD Bar (hidden on Title Screen) */}
-          {screen !== 'title' && (
-            <header className="relative z-20 shrink-0 px-2.5 sm:px-4 pt-2 pb-1 flex flex-col gap-1.5">
-              {/* Compact Opponent + Mute Row */}
-              <div className="w-full max-w-2xl mx-auto flex items-center justify-between gap-2 text-xs">
-                <div className="flex items-center gap-2 min-w-0">
-                  {mode === 'bot' ? (
-                    <>
-                      <WizardAvatar botId={activeBot.id} size={28} />
-                      <div className="min-w-0 leading-tight">
-                        <div className="font-semibold text-[#F3EFE6] truncate">
-                          {activeBot.title}
-                        </div>
-                        <div className="font-mono-chess text-[11px] text-[#A9B1C2]">
-                          {activeBot.eloLabel} · {isBotThinking ? 'Thinking…' : currentTurn === 'w' ? 'White to move' : 'Black to move'}
-                        </div>
-                      </div>
-                    </>
-                  ) : (
-                    <div className="min-w-0 leading-tight">
-                      <div className="font-display text-sm font-semibold text-[#D4AF37]">
-                        {mode === 'pass_and_play' ? 'Pass & Play' : 'Free Analysis'}
-                      </div>
-                      <div className="font-mono-chess text-[11px] text-[#A9B1C2]">
-                        {currentTurn === 'w' ? 'White to move' : 'Black to move'}
-                      </div>
-                    </div>
-                  )}
-                </div>
+          {/* Top Compact HUD Bar: Match Coach vs Puzzle Banner vs Endgame Dojo Banner */}
+          {screen === 'puzzle' && puzzle.activePuzzle ? (
+            <PuzzleBanner
+              puzzle={puzzle.activePuzzle}
+              isDaily={puzzle.isDailySession}
+              playerColor={puzzle.puzzlePlayerColor}
+              currentTurn={currentTurn}
+              stepIndex={puzzle.puzzleStepIndex}
+              feedbackStatus={puzzle.puzzleFeedback}
+              feedbackNote={puzzle.puzzleFeedbackNote}
+              hintLevel={puzzle.puzzleHintLevel}
+              wrongCount={puzzle.puzzleWrongCount}
+              activeStreak={puzzle.activeStreak}
+              isReplying={puzzle.isPuzzleReplying}
+              muted={profile.preferences.muted}
+              threatRadar={profile.preferences.threatRadar}
+              onToggleMute={() => updatePrefs({ muted: !profile.preferences.muted })}
+              onToggleRadar={() => {
+                audioEngine.playUiClick();
+                updatePrefs({ threatRadar: !profile.preferences.threatRadar });
+              }}
+              onHint={puzzle.handlePuzzleHint}
+              onRevealStep={puzzle.handlePuzzleRevealStep}
+              onBackToTitle={() => handleReturnToTitle(true)}
+            />
+          ) : screen === 'dojo' && dojo.activeDrill ? (
+            <DojoBanner
+              drill={dojo.activeDrill}
+              playerMoves={dojo.dojoPlayerMoves}
+              status={dojo.dojoStatus}
+              isThinking={dojo.isDojoThinking}
+              coachOverlayEnabled={dojo.coachOverlayEnabled}
+              guide={dojo.dojoGuide}
+              muted={profile.preferences.muted}
+              onToggleCoachOverlay={dojo.toggleCoachOverlay}
+              onToggleMute={() => updatePrefs({ muted: !profile.preferences.muted })}
+              onBackToTitle={() => handleReturnToTitle(true)}
+            />
+          ) : (
+            screen !== 'title' && (
+              <header className="relative z-20 shrink-0 px-2.5 sm:px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-1 flex flex-col gap-1.5">
+                {/* Slim Wizard's Tower Campaign Floor & Trial Timer Strip */}
+                {mode === 'tower' && (
+                  <TowerHudBanner
+                    floorSpec={tower.activeTowerSpec}
+                    trialEnabled={tower.towerTrialEnabled}
+                    clockMs={tower.towerClockMs}
+                    isPlayerTurn={currentTurn === playerColor && !isBotThinking}
+                  />
+                )}
 
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => updatePrefs({ muted: !profile.preferences.muted })}
-                    aria-label={profile.preferences.muted ? 'Unmute Sound Effects' : 'Mute Sound Effects'}
-                    className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg bg-[#141824] border border-white/10 text-[#A9B1C2] hover:text-[#F3EFE6] cursor-pointer"
-                  >
-                    {profile.preferences.muted ? (
-                      <VolumeX className="w-4 h-4 text-[#CA3431]" />
-                    ) : (
-                      <Volume2 className="w-4 h-4 text-[#D4AF37]" />
-                    )}
-                  </button>
-                  {!reviewSummary && moves.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => finalizeGame(moves, 'Match Concluded for Review', 'draw')}
-                      aria-label="Finish and Review Match"
-                      className="min-h-[36px] px-2.5 rounded-lg bg-[#141824] border border-white/10 text-[#A9B1C2] hover:text-[#E8C967] hover:border-[#D4AF37]/40 text-xs font-medium flex items-center gap-1 whitespace-nowrap cursor-pointer"
-                    >
-                      <Flag className="w-3.5 h-3.5" />
-                      <span>Review</span>
-                    </button>
-                  )}
-                </div>
-              </div>
+                {/* Serverless WhatsApp Rivalry Turn Banner (Move 1 Prompt, Incoming Replay, Gold Share CTA) */}
+                {mode === 'whatsapp_rivalry' && !reviewSummary && (
+                  <WhatsAppTurnBanner
+                    whiteName={rivalry.rivalryWhiteName}
+                    blackName={rivalry.rivalryBlackName}
+                    playerColor={playerColor}
+                    currentTurn={currentTurn}
+                    latestMove={latestMove}
+                    totalPlies={moves.length}
+                    lastMoveTimestamp={rivalry.rivalryLastMoveTs}
+                    shareUrl={rivalry.whatsAppShareUrl}
+                    isGameOver={chessRef.current.isGameOver()}
+                    canUndoBeforeSend={moves.length > rivalry.rivalryMinPlyForUndo}
+                    onUndoBeforeSend={launchers.handleUndo}
+                  />
+                )}
 
-              {/* Live Move Classification Coach Pill */}
-              <CoachPill
-                latestMove={latestMove}
-                openingName={openingName}
-                isEvaluating={isEvaluating}
-                isBotThinking={isBotThinking}
-                botName={activeBot.title}
-                expanded={coachExpanded}
-                onToggleExpand={() => setCoachExpanded((p) => !p)}
-                showBestMoveArrow={showBestMoveArrow}
-                onToggleBestMoveArrow={() => setShowBestMoveArrow((p) => !p)}
-                canRewindBlunder={canRewindBlunder}
-                onRewindBlunder={handleUndo}
-              />
-            </header>
+                {/* Slim Opponent Strip with live material advantage & captured piece silhouettes */}
+                <OpponentStrip
+                  mode={mode}
+                  bot={activeBot}
+                  towerFloor={mode === 'tower' ? tower.towerFloor : undefined}
+                  whiteName={
+                    mode === 'whatsapp_rivalry' || mode === 'pass_and_play'
+                      ? rivalry.rivalryWhiteName
+                      : undefined
+                  }
+                  blackName={
+                    mode === 'whatsapp_rivalry' || mode === 'pass_and_play'
+                      ? rivalry.rivalryBlackName
+                      : undefined
+                  }
+                  orientation={orientation}
+                  currentTurn={currentTurn}
+                  isBotThinking={isBotThinking}
+                  material={material}
+                  muted={profile.preferences.muted}
+                  canReview={!reviewSummary && moves.length > 0}
+                  onToggleMute={() => updatePrefs({ muted: !profile.preferences.muted })}
+                  onFinishAndReview={() =>
+                    finalizeGame(
+                      moves,
+                      mode === 'tower' ? 'Tower Attempt Concluded' : 'Match Concluded for Review',
+                      mode === 'tower' ? 'loss' : 'draw',
+                    )
+                  }
+                />
+
+                {/* Compact Single-Line Translucent Coach Pill -> Swipeable Coach Bottom Sheet */}
+                <CoachPill
+                  latestMove={latestMove}
+                  openingName={openingName}
+                  isEvaluating={isEvaluating}
+                  isBotThinking={isBotThinking}
+                  botName={activeBot.title}
+                  expanded={coachExpanded}
+                  onToggleExpand={() => setCoachExpanded((p) => !p)}
+                  onCloseExpand={() => setCoachExpanded(false)}
+                  showBestMoveArrow={showBestMoveArrow}
+                  onToggleBestMoveArrow={() => setShowBestMoveArrow((p) => !p)}
+                  canRewindBlunder={canUndo}
+                  onRewindBlunder={launchers.handleUndo}
+                />
+              </header>
+            )
           )}
 
-          {/* Board Stage (dominates 65-75% of screen cleanly centered) */}
-          <div className="relative flex-1 min-h-0 flex items-stretch gap-1.5 sm:gap-2 px-1.5 sm:px-3 py-1">
-            {screen !== 'title' && (
+          {/* Board Stage (edge-to-edge full bleed on Title Screen, clean framed stage in Match/Puzzle) */}
+          <div
+            className={`relative flex-1 min-h-0 flex items-stretch ${
+              screen === 'title' ? 'p-0' : 'gap-1.5 sm:gap-2 px-1.5 sm:px-3 py-1'
+            }`}
+          >
+            {screen !== 'title' && screen !== 'puzzle' && screen !== 'dojo' && (
               <div className="py-2 sm:py-4 flex items-stretch">
                 <EvalBar
                   evalCp={latestMove ? latestMove.evalAfterCp : evalCp}
                   mateIn={latestMove ? latestMove.mateIn ?? null : mateIn}
                   orientation={orientation}
-                  visible={profile.preferences.showEvalBar}
+                  visible={effectiveShowEvalBar}
                 />
               </div>
             )}
 
-            <div className="relative flex-1 min-w-0 min-h-0 rounded-2xl overflow-hidden">
+            <div
+              className={`relative flex-1 min-w-0 min-h-0 overflow-hidden ${
+                screen === 'title' ? '' : 'rounded-2xl'
+              }`}
+            >
               {profile.preferences.viewMode === '3d' || screen === 'title' ? (
                 <ChessScene3D
                   fen={displayedFen}
                   orientation={orientation}
                   themeId={profile.preferences.theme}
+                  pieceFinish={profile.preferences.pieceFinish}
+                  fogOfWarEnabled={Boolean(fogState)}
+                  fogViewerColor={playerColor}
+                  visibleSquares={fogState?.visibleSquares ?? null}
                   selectedSquare={selectedSquare}
                   legalTargetSquares={legalTargetSquares}
                   captureTargetSquares={captureTargetSquares}
                   lastMove={displayedLastMove}
-                  threatRadarEnabled={profile.preferences.threatRadar}
+                  threatRadarEnabled={effectiveThreatRadar}
                   threats={threats}
                   bestMoveArrow={bestMoveArrow}
+                  dojoGuide={screen === 'dojo' && dojo.coachOverlayEnabled ? dojo.dojoGuide : null}
+                  tacticalMotif={screen !== 'title' && !reviewSummary ? activeTacticalMotif : null}
                   isTitleMode={screen === 'title'}
                   resetCameraNonce={resetCameraNonce}
                   onSquareClick={handleSquareClick}
@@ -953,201 +1609,297 @@ export default function App() {
                   fen={displayedFen}
                   orientation={orientation}
                   themeId={profile.preferences.theme}
+                  fogOfWarEnabled={Boolean(fogState)}
+                  fogViewerColor={playerColor}
+                  visibleSquares={fogState?.visibleSquares ?? null}
                   selectedSquare={selectedSquare}
                   legalTargetSquares={legalTargetSquares}
                   captureTargetSquares={captureTargetSquares}
                   lastMove={displayedLastMove}
-                  threatRadarEnabled={profile.preferences.threatRadar}
+                  threatRadarEnabled={effectiveThreatRadar}
                   threats={threats}
                   bestMoveArrow={bestMoveArrow}
+                  dojoGuide={screen === 'dojo' && dojo.coachOverlayEnabled ? dojo.dojoGuide : null}
+                  tacticalMotif={!reviewSummary ? activeTacticalMotif : null}
                   onSquareClick={handleSquareClick}
                 />
+              )}
+
+              {/* Crisp "EN PASSANT" Phantom Strike Micro-Banner (GPU transform + opacity only) */}
+              {screen !== 'title' && (
+                <div
+                  data-testid="en-passant-banner"
+                  aria-live="polite"
+                  className={`pointer-events-none absolute top-3.5 left-1/2 z-20 -translate-x-1/2 transition-[transform,opacity] duration-300 motion-reduce:transition-none [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] ${
+                    enPassantBannerVisible
+                      ? 'opacity-100 translate-y-0 scale-100'
+                      : 'opacity-0 -translate-y-2 scale-95'
+                  }`}
+                >
+                  <div className="px-3.5 py-1 bg-[#0B0D14]/90 border border-[#5CE6DD]/55 shadow-[0_8px_24px_rgba(0,0,0,0.55)] backdrop-blur-sm">
+                    <span className="font-display text-[11px] font-semibold tracking-[0.26em] text-[#B8FAF5]">
+                      EN PASSANT
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {/* Real-Time Tactical Motif Kinetic Micro-Banner (Fork, Pin, Skewer, Discovered Check) */}
+              {screen !== 'title' && !reviewSummary && activeTacticalMotif && (
+                <div
+                  data-testid="tactical-motif-banner"
+                  data-motif-type={activeTacticalMotif.type}
+                  aria-live="polite"
+                  className={`pointer-events-none absolute left-1/2 z-20 -translate-x-1/2 transition-[transform,opacity] duration-250 motion-reduce:transition-none [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] ${
+                    enPassantBannerVisible ? 'top-12' : 'top-3.5'
+                  } ${
+                    motifBannerVisible
+                      ? 'opacity-100 translate-y-0 scale-100'
+                      : 'opacity-0 -translate-y-2 scale-95'
+                  }`}
+                >
+                  <div
+                    className={`flex items-center gap-1.5 px-3.5 py-1.5 bg-[#0B0D14]/92 border backdrop-blur-sm shadow-[0_10px_28px_rgba(0,0,0,0.62)] ${
+                      activeTacticalMotif.type === 'royal_fork' || activeTacticalMotif.type === 'fork'
+                        ? 'border-[#5CF6EE]/65 shadow-[0_0_22px_rgba(92,246,238,0.28)]'
+                        : activeTacticalMotif.type === 'absolute_pin' ||
+                            activeTacticalMotif.type === 'skewer'
+                          ? 'border-[#E8455A]/70 shadow-[0_0_22px_rgba(232,69,90,0.3)]'
+                          : 'border-[#FFD966]/70 shadow-[0_0_22px_rgba(255,217,102,0.32)]'
+                    }`}
+                  >
+                    {activeTacticalMotif.type === 'royal_fork' || activeTacticalMotif.type === 'fork' ? (
+                      <Zap className="w-3.5 h-3.5 text-[#5CF6EE] shrink-0" />
+                    ) : activeTacticalMotif.type === 'absolute_pin' ||
+                      activeTacticalMotif.type === 'skewer' ? (
+                      <Crosshair className="w-3.5 h-3.5 text-[#FF5A6E] shrink-0" />
+                    ) : (
+                      <Sparkles className="w-3.5 h-3.5 text-[#FFD966] shrink-0" />
+                    )}
+                    <span
+                      className={`font-display text-[11px] font-semibold tracking-[0.24em] whitespace-nowrap ${
+                        activeTacticalMotif.type === 'royal_fork' || activeTacticalMotif.type === 'fork'
+                          ? 'text-[#E8FEFC]'
+                          : activeTacticalMotif.type === 'absolute_pin' ||
+                              activeTacticalMotif.type === 'skewer'
+                            ? 'text-[#FFD4DA]'
+                            : 'text-[#FFF2BE]'
+                      }`}
+                    >
+                      {activeTacticalMotif.label}
+                    </span>
+                  </div>
+                </div>
               )}
             </div>
           </div>
 
-          {/* Sleek Mobile-First Bottom Dock (hidden on Title Screen) */}
-          {screen !== 'title' && (
+          {/* Sleek Mobile-First Bottom Dock (Match vs Puzzle vs Endgame Dojo) */}
+          {screen === 'puzzle' && puzzle.activePuzzle ? (
             <footer className="relative z-20 shrink-0 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1">
-              <BottomDock
+              <PuzzleBottomDock
                 viewMode={profile.preferences.viewMode}
-                threatRadar={profile.preferences.threatRadar}
-                canUndo={canUndo}
-                onUndo={handleUndo}
-                onToggleRadar={() => {
-                  audioEngine.playUiClick();
-                  updatePrefs({ threatRadar: !profile.preferences.threatRadar });
-                }}
+                hintLevel={puzzle.puzzleHintLevel}
+                canHint={
+                  puzzle.puzzleFeedback !== 'solved' &&
+                  !puzzle.isPuzzleReplying &&
+                  puzzle.puzzleHintLevel < 2
+                }
+                onHint={puzzle.handlePuzzleHint}
+                onResetPuzzle={() =>
+                  puzzle.activePuzzle && puzzle.launchPuzzle(puzzle.activePuzzle, puzzle.isDailySession)
+                }
                 onToggleViewMode={() => {
                   audioEngine.playUiClick();
                   updatePrefs({
                     viewMode: profile.preferences.viewMode === '3d' ? '2d' : '3d',
                   });
                 }}
+                onOpenLibrary={() => openTrainingLibrary('puzzles')}
                 onResetCamera={() => {
                   audioEngine.playUiClick();
                   setResetCameraNonce((n) => n + 1);
                 }}
-                onOpenMenu={() => {
+              />
+            </footer>
+          ) : screen === 'dojo' && dojo.activeDrill ? (
+            <footer className="relative z-20 shrink-0 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1">
+              <DojoBottomDock
+                viewMode={profile.preferences.viewMode}
+                coachOverlayEnabled={dojo.coachOverlayEnabled}
+                canUndo={dojo.canUndoDojo}
+                onToggleCoachOverlay={dojo.toggleCoachOverlay}
+                onUndo={dojo.undoDojoTurn}
+                onResetDrill={dojo.resetDojoDrill}
+                onToggleViewMode={() => {
                   audioEngine.playUiClick();
-                  setMenuOpen(true);
+                  updatePrefs({
+                    viewMode: profile.preferences.viewMode === '3d' ? '2d' : '3d',
+                  });
+                }}
+                onOpenDojoLibrary={() => openTrainingLibrary('dojo')}
+                onResetCamera={() => {
+                  audioEngine.playUiClick();
+                  setResetCameraNonce((n) => n + 1);
                 }}
               />
             </footer>
+          ) : (
+            screen !== 'title' && (
+              <footer className="relative z-20 shrink-0 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1">
+                <BottomDock
+                  viewMode={profile.preferences.viewMode}
+                  threatRadar={effectiveThreatRadar}
+                  canUndo={canUndo}
+                  rewindSealed={tower.trialDisablesRewind}
+                  radarSealed={tower.trialSealsRadarAndEval}
+                  onUndo={launchers.handleUndo}
+                  onToggleRadar={() => {
+                    if (tower.trialSealsRadarAndEval) return;
+                    audioEngine.playUiClick();
+                    updatePrefs({ threatRadar: !profile.preferences.threatRadar });
+                  }}
+                  onToggleViewMode={() => {
+                    audioEngine.playUiClick();
+                    updatePrefs({
+                      viewMode: profile.preferences.viewMode === '3d' ? '2d' : '3d',
+                    });
+                  }}
+                  onResetCamera={() => {
+                    audioEngine.playUiClick();
+                    setResetCameraNonce((n) => n + 1);
+                  }}
+                  onOpenMenu={() => {
+                    audioEngine.playUiClick();
+                    setMenuOpen(true);
+                  }}
+                />
+              </footer>
+            )
           )}
         </div>
 
+        {/* Desktop-only Compact Tactical Chronicle Sidebar in Puzzle Mode */}
+        {screen === 'puzzle' && puzzle.activePuzzle && (
+          <PuzzleChronicleSidebar
+            activePuzzle={puzzle.activePuzzle}
+            isDailySession={puzzle.isDailySession}
+            activeStreak={puzzle.activeStreak}
+            solvedIds={profile.puzzleStats.solvedIds}
+            puzzleMovesSan={puzzle.puzzleMovesSan}
+            dailyPuzzleId={puzzle.dailyPuzzle.id}
+            onLaunchPuzzle={puzzle.launchPuzzle}
+            onOpenLibrary={() => openTrainingLibrary('puzzles')}
+          />
+        )}
+
+        {/* Desktop-only Compact Endgame Dojo Sidebar */}
+        {screen === 'dojo' && dojo.activeDrill && (
+          <DojoChronicleSidebar
+            activeDrill={dojo.activeDrill}
+            dojoProgress={profile.dojoProgress}
+            dojoMovesSan={dojo.dojoMovesSan}
+            coachOverlayEnabled={dojo.coachOverlayEnabled}
+            dojoGuide={dojo.dojoGuide}
+            onToggleCoachOverlay={dojo.toggleCoachOverlay}
+            onLaunchDojoDrill={dojo.launchDojoDrill}
+            onOpenDojoLibrary={() => openTrainingLibrary('dojo')}
+          />
+        )}
+
         {/* Desktop-only Compact Notation Sheet (lg: only — never clutters mobile!) */}
         {screen === 'playing' && !reviewSummary && (
-          <aside className="hidden lg:flex w-72 shrink-0 flex-col bg-[#10141F] border-l border-white/8 p-4">
-            <div className="flex items-center justify-between pb-3 border-b border-white/8">
-              <div>
-                <h2 className="font-display text-sm font-semibold text-[#F3EFE6]">
-                  Match Chronicle
-                </h2>
-                <p className="text-xs text-[#A9B1C2] truncate max-w-[180px]">
-                  {openingName || 'Opening Phase'}
-                </p>
-              </div>
-              <span className="font-mono-chess text-xs text-[#D4AF37]">
-                Elo {profile.elo}
-              </span>
-            </div>
-
-            <div className="flex-1 overflow-y-auto py-3 space-y-1">
-              {moveRows.length === 0 ? (
-                <p className="text-xs text-[#768096] py-8 text-center">
-                  No moves played yet. Select a piece to begin.
-                </p>
-              ) : (
-                moveRows.map((row) => (
-                  <div
-                    key={row.num}
-                    className="grid grid-cols-12 items-center text-xs font-mono-chess py-1 px-2 rounded-lg hover:bg-white/4"
-                  >
-                    <span className="col-span-2 text-[#768096]">{row.num}.</span>
-                    <span className="col-span-5 flex items-center gap-1.5 text-[#F3EFE6]">
-                      {row.white && (
-                        <>
-                          <span>{row.white.san}</span>
-                          <span
-                            className="text-[10px] font-bold"
-                            style={{
-                              color: CLASSIFICATION_META[row.white.classification].color,
-                            }}
-                          >
-                            {CLASSIFICATION_META[row.white.classification].symbol}
-                          </span>
-                        </>
-                      )}
-                    </span>
-                    <span className="col-span-5 flex items-center gap-1.5 text-[#F3EFE6]">
-                      {row.black && (
-                        <>
-                          <span>{row.black.san}</span>
-                          <span
-                            className="text-[10px] font-bold"
-                            style={{
-                              color: CLASSIFICATION_META[row.black.classification].color,
-                            }}
-                          >
-                            {CLASSIFICATION_META[row.black.classification].symbol}
-                          </span>
-                        </>
-                      )}
-                    </span>
-                  </div>
-                ))
-              )}
-            </div>
-
-            <div className="pt-3 border-t border-white/8 text-[11px] text-[#768096] flex items-center justify-between">
-              <span>Threat Radar: {profile.preferences.threatRadar ? 'Active' : 'Off'}</span>
-              <span>{threats.hangingSquares.length} hanging</span>
-            </div>
-          </aside>
+          <MatchChronicleSidebar
+            openingName={openingName}
+            elo={profile.elo}
+            moveRows={moveRows}
+            trialSealsRadarAndEval={tower.trialSealsRadarAndEval}
+            effectiveThreatRadar={effectiveThreatRadar}
+            threats={threats}
+          />
         )}
       </div>
 
-      {/* Title Screen & Bot Academy Selector Overlay */}
-      {screen === 'title' && (
-        <TitleScreen
-          profile={profile}
-          selectedMode={mode}
-          onSelectMode={setMode}
-          selectedBotId={botId}
-          onSelectBot={setBotId}
-          playerColor={playerColor}
-          onSelectColor={setPlayerColor}
-          trainingMode={profile.preferences.trainingMode}
-          onToggleTrainingMode={(val) => updatePrefs({ trainingMode: val })}
-          savedGame={savedGame}
-          onStartMatch={handleStartNewMatch}
-          onResumeMatch={handleResumeSavedMatch}
-        />
-      )}
-
-      {/* Pawn Promotion Picker Modal */}
-      {pendingPromotion && (
-        <PromotionModal
-          color={chessRef.current.turn()}
-          onChoose={(piece) => executePlayerMove(pendingPromotion.from, pendingPromotion.to, piece)}
-          onCancel={() => setPendingPromotion(null)}
-        />
-      )}
-
-      {/* Menu, Themes & Chronicle Drawer */}
-      <MenuDrawer
-        open={menuOpen}
-        onClose={() => setMenuOpen(false)}
+      {/* Modular Title Overlay, Modals, Bottom Sheets & Drawers */}
+      <AppModalSheets
+        screen={screen}
         profile={profile}
         mode={mode}
+        botId={botId}
+        playerColor={playerColor}
+        orientation={orientation}
+        currentChessTurn={chessRef.current.turn()}
+        playerName={rivalry.playerName}
+        friendName={rivalry.friendName}
+        towerFloor={tower.towerFloor}
+        towerTrialEnabled={tower.towerTrialEnabled}
+        trialDisablesRewind={tower.trialDisablesRewind}
+        trialSealsRadarAndEval={tower.trialSealsRadarAndEval}
+        savedGame={savedGame}
         matchHistory={matchHistory}
-        onSelectTheme={(theme: ThemeId) => {
-          audioEngine.playUiClick();
-          updatePrefs({ theme });
-        }}
-        onToggleMute={() => updatePrefs({ muted: !profile.preferences.muted })}
-        onToggleEvalBar={() => updatePrefs({ showEvalBar: !profile.preferences.showEvalBar })}
-        onToggleAutoFlip={() =>
-          updatePrefs({ autoFlipPassAndPlay: !profile.preferences.autoFlipPassAndPlay })
-        }
-        onToggleTrainingMode={() =>
-          updatePrefs({ trainingMode: !profile.preferences.trainingMode })
-        }
+        moves={moves}
+        dailyPuzzle={puzzle.dailyPuzzle}
+        dailySolvedToday={puzzle.dailySolvedToday}
+        activeStreak={puzzle.activeStreak}
+        activePuzzle={puzzle.activePuzzle}
+        isDailySession={puzzle.isDailySession}
+        puzzleFeedback={puzzle.puzzleFeedback}
+        puzzleWrongCount={puzzle.puzzleWrongCount}
+        puzzleHintsUsed={puzzle.puzzleHintsUsed}
+        puzzleLibraryOpen={puzzle.puzzleLibraryOpen}
+        trainingLibraryTab={trainingLibraryTab}
+        activeDojoDrill={dojo.activeDrill}
+        dojoStatus={dojo.dojoStatus}
+        dojoResultReason={dojo.dojoResultReason}
+        dojoPlayerMoves={dojo.dojoPlayerMoves}
+        dojoEarnedStars={dojo.dojoEarnedStars}
+        pendingPromotion={pendingPromotion}
+        menuOpen={menuOpen}
+        dnaDrawerOpen={dnaDrawerOpen}
+        reviewSummary={reviewSummary}
+        replayPly={replayPly}
+        onSelectMode={setMode}
+        onSelectBot={setBotId}
+        onSelectTowerFloor={tower.setTowerFloor}
+        onToggleTowerTrial={tower.setTowerTrialEnabled}
+        onSelectColor={setPlayerColor}
+        onChangePlayerName={rivalry.handleChangePlayerName}
+        onChangeFriendName={rivalry.setFriendName}
+        onSaveFriend={rivalry.handleSaveFriend}
+        onUpdatePrefs={updatePrefs}
+        onSelectProfileBorder={handleSelectProfileBorder}
+        onStartNewMatch={launchers.handleStartNewMatch}
+        onStartTowerFloor={tower.handleStartTowerFloor}
+        onStartWhatsAppRivalry={rivalry.handleStartWhatsAppRivalry}
+        onResumeSavedMatch={launchers.handleResumeSavedMatch}
+        onSwitchGameMode={launchers.handleSwitchGameMode}
+        onLaunchPuzzle={puzzle.launchPuzzle}
+        onLaunchDojoDrill={dojo.launchDojoDrill}
+        onOpenEndgameDojo={() => openTrainingLibrary('dojo')}
+        onRetryDojoDrill={dojo.resetDojoDrill}
+        onExecutePuzzleAttempt={puzzle.executePuzzleAttempt}
+        onExecuteDojoPlayerMove={dojo.executeDojoPlayerMove}
+        onExecutePlayerMove={executePlayerMove}
+        onClosePuzzleLibrary={() => puzzle.setPuzzleLibraryOpen(false)}
+        onCancelPromotion={() => setPendingPromotion(null)}
+        onCloseMenu={() => setMenuOpen(false)}
+        onOpenDnaDrawer={handleOpenDnaDrawer}
+        onCloseDnaDrawer={() => setDnaDrawerOpen(false)}
+        onLaunchDnaTarget={launchers.handleLaunchDnaTarget}
         onFlipBoard={() => setOrientation((o) => (o === 'w' ? 'b' : 'w'))}
-        onNewMatch={handleStartNewMatch}
-        onReturnToTitle={() => {
-          gameSessionIdRef.current++;
-          setIsBotThinking(false);
-          setReviewSummary(null);
-          setScreen('title');
-        }}
-        onResignAndReview={() => {
-          const reason = mode === 'bot' ? 'Resigned Match' : 'Match Ended for Review';
-          const res = mode === 'bot' ? 'loss' : 'draw';
-          finalizeGame(moves, reason, res);
-        }}
+        onReturnToTitle={handleReturnToTitle}
+        onResignAndReview={handleResignAndReview}
         onOpenHistoryReview={(summary) => {
           setReviewSummary(summary);
           setReplayPly(summary.moves.length);
           setScreen('gameover');
         }}
+        onSetReplayPly={setReplayPly}
+        onCloseReview={() => {
+          setReviewSummary(null);
+          setScreen('title');
+        }}
       />
-
-      {/* Post-Game Review Screen & Live Board Replay Scrubber */}
-      {reviewSummary && (
-        <PostGameReview
-          summary={reviewSummary}
-          replayPly={replayPly}
-          onSetReplayPly={setReplayPly}
-          onPlayAgain={handleStartNewMatch}
-          onCloseReview={() => {
-            setReviewSummary(null);
-            setScreen('title');
-          }}
-        />
-      )}
     </div>
   );
 }

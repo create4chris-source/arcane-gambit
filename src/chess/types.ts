@@ -1,8 +1,26 @@
 import type { Color, PieceSymbol, Square } from 'chess.js';
 
-export type GameMode = 'bot' | 'pass_and_play' | 'analysis';
+export type GameMode = 'bot' | 'tower' | 'whatsapp_rivalry' | 'pass_and_play' | 'analysis';
 
 export type ThemeId = 'gothic' | 'ice' | 'cardboard';
+
+export type PieceFinishId =
+  | 'theme_default'
+  | 'weathered_marble'
+  | 'molten_obsidian'
+  | 'celestial_jade'
+  | 'astral_silver'
+  | 'eclipse_onyx'
+  | 'sovereign_gold';
+
+export type TowerTrialId =
+  | 'blitz_torch'
+  | 'no_second_chances'
+  | 'blind_radar'
+  | 'fog_of_war'
+  | 'archmage_crucible';
+
+export type ProfileBorderId = 'default' | 'archmage';
 
 export type ViewMode = '3d' | '2d';
 
@@ -155,6 +173,29 @@ export interface EvaluatedMove {
   isCheck: boolean;
   isCheckmate: boolean;
   isCastle: boolean;
+  isEnPassant?: boolean;
+  isDraw?: boolean;
+}
+
+export interface LastMoveVisual {
+  from: Square;
+  to: Square;
+  color?: Color;
+  captured?: boolean;
+  capturedPiece?: PieceSymbol;
+  isCheck?: boolean;
+  isCheckmate?: boolean;
+  isDraw?: boolean;
+  isCastle?: boolean;
+  castleRookFrom?: Square | null;
+  castleRookTo?: Square | null;
+  promotion?: PieceSymbol;
+  isEnPassant?: boolean;
+  enPassantCapturedSquare?: Square | null;
+  defeatedKingSquare?: Square | null;
+  piece?: PieceSymbol;
+  classification?: MoveClassification;
+  nonce: number;
 }
 
 export interface ThreatInfo {
@@ -162,6 +203,23 @@ export interface ThreatInfo {
   attackedValuableSquares: Square[]; // Attacked by lower-value piece
   checkedKingSquare: Square | null;
   attackersBySquare: Partial<Record<Square, Square[]>>;
+}
+
+export type TacticalMotifType =
+  | 'royal_fork'
+  | 'fork'
+  | 'absolute_pin'
+  | 'skewer'
+  | 'discovered_check';
+
+export interface TacticalMotif {
+  type: TacticalMotifType;
+  label: string;
+  attackerSquare: Square;
+  targetSquares: Square[];
+  movedFromSquare?: Square;
+  movedToSquare?: Square;
+  nonce?: number;
 }
 
 export interface EvalScore {
@@ -191,6 +249,17 @@ export interface MatchSummary {
   totalPlies: number;
   openingName: string;
   moves: EvaluatedMove[];
+  towerFloor?: number | null;
+  towerTrialId?: TowerTrialId | null;
+  newlyUnlockedFloor?: number | null;
+  newlyUnlockedFinish?: PieceFinishId | null;
+  newlyUnlockedCampaignBadge?: boolean;
+  newlyUnlockedProfileBorder?: ProfileBorderId | null;
+  whiteName?: string;
+  blackName?: string;
+  rivalName?: string;
+  rivalryMatchId?: string;
+  shareHashUrl?: string;
 }
 
 export interface SavedGameState {
@@ -205,10 +274,18 @@ export interface SavedGameState {
   evalCp: number;
   mateIn: number | null;
   updatedAt: number;
+  towerFloor?: number | null;
+  towerTrialEnabled?: boolean;
+  towerClockRemainingMs?: number | null;
+  whiteName?: string;
+  blackName?: string;
+  rivalryMatchId?: string;
+  rivalryLastMoveTs?: number;
 }
 
 export interface UserPreferences {
   theme: ThemeId;
+  pieceFinish: PieceFinishId;
   viewMode: ViewMode;
   muted: boolean;
   showEvalBar: boolean;
@@ -217,15 +294,136 @@ export interface UserPreferences {
   trainingMode: boolean;
 }
 
+export interface TowerProgress {
+  highestUnlockedFloor: number; // 1..6
+  clearedFloors: number[];
+  trialClearedFloors: number[];
+  unlockedFinishes: PieceFinishId[];
+  campaignCompleted: boolean;
+}
+
+export interface PuzzleStats {
+  currentStreak: number;
+  bestStreak: number;
+  lastSolvedDailyDate: string | null; // Local YYYY-MM-DD
+  solvedIds: string[];
+  totalSolved: number;
+}
+
+export interface TacticalPuzzle {
+  id: string;
+  title: string;
+  motif: string;
+  rating: number;
+  fen: string; // Starting FEN before optional setupMoveUci
+  setupMoveUci?: string; // Optional opponent blunder played on entry for context
+  solutionUci: string[]; // Alternating: [playerMove1, opponentReply1, playerMove2, ...]
+  explanation: string;
+}
+
+export interface RivalProfile {
+  id: string;
+  name: string;
+  wins: number;
+  losses: number;
+  draws: number;
+  gamesPlayed: number;
+  accuracySum: number;
+  brilliantMoves: number;
+  lastPlayedIso: string;
+}
+
+export interface WhatsAppMatchPayload {
+  v: 1;
+  id: string;
+  pgn: string;
+  w: string;
+  b: string;
+  t: ThemeId;
+  ts: number;
+  lc?: MoveClassification;
+}
+
+export type DojoDrillId =
+  | 'dojo-kq-mate'
+  | 'dojo-kr-box'
+  | 'dojo-opposition'
+  | 'dojo-rule-of-square'
+  | 'dojo-lucena'
+  | 'dojo-philidor'
+  | 'dojo-zugzwang'
+  | 'dojo-two-bishops';
+
+export type DojoObjective =
+  | 'checkmate'
+  | 'promote_safely'
+  | 'hold_draw'
+  | 'win_pawn_or_promote';
+
+export interface DojoDrillRecord {
+  stars: 1 | 2 | 3;
+  bestMoves: number;
+  completions: number;
+  lastCompletedIso: string;
+}
+
+export type DojoProgress = Record<string, DojoDrillRecord>;
+
+export interface DojoOverlaySquare {
+  square: Square;
+  tone: 'gold' | 'cyan' | 'emerald' | 'amber';
+  label?: string;
+}
+
+export interface RuleOfSquareBounds {
+  pawnSquare: Square;
+  queenSquare: Square;
+  minFile: number; // 0..7 (a..h)
+  maxFile: number; // 0..7
+  minRank: number; // 0..7 (1..8)
+  maxRank: number; // 0..7
+  kingInside: boolean;
+  enemyKingSquare: Square;
+}
+
+export interface DojoCoachGuide {
+  squares: DojoOverlaySquare[];
+  ruleOfSquare?: RuleOfSquareBounds | null;
+  tip: string;
+}
+
+export interface EndgameDrill {
+  id: DojoDrillId;
+  order: number;
+  title: string;
+  subtitle: string;
+  category: 'Checkmate' | 'Pawn Endgame' | 'Rook Endgame' | 'Tactical Trap';
+  difficulty: 'Fundamentals' | 'Intermediate' | 'Master';
+  fen: string;
+  playerColor: Color;
+  objective: DojoObjective;
+  objectiveLabel: string;
+  maxMoves: number;
+  starThresholds: [number, number, number]; // [3-star max moves, 2-star max moves, 1-star max moves]
+  openingTip: string;
+}
+
 export interface PlayerProfile {
+  displayName: string;
   elo: number;
   eloHistory: { dateIso: string; elo: number }[];
   unlockedBadges: string[];
+  profileBorder: ProfileBorderId;
+  unlockedProfileBorders: ProfileBorderId[];
   gamesPlayed: number;
   wins: number;
   draws: number;
   losses: number;
   preferences: UserPreferences;
+  puzzleStats: PuzzleStats;
+  towerProgress: TowerProgress;
+  rivals: RivalProfile[];
+  dojoProgress: DojoProgress;
 }
 
 export interface WorkerBestMoveRequest {
@@ -251,10 +449,19 @@ export interface WorkerEvalPositionRequest {
   depth?: number;
 }
 
+export interface WorkerDetectMotifsRequest {
+  id: number;
+  type: 'detect_motifs';
+  fenBefore: string;
+  moveUci: string;
+  fenAfter: string;
+}
+
 export type WorkerRequest =
   | WorkerBestMoveRequest
   | WorkerEvaluateMoveRequest
-  | WorkerEvalPositionRequest;
+  | WorkerEvalPositionRequest
+  | WorkerDetectMotifsRequest;
 
 export type WorkerResponse =
   | {
@@ -290,6 +497,11 @@ export type WorkerResponse =
       bestMoveUci: string | null;
       bestMoveSan: string | null;
       depth: number;
+    }
+  | {
+      id: number;
+      type: 'detect_motifs_result';
+      motif: TacticalMotif | null;
     }
   | {
       id: number;

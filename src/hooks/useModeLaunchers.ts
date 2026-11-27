@@ -1,0 +1,577 @@
+import { useCallback, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
+import { Chess, type Color, type Square } from 'chess.js';
+import type { DnaTargetAction } from '../chess/dna';
+import { CURATED_PUZZLES, pickNextPracticePuzzle } from '../chess/puzzles';
+import { extractCompactMovetext, sanitizePlayerName, upsertRivalProfile } from '../chess/rivalry';
+import { getTowerFloor } from '../chess/tower';
+import type {
+  EvaluatedMove,
+  GameMode,
+  LastMoveVisual,
+  MatchSummary,
+  PlayerProfile,
+  SavedGameState,
+  TacticalPuzzle,
+  WhatsAppMatchPayload,
+} from '../chess/types';
+import { audioEngine } from '../services/audio';
+import { clearActiveGame, saveActiveGame, saveProfile } from '../services/storage';
+import type { AppScreenState } from './usePuzzleSession';
+
+export interface UseModeLaunchersParams {
+  chessRef: MutableRefObject<Chess>;
+  gameSessionIdRef: MutableRefObject<number>;
+  moveNonceRef: MutableRefObject<number>;
+  towerClockMsRef: MutableRefObject<number | null>;
+  mode: GameMode;
+  botId: string;
+  playerColor: Color;
+  playerName: string;
+  friendName: string;
+  rivalryWhiteName: string;
+  rivalryBlackName: string;
+  rivalryMatchId: string;
+  rivalryLastMoveTs: number;
+  rivalryMinPlyForUndo: number;
+  towerFloor: number;
+  towerTrialEnabled: boolean;
+  activeTowerBotId: string;
+  trialDisablesRewind: boolean;
+  profile: PlayerProfile;
+  savedGame: SavedGameState | null;
+  moves: EvaluatedMove[];
+  reviewSummary: MatchSummary | null;
+  dailyPuzzleId: string;
+  setProfile: Dispatch<SetStateAction<PlayerProfile>>;
+  setMode: Dispatch<SetStateAction<GameMode>>;
+  setBotId: Dispatch<SetStateAction<string>>;
+  setPlayerColor: Dispatch<SetStateAction<Color>>;
+  setOrientation: Dispatch<SetStateAction<Color>>;
+  setTowerFloor: Dispatch<SetStateAction<number>>;
+  setTowerTrialEnabled: Dispatch<SetStateAction<boolean>>;
+  setTowerClockMs: Dispatch<SetStateAction<number | null>>;
+  setRivalryWhiteName: Dispatch<SetStateAction<string>>;
+  setRivalryBlackName: Dispatch<SetStateAction<string>>;
+  setRivalryMatchId: Dispatch<SetStateAction<string>>;
+  setRivalryLastMoveTs: Dispatch<SetStateAction<number>>;
+  setRivalryMinPlyForUndo: Dispatch<SetStateAction<number>>;
+  setFen: Dispatch<SetStateAction<string>>;
+  setMoves: Dispatch<SetStateAction<EvaluatedMove[]>>;
+  setOpeningName: Dispatch<SetStateAction<string>>;
+  setEvalCp: Dispatch<SetStateAction<number>>;
+  setMateIn: Dispatch<SetStateAction<number | null>>;
+  setSelectedSquare: Dispatch<SetStateAction<Square | null>>;
+  setLastMoveVisual: Dispatch<SetStateAction<LastMoveVisual | null>>;
+  setPendingPromotion: Dispatch<SetStateAction<{ from: Square; to: Square } | null>>;
+  setIsBotThinking: Dispatch<SetStateAction<boolean>>;
+  setIsEvaluating: Dispatch<SetStateAction<boolean>>;
+  setCoachExpanded: Dispatch<SetStateAction<boolean>>;
+  setShowBestMoveArrow: Dispatch<SetStateAction<boolean>>;
+  setReviewSummary: Dispatch<SetStateAction<MatchSummary | null>>;
+  setMenuOpen: Dispatch<SetStateAction<boolean>>;
+  setDnaDrawerOpen: Dispatch<SetStateAction<boolean>>;
+  setScreen: Dispatch<SetStateAction<AppScreenState>>;
+  setSavedGame: Dispatch<SetStateAction<SavedGameState | null>>;
+  updatePrefs: (patch: Partial<PlayerProfile['preferences']>) => void;
+  syncWhatsAppHash: (payload: WhatsAppMatchPayload) => string;
+  handleStartTowerFloor: (floorArg?: number, trialArg?: boolean) => void;
+  handleStartWhatsAppRivalry: (sideOverride?: Color) => void;
+  launchPuzzle: (puzzle: TacticalPuzzle, isDaily: boolean) => void;
+  triggerBotTurn: (
+    sessionId: number,
+    currentMoves: EvaluatedMove[],
+    overrides?: { mode?: GameMode; botId?: string; playerColor?: Color },
+  ) => Promise<void>;
+}
+
+export function useModeLaunchers({
+  chessRef,
+  gameSessionIdRef,
+  moveNonceRef,
+  towerClockMsRef,
+  mode,
+  botId,
+  playerColor,
+  playerName,
+  friendName,
+  rivalryWhiteName,
+  rivalryBlackName,
+  rivalryMatchId,
+  rivalryLastMoveTs,
+  rivalryMinPlyForUndo,
+  towerFloor,
+  towerTrialEnabled,
+  activeTowerBotId,
+  trialDisablesRewind,
+  profile,
+  savedGame,
+  moves,
+  reviewSummary,
+  dailyPuzzleId,
+  setProfile,
+  setMode,
+  setBotId,
+  setPlayerColor,
+  setOrientation,
+  setTowerFloor,
+  setTowerTrialEnabled,
+  setTowerClockMs,
+  setRivalryWhiteName,
+  setRivalryBlackName,
+  setRivalryMatchId,
+  setRivalryLastMoveTs,
+  setRivalryMinPlyForUndo,
+  setFen,
+  setMoves,
+  setOpeningName,
+  setEvalCp,
+  setMateIn,
+  setSelectedSquare,
+  setLastMoveVisual,
+  setPendingPromotion,
+  setIsBotThinking,
+  setIsEvaluating,
+  setCoachExpanded,
+  setShowBestMoveArrow,
+  setReviewSummary,
+  setMenuOpen,
+  setDnaDrawerOpen,
+  setScreen,
+  setSavedGame,
+  updatePrefs,
+  syncWhatsAppHash,
+  handleStartTowerFloor,
+  handleStartWhatsAppRivalry,
+  launchPuzzle,
+  triggerBotTurn,
+}: UseModeLaunchersParams) {
+  // Start a fresh match
+  const handleStartNewMatch = useCallback(() => {
+    if (mode === 'tower') {
+      handleStartTowerFloor(towerFloor, towerTrialEnabled);
+      return;
+    }
+    if (mode === 'whatsapp_rivalry') {
+      handleStartWhatsAppRivalry(playerColor);
+      return;
+    }
+    audioEngine.playUiClick();
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+    if (mode === 'pass_and_play') {
+      const cleanMe = sanitizePlayerName(playerName, profile.displayName || 'You');
+      const cleanFriend = sanitizePlayerName(friendName, 'Black Player');
+      setRivalryWhiteName(cleanMe);
+      setRivalryBlackName(cleanFriend);
+      if (friendName.trim()) {
+        setProfile((prev) => {
+          const { rivals } = upsertRivalProfile(prev.rivals, cleanFriend);
+          const next: PlayerProfile = { ...prev, displayName: cleanMe, rivals };
+          saveProfile(next).catch(() => {});
+          return next;
+        });
+      }
+    }
+    gameSessionIdRef.current++;
+    const fresh = new Chess();
+    chessRef.current = fresh;
+    setTowerClockMs(null);
+    setFen(fresh.fen());
+    setMoves([]);
+    setOpeningName('');
+    setEvalCp(15);
+    setMateIn(null);
+    setSelectedSquare(null);
+    setLastMoveVisual(null);
+    setPendingPromotion(null);
+    setIsBotThinking(false);
+    setIsEvaluating(false);
+    setCoachExpanded(false);
+    setShowBestMoveArrow(false);
+    setReviewSummary(null);
+    setOrientation(mode === 'bot' ? playerColor : 'w');
+    setScreen('playing');
+    clearActiveGame().catch(() => {});
+    setSavedGame(null);
+
+    // If playing vs Bot as Black, Bot makes the opening move immediately
+    if (mode === 'bot' && playerColor === 'b') {
+      const sid = gameSessionIdRef.current;
+      setTimeout(() => triggerBotTurn(sid, []), 320);
+    }
+  }, [
+    chessRef,
+    friendName,
+    gameSessionIdRef,
+    handleStartTowerFloor,
+    handleStartWhatsAppRivalry,
+    mode,
+    playerColor,
+    playerName,
+    profile.displayName,
+    setCoachExpanded,
+    setEvalCp,
+    setFen,
+    setIsBotThinking,
+    setIsEvaluating,
+    setLastMoveVisual,
+    setMateIn,
+    setMoves,
+    setOpeningName,
+    setOrientation,
+    setPendingPromotion,
+    setProfile,
+    setReviewSummary,
+    setRivalryBlackName,
+    setRivalryWhiteName,
+    setSavedGame,
+    setScreen,
+    setSelectedSquare,
+    setShowBestMoveArrow,
+    setTowerClockMs,
+    towerFloor,
+    towerTrialEnabled,
+    triggerBotTurn,
+  ]);
+
+  // Switch Game Mode / Bot Tier / Color directly from the in-game Modes Bottom Sheet
+  const handleSwitchGameMode = useCallback(
+    (nextMode: GameMode, nextBotId: string, nextColor: Color) => {
+      audioEngine.playUiClick();
+      if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
+      }
+      gameSessionIdRef.current++;
+      const fresh = new Chess();
+      chessRef.current = fresh;
+      setMode(nextMode);
+      setBotId(nextBotId);
+      setPlayerColor(nextColor);
+      setTowerClockMs(null);
+      setFen(fresh.fen());
+      setMoves([]);
+      setOpeningName('');
+      setEvalCp(15);
+      setMateIn(null);
+      setSelectedSquare(null);
+      setLastMoveVisual(null);
+      setPendingPromotion(null);
+      setIsBotThinking(false);
+      setIsEvaluating(false);
+      setCoachExpanded(false);
+      setShowBestMoveArrow(false);
+      setReviewSummary(null);
+      setOrientation(nextMode === 'bot' ? nextColor : 'w');
+      setScreen('playing');
+      clearActiveGame().catch(() => {});
+      setSavedGame(null);
+
+      if (nextMode === 'bot' && nextColor === 'b') {
+        const sid = gameSessionIdRef.current;
+        setTimeout(
+          () =>
+            triggerBotTurn(sid, [], {
+              mode: nextMode,
+              botId: nextBotId,
+              playerColor: nextColor,
+            }),
+          320,
+        );
+      }
+    },
+    [
+      chessRef,
+      gameSessionIdRef,
+      setBotId,
+      setCoachExpanded,
+      setEvalCp,
+      setFen,
+      setIsBotThinking,
+      setIsEvaluating,
+      setLastMoveVisual,
+      setMateIn,
+      setMode,
+      setMoves,
+      setOpeningName,
+      setOrientation,
+      setPendingPromotion,
+      setPlayerColor,
+      setReviewSummary,
+      setSavedGame,
+      setScreen,
+      setSelectedSquare,
+      setShowBestMoveArrow,
+      setTowerClockMs,
+      triggerBotTurn,
+    ],
+  );
+
+  // Jump directly into a targeted practice match or curated tactical puzzle from Wizard's DNA
+  const handleLaunchDnaTarget = useCallback(
+    (action: DnaTargetAction) => {
+      setDnaDrawerOpen(false);
+      setMenuOpen(false);
+      if (action.type === 'puzzle') {
+        const target =
+          CURATED_PUZZLES.find((p) => p.id === action.puzzleId) ??
+          pickNextPracticePuzzle(profile.puzzleStats.solvedIds);
+        launchPuzzle(target, target.id === dailyPuzzleId);
+        return;
+      }
+      if (action.trainingMode && !profile.preferences.trainingMode) {
+        updatePrefs({ trainingMode: true });
+      }
+      handleSwitchGameMode('bot', action.botId, 'w');
+    },
+    [
+      dailyPuzzleId,
+      handleSwitchGameMode,
+      launchPuzzle,
+      profile.preferences.trainingMode,
+      profile.puzzleStats.solvedIds,
+      setDnaDrawerOpen,
+      setMenuOpen,
+      updatePrefs,
+    ],
+  );
+
+  // Resume saved unfinished match from IndexedDB/localStorage
+  const handleResumeSavedMatch = useCallback(() => {
+    if (!savedGame) return;
+    audioEngine.playUiClick();
+    gameSessionIdRef.current++;
+    const restored = new Chess();
+    if (savedGame.pgn) {
+      try {
+        restored.loadPgn(savedGame.pgn);
+      } catch {
+        restored.load(savedGame.fen);
+      }
+    } else {
+      restored.load(savedGame.fen);
+    }
+    chessRef.current = restored;
+    const isSavedVsBot = savedGame.mode === 'bot' || savedGame.mode === 'tower';
+    setMode(savedGame.mode);
+    setBotId(savedGame.botId);
+    setPlayerColor(savedGame.playerColor);
+    if (savedGame.mode === 'tower') {
+      const fl = savedGame.towerFloor ?? 1;
+      const spec = getTowerFloor(fl);
+      const trialOn = Boolean(savedGame.towerTrialEnabled && spec.trial);
+      setTowerFloor(fl);
+      setTowerTrialEnabled(trialOn);
+      const fallbackMs =
+        trialOn && spec.trial?.perMoveSeconds
+          ? spec.trial.perMoveSeconds * 1000
+          : trialOn && spec.trial?.rapidTotalSeconds
+            ? spec.trial.rapidTotalSeconds * 1000
+            : null;
+      setTowerClockMs(savedGame.towerClockRemainingMs ?? fallbackMs);
+    } else {
+      setTowerClockMs(null);
+    }
+    if (savedGame.mode === 'whatsapp_rivalry' || savedGame.mode === 'pass_and_play') {
+      if (savedGame.whiteName) setRivalryWhiteName(savedGame.whiteName);
+      if (savedGame.blackName) setRivalryBlackName(savedGame.blackName);
+      if (savedGame.rivalryMatchId) setRivalryMatchId(savedGame.rivalryMatchId);
+      if (savedGame.rivalryLastMoveTs) setRivalryLastMoveTs(savedGame.rivalryLastMoveTs);
+      setRivalryMinPlyForUndo(Math.max(0, savedGame.moves.length - 1));
+    }
+    setOrientation(
+      isSavedVsBot || savedGame.mode === 'whatsapp_rivalry'
+        ? savedGame.playerColor
+        : restored.turn(),
+    );
+    setFen(restored.fen());
+    setMoves(savedGame.moves);
+    setOpeningName(savedGame.openingName);
+    setEvalCp(savedGame.evalCp);
+    setMateIn(savedGame.mateIn);
+    const last = savedGame.moves[savedGame.moves.length - 1];
+    setLastMoveVisual(
+      last
+        ? {
+            from: last.from,
+            to: last.to,
+            piece: last.piece,
+            classification: last.classification,
+            nonce: ++moveNonceRef.current,
+          }
+        : null,
+    );
+    setReviewSummary(null);
+    setScreen('playing');
+
+    if (isSavedVsBot && restored.turn() !== savedGame.playerColor && !restored.isGameOver()) {
+      const sid = gameSessionIdRef.current;
+      setTimeout(
+        () =>
+          triggerBotTurn(sid, savedGame.moves, {
+            mode: savedGame.mode,
+            botId: savedGame.botId,
+            playerColor: savedGame.playerColor,
+          }),
+        320,
+      );
+    }
+  }, [
+    chessRef,
+    gameSessionIdRef,
+    moveNonceRef,
+    savedGame,
+    setBotId,
+    setEvalCp,
+    setFen,
+    setLastMoveVisual,
+    setMateIn,
+    setMode,
+    setMoves,
+    setOpeningName,
+    setOrientation,
+    setPlayerColor,
+    setReviewSummary,
+    setRivalryBlackName,
+    setRivalryLastMoveTs,
+    setRivalryMatchId,
+    setRivalryMinPlyForUndo,
+    setRivalryWhiteName,
+    setScreen,
+    setTowerClockMs,
+    setTowerFloor,
+    setTowerTrialEnabled,
+    triggerBotTurn,
+  ]);
+
+  // Undo / Time-Turner Rewind
+  const handleUndo = useCallback(() => {
+    if (moves.length === 0 || reviewSummary || trialDisablesRewind) return;
+    if (mode === 'whatsapp_rivalry' && moves.length <= rivalryMinPlyForUndo) return;
+    audioEngine.playUiClick();
+    gameSessionIdRef.current++; // cancel any in-flight bot calculation
+    setIsBotThinking(false);
+    setIsEvaluating(false);
+    setSelectedSquare(null);
+    setShowBestMoveArrow(false);
+
+    const chess = chessRef.current;
+    // In vs Bot / Tower mode, rewind back to player's turn (usually 2 plies if bot already replied, or 1 ply if bot hasn't moved yet)
+    let pliesToUndo = 1;
+    if ((mode === 'bot' || mode === 'tower') && chess.turn() === playerColor && moves.length >= 2) {
+      pliesToUndo = 2;
+    }
+
+    const remaining = moves.slice(0, Math.max(0, moves.length - pliesToUndo));
+    const rebuilt = new Chess();
+    for (const m of remaining) {
+      try {
+        rebuilt.move({ from: m.from, to: m.to, promotion: m.promotion });
+      } catch {
+        break;
+      }
+    }
+    chessRef.current = rebuilt;
+    setMoves(remaining);
+    setFen(rebuilt.fen());
+    const last = remaining[remaining.length - 1];
+    setEvalCp(last ? last.evalAfterCp : 15);
+    setMateIn(last ? last.mateIn ?? null : null);
+    setOpeningName(last?.openingName ?? '');
+    setLastMoveVisual(
+      last
+        ? {
+            from: last.from,
+            to: last.to,
+            piece: last.piece,
+            classification: last.classification,
+            nonce: ++moveNonceRef.current,
+          }
+        : null,
+    );
+
+    if (mode === 'whatsapp_rivalry') {
+      syncWhatsAppHash({
+        v: 1,
+        id: rivalryMatchId,
+        pgn: extractCompactMovetext(rebuilt),
+        w: rivalryWhiteName,
+        b: rivalryBlackName,
+        t: profile.preferences.theme,
+        ts: Date.now(),
+        lc: last?.classification,
+      });
+    }
+
+    if (remaining.length === 0) {
+      clearActiveGame().catch(() => {});
+      setSavedGame(null);
+    } else {
+      const payload: SavedGameState = {
+        fen: rebuilt.fen(),
+        pgn: rebuilt.pgn(),
+        mode,
+        botId: mode === 'tower' ? activeTowerBotId : botId,
+        playerColor,
+        trainingMode: profile.preferences.trainingMode,
+        moves: remaining,
+        openingName: last?.openingName ?? '',
+        evalCp: last ? last.evalAfterCp : 15,
+        mateIn: last ? last.mateIn ?? null : null,
+        updatedAt: Date.now(),
+        towerFloor: mode === 'tower' ? towerFloor : undefined,
+        towerTrialEnabled: mode === 'tower' ? towerTrialEnabled : undefined,
+        towerClockRemainingMs: mode === 'tower' ? towerClockMsRef.current ?? undefined : undefined,
+        whiteName:
+          mode === 'whatsapp_rivalry' || mode === 'pass_and_play' ? rivalryWhiteName : undefined,
+        blackName:
+          mode === 'whatsapp_rivalry' || mode === 'pass_and_play' ? rivalryBlackName : undefined,
+        rivalryMatchId: mode === 'whatsapp_rivalry' ? rivalryMatchId : undefined,
+        rivalryLastMoveTs: mode === 'whatsapp_rivalry' ? rivalryLastMoveTs : undefined,
+      };
+      saveActiveGame(payload).catch(() => {});
+      setSavedGame(payload);
+    }
+  }, [
+    activeTowerBotId,
+    botId,
+    chessRef,
+    gameSessionIdRef,
+    mode,
+    moveNonceRef,
+    moves,
+    playerColor,
+    profile.preferences.theme,
+    profile.preferences.trainingMode,
+    reviewSummary,
+    rivalryBlackName,
+    rivalryLastMoveTs,
+    rivalryMatchId,
+    rivalryMinPlyForUndo,
+    rivalryWhiteName,
+    setEvalCp,
+    setFen,
+    setIsBotThinking,
+    setIsEvaluating,
+    setLastMoveVisual,
+    setMateIn,
+    setMoves,
+    setOpeningName,
+    setSavedGame,
+    setSelectedSquare,
+    setShowBestMoveArrow,
+    syncWhatsAppHash,
+    towerClockMsRef,
+    towerFloor,
+    towerTrialEnabled,
+    trialDisablesRewind,
+  ]);
+
+  return {
+    handleStartNewMatch,
+    handleSwitchGameMode,
+    handleLaunchDnaTarget,
+    handleResumeSavedMatch,
+    handleUndo,
+  };
+}

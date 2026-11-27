@@ -1,5 +1,6 @@
 import { evaluatePlayedMove, findBotMove, searchPosition } from './engine';
-import type { WorkerRequest, WorkerResponse } from './types';
+import { detectTacticalMotif } from './motifs';
+import type { TacticalMotif, WorkerRequest, WorkerResponse } from './types';
 
 type PendingEntry = {
   resolve: (res: WorkerResponse) => void;
@@ -52,6 +53,9 @@ class ChessEngineClient {
           } else if (req.type === 'evaluate_move') {
             const r = evaluatePlayedMove(req.fenBefore, req.moveUci, req.fenAfter, req.moveHistoryUci);
             resolve({ id: req.id, type: 'evaluate_move_result', ...r });
+          } else if (req.type === 'detect_motifs') {
+            const motif = detectTacticalMotif(req.fenBefore, req.moveUci, req.fenAfter);
+            resolve({ id: req.id, type: 'detect_motifs_result', motif });
           } else {
             const r = searchPosition(req.fen, req.depth ?? 3, 240, true, 0.7);
             resolve({
@@ -98,6 +102,23 @@ class ChessEngineClient {
     });
     if (res.type !== 'evaluate_move_result') throw new Error('Unexpected response type');
     return res;
+  }
+
+  async detectMotif(
+    fenBefore: string,
+    moveUci: string,
+    fenAfter: string,
+  ): Promise<TacticalMotif | null> {
+    const id = this.nextId++;
+    const res = await this.send({
+      id,
+      type: 'detect_motifs',
+      fenBefore,
+      moveUci,
+      fenAfter,
+    });
+    if (res.type !== 'detect_motifs_result') throw new Error('Unexpected response type');
+    return res.motif;
   }
 
   async evaluatePosition(fen: string, depth = 3) {

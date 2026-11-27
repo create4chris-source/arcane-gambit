@@ -2,7 +2,9 @@ import React from 'react';
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
 import {
   CLASSIFICATION_META,
-  type MoveClassification,
+  type DojoCoachGuide,
+  type DojoOverlaySquare,
+  type TacticalMotif,
   type ThemeId,
   type ThreatInfo,
 } from '../chess/types';
@@ -87,6 +89,9 @@ interface ChessBoard2DProps {
   fen: string;
   orientation: Color;
   themeId: ThemeId;
+  fogOfWarEnabled?: boolean;
+  fogViewerColor?: Color;
+  visibleSquares?: Set<Square> | null;
   selectedSquare: Square | null;
   legalTargetSquares: Square[];
   captureTargetSquares: Square[];
@@ -94,8 +99,36 @@ interface ChessBoard2DProps {
   threatRadarEnabled: boolean;
   threats: ThreatInfo;
   bestMoveArrow: { from: Square; to: Square } | null;
+  dojoGuide?: DojoCoachGuide | null;
+  tacticalMotif?: TacticalMotif | null;
   onSquareClick: (sq: Square) => void;
 }
+
+const DOJO_TONE_STYLES: Record<
+  DojoOverlaySquare['tone'],
+  { bg: string; border: string; text: string }
+> = {
+  gold: {
+    bg: 'rgba(232, 201, 103, 0.28)',
+    border: 'rgba(244, 217, 124, 0.85)',
+    text: '#F7E396',
+  },
+  cyan: {
+    bg: 'rgba(76, 234, 217, 0.25)',
+    border: 'rgba(124, 234, 228, 0.82)',
+    text: '#9CF5EE',
+  },
+  emerald: {
+    bg: 'rgba(82, 214, 138, 0.25)',
+    border: 'rgba(126, 238, 168, 0.82)',
+    text: '#A5F5C3',
+  },
+  amber: {
+    bg: 'rgba(229, 143, 42, 0.28)',
+    border: 'rgba(245, 169, 76, 0.88)',
+    text: '#FFD19A',
+  },
+};
 
 function squareToGridPercent(sq: Square, orientation: Color): { x: number; y: number } {
   const fileIdx = sq.charCodeAt(0) - 97; // 0..7
@@ -112,6 +145,9 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
   fen,
   orientation,
   themeId,
+  fogOfWarEnabled = false,
+  fogViewerColor = 'w',
+  visibleSquares = null,
   selectedSquare,
   legalTargetSquares,
   captureTargetSquares,
@@ -119,6 +155,8 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
   threatRadarEnabled,
   threats,
   bestMoveArrow,
+  dojoGuide = null,
+  tacticalMotif = null,
   onSquareClick,
 }) => {
   const theme = THEMES[themeId];
@@ -133,6 +171,29 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
       ? [...threats.hangingSquares, ...threats.attackedValuableSquares]
       : [],
   );
+
+  const dojoSquareMap = new Map<Square, DojoOverlaySquare>();
+  if (dojoGuide?.squares) {
+    for (const item of dojoGuide.squares) {
+      dojoSquareMap.set(item.square, item);
+    }
+  }
+
+  const ruleRect = (() => {
+    const ros = dojoGuide?.ruleOfSquare;
+    if (!ros) return null;
+    const colMin = orientation === 'w' ? ros.minFile : 7 - ros.maxFile;
+    const colMax = orientation === 'w' ? ros.maxFile : 7 - ros.minFile;
+    const rowMin = orientation === 'w' ? 7 - ros.maxRank : ros.minRank;
+    const rowMax = orientation === 'w' ? 7 - ros.minRank : ros.maxRank;
+    return {
+      x: colMin * 12.5,
+      y: rowMin * 12.5,
+      width: (colMax - colMin + 1) * 12.5,
+      height: (rowMax - rowMin + 1) * 12.5,
+      kingInside: ros.kingInside,
+    };
+  })();
 
   const arrowCoords = bestMoveArrow
     ? {
@@ -157,15 +218,20 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
               const piece = board[boardRow][boardCol];
 
               const isLight = (boardRow + boardCol) % 2 === 0;
+              const isShrouded = Boolean(fogOfWarEnabled && visibleSquares && !visibleSquares.has(sq));
+              const pieceHiddenByFog = Boolean(
+                isShrouded && piece && piece.color !== fogViewerColor,
+              );
+              const visiblePiece = pieceHiddenByFog ? null : piece;
               const isSelected = selectedSquare === sq;
-              const isLastMove = lastMove?.from === sq || lastMove?.to === sq;
+              const isLastMove = !isShrouded && (lastMove?.from === sq || lastMove?.to === sq);
               const isLegal = legalTargetSquares.includes(sq);
               const isCapture = captureTargetSquares.includes(sq);
-              const isThreatened = threatenedSet.has(sq);
-              const isCheckedKing = threats.checkedKingSquare === sq;
+              const isThreatened = !isShrouded && threatenedSet.has(sq);
+              const isCheckedKing = !isShrouded && threats.checkedKingSquare === sq;
 
               const badgeMeta =
-                lastMove?.to === sq && lastMove.classification
+                !isShrouded && lastMove?.to === sq && lastMove.classification
                   ? CLASSIFICATION_META[lastMove.classification]
                   : null;
 
@@ -174,8 +240,9 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
                   key={sq}
                   type="button"
                   onClick={() => onSquareClick(sq)}
-                  aria-label={`Square ${sq}${piece ? `, ${piece.color === 'w' ? 'White' : 'Black'} ${piece.type}` : ''}${isLegal ? ', legal move' : ''}`}
+                  aria-label={`Square ${sq}${visiblePiece ? `, ${visiblePiece.color === 'w' ? 'White' : 'Black'} ${visiblePiece.type}` : isShrouded ? ', shrouded in mist' : ''}${isLegal ? ', legal move' : ''}`}
                   data-square={sq}
+                  data-shrouded={isShrouded ? 'true' : undefined}
                   className="relative flex items-center justify-center w-full h-full p-0 border-0 focus-visible:outline-2 focus-visible:outline-[#D4AF37] focus-visible:z-20 cursor-pointer"
                   style={{
                     backgroundColor: isLight ? theme.board2dLight : theme.board2dDark,
@@ -218,6 +285,32 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
                     />
                   )}
 
+                  {/* Endgame Dojo Coach Overlay key square highlight */}
+                  {dojoSquareMap.has(sq) && (() => {
+                    const guideSq = dojoSquareMap.get(sq)!;
+                    const tone = DOJO_TONE_STYLES[guideSq.tone];
+                    return (
+                      <span
+                        data-dojo-highlight={guideSq.tone}
+                        className="absolute inset-[3px] rounded-md pointer-events-none z-10 flex items-end justify-start p-0.5"
+                        style={{
+                          backgroundColor: tone.bg,
+                          border: `2px solid ${tone.border}`,
+                          boxShadow: `inset 0 0 10px ${tone.bg}`,
+                        }}
+                      >
+                        {guideSq.label && (
+                          <span
+                            className="text-[8px] sm:text-[9px] font-mono-chess font-bold uppercase tracking-tight leading-none px-1 py-0.5 rounded bg-[#0B0D14]/75"
+                            style={{ color: tone.text }}
+                          >
+                            {guideSq.label}
+                          </span>
+                        )}
+                      </span>
+                    );
+                  })()}
+
                   {/* Coordinates on left file & bottom rank */}
                   {fIdx === 0 && (
                     <span
@@ -237,21 +330,33 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
                   )}
 
                   {/* Piece SVG */}
-                  {piece && (
+                  {visiblePiece && (
                     <PieceSvg
-                      type={piece.type}
-                      color={piece.color}
-                      fill={piece.color === 'w' ? theme.piece2dWhiteFill : theme.piece2dBlackFill}
-                      stroke={piece.color === 'w' ? theme.piece2dWhiteStroke : theme.piece2dBlackStroke}
+                      type={visiblePiece.type}
+                      color={visiblePiece.color}
+                      fill={visiblePiece.color === 'w' ? theme.piece2dWhiteFill : theme.piece2dBlackFill}
+                      stroke={visiblePiece.color === 'w' ? theme.piece2dWhiteStroke : theme.piece2dBlackStroke}
+                    />
+                  )}
+
+                  {/* Floor 5 Fog of War Mist Shroud */}
+                  {isShrouded && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-0 pointer-events-none z-10"
+                      style={{
+                        background:
+                          'radial-gradient(circle at 50% 45%, rgba(26, 22, 48, 0.88) 0%, rgba(11, 13, 20, 0.92) 72%, rgba(7, 9, 16, 0.95) 100%)',
+                      }}
                     />
                   )}
 
                   {/* Legal Move Indicator */}
                   {isLegal && !isCapture && (
-                    <span className="w-[30%] h-[30%] rounded-full bg-[#0B0D14]/35 border border-white/25 pointer-events-none z-10" />
+                    <span className="w-[30%] h-[30%] rounded-full bg-[#0B0D14]/35 border border-white/25 pointer-events-none z-15" />
                   )}
                   {isLegal && isCapture && (
-                    <span className="absolute inset-1 rounded-full border-[4px] border-[#E58F2A]/85 pointer-events-none z-10" />
+                    <span className="absolute inset-1 rounded-full border-[4px] border-[#E58F2A]/85 pointer-events-none z-15" />
                   )}
 
                   {/* Floating Classification Badge on Destination Square */}
@@ -271,6 +376,126 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
               );
             }),
           )}
+
+          {/* Endgame Dojo "Rule of the Square" Glowing Perimeter Border */}
+          {ruleRect && (
+            <svg
+              viewBox="0 0 100 100"
+              className="absolute inset-0 w-full h-full pointer-events-none z-15"
+              data-testid="rule-of-square-2d"
+              aria-hidden="true"
+            >
+              <rect
+                x={ruleRect.x + 0.6}
+                y={ruleRect.y + 0.6}
+                width={Math.max(0, ruleRect.width - 1.2)}
+                height={Math.max(0, ruleRect.height - 1.2)}
+                rx="1.2"
+                fill={
+                  ruleRect.kingInside
+                    ? 'rgba(229, 143, 42, 0.14)'
+                    : 'rgba(27, 173, 166, 0.13)'
+                }
+                stroke={ruleRect.kingInside ? '#FFA94D' : '#7CEAE4'}
+                strokeWidth="1.35"
+                strokeDasharray="3.2 1.8"
+              />
+            </svg>
+          )}
+
+          {/* Tactical Motif 2D SVG Spell Overlays (Fork Lightning / Pin-Skewer Laser / Discovered Check Ray) */}
+          {tacticalMotif && (() => {
+            const origin = squareToGridPercent(tacticalMotif.attackerSquare, orientation);
+            const buildLightningPath = (
+              from: { x: number; y: number },
+              to: { x: number; y: number },
+            ) => {
+              const dx = to.x - from.x;
+              const dy = to.y - from.y;
+              const len = Math.hypot(dx, dy) || 1;
+              const px = -dy / len;
+              const py = dx / len;
+              const pts: string[] = [];
+              const offsets = [0, 2.2, -2.5, 1.8, -1.6, 0];
+              for (let i = 0; i < offsets.length; i++) {
+                const u = i / (offsets.length - 1);
+                const x = from.x + dx * u + px * offsets[i];
+                const y = from.y + dy * u + py * offsets[i];
+                pts.push(`${x.toFixed(2)},${y.toFixed(2)}`);
+              }
+              return pts.join(' ');
+            };
+
+            if (
+              (tacticalMotif.type === 'royal_fork' || tacticalMotif.type === 'fork') &&
+              tacticalMotif.targetSquares.length >= 2
+            ) {
+              const tA = squareToGridPercent(tacticalMotif.targetSquares[0], orientation);
+              const tB = squareToGridPercent(tacticalMotif.targetSquares[1], orientation);
+              const pathA = buildLightningPath(origin, tA);
+              const pathB = buildLightningPath(origin, tB);
+              return (
+                <svg
+                  viewBox="0 0 100 100"
+                  className="absolute inset-0 w-full h-full pointer-events-none z-20"
+                  data-testid="tactical-motif-2d-svg"
+                  aria-hidden="true"
+                >
+                  <polyline points={pathA} fill="none" stroke="rgba(255, 217, 102, 0.55)" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+                  <polyline points={pathA} fill="none" stroke="#6CF7F0" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" />
+                  <polyline points={pathB} fill="none" stroke="rgba(255, 217, 102, 0.55)" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+                  <polyline points={pathB} fill="none" stroke="#6CF7F0" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" />
+                  <circle cx={tA.x} cy={tA.y} r="5.2" fill="none" stroke="#FFD966" strokeWidth="1.2" opacity="0.9" />
+                  <circle cx={tB.x} cy={tB.y} r="5.2" fill="none" stroke="#6CF7F0" strokeWidth="1.2" opacity="0.9" />
+                </svg>
+              );
+            }
+
+            if (
+              (tacticalMotif.type === 'absolute_pin' || tacticalMotif.type === 'skewer') &&
+              tacticalMotif.targetSquares.length >= 2
+            ) {
+              const mid = squareToGridPercent(tacticalMotif.targetSquares[0], orientation);
+              const rear = squareToGridPercent(tacticalMotif.targetSquares[1], orientation);
+              return (
+                <svg
+                  viewBox="0 0 100 100"
+                  className="absolute inset-0 w-full h-full pointer-events-none z-20"
+                  data-testid="tactical-motif-2d-svg"
+                  aria-hidden="true"
+                >
+                  <line x1={origin.x} y1={origin.y} x2={rear.x} y2={rear.y} stroke="rgba(230, 41, 56, 0.42)" strokeWidth="3.2" strokeLinecap="round" />
+                  <line x1={origin.x} y1={origin.y} x2={rear.x} y2={rear.y} stroke="#FF8A93" strokeWidth="1.1" strokeLinecap="round" />
+                  <circle cx={mid.x} cy={mid.y} r="5.1" fill="none" stroke="#FF4757" strokeWidth="1.25" />
+                  <circle cx={rear.x} cy={rear.y} r="5.4" fill="none" stroke="#FF4757" strokeWidth="1.25" strokeDasharray="2.4 1.6" />
+                </svg>
+              );
+            }
+
+            if (tacticalMotif.type === 'discovered_check' && tacticalMotif.targetSquares.length >= 1) {
+              const king = squareToGridPercent(tacticalMotif.targetSquares[0], orientation);
+              const uncovered = tacticalMotif.movedFromSquare
+                ? squareToGridPercent(tacticalMotif.movedFromSquare, orientation)
+                : null;
+              return (
+                <svg
+                  viewBox="0 0 100 100"
+                  className="absolute inset-0 w-full h-full pointer-events-none z-20"
+                  data-testid="tactical-motif-2d-svg"
+                  aria-hidden="true"
+                >
+                  <line x1={origin.x} y1={origin.y} x2={king.x} y2={king.y} stroke="rgba(244, 200, 77, 0.48)" strokeWidth="3.6" strokeLinecap="round" />
+                  <line x1={origin.x} y1={origin.y} x2={king.x} y2={king.y} stroke="#FFF5D6" strokeWidth="1.2" strokeLinecap="round" />
+                  {uncovered && (
+                    <circle cx={uncovered.x} cy={uncovered.y} r="4.8" fill="none" stroke="#7CEAE4" strokeWidth="1.2" />
+                  )}
+                  <circle cx={king.x} cy={king.y} r="5.5" fill="none" stroke="#F4C84D" strokeWidth="1.35" />
+                </svg>
+              );
+            }
+
+            return null;
+          })()}
 
           {/* Engine Best Move Translucent Green Arrow */}
           {arrowCoords && (

@@ -1,5 +1,15 @@
 @import "tailwindcss";
 
+/* Gate ALL Tailwind hover:* utilities strictly behind fine-pointer hover devices
+   so mobile touch phones never get stuck in hover states after tapping. */
+@custom-variant hover {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      @slot;
+    }
+  }
+}
+
 :root {
   --bg-primary: #0B0D14;
   --bg-elevated: #141824;
@@ -11,6 +21,14 @@
   --text-primary: #F3EFE6;
   --text-secondary: #A9B1C2;
   --text-muted: #768096;
+
+  /* Precision UI Motion Engineering Tokens (Zero ease-in entrances) */
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-micro: 160ms;
+  --dur-popover: 190ms;
+  --dur-pill: 200ms;
+  --dur-sheet: 340ms;
 }
 
 @layer base {
@@ -21,12 +39,330 @@
     width: 100%;
     margin: 0;
     padding: 0;
+    overflow-x: hidden;
     background-color: var(--bg-primary);
     color: var(--text-primary);
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     -webkit-tap-highlight-color: transparent;
     overscroll-behavior: none;
   }
+}
+
+/* ==========================================================================
+   PRECISION 60FPS GPU-ONLY MOTION UTILITIES
+   Only composite properties (transform, opacity, clip-path) are animated.
+   ========================================================================== */
+
+/* Tactile physical press feedback for buttons, cards, and dock icons */
+.ui-press {
+  transition-property: transform, opacity;
+  transition-duration: var(--dur-micro);
+  transition-timing-function: var(--ease-out-quint);
+}
+.ui-press:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+/* Carousel card combines active/inactive resting scale with tactile :active press */
+.ui-carousel-card {
+  transform: scale(var(--card-scale, 1));
+  transition-property: transform, opacity;
+  transition-duration: 200ms;
+  transition-timing-function: var(--ease-out-quint);
+  will-change: transform, opacity;
+}
+.ui-carousel-card:active:not(:disabled) {
+  transform: scale(calc(var(--card-scale, 1) * 0.96));
+}
+
+/* Smoothly sliding segmented control pill (pure transform translate3d) */
+.ui-segmented-pill {
+  transition: transform var(--dur-pill) var(--ease-out-quint), opacity var(--dur-micro) var(--ease-out-quint);
+  will-change: transform;
+}
+
+/* Interruptible backdrop fade (modals & sheets) */
+.ui-backdrop {
+  opacity: 0;
+  transition: opacity var(--dur-sheet) var(--ease-out-quint);
+  will-change: opacity;
+}
+.ui-backdrop[data-state='open'] {
+  opacity: 1;
+}
+
+/* Fast interruptible backdrop fade for popovers & promotion pickers */
+.ui-backdrop-fast {
+  opacity: 0;
+  transition: opacity var(--dur-popover) var(--ease-out-expo);
+  will-change: opacity;
+}
+.ui-backdrop-fast[data-state='open'] {
+  opacity: 1;
+}
+
+/* Popover / Promotion Picker: scales from 0.95 (never 0) anchored to trigger origin */
+.ui-popover {
+  opacity: 0;
+  transform: translate3d(0, var(--popover-offset-y, -4px), 0) scale(0.95);
+  transition:
+    transform var(--dur-popover) var(--ease-out-expo),
+    opacity var(--dur-micro) var(--ease-out-expo);
+  will-change: transform, opacity;
+}
+.ui-popover[data-state='open'] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+/* Large Bottom Sheet (mobile) / Dialog Modal (sm+): 300ms-380ms budget */
+.ui-sheet {
+  opacity: 0;
+  transform: translate3d(0, 28px, 0) scale(0.98);
+  transform-origin: bottom center;
+  transition:
+    transform var(--dur-sheet) var(--ease-out-quint),
+    opacity 240ms var(--ease-out-quint);
+  will-change: transform, opacity;
+}
+.ui-sheet[data-state='open'] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+@media (min-width: 640px) {
+  .ui-sheet {
+    transform: translate3d(0, 10px, 0) scale(0.95);
+    transform-origin: center center;
+  }
+  .ui-sheet[data-state='open'] {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+/* Side-anchored Review Sheet (bottom sheet on mobile, right slide on desktop) */
+.ui-review-sheet {
+  opacity: 0;
+  transform: translate3d(0, 28px, 0) scale(0.98);
+  transform-origin: bottom center;
+  transition:
+    transform var(--dur-sheet) var(--ease-out-quint),
+    opacity 240ms var(--ease-out-quint);
+  will-change: transform, opacity;
+}
+.ui-review-sheet[data-state='open'] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+@media (min-width: 640px) {
+  .ui-review-sheet {
+    transform: translate3d(24px, 0, 0) scale(0.97);
+    transform-origin: right center;
+  }
+  .ui-review-sheet[data-state='open'] {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+/* Floating toast / solved banner entrance (scales from 0.95, 220ms) */
+.ui-toast {
+  opacity: 0;
+  transform: translate3d(0, 14px, 0) scale(0.95);
+  transform-origin: bottom center;
+  transition:
+    transform 220ms var(--ease-out-expo),
+    opacity 180ms var(--ease-out-expo);
+  will-change: transform, opacity;
+}
+.ui-toast[data-state='open'] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+/* GPU-only micro-transition for rotating chevrons & indicators */
+.ui-chevron {
+  transition: transform var(--dur-micro) var(--ease-out-quint);
+  will-change: transform;
+}
+
+/* Interruptible GPU-composited move classification badge fallback */
+.ui-badge-enter {
+  opacity: 0;
+  transform: scale(0.95) translate3d(0, 4px, 0);
+  transition:
+    transform var(--dur-micro) var(--ease-out-expo),
+    opacity 140ms var(--ease-out-expo);
+  will-change: transform, opacity;
+}
+.ui-badge-enter[data-state='open'] {
+  opacity: 1;
+  transform: scale(1) translate3d(0, 0, 0);
+}
+
+/* Crisp Floating Move-Classification Badge Choreography (GPU-only transform + opacity) */
+@keyframes badge-spring-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  62% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.badge-spring-pop {
+  animation: badge-spring-pop 260ms var(--ease-out-quint) both;
+  will-change: transform, opacity;
+}
+
+@keyframes badge-shimmer-sweep {
+  0% {
+    opacity: 0;
+    transform: translate3d(-140%, 0, 0) skewX(-18deg);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(145%, 0, 0) skewX(-18deg);
+  }
+}
+
+.badge-shimmer-sweep {
+  animation: badge-shimmer-sweep 520ms var(--ease-out-quint) 120ms both;
+  will-change: transform, opacity;
+}
+
+@keyframes badge-spark-ring {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--spark-angle, 0deg)) translate3d(0, -10px, 0) scale(0.35);
+  }
+  26% {
+    opacity: 1;
+    transform: rotate(var(--spark-angle, 0deg)) translate3d(0, -21px, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--spark-angle, 0deg)) translate3d(0, -32px, 0) scale(0.2);
+  }
+}
+
+.badge-spark-dot {
+  position: absolute;
+  left: -2px;
+  top: -2px;
+  width: 4px;
+  height: 4px;
+  border-radius: 1px;
+  animation: badge-spark-ring 540ms var(--ease-out-expo) var(--spark-delay, 60ms) both;
+  will-change: transform, opacity;
+}
+
+/* Blunder (??) tight 3-tick ±4px horizontal shake */
+@keyframes badge-blunder-shake {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  16% {
+    transform: translate3d(4px, 0, 0);
+  }
+  33% {
+    transform: translate3d(-4px, 0, 0);
+  }
+  50% {
+    transform: translate3d(4px, 0, 0);
+  }
+  67% {
+    transform: translate3d(-4px, 0, 0);
+  }
+  84% {
+    transform: translate3d(3px, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.badge-blunder-shake {
+  animation: badge-blunder-shake 300ms var(--ease-out-quint) 210ms both;
+  will-change: transform;
+}
+
+/* Time-Turner Blunder Rewind clean GPU slide-in prompt */
+.ui-rewind-slide {
+  opacity: 0;
+  transform: translate3d(12px, 0, 0) scale(0.95);
+  transition:
+    transform 220ms var(--ease-out-quint),
+    opacity 180ms var(--ease-out-quint);
+  will-change: transform, opacity;
+}
+.ui-rewind-slide[data-state='open'] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.ui-rewind-banner {
+  opacity: 0;
+  transform: translate3d(0, -8px, 0) scale(0.96);
+  transform-origin: top center;
+  transition:
+    transform 220ms var(--ease-out-quint),
+    opacity 180ms var(--ease-out-quint);
+  will-change: transform, opacity;
+}
+.ui-rewind-banner[data-state='open'] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+/* Flagship mobile lobby layered frosted glass (no harsh 1px solid borders) */
+.lobby-glass-panel {
+  background: rgba(14, 17, 27, 0.78);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.07),
+    0 20px 50px rgba(0, 0, 0, 0.65);
+}
+
+.lobby-glass-pill {
+  background: rgba(14, 17, 27, 0.72);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 12px 32px rgba(0, 0, 0, 0.55);
+}
+
+.lobby-card-depth {
+  background: rgba(20, 24, 38, 0.84);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.07),
+    0 14px 34px rgba(0, 0, 0, 0.52);
+}
+
+.lobby-card-depth-active {
+  background: linear-gradient(160deg, rgba(30, 36, 56, 0.92) 0%, rgba(18, 22, 34, 0.92) 100%);
+  box-shadow:
+    0 0 0 1px rgba(212, 175, 55, 0.42),
+    0 20px 50px rgba(0, 0, 0, 0.68);
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 .font-display {
@@ -42,7 +378,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Custom sleek dark scrollbar */
+/* Custom sleek dark scrollbar (hover gated to fine pointer devices) */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -54,47 +390,65 @@
   background: rgba(212, 175, 55, 0.28);
   border-radius: 3px;
 }
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(212, 175, 55, 0.5);
-}
-
-@keyframes badgePop {
-  0% {
-    opacity: 0;
-    transform: translate(-50%, -30%) scale(0.5);
-  }
-  55% {
-    opacity: 1;
-    transform: translate(-50%, -55%) scale(1.14);
-  }
-  100% {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
+@media (hover: hover) and (pointer: fine) {
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(212, 175, 55, 0.5);
   }
 }
 
-.animate-badge-pop {
-  animation: badgePop 260ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-@keyframes sparkleRing {
-  0% {
-    opacity: 0.95;
-    transform: translate(-50%, -50%) scale(0.4);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(2.1);
-  }
-}
-
-.animate-sparkle-ring {
-  animation: sparkleRing 700ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
+/* ==========================================================================
+   ACCESSIBILITY: COMPLETE PREFERS-REDUCED-MOTION SUPPORT
+   Disables spatial transforms, particle bursts, and smooth scrolling cleanly.
+   ========================================================================== */
 @media (prefers-reduced-motion: reduce) {
-  .animate-badge-pop,
-  .animate-sparkle-ring {
-    animation: none;
+  html,
+  body,
+  * {
+    scroll-behavior: auto !important;
+  }
+
+  .ui-press,
+  .ui-press:active:not(:disabled),
+  .ui-carousel-card:active:not(:disabled),
+  .ui-popover,
+  .ui-popover[data-state='open'],
+  .ui-sheet,
+  .ui-sheet[data-state='open'],
+  .ui-review-sheet,
+  .ui-review-sheet[data-state='open'],
+  .ui-toast,
+  .ui-toast[data-state='open'],
+  .ui-badge-enter,
+  .ui-badge-enter[data-state='open'],
+  .ui-rewind-slide,
+  .ui-rewind-slide[data-state='open'],
+  .ui-rewind-banner,
+  .ui-rewind-banner[data-state='open'] {
+    transform: none !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .badge-spring-pop,
+  .badge-blunder-shake,
+  .badge-shimmer-sweep,
+  .badge-spark-dot {
+    animation: none !important;
+    transform: none !important;
+  }
+
+  .badge-shimmer-sweep {
+    display: none !important;
+  }
+
+  .ui-segmented-pill,
+  .ui-backdrop,
+  .ui-backdrop-fast,
+  .ui-chevron,
+  .ui-carousel-card {
+    transition-duration: 0.01ms !important;
+  }
+
+  .ui-particle-burst {
+    display: none !important;
   }
 }

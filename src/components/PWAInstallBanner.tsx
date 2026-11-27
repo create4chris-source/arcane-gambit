@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { CheckCircle2, Download, Share, Smartphone, WifiOff, X } from 'lucide-react';
+import { useAnimatedPresence } from '../hooks/useAnimatedPresence';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 
 interface PWAInstallBannerProps {
@@ -9,6 +10,7 @@ interface PWAInstallBannerProps {
 export const PWAInstallBanner: React.FC<PWAInstallBannerProps> = ({ compact = false }) => {
   const { isInstallable, isInstalled, isIOS, offlineReady, isOnline, install } = usePWAInstall();
   const [showGuide, setShowGuide] = useState(false);
+  const guide = useAnimatedPresence(showGuide, 190);
 
   const handleInstallClick = async () => {
     if (isInstallable) {
@@ -46,7 +48,7 @@ export const PWAInstallBanner: React.FC<PWAInstallBannerProps> = ({ compact = fa
           <button
             type="button"
             onClick={handleInstallClick}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-lg bg-[#D4AF37]/15 border border-[#D4AF37]/40 text-[#E8C967] hover:bg-[#D4AF37]/25 text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+            className="ui-press inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[40px] rounded-lg bg-[#D4AF37]/15 border border-[#D4AF37]/40 text-[#E8C967] hover:bg-[#D4AF37]/25 text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer"
           >
             {isIOS ? <Smartphone className="w-3.5 h-3.5" /> : <Download className="w-3.5 h-3.5" />}
             <span>{isIOS ? 'Add to Home Screen' : 'Install to Phone'}</span>
@@ -54,15 +56,22 @@ export const PWAInstallBanner: React.FC<PWAInstallBannerProps> = ({ compact = fa
         )}
       </div>
 
-      {/* iOS Safari / Manual Install Visual Tooltip Modal */}
-      {showGuide && (
+      {/* iOS Safari / Manual Install Visual Tooltip Modal (interruptible scale from 0.95) */}
+      {guide.mounted && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+          data-state={guide.shown ? 'open' : 'closed'}
+          className="ui-backdrop-fast fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="pwa-guide-title"
+          onClick={() => setShowGuide(false)}
         >
-          <div className="w-full max-w-sm rounded-2xl bg-[#141824] border border-[#D4AF37]/30 p-5 shadow-2xl">
+          <div
+            data-state={guide.shown ? 'open' : 'closed'}
+            style={{ '--popover-offset-y': '6px' } as React.CSSProperties}
+            className="ui-popover origin-bottom w-full max-w-sm rounded-2xl bg-[#141824] border border-[#D4AF37]/30 p-5 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h3 id="pwa-guide-title" className="font-display text-lg text-[#F3EFE6]">
@@ -76,7 +85,7 @@ export const PWAInstallBanner: React.FC<PWAInstallBannerProps> = ({ compact = fa
                 type="button"
                 onClick={() => setShowGuide(false)}
                 aria-label="Close install instructions"
-                className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg text-[#A9B1C2] hover:text-white hover:bg-white/10 cursor-pointer"
+                className="ui-press min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-[#A9B1C2] hover:text-white hover:bg-white/10 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -114,7 +123,7 @@ export const PWAInstallBanner: React.FC<PWAInstallBannerProps> = ({ compact = fa
             <button
               type="button"
               onClick={() => setShowGuide(false)}
-              className="mt-5 w-full min-h-[44px] rounded-xl bg-[#D4AF37] text-[#0B0D14] font-semibold text-sm hover:bg-[#E8C967] transition-colors cursor-pointer"
+              className="ui-press mt-5 w-full min-h-[48px] rounded-xl bg-[#D4AF37] text-[#0B0D14] font-semibold text-sm hover:bg-[#E8C967] cursor-pointer"
             >
               Got It
             </button>

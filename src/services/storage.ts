@@ -1,4 +1,19 @@
-import type { MatchSummary, PlayerProfile, SavedGameState, UserPreferences } from '../chess/types';
+import type {
+  MatchSummary,
+  PlayerProfile,
+  ProfileBorderId,
+  PuzzleStats,
+  SavedGameState,
+  UserPreferences,
+} from '../chess/types';
+import {
+  ARCHMAGE_PROFILE_BORDER_ID,
+  CAMPAIGN_COMPLETION_BADGE_ID,
+  DEFAULT_TOWER_PROGRESS,
+  normalizeTowerProgress,
+} from '../chess/tower';
+import { normalizeRivals, sanitizePlayerName } from '../chess/rivalry';
+import { normalizeDojoProgress } from '../chess/dojo';
 
 const DB_NAME = 'arcane_gambit_offline_db';
 const DB_VERSION = 1;
@@ -7,6 +22,7 @@ const LS_PREFIX = 'arcane_gambit_v1_';
 
 export const DEFAULT_PREFERENCES: UserPreferences = {
   theme: 'gothic',
+  pieceFinish: 'theme_default',
   viewMode: '3d',
   muted: false,
   showEvalBar: true,
@@ -15,15 +31,30 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   trainingMode: true,
 };
 
+export const DEFAULT_PUZZLE_STATS: PuzzleStats = {
+  currentStreak: 0,
+  bestStreak: 0,
+  lastSolvedDailyDate: null,
+  solvedIds: [],
+  totalSolved: 0,
+};
+
 export const DEFAULT_PROFILE: PlayerProfile = {
+  displayName: 'You',
   elo: 1000,
   eloHistory: [{ dateIso: new Date().toISOString(), elo: 1000 }],
   unlockedBadges: [],
+  profileBorder: 'default',
+  unlockedProfileBorders: ['default'],
   gamesPlayed: 0,
   wins: 0,
   draws: 0,
   losses: 0,
   preferences: DEFAULT_PREFERENCES,
+  puzzleStats: DEFAULT_PUZZLE_STATS,
+  towerProgress: DEFAULT_TOWER_PROGRESS,
+  rivals: [],
+  dojoProgress: {},
 };
 
 let dbPromise: Promise<IDBDatabase | null> | null = null;
@@ -124,14 +155,66 @@ async function kvDelete(key: string): Promise<void> {
 
 export async function loadProfile(): Promise<PlayerProfile> {
   const stored = await kvGet<PlayerProfile>('profile');
-  if (!stored) return { ...DEFAULT_PROFILE, preferences: { ...DEFAULT_PREFERENCES } };
+  if (!stored) {
+    return {
+      ...DEFAULT_PROFILE,
+      unlockedBadges: [],
+      unlockedProfileBorders: ['default'],
+      preferences: { ...DEFAULT_PREFERENCES },
+      puzzleStats: { ...DEFAULT_PUZZLE_STATS, solvedIds: [] },
+      towerProgress: normalizeTowerProgress(DEFAULT_TOWER_PROGRESS),
+      rivals: [],
+      dojoProgress: {},
+    };
+  }
+  const normalizedTower = normalizeTowerProgress(stored.towerProgress);
+  const storedFinish = stored.preferences?.pieceFinish ?? 'theme_default';
+  const safeFinish = normalizedTower.unlockedFinishes.includes(storedFinish)
+    ? storedFinish
+    : 'theme_default';
+
+  const badgeSet = new Set<string>(Array.isArray(stored.unlockedBadges) ? stored.unlockedBadges : []);
+  const borderSet = new Set<ProfileBorderId>(['default']);
+  if (Array.isArray(stored.unlockedProfileBorders)) {
+    for (const b of stored.unlockedProfileBorders) {
+      if (b === 'default' || b === ARCHMAGE_PROFILE_BORDER_ID) {
+        borderSet.add(b);
+      }
+    }
+  }
+  if (normalizedTower.campaignCompleted) {
+    badgeSet.add(CAMPAIGN_COMPLETION_BADGE_ID);
+    borderSet.add(ARCHMAGE_PROFILE_BORDER_ID);
+  }
+  const safeBorder: ProfileBorderId =
+    stored.profileBorder && borderSet.has(stored.profileBorder)
+      ? stored.profileBorder
+      : normalizedTower.campaignCompleted && !stored.profileBorder
+        ? ARCHMAGE_PROFILE_BORDER_ID
+        : 'default';
+
   return {
     ...DEFAULT_PROFILE,
     ...stored,
+    displayName: sanitizePlayerName(stored.displayName, 'You'),
+    unlockedBadges: Array.from(badgeSet),
+    profileBorder: safeBorder,
+    unlockedProfileBorders: Array.from(borderSet),
     preferences: {
       ...DEFAULT_PREFERENCES,
       ...(stored.preferences ?? {}),
+      pieceFinish: safeFinish,
     },
+    puzzleStats: {
+      ...DEFAULT_PUZZLE_STATS,
+      ...(stored.puzzleStats ?? {}),
+      solvedIds: Array.isArray(stored.puzzleStats?.solvedIds)
+        ? stored.puzzleStats.solvedIds
+        : [],
+    },
+    towerProgress: normalizedTower,
+    rivals: normalizeRivals(stored.rivals),
+    dojoProgress: normalizeDojoProgress(stored.dojoProgress),
   };
 }
 

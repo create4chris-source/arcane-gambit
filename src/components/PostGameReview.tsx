@@ -1,21 +1,29 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
+  ArrowRight,
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
   Copy,
   Check,
+  Crown,
   RotateCcw,
+  Send,
+  Sparkles,
   Trophy,
   X,
 } from 'lucide-react';
+import { buildWhatsAppDeepLink, buildWhatsAppShareText } from '../chess/rivalry';
+import { CAMPAIGN_COMPLETION_BADGE_NAME, getPieceFinish } from '../chess/tower';
 import {
   CLASSIFICATION_META,
   type MatchSummary,
   type MoveClassification,
+  type PieceFinishId,
 } from '../chess/types';
 import { computeReviewAnalytics } from '../chess/review';
+import { useAnimatedPresence } from '../hooks/useAnimatedPresence';
 
 const CLASS_ORDER: MoveClassification[] = [
   'brilliant',
@@ -30,8 +38,11 @@ const CLASS_ORDER: MoveClassification[] = [
 ];
 
 interface PostGameReviewProps {
-  summary: MatchSummary;
+  summary: MatchSummary | null;
   replayPly: number; // 0 = starting position, 1..N = move index
+  equippedFinish?: PieceFinishId;
+  onEquipFinish?: (finish: PieceFinishId) => void;
+  onAscendTowerFloor?: (nextFloor: number) => void;
   onSetReplayPly: (ply: number) => void;
   onPlayAgain: () => void;
   onCloseReview: () => void;
@@ -40,12 +51,23 @@ interface PostGameReviewProps {
 export const PostGameReview: React.FC<PostGameReviewProps> = ({
   summary,
   replayPly,
+  equippedFinish,
+  onEquipFinish,
+  onAscendTowerFloor,
   onSetReplayPly,
   onPlayAgain,
   onCloseReview,
 }) => {
   const [copiedPgn, setCopiedPgn] = useState(false);
-  const analytics = useMemo(() => computeReviewAnalytics(summary.moves), [summary.moves]);
+  const { mounted, shown } = useAnimatedPresence(Boolean(summary), 340);
+  const lastSummaryRef = useRef<MatchSummary | null>(summary);
+  if (summary) lastSummaryRef.current = summary;
+  const activeSummary = summary ?? lastSummaryRef.current;
+
+  const analytics = useMemo(
+    () => computeReviewAnalytics(activeSummary?.moves ?? []),
+    [activeSummary?.moves],
+  );
 
   const maxCount = useMemo(() => {
     let m = 1;
@@ -55,18 +77,21 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
     return m;
   }, [analytics]);
 
-  const activeMove = replayPly > 0 ? summary.moves[replayPly - 1] : null;
-  const totalPlies = summary.moves.length;
+  if (!mounted || !activeSummary) return null;
+
+  const activeMove = replayPly > 0 ? activeSummary.moves[replayPly - 1] : null;
+  const totalPlies = activeSummary.moves.length;
 
   const handleCopy = () => {
-    navigator.clipboard?.writeText(summary.pgn).catch(() => {});
+    navigator.clipboard?.writeText(activeSummary.pgn).catch(() => {});
     setCopiedPgn(true);
     setTimeout(() => setCopiedPgn(false), 1800);
   };
 
   return (
     <div
-      className="fixed inset-x-0 bottom-0 sm:inset-auto sm:right-4 sm:top-4 sm:bottom-4 z-40 w-full sm:w-[400px] max-h-[72vh] sm:max-h-none flex flex-col rounded-t-3xl sm:rounded-2xl bg-[#141824] border border-[#D4AF37]/30 shadow-2xl overflow-hidden"
+      data-state={shown ? 'open' : 'closed'}
+      className="ui-review-sheet fixed inset-x-0 bottom-0 sm:inset-auto sm:right-4 sm:top-4 sm:bottom-4 z-40 w-full sm:w-[400px] max-h-[72vh] sm:max-h-none flex flex-col rounded-t-3xl sm:rounded-2xl bg-[#141824] border border-[#D4AF37]/30 shadow-2xl overflow-hidden"
       role="dialog"
       aria-label="Post-Game Review and Replay"
       data-testid="post-game-review"
@@ -76,30 +101,30 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
         <div className="flex items-center gap-2.5">
           <Trophy
             className={`w-5 h-5 ${
-              summary.result === 'win'
+              activeSummary.result === 'win'
                 ? 'text-[#D4AF37]'
-                : summary.result === 'draw'
+                : activeSummary.result === 'draw'
                   ? 'text-[#F0C15C]'
                   : 'text-[#A9B1C2]'
             }`}
           />
           <div>
             <h2 className="font-display text-base font-bold text-[#F3EFE6]">
-              {summary.result === 'win'
+              {activeSummary.result === 'win'
                 ? 'Victory'
-                : summary.result === 'loss'
+                : activeSummary.result === 'loss'
                   ? 'Defeat'
                   : 'Draw'}
             </h2>
             <p className="text-xs text-[#A9B1C2]">
-              {summary.resultReason}
-              {summary.eloDelta !== 0 && (
+              {activeSummary.resultReason}
+              {activeSummary.eloDelta !== 0 && (
                 <span
                   className={`ml-1.5 font-mono-chess font-semibold ${
-                    summary.eloDelta > 0 ? 'text-[#96BC4B]' : 'text-[#CA3431]'
+                    activeSummary.eloDelta > 0 ? 'text-[#96BC4B]' : 'text-[#CA3431]'
                   }`}
                 >
-                  ({summary.eloDelta > 0 ? '+' : ''}{summary.eloDelta} Elo)
+                  ({activeSummary.eloDelta > 0 ? '+' : ''}{activeSummary.eloDelta} Elo)
                 </span>
               )}
             </p>
@@ -110,7 +135,7 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
           type="button"
           onClick={onCloseReview}
           aria-label="Close Post-Game Review"
-          className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl text-[#A9B1C2] hover:text-white hover:bg-white/10 cursor-pointer"
+          className="ui-press min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-[#A9B1C2] hover:text-white hover:bg-white/10 cursor-pointer"
         >
           <X className="w-4 h-4" />
         </button>
@@ -118,6 +143,158 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
 
       {/* Scrollable Review Content */}
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
+        {/* Wizard's Tower Victory Reward Banner */}
+        {activeSummary.mode === 'tower' &&
+          activeSummary.result === 'win' &&
+          (activeSummary.newlyUnlockedFinish ||
+            activeSummary.newlyUnlockedFloor ||
+            activeSummary.newlyUnlockedCampaignBadge ||
+            activeSummary.newlyUnlockedProfileBorder) && (() => {
+            const rewardSpec = activeSummary.newlyUnlockedFinish
+              ? getPieceFinish(activeSummary.newlyUnlockedFinish)
+              : null;
+            const isEquipped = Boolean(rewardSpec && equippedFinish === rewardSpec.id);
+            return (
+              <div
+                data-testid="tower-victory-reward"
+                className="p-3.5 rounded-2xl bg-gradient-to-br from-[#1C2236] to-[#111524] border border-[#D4AF37]/45 space-y-2.5"
+              >
+                <div className="flex items-center gap-2 text-xs font-display font-bold text-[#F6D365] tracking-wide">
+                  <Sparkles className="w-4 h-4 text-[#D4AF37] shrink-0" />
+                  <span>
+                    FLOOR {activeSummary.towerFloor} CONQUERED
+                    {activeSummary.newlyUnlockedFloor
+                      ? ` · FLOOR ${activeSummary.newlyUnlockedFloor} UNLOCKED`
+                      : activeSummary.newlyUnlockedCampaignBadge
+                        ? ' · TOWER APEX MASTERED'
+                        : ''}
+                  </span>
+                </div>
+
+                {(activeSummary.newlyUnlockedCampaignBadge ||
+                  activeSummary.newlyUnlockedProfileBorder) && (
+                  <div
+                    data-testid="campaign-completion-reward"
+                    className="flex items-center gap-2.5 p-2.5 rounded-xl bg-gradient-to-r from-[#241B3E]/90 to-[#2B1F0B]/90 border border-[#F6D365]/55"
+                  >
+                    <Crown className="w-5 h-5 text-[#F6D365] shrink-0" />
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-[#F6D365] truncate">
+                        {activeSummary.newlyUnlockedCampaignBadge
+                          ? `${CAMPAIGN_COMPLETION_BADGE_NAME} Badge Earned`
+                          : 'Archmage Profile Border Unlocked'}
+                      </div>
+                      <div className="text-[11px] text-[#D6DBE6]/90 truncate">
+                        {activeSummary.newlyUnlockedProfileBorder
+                          ? 'Exclusive Archmage profile border unlocked & equipped'
+                          : 'One-time Tower Campaign mastery honor recorded'}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {rewardSpec && (
+                  <div className="flex items-center justify-between gap-2.5">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span
+                        className="w-9 h-9 rounded-full border border-white/25 shrink-0 shadow-md"
+                        style={{ background: rewardSpec.swatchGradient }}
+                      />
+                      <div className="min-w-0">
+                        <div className="text-xs font-semibold text-[#F3EFE6] truncate">
+                          Unlocked: {rewardSpec.name}
+                        </div>
+                        <div className="text-[11px] text-[#A9B1C2] truncate">
+                          {rewardSpec.subtitle}
+                        </div>
+                      </div>
+                    </div>
+
+                    {onEquipFinish && (
+                      <button
+                        type="button"
+                        onClick={() => onEquipFinish(rewardSpec.id)}
+                        className={`ui-press min-h-[40px] px-3 rounded-xl text-xs font-semibold shrink-0 whitespace-nowrap cursor-pointer ${
+                          isEquipped
+                            ? 'bg-[#96BC4B]/20 text-[#C7E78B] border border-[#96BC4B]/45'
+                            : 'bg-[#D4AF37] hover:bg-[#E8C967] text-[#0B0D14]'
+                        }`}
+                      >
+                        {isEquipped ? 'Equipped' : 'Equip 3D'}
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
+        {/* WhatsApp Rivalry Final Move Share Banner */}
+        {activeSummary.mode === 'whatsapp_rivalry' && activeSummary.shareHashUrl && (() => {
+          const lastMove = activeSummary.moves[activeSummary.moves.length - 1] ?? null;
+          const senderName =
+            activeSummary.playerColor === 'w'
+              ? activeSummary.whiteName || 'You'
+              : activeSummary.blackName || 'You';
+          const receiverName =
+            activeSummary.playerColor === 'w'
+              ? activeSummary.blackName || 'Friend'
+              : activeSummary.whiteName || 'Friend';
+          const shareText = buildWhatsAppShareText({
+            senderName,
+            receiverName,
+            lastMoveSan: lastMove?.san ?? null,
+            moveNumber: lastMove ? Math.ceil(lastMove.ply / 2) : undefined,
+            classification: lastMove?.classification,
+            isGameOver: true,
+            resultReason: activeSummary.resultReason,
+            url: activeSummary.shareHashUrl,
+          });
+          const waHref = buildWhatsAppDeepLink(shareText);
+          const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+
+          return (
+            <div className="p-3 rounded-xl bg-[#0F131E] border border-[#D4AF37]/35 flex items-center justify-between gap-2.5">
+              <div className="min-w-0">
+                <div className="text-xs font-semibold text-[#F3EFE6] truncate">
+                  Share Final Move with {receiverName}
+                </div>
+                <div className="text-[11px] text-[#A9B1C2] truncate">
+                  Rivalry scoreboard updated locally
+                </div>
+              </div>
+              {canShare ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator
+                      .share({
+                        title: `Arcane Gambit · ${activeSummary.whiteName ?? 'White'} vs ${activeSummary.blackName ?? 'Black'}`,
+                        text: shareText.replace(`\n${activeSummary.shareHashUrl}`, ''),
+                        url: activeSummary.shareHashUrl,
+                      })
+                      .catch(() => {});
+                  }}
+                  className="ui-press min-h-[40px] px-3 rounded-lg bg-[#D4AF37] hover:bg-[#E8C967] text-[#0B0D14] text-xs font-bold inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer"
+                >
+                  <Send className="w-3.5 h-3.5 shrink-0" />
+                  <span>Send on WhatsApp</span>
+                </button>
+              ) : (
+                <a
+                  href={waHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="ui-press min-h-[40px] px-3 rounded-lg bg-[#D4AF37] hover:bg-[#E8C967] text-[#0B0D14] text-xs font-bold inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer"
+                >
+                  <Send className="w-3.5 h-3.5 shrink-0" />
+                  <span>Send on WhatsApp</span>
+                </a>
+              )}
+            </div>
+          );
+        })()}
+
         {/* Accuracy Percentage Cards */}
         <div className="grid grid-cols-2 gap-2.5">
           <div className="p-3 rounded-xl bg-[#0F131E] border border-white/8 text-center">
@@ -134,7 +311,7 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
           </div>
         </div>
 
-        {/* Replay Scrubber (drives the live 3D / 2D board directly) */}
+        {/* Replay Scrubber (high-frequency board stepping remains instant / zero artificial delay) */}
         <div className="p-3 rounded-xl bg-[#0F131E] border border-white/8 space-y-2.5">
           <div className="flex items-center justify-between text-xs">
             <span className="font-semibold text-[#F3EFE6]">Step-by-Step Replay</span>
@@ -159,7 +336,7 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
               onClick={() => onSetReplayPly(0)}
               disabled={replayPly === 0}
               aria-label="First move"
-              className="min-h-[40px] flex items-center justify-center rounded-lg bg-[#1A1F2E] text-[#F3EFE6] disabled:opacity-40 cursor-pointer"
+              className="ui-press min-h-[44px] flex items-center justify-center rounded-lg bg-[#1A1F2E] hover:bg-[#232A3E] text-[#F3EFE6] disabled:opacity-40 cursor-pointer"
             >
               <ChevronsLeft className="w-4 h-4" />
             </button>
@@ -168,7 +345,7 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
               onClick={() => onSetReplayPly(Math.max(0, replayPly - 1))}
               disabled={replayPly === 0}
               aria-label="Previous move"
-              className="min-h-[40px] flex items-center justify-center rounded-lg bg-[#1A1F2E] text-[#F3EFE6] disabled:opacity-40 cursor-pointer"
+              className="ui-press min-h-[44px] flex items-center justify-center rounded-lg bg-[#1A1F2E] hover:bg-[#232A3E] text-[#F3EFE6] disabled:opacity-40 cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -177,7 +354,7 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
               onClick={() => onSetReplayPly(Math.min(totalPlies, replayPly + 1))}
               disabled={replayPly >= totalPlies}
               aria-label="Next move"
-              className="min-h-[40px] flex items-center justify-center rounded-lg bg-[#1A1F2E] text-[#F3EFE6] disabled:opacity-40 cursor-pointer"
+              className="ui-press min-h-[44px] flex items-center justify-center rounded-lg bg-[#1A1F2E] hover:bg-[#232A3E] text-[#F3EFE6] disabled:opacity-40 cursor-pointer"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -186,7 +363,7 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
               onClick={() => onSetReplayPly(totalPlies)}
               disabled={replayPly >= totalPlies}
               aria-label="Final move"
-              className="min-h-[40px] flex items-center justify-center rounded-lg bg-[#1A1F2E] text-[#F3EFE6] disabled:opacity-40 cursor-pointer"
+              className="ui-press min-h-[44px] flex items-center justify-center rounded-lg bg-[#1A1F2E] hover:bg-[#232A3E] text-[#F3EFE6] disabled:opacity-40 cursor-pointer"
             >
               <ChevronsRight className="w-4 h-4" />
             </button>
@@ -219,7 +396,7 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
           )}
         </div>
 
-        {/* Move Classification Breakdown Chart */}
+        {/* Move Classification Breakdown Chart (GPU scaleX bars — zero width animation) */}
         <div>
           <h3 className="text-xs font-semibold text-[#A9B1C2] mb-2">
             Move Classification Breakdown
@@ -234,11 +411,11 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
                   <span className="col-span-2 text-right font-mono-chess text-[#F3EFE6]">
                     {wCount}
                   </span>
-                  <div className="col-span-2 h-2 rounded-full bg-white/6 overflow-hidden flex justify-end">
+                  <div className="col-span-2 h-2 rounded-full bg-white/6 overflow-hidden">
                     <div
-                      className="h-full rounded-full"
+                      className="w-full h-full rounded-full origin-right ui-segmented-pill"
                       style={{
-                        width: `${(wCount / maxCount) * 100}%`,
+                        transform: `scaleX(${wCount / maxCount})`,
                         backgroundColor: meta.color,
                       }}
                     />
@@ -251,9 +428,9 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
                   </div>
                   <div className="col-span-2 h-2 rounded-full bg-white/6 overflow-hidden">
                     <div
-                      className="h-full rounded-full"
+                      className="w-full h-full rounded-full origin-left ui-segmented-pill"
                       style={{
-                        width: `${(bCount / maxCount) * 100}%`,
+                        transform: `scaleX(${bCount / maxCount})`,
                         backgroundColor: meta.color,
                       }}
                     />
@@ -281,7 +458,7 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
                     key={tp.ply}
                     type="button"
                     onClick={() => onSetReplayPly(tp.ply)}
-                    className={`w-full text-left p-2.5 rounded-xl border transition-colors cursor-pointer ${
+                    className={`ui-press w-full text-left p-2.5 rounded-xl border cursor-pointer ${
                       replayPly === tp.ply
                         ? 'bg-[#1D2436] border-[#D4AF37]/50'
                         : 'bg-[#0F131E] border-white/8 hover:border-white/20'
@@ -307,25 +484,41 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
       </div>
 
       {/* Footer CTAs */}
-      <div className="p-3.5 bg-[#0F131E] border-t border-white/10 flex items-center gap-2">
+      <div className="p-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] bg-[#0F131E] border-t border-white/10 flex items-center gap-2">
         <button
           type="button"
           onClick={handleCopy}
-          className="min-h-[44px] px-3.5 rounded-xl bg-[#1A1F2E] hover:bg-[#232A3E] border border-white/10 text-xs font-medium text-[#F3EFE6] flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+          className="ui-press min-h-[48px] px-3.5 rounded-xl bg-[#1A1F2E] hover:bg-[#232A3E] border border-white/10 text-xs font-medium text-[#F3EFE6] flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
         >
           {copiedPgn ? <Check className="w-4 h-4 text-[#96BC4B]" /> : <Copy className="w-4 h-4" />}
           <span>{copiedPgn ? 'Copied PGN' : 'Copy PGN'}</span>
         </button>
 
-        <button
-          type="button"
-          data-start="true"
-          onClick={onPlayAgain}
-          className="flex-1 min-h-[44px] px-4 rounded-xl bg-[#D4AF37] hover:bg-[#E8C967] text-[#0B0D14] font-semibold text-sm flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
-        >
-          <RotateCcw className="w-4 h-4" />
-          <span>Play Again</span>
-        </button>
+        {activeSummary.mode === 'tower' &&
+        activeSummary.result === 'win' &&
+        activeSummary.towerFloor &&
+        activeSummary.towerFloor < 6 &&
+        onAscendTowerFloor ? (
+          <button
+            type="button"
+            data-start="true"
+            onClick={() => onAscendTowerFloor(activeSummary.towerFloor! + 1)}
+            className="ui-press flex-1 min-h-[48px] px-4 rounded-xl bg-[#D4AF37] hover:bg-[#E8C967] text-[#0B0D14] font-semibold text-sm flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+          >
+            <span>Ascend Floor {activeSummary.towerFloor + 1}</span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
+        ) : (
+          <button
+            type="button"
+            data-start="true"
+            onClick={onPlayAgain}
+            className="ui-press flex-1 min-h-[48px] px-4 rounded-xl bg-[#D4AF37] hover:bg-[#E8C967] text-[#0B0D14] font-semibold text-sm flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+          >
+            <RotateCcw className="w-4 h-4" />
+            <span>Play Again</span>
+          </button>
+        )}
       </div>
     </div>
   );

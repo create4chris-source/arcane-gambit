@@ -1,4 +1,5 @@
 import { evaluatePlayedMove, findBotMove, searchPosition } from './engine';
+import { detectTacticalMotif } from './motifs';
 import type { WorkerRequest, WorkerResponse } from './types';
 
 self.onmessage = (event: MessageEvent<WorkerRequest>) => {
@@ -32,6 +33,17 @@ self.onmessage = (event: MessageEvent<WorkerRequest>) => {
         id: req.id,
         type: 'evaluate_move_result',
         ...result,
+      };
+      self.postMessage(response);
+      return;
+    }
+
+    if (req.type === 'detect_motifs') {
+      const motif = detectTacticalMotif(req.fenBefore, req.moveUci, req.fenAfter);
+      const response: WorkerResponse = {
+        id: req.id,
+        type: 'detect_motifs_result',
+        motif,
       };
       self.postMessage(response);
       return;
