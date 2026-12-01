@@ -51,43 +51,43 @@ export const DojoBanner: React.FC<DojoBannerProps> = ({
 
   return (
     <header
-      className="relative z-20 shrink-0 px-2.5 sm:px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-1 flex flex-col gap-1.5"
+      className="relative z-20 shrink-0 px-3 sm:px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-1 flex flex-col gap-2"
       data-testid="dojo-banner"
     >
       {/* Top Compact Row: Back + Drill Title + Moves & Star Target + Coach Overlay Toggle + Mute */}
-      <div className="flex items-center justify-between gap-2 bg-[#121624]/92 border border-white/10 rounded-xl px-2.5 py-1.5">
-        <div className="flex items-center gap-2 min-w-0">
+      <div className="w-full max-w-2xl mx-auto flex items-center justify-between gap-2 bg-[#141824] border border-white/[0.08] rounded-2xl px-2.5 py-2 shadow-lg">
+        <div className="flex items-center gap-2.5 min-w-0">
           <button
             type="button"
             onClick={onBackToTitle}
             aria-label="Back to Title"
-            className="ui-press min-w-[36px] min-h-[36px] rounded-lg bg-white/5 hover:bg-white/10 text-[#A9B1C2] hover:text-[#F3EFE6] flex items-center justify-center shrink-0 cursor-pointer"
+            className="ui-press min-w-[44px] min-h-[44px] rounded-xl bg-[#1B2133] border border-white/[0.08] text-[#9AA3B5] hover:text-[#F4EFE6] flex items-center justify-center shrink-0 cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
           </button>
 
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
-              <GraduationCap className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
-              <span className="font-display text-xs sm:text-sm font-semibold text-[#F3EFE6] truncate">
+              <GraduationCap className="w-4 h-4 text-[#D4AF37] shrink-0" />
+              <span className="font-display text-[14px] sm:text-[15px] font-bold text-[#F4EFE6] truncate">
                 {drill.title}
               </span>
-              <span className="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded bg-[#D4AF37]/15 border border-[#D4AF37]/30 text-[10px] font-mono-chess font-semibold text-[#E8C967] whitespace-nowrap">
+              <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-lg bg-[#D4AF37]/15 border border-[#D4AF37]/30 text-[12px] tabular-nums font-semibold text-[#D4AF37] whitespace-nowrap">
                 {drill.objectiveLabel}
               </span>
             </div>
-            <div className="flex items-center gap-2 text-[11px] text-[#A9B1C2]">
-              <span className="font-mono-chess tabular-nums">
-                Move <strong className="text-[#F3EFE6]">{playerMoves}</strong>/{drill.maxMoves}
+            <div className="flex items-center gap-2 text-[12px] text-[#9AA3B5]">
+              <span className="tabular-nums">
+                Move <strong className="text-[#F4EFE6]">{playerMoves}</strong>/{drill.maxMoves}
               </span>
               <span className="text-white/20">•</span>
               <span className="inline-flex items-center gap-0.5" aria-label={`Projected ${projectedStars} stars`}>
                 {[1, 2, 3].map((n) => (
                   <Star
                     key={n}
-                    className={`w-3 h-3 ${
+                    className={`w-3.5 h-3.5 ${
                       n <= projectedStars
-                        ? 'text-[#E8C967] fill-[#E8C967]'
+                        ? 'text-[#D4AF37] fill-[#D4AF37]'
                         : 'text-white/15'
                     }`}
                   />
@@ -96,7 +96,7 @@ export const DojoBanner: React.FC<DojoBannerProps> = ({
               {isThinking && (
                 <>
                   <span className="text-white/20">•</span>
-                  <span className="text-[#7CEAE4] font-medium">GM thinking…</span>
+                  <span className="text-[#34D399] font-medium">GM thinking…</span>
                 </>
               )}
             </div>
@@ -109,27 +109,31 @@ export const DojoBanner: React.FC<DojoBannerProps> = ({
             onClick={onToggleCoachOverlay}
             aria-pressed={coachOverlayEnabled}
             data-testid="dojo-coach-toggle"
-            className={`ui-press min-h-[36px] px-2.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 cursor-pointer ${
+            className={`ui-press min-h-[44px] px-3 rounded-xl border text-[13px] font-medium flex items-center gap-1.5 cursor-pointer ${
               coachOverlayEnabled
-                ? 'bg-[#1BADA6]/20 border-[#7CEAE4]/50 text-[#9CF5EE]'
-                : 'bg-white/5 border-white/10 text-[#A9B1C2] hover:text-[#F3EFE6]'
+                ? 'bg-[#34D399]/15 border-[#34D399]/40 text-[#34D399]'
+                : 'bg-[#1B2133] border-white/[0.08] text-[#9AA3B5] hover:text-[#F4EFE6]'
             }`}
           >
             {coachOverlayEnabled ? (
-              <Eye className="w-3.5 h-3.5 shrink-0" />
+              <Eye className="w-4 h-4 shrink-0" />
             ) : (
-              <EyeOff className="w-3.5 h-3.5 shrink-0" />
+              <EyeOff className="w-4 h-4 shrink-0" />
             )}
-            <span className="hidden xs:inline sm:inline">Coach</span>
+            <span className="hidden sm:inline">Coach</span>
           </button>
 
           <button
             type="button"
             onClick={onToggleMute}
             aria-label={muted ? 'Unmute Sound' : 'Mute Sound'}
-            className="ui-press min-w-[36px] min-h-[36px] rounded-lg bg-white/5 hover:bg-white/10 text-[#A9B1C2] hover:text-[#F3EFE6] flex items-center justify-center cursor-pointer"
+            className="ui-press min-w-[44px] min-h-[44px] rounded-xl bg-[#1B2133] border border-white/[0.08] text-[#9AA3B5] hover:text-[#F4EFE6] flex items-center justify-center cursor-pointer"
           >
-            {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+            {muted ? (
+              <VolumeX className="w-4 h-4 text-[#CA3431]" />
+            ) : (
+              <Volume2 className="w-4 h-4 text-[#D4AF37]" />
+            )}
           </button>
         </div>
       </div>
@@ -138,15 +142,15 @@ export const DojoBanner: React.FC<DojoBannerProps> = ({
       {coachOverlayEnabled && guide && status === 'playing' && (
         <div
           data-testid="dojo-coach-tip"
-          className={`flex items-center gap-2 rounded-xl px-3 py-2 border text-xs leading-snug ${
+          className={`w-full max-w-2xl mx-auto flex items-center gap-2 rounded-2xl px-3.5 py-2.5 border text-[13px] leading-snug ${
             ros?.kingInside
-              ? 'bg-[#2A1B10]/92 border-[#E58F2A]/50 text-[#FFD9AA]'
-              : 'bg-[#101926]/92 border-[#7CEAE4]/30 text-[#D7ECEB]'
+              ? 'bg-[#2A1B10] border-[#E58F2A]/50 text-[#FFD9AA]'
+              : 'bg-[#141824] border-[#34D399]/35 text-[#F4EFE6]'
           }`}
         >
           <Sparkles
-            className={`w-3.5 h-3.5 shrink-0 ${
-              ros?.kingInside ? 'text-[#FFA94D]' : 'text-[#7CEAE4]'
+            className={`w-4 h-4 shrink-0 ${
+              ros?.kingInside ? 'text-[#FFA94D]' : 'text-[#34D399]'
             }`}
           />
           <p className="min-w-0 flex-1">{guide.tip}</p>

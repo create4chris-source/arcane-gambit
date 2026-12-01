@@ -53,21 +53,21 @@ export const CoachPill: React.FC<CoachPillProps> = ({
 
   return (
     <div className="relative z-20 w-full max-w-2xl mx-auto">
-      {/* Compact Single-Line Translucent Coach Pill */}
-      <div className="flex items-center gap-1.5">
+      {/* Compact Single-Line Obsidian Coach Bar */}
+      <div className="flex items-center gap-2">
         <button
           type="button"
           onClick={onToggleExpand}
           aria-expanded={expanded}
           aria-label="Open Coach Move Explanation Sheet"
           data-testid="coach-pill-toggle"
-          className="ui-press flex-1 min-w-0 min-h-[44px] flex items-center gap-2 rounded-full bg-[#141824]/72 backdrop-blur-md shadow-[0_0_0_1px_rgba(255,255,255,0.08),0_10px_28px_rgba(0,0,0,0.45)] hover:bg-[#1A2032]/82 pl-1.5 pr-3 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#D4AF37]"
+          className="ui-press flex-1 min-w-0 min-h-[44px] flex items-center gap-2.5 rounded-xl bg-[#141824]/95 hover:bg-[#1B2133] ring-1 ring-white/[0.08] pl-2 pr-3 cursor-pointer"
         >
           {/* Classification Badge Symbol (!!, !, ★, ?!, ?, ??) */}
           {meta ? (
             <span
               data-testid="coach-move-badge"
-              className="flex items-center justify-center w-7 h-7 rounded-full font-mono-chess font-bold text-[11px] shrink-0 border border-black/30"
+              className="flex items-center justify-center w-7 h-7 rounded-lg tabular-nums font-bold text-[12px] shrink-0 border border-black/30"
               style={{
                 backgroundColor: meta.bgColor,
                 color: meta.textColor,
@@ -76,13 +76,13 @@ export const CoachPill: React.FC<CoachPillProps> = ({
               {meta.symbol}
             </span>
           ) : (
-            <span className="flex items-center justify-center w-7 h-7 rounded-full bg-[#1E2436] text-[#D4AF37] shrink-0 shadow-[0_0_0_1px_rgba(212,175,55,0.3)]">
+            <span className="flex items-center justify-center w-7 h-7 rounded-lg bg-[#1B2133] text-[#D4AF37] shrink-0 ring-1 ring-[#D4AF37]/30">
               <Sparkles className="w-3.5 h-3.5" />
             </span>
           )}
 
           {/* Single-Line Readout: Badge Label / Move + Opening Name */}
-          <div className="min-w-0 flex-1 flex items-center gap-1.5 text-xs">
+          <div className="min-w-0 flex-1 flex items-center gap-1.5 text-[13px]">
             {meta && moveLabel && (
               <>
                 <span
@@ -91,7 +91,7 @@ export const CoachPill: React.FC<CoachPillProps> = ({
                 >
                   {meta.label}
                 </span>
-                <span className="font-mono-chess tabular-nums text-[#F3EFE6] font-medium whitespace-nowrap shrink-0">
+                <span className="tabular-nums text-[#F4EFE6] font-medium whitespace-nowrap shrink-0">
                   {moveLabel}
                 </span>
                 <span className="text-white/25 shrink-0" aria-hidden="true">
@@ -99,32 +99,32 @@ export const CoachPill: React.FC<CoachPillProps> = ({
                 </span>
               </>
             )}
-            <span className="text-[#B8C0D2] truncate">{secondaryText}</span>
+            <span className="text-[#9AA3B5] truncate">{secondaryText}</span>
           </div>
 
           {latestMove && (
-            <span className="hidden sm:inline font-mono-chess tabular-nums text-[11px] text-[#8D96AA] shrink-0">
+            <span className="hidden sm:inline tabular-nums text-[12px] font-medium text-[#9AA3B5] shrink-0">
               {formatEvalLabel(latestMove.evalAfterCp, latestMove.mateIn ?? null)}
             </span>
           )}
 
           <ChevronUp
-            className={`ui-chevron w-4 h-4 text-[#8D96AA] shrink-0 ${
+            className={`ui-chevron w-4 h-4 text-[#9AA3B5] shrink-0 ${
               expanded ? 'rotate-180' : 'rotate-0'
             }`}
           />
         </button>
 
-        {/* Time-Turner 1-Tap Blunder Rewind Pill */}
+        {/* Time-Turner 1-Tap Blunder Rewind Button */}
         {isBlunder && canRewindBlunder && (
           <button
             type="button"
             onClick={onRewindBlunder}
-            className="ui-press flex items-center gap-1.5 px-3.5 min-h-[44px] rounded-full bg-[#CA3431] hover:bg-[#DC423F] text-white text-xs font-semibold whitespace-nowrap shrink-0 shadow-[0_8px_22px_rgba(202,52,49,0.4)] cursor-pointer"
+            className="ui-press flex items-center gap-1.5 px-3.5 min-h-[44px] rounded-xl bg-[#CA3431] hover:bg-[#DC423F] text-[#F4EFE6] text-[13px] font-semibold whitespace-nowrap shrink-0 shadow-[0_8px_22px_rgba(202,52,49,0.35)] cursor-pointer"
             aria-label="Rewind Blunder Move with Time-Turner"
             data-testid="time-turner-rewind"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
+            <RotateCcw className="w-3.5 h-3.5 shrink-0" />
             <span>Rewind</span>
           </button>
         )}
@@ -140,7 +140,7 @@ export const CoachPill: React.FC<CoachPillProps> = ({
         headerLeft={
           meta ? (
             <span
-              className="flex items-center justify-center w-10 h-10 rounded-2xl font-mono-chess font-bold text-sm shrink-0 border border-black/30"
+              className="flex items-center justify-center w-10 h-10 rounded-xl tabular-nums font-bold text-[14px] shrink-0 border border-black/30"
               style={{
                 backgroundColor: meta.bgColor,
                 color: meta.textColor,
@@ -149,7 +149,7 @@ export const CoachPill: React.FC<CoachPillProps> = ({
               {meta.symbol}
             </span>
           ) : (
-            <span className="flex items-center justify-center w-10 h-10 rounded-2xl bg-[#1E2436] text-[#D4AF37] shrink-0 shadow-[0_0_0_1px_rgba(212,175,55,0.3)]">
+            <span className="flex items-center justify-center w-10 h-10 rounded-xl bg-[#1B2133] text-[#D4AF37] shrink-0 ring-1 ring-[#D4AF37]/30">
               <Sparkles className="w-5 h-5" />
             </span>
           )
@@ -158,7 +158,7 @@ export const CoachPill: React.FC<CoachPillProps> = ({
           meta && moveLabel ? (
             <span className="flex items-center gap-2">
               <span style={{ color: meta.color }}>{meta.label}</span>
-              <span className="font-mono-chess text-sm text-[#F3EFE6]">{moveLabel}</span>
+              <span className="tabular-nums text-[15px] text-[#F4EFE6]">{moveLabel}</span>
             </span>
           ) : (
             'Arcane Coach'
@@ -173,24 +173,24 @@ export const CoachPill: React.FC<CoachPillProps> = ({
         }
       >
         <div className="space-y-4">
-          {/* Metric Strip (Tabular Monospace) */}
+          {/* Metric Strip (Tabular Inter Numerals) */}
           {latestMove && (
-            <div className="grid grid-cols-3 gap-2">
-              <div className="rounded-xl bg-[#0F131E] shadow-[0_0_0_1px_rgba(255,255,255,0.06)] px-3 py-2.5 text-center">
-                <div className="text-[10px] text-[#768096] uppercase tracking-wider">Eval</div>
-                <div className="mt-0.5 font-mono-chess tabular-nums text-sm font-bold text-[#F3EFE6]">
+            <div className="grid grid-cols-3 gap-2.5">
+              <div className="rounded-xl bg-[#0B0D14] ring-1 ring-white/[0.08] px-3 py-2.5 text-center">
+                <div className="text-[12px] text-[#9AA3B5]">Eval</div>
+                <div className="mt-0.5 tabular-nums text-[15px] font-bold text-[#F4EFE6]">
                   {formatEvalLabel(latestMove.evalAfterCp, latestMove.mateIn ?? null)}
                 </div>
               </div>
-              <div className="rounded-xl bg-[#0F131E] shadow-[0_0_0_1px_rgba(255,255,255,0.06)] px-3 py-2.5 text-center">
-                <div className="text-[10px] text-[#768096] uppercase tracking-wider">Accuracy</div>
-                <div className="mt-0.5 font-mono-chess tabular-nums text-sm font-bold text-[#96BC4B]">
+              <div className="rounded-xl bg-[#0B0D14] ring-1 ring-white/[0.08] px-3 py-2.5 text-center">
+                <div className="text-[12px] text-[#9AA3B5]">Accuracy</div>
+                <div className="mt-0.5 tabular-nums text-[15px] font-bold text-[#34D399]">
                   {latestMove.accuracy}%
                 </div>
               </div>
-              <div className="rounded-xl bg-[#0F131E] shadow-[0_0_0_1px_rgba(255,255,255,0.06)] px-3 py-2.5 text-center">
-                <div className="text-[10px] text-[#768096] uppercase tracking-wider">Loss</div>
-                <div className="mt-0.5 font-mono-chess tabular-nums text-sm font-bold text-[#E8C967]">
+              <div className="rounded-xl bg-[#0B0D14] ring-1 ring-white/[0.08] px-3 py-2.5 text-center">
+                <div className="text-[12px] text-[#9AA3B5]">Loss</div>
+                <div className="mt-0.5 tabular-nums text-[15px] font-bold text-[#D4AF37]">
                   {latestMove.cpLoss} cp
                 </div>
               </div>
@@ -198,8 +198,8 @@ export const CoachPill: React.FC<CoachPillProps> = ({
           )}
 
           {/* Plain-English Tactical Explanation */}
-          <div className="rounded-2xl bg-[#0F131E]/90 shadow-[0_0_0_1px_rgba(255,255,255,0.07)] p-4">
-            <p className="text-sm text-[#F3EFE6] leading-relaxed">
+          <div className="rounded-2xl bg-[#0B0D14] ring-1 ring-white/[0.08] p-4">
+            <p className="text-[15px] text-[#F4EFE6] leading-relaxed">
               {latestMove
                 ? latestMove.explanation
                 : 'Play your first move to receive live centipawn evaluation, plain-English tactical explanations, opening identification, and engine best-move arrows.'}
@@ -216,13 +216,13 @@ export const CoachPill: React.FC<CoachPillProps> = ({
                   closeSheet();
                 }}
                 data-testid="coach-toggle-best-move"
-                className={`ui-press flex-1 flex items-center justify-center gap-2 px-4 min-h-[48px] rounded-xl text-sm font-semibold whitespace-nowrap cursor-pointer ${
+                className={`ui-press flex-1 flex items-center justify-center gap-2 px-4 min-h-[48px] rounded-xl text-[14px] font-semibold whitespace-nowrap cursor-pointer ${
                   showBestMoveArrow
-                    ? 'bg-[#96BC4B]/20 shadow-[0_0_0_1px_rgba(150,188,75,0.55)] text-[#C9E68C]'
-                    : 'bg-[#1D2438] hover:bg-[#252E47] shadow-[0_0_0_1px_rgba(212,175,55,0.4)] text-[#F3EFE6]'
+                    ? 'bg-[#34D399]/16 ring-1 ring-[#34D399]/50 text-[#34D399]'
+                    : 'bg-[#1B2133] hover:bg-[#232B42] ring-1 ring-[#D4AF37]/40 text-[#F4EFE6]'
                 }`}
               >
-                {showBestMoveArrow ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4 text-[#D4AF37]" />}
+                {showBestMoveArrow ? <EyeOff className="w-4 h-4 shrink-0" /> : <Eye className="w-4 h-4 text-[#D4AF37] shrink-0" />}
                 <span>
                   {showBestMoveArrow ? 'Hide' : 'Show'} Best Move
                   {latestMove.bestMoveSan ? ` (${latestMove.bestMoveSan})` : ''}
@@ -237,9 +237,9 @@ export const CoachPill: React.FC<CoachPillProps> = ({
                   onRewindBlunder();
                   closeSheet();
                 }}
-                className="ui-press flex-1 flex items-center justify-center gap-2 px-4 min-h-[48px] rounded-xl bg-[#CA3431]/20 shadow-[0_0_0_1px_rgba(202,52,49,0.55)] text-[#FFB4B2] hover:bg-[#CA3431]/32 text-sm font-semibold whitespace-nowrap cursor-pointer"
+                className="ui-press flex-1 flex items-center justify-center gap-2 px-4 min-h-[48px] rounded-xl bg-[#CA3431]/20 ring-1 ring-[#CA3431]/55 text-[#FFB4B2] hover:bg-[#CA3431]/32 text-[14px] font-semibold whitespace-nowrap cursor-pointer"
               >
-                <RotateCcw className="w-4 h-4" />
+                <RotateCcw className="w-4 h-4 shrink-0" />
                 <span>Time-Turner Rewind</span>
               </button>
             )}

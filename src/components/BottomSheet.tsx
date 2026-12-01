@@ -221,15 +221,15 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
           </div>
 
           {/* Pinned Sheet Header */}
-          <div className="flex items-center justify-between gap-3 px-4 sm:px-5 pt-1 pb-3 border-b border-white/8">
+          <div className="flex items-center justify-between gap-3 px-4 sm:px-5 pt-1 pb-3 border-b border-white/[0.08]">
             <div className="flex items-center gap-3 min-w-0 flex-1">
               {headerLeft}
               <div className="min-w-0 flex-1">
-                <h2 className="font-display text-base sm:text-lg font-bold text-[#F3EFE6] truncate">
+                <h2 className="font-display text-[17px] sm:text-[18px] font-bold text-[#F4EFE6] truncate">
                   {title}
                 </h2>
                 {subtitle && (
-                  <div className="text-xs text-[#A9B1C2] truncate mt-0.5">{subtitle}</div>
+                  <div className="text-[13px] text-[#9AA3B5] truncate mt-0.5">{subtitle}</div>
                 )}
               </div>
             </div>
@@ -239,7 +239,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
               onClick={onClose}
               aria-label={`Close ${ariaLabel}`}
               data-testid="bottom-sheet-close"
-              className="ui-press min-w-[48px] min-h-[48px] flex items-center justify-center rounded-xl text-[#A9B1C2] hover:text-white hover:bg-white/10 shrink-0 cursor-pointer"
+              className="ui-press min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-[#9AA3B5] hover:text-[#F4EFE6] hover:bg-[#1B2133] shrink-0 cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -263,7 +263,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
 
         {/* Optional Pinned Footer */}
         {footer && (
-          <div className="shrink-0 px-4 sm:px-5 pt-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] bg-[#0F131E]/95 border-t border-white/8">
+          <div className="shrink-0 px-4 sm:px-5 pt-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] bg-[#0B0D14]/95 border-t border-white/[0.08]">
             {footer}
           </div>
         )}

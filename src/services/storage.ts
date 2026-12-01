@@ -29,6 +29,8 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   threatRadar: true,
   autoFlipPassAndPlay: true,
   trainingMode: true,
+  instantPremoves: true,
+  touchMoveIronman: false,
 };
 
 export const DEFAULT_PUZZLE_STATS: PuzzleStats = {

@@ -11,21 +11,30 @@
 }
 
 :root {
-  --bg-primary: #0B0D14;
-  --bg-elevated: #141824;
-  --bg-surface: #1A1F2E;
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-gold: rgba(212, 175, 55, 0.35);
+  /* Arcane Gambit Brand Color Tokens — Obsidian & Burnished Gold */
+  --bg-void: #0B0D14;
+  --bg-surface: #141824;
+  --bg-surface-hover: #1B2133;
+  --ink-primary: #F4EFE6;
+  --ink-muted: #9AA3B5;
   --accent-gold: #D4AF37;
-  --accent-gold-bright: #E8C967;
-  --text-primary: #F3EFE6;
-  --text-secondary: #A9B1C2;
-  --text-muted: #768096;
+  --accent-gold-ink: #0B0D14;
+  --accent-emerald: #34D399;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+
+  /* Legacy alias bindings for existing components */
+  --bg-primary: var(--bg-void);
+  --bg-elevated: var(--bg-surface);
+  --border-gold: rgba(212, 175, 55, 0.35);
+  --accent-gold-bright: #E5C158;
+  --text-primary: var(--ink-primary);
+  --text-secondary: var(--ink-muted);
+  --text-muted: var(--ink-muted);
 
   /* Precision UI Motion Engineering Tokens (Zero ease-in entrances) */
   --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-  --dur-micro: 160ms;
+  --dur-micro: 170ms;
   --dur-popover: 190ms;
   --dur-pill: 200ms;
   --dur-sheet: 340ms;
@@ -40,27 +49,36 @@
     margin: 0;
     padding: 0;
     overflow-x: hidden;
-    background-color: var(--bg-primary);
-    color: var(--text-primary);
+    background-color: var(--bg-void);
+    color: var(--ink-primary);
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     -webkit-tap-highlight-color: transparent;
     overscroll-behavior: none;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid var(--accent-gold);
+    outline-offset: 2px;
   }
 }
 
 /* ==========================================================================
    PRECISION 60FPS GPU-ONLY MOTION UTILITIES
-   Only composite properties (transform, opacity, clip-path) are animated.
+   Only composite properties (transform, opacity) and discrete colors animate.
    ========================================================================== */
 
 /* Tactile physical press feedback for buttons, cards, and dock icons */
 .ui-press {
-  transition-property: transform, opacity;
+  transition-property: transform, opacity, background-color, border-color, color;
   transition-duration: var(--dur-micro);
   transition-timing-function: var(--ease-out-quint);
 }
 .ui-press:active:not(:disabled) {
-  transform: scale(0.96);
+  transform: scale(0.97);
 }
 
 /* Carousel card combines active/inactive resting scale with tactile :active press */
@@ -324,37 +342,49 @@
   transform: translate3d(0, 0, 0) scale(1);
 }
 
-/* Flagship mobile lobby layered frosted glass (no harsh 1px solid borders) */
-.lobby-glass-panel {
-  background: rgba(14, 17, 27, 0.78);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+/* Obsidian Command Deck & Lobby Surface Architecture */
+.lobby-title-scrim {
+  background: linear-gradient(
+    to top,
+    #0B0D14 15%,
+    rgba(11, 13, 20, 0.78) 55%,
+    rgba(11, 13, 20, 0) 100%
+  );
+}
+
+.lobby-command-deck {
+  background: rgba(11, 13, 20, 0.95);
   box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.07),
-    0 20px 50px rgba(0, 0, 0, 0.65);
+    0 -1px 0 rgba(255, 255, 255, 0.08),
+    0 -24px 48px rgba(0, 0, 0, 0.7);
+}
+
+.lobby-glass-panel {
+  background: rgba(11, 13, 20, 0.94);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 24px 48px rgba(0, 0, 0, 0.7);
 }
 
 .lobby-glass-pill {
-  background: rgba(14, 17, 27, 0.72);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: rgba(11, 13, 20, 0.88);
   box-shadow:
     0 0 0 1px rgba(255, 255, 255, 0.08),
-    0 12px 32px rgba(0, 0, 0, 0.55);
+    0 10px 28px rgba(0, 0, 0, 0.55);
 }
 
 .lobby-card-depth {
-  background: rgba(20, 24, 38, 0.84);
+  background: var(--bg-surface);
   box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.07),
-    0 14px 34px rgba(0, 0, 0, 0.52);
+    0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 10px 24px rgba(0, 0, 0, 0.42);
 }
 
 .lobby-card-depth-active {
-  background: linear-gradient(160deg, rgba(30, 36, 56, 0.92) 0%, rgba(18, 22, 34, 0.92) 100%);
+  background: var(--bg-surface-hover);
   box-shadow:
-    0 0 0 1px rgba(212, 175, 55, 0.42),
-    0 20px 50px rgba(0, 0, 0, 0.68);
+    0 0 0 1px rgba(212, 175, 55, 0.45),
+    0 14px 32px rgba(0, 0, 0, 0.56);
 }
 
 .no-scrollbar {
@@ -367,10 +397,12 @@
 
 .font-display {
   font-family: 'Cinzel', Georgia, 'Times New Roman', serif;
+  letter-spacing: -0.02em;
 }
 
+/* Strictly Inter + tabular-nums for all ELO, timers, move counters, and chess metrics */
 .font-mono-chess {
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   font-variant-numeric: tabular-nums;
 }
 

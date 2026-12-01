@@ -19,12 +19,14 @@ import {
   Play,
   Radar,
   RefreshCw,
+  Shield,
   SlidersHorizontal,
   Sparkles,
   Swords,
   Users,
   Volume2,
   VolumeX,
+  Zap,
 } from 'lucide-react';
 import { BOT_TIERS, getBotById } from '../chess/bots';
 import {
@@ -74,6 +76,8 @@ interface MenuDrawerProps {
   onToggleEvalBar: () => void;
   onToggleAutoFlip: () => void;
   onToggleTrainingMode: () => void;
+  onToggleInstantPremoves: () => void;
+  onToggleTouchMoveIronman: () => void;
   onFlipBoard: () => void;
   onNewMatch: () => void;
   onSwitchGameMode: (nextMode: GameMode, nextBotId: string, nextColor: Color) => void;
@@ -112,6 +116,8 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
   onToggleEvalBar,
   onToggleAutoFlip,
   onToggleTrainingMode,
+  onToggleInstantPremoves,
+  onToggleTouchMoveIronman,
   onFlipBoard,
   onNewMatch,
   onSwitchGameMode,
@@ -281,6 +287,87 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
                   <RefreshCw className="w-4 h-4 text-[#1BADA6]" />
                 )}
                 <span>{rewindSealed ? 'Rewind: Sealed' : `Rewind: ${profile.preferences.trainingMode ? 'On' : 'Off'}`}</span>
+              </button>
+            </div>
+
+            {/* Competitive Gameplay Options: Instant Premoves & Touch-Move Ironman */}
+            <div className="pt-2 border-t border-white/8 space-y-2">
+              <div className="text-[12px] font-semibold text-[#9AA3B5] px-0.5">
+                Competitive Rules
+              </div>
+
+              <button
+                type="button"
+                onClick={onToggleInstantPremoves}
+                aria-pressed={profile.preferences.instantPremoves}
+                data-testid="settings-toggle-premoves"
+                className={`ui-press w-full min-h-[54px] px-3.5 py-2.5 rounded-xl text-left flex items-center justify-between gap-3 cursor-pointer ${
+                  profile.preferences.instantPremoves
+                    ? 'bg-[#E11D48]/14 ring-1 ring-[#F43F5E]/45'
+                    : 'bg-[#1A1F2E] hover:bg-[#22293D] ring-1 ring-white/[0.08]'
+                }`}
+              >
+                <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                  <Zap
+                    className={`w-4 h-4 shrink-0 ${
+                      profile.preferences.instantPremoves ? 'text-[#FB7185]' : 'text-[#9AA3B5]'
+                    }`}
+                  />
+                  <div className="min-w-0">
+                    <div className="text-[14px] font-semibold text-[#F4EFE6] truncate">
+                      Instant Premoves
+                    </div>
+                    <div className="text-[12px] text-[#9AA3B5] truncate">
+                      Queue 1 move while bot thinks
+                    </div>
+                  </div>
+                </div>
+                <span
+                  className={`text-[12px] font-semibold px-2.5 py-1 rounded-lg shrink-0 ${
+                    profile.preferences.instantPremoves
+                      ? 'bg-[#E11D48] text-white'
+                      : 'bg-[#0B0D14] text-[#9AA3B5]'
+                  }`}
+                >
+                  {profile.preferences.instantPremoves ? 'On' : 'Off'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={onToggleTouchMoveIronman}
+                aria-pressed={profile.preferences.touchMoveIronman}
+                data-testid="settings-toggle-ironman"
+                className={`ui-press w-full min-h-[54px] px-3.5 py-2.5 rounded-xl text-left flex items-center justify-between gap-3 cursor-pointer ${
+                  profile.preferences.touchMoveIronman
+                    ? 'bg-[#D4AF37]/16 ring-1 ring-[#D4AF37]/50'
+                    : 'bg-[#1A1F2E] hover:bg-[#22293D] ring-1 ring-white/[0.08]'
+                }`}
+              >
+                <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                  <Shield
+                    className={`w-4 h-4 shrink-0 ${
+                      profile.preferences.touchMoveIronman ? 'text-[#D4AF37]' : 'text-[#9AA3B5]'
+                    }`}
+                  />
+                  <div className="min-w-0">
+                    <div className="text-[14px] font-semibold text-[#F4EFE6] truncate">
+                      Touch-Move Ironman
+                    </div>
+                    <div className="text-[12px] text-[#9AA3B5] truncate">
+                      Touched piece locks · Ironman Laurel
+                    </div>
+                  </div>
+                </div>
+                <span
+                  className={`text-[12px] font-semibold px-2.5 py-1 rounded-lg shrink-0 ${
+                    profile.preferences.touchMoveIronman
+                      ? 'bg-[#D4AF37] text-[#0B0D14]'
+                      : 'bg-[#0B0D14] text-[#9AA3B5]'
+                  }`}
+                >
+                  {profile.preferences.touchMoveIronman ? 'Active' : 'Off'}
+                </span>
               </button>
             </div>
 

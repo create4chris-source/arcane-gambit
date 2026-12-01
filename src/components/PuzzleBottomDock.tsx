@@ -26,9 +26,9 @@ export const PuzzleBottomDock: React.FC<PuzzleBottomDockProps> = ({
   return (
     <nav
       aria-label="Puzzle Controls"
-      className="relative z-20 w-full max-w-xl mx-auto flex items-center justify-center gap-2 px-2"
+      className="relative z-20 w-full max-w-xl mx-auto flex items-center justify-center gap-2 px-3 pb-[max(0.25rem,env(safe-area-inset-bottom))]"
     >
-      <div className="flex-1 grid grid-cols-4 gap-1.5 rounded-2xl bg-[#141824]/88 backdrop-blur-md shadow-[0_0_0_1px_rgba(255,255,255,0.08),0_12px_32px_rgba(0,0,0,0.55)] p-1.5">
+      <div className="flex-1 grid grid-cols-4 gap-1 rounded-2xl bg-[#141824] border border-white/[0.08] shadow-[0_12px_32px_rgba(0,0,0,0.55)] p-1">
         {/* 1. Progressive Hint */}
         <button
           type="button"
@@ -36,15 +36,15 @@ export const PuzzleBottomDock: React.FC<PuzzleBottomDockProps> = ({
           disabled={!canHint}
           data-testid="puzzle-dock-hint"
           aria-label={hintLevel === 0 ? 'Show piece hint' : 'Show solution move arrow'}
-          className={`ui-press flex flex-col items-center justify-center min-h-[50px] min-w-[48px] rounded-xl text-[11px] font-medium cursor-pointer ${
+          className={`ui-press flex flex-col items-center justify-center gap-1 min-h-[52px] min-w-[44px] rounded-xl text-[12px] font-medium cursor-pointer ${
             !canHint
-              ? 'text-[#5A6378] cursor-not-allowed'
+              ? 'text-[#9AA3B5]/40 cursor-not-allowed'
               : hintLevel === 1
-                ? 'bg-[#96BC4B]/20 text-[#C7E78B] shadow-[inset_0_0_0_1px_rgba(150,188,75,0.42)]'
-                : 'text-[#F3EFE6] hover:bg-white/6 active:bg-white/10'
+                ? 'bg-[#34D399]/16 text-[#34D399] ring-1 ring-[#34D399]/40'
+                : 'text-[#F4EFE6] hover:bg-[#1B2133]'
           }`}
         >
-          <Lightbulb className="w-[19px] h-[19px] mb-0.5" />
+          <Lightbulb className="w-[18px] h-[18px]" />
           <span className="whitespace-nowrap leading-none">
             {hintLevel === 1 ? 'Arrow' : 'Hint'}
           </span>
@@ -56,9 +56,9 @@ export const PuzzleBottomDock: React.FC<PuzzleBottomDockProps> = ({
           onClick={onResetPuzzle}
           data-testid="puzzle-dock-reset"
           aria-label="Reset current puzzle"
-          className="ui-press flex flex-col items-center justify-center min-h-[50px] min-w-[48px] rounded-xl text-[11px] font-medium text-[#F3EFE6] hover:bg-white/6 active:bg-white/10 cursor-pointer"
+          className="ui-press flex flex-col items-center justify-center gap-1 min-h-[52px] min-w-[44px] rounded-xl text-[12px] font-medium text-[#F4EFE6] hover:bg-[#1B2133] cursor-pointer"
         >
-          <RotateCcw className="w-[19px] h-[19px] mb-0.5" />
+          <RotateCcw className="w-[18px] h-[18px]" />
           <span className="whitespace-nowrap leading-none">Reset</span>
         </button>
 
@@ -68,12 +68,12 @@ export const PuzzleBottomDock: React.FC<PuzzleBottomDockProps> = ({
           onClick={onToggleViewMode}
           aria-label={viewMode === '3d' ? 'Switch to 2D Tournament View' : 'Switch to 3D Wizard Chess View'}
           data-testid="puzzle-toggle-view-mode"
-          className="ui-press flex flex-col items-center justify-center min-h-[50px] min-w-[48px] rounded-xl text-[11px] font-medium bg-[#D4AF37]/16 text-[#E8C967] shadow-[inset_0_0_0_1px_rgba(212,175,55,0.38)] hover:bg-[#D4AF37]/25 cursor-pointer"
+          className="ui-press flex flex-col items-center justify-center gap-1 min-h-[52px] min-w-[44px] rounded-xl text-[12px] font-semibold bg-[#D4AF37]/15 text-[#D4AF37] ring-1 ring-[#D4AF37]/40 hover:bg-[#D4AF37]/25 cursor-pointer"
         >
           {viewMode === '3d' ? (
-            <Grid2X2 className="w-[19px] h-[19px] mb-0.5" />
+            <Grid2X2 className="w-[18px] h-[18px]" />
           ) : (
-            <Box className="w-[19px] h-[19px] mb-0.5" />
+            <Box className="w-[18px] h-[18px]" />
           )}
           <span className="whitespace-nowrap leading-none">
             {viewMode === '3d' ? '2D View' : '3D View'}
@@ -86,9 +86,9 @@ export const PuzzleBottomDock: React.FC<PuzzleBottomDockProps> = ({
           onClick={onOpenLibrary}
           data-testid="puzzle-open-library"
           aria-label="Browse all 24 offline practice puzzles"
-          className="ui-press flex flex-col items-center justify-center min-h-[50px] min-w-[48px] rounded-xl text-[11px] font-medium text-[#F3EFE6] hover:bg-white/6 active:bg-white/10 cursor-pointer"
+          className="ui-press flex flex-col items-center justify-center gap-1 min-h-[52px] min-w-[44px] rounded-xl text-[12px] font-medium text-[#F4EFE6] hover:bg-[#1B2133] cursor-pointer"
         >
-          <Library className="w-[19px] h-[19px] mb-0.5" />
+          <Library className="w-[18px] h-[18px]" />
           <span className="whitespace-nowrap leading-none">Pack</span>
         </button>
       </div>
@@ -100,10 +100,10 @@ export const PuzzleBottomDock: React.FC<PuzzleBottomDockProps> = ({
           onClick={onResetCamera}
           aria-label="Reset 3D Camera"
           title="Reset 3D Camera"
-          className="ui-press flex flex-col items-center justify-center min-w-[54px] min-h-[62px] rounded-2xl bg-[#141824]/88 backdrop-blur-md shadow-[0_0_0_1px_rgba(255,255,255,0.08),0_12px_32px_rgba(0,0,0,0.55)] text-[#A9B1C2] hover:text-[#D4AF37] shrink-0 cursor-pointer"
+          className="ui-press flex flex-col items-center justify-center gap-1 min-w-[56px] min-h-[60px] rounded-2xl bg-[#141824] border border-white/[0.08] shadow-[0_12px_32px_rgba(0,0,0,0.55)] text-[#9AA3B5] hover:text-[#D4AF37] hover:bg-[#1B2133] shrink-0 cursor-pointer"
         >
-          <Compass className="w-[19px] h-[19px] mb-0.5" />
-          <span className="text-[10px] leading-none whitespace-nowrap">Reset</span>
+          <Compass className="w-[18px] h-[18px]" />
+          <span className="text-[12px] font-medium leading-none whitespace-nowrap">Reset</span>
         </button>
       )}
     </nav>

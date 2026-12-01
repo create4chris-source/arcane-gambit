@@ -230,6 +230,13 @@ export interface EvalScore {
   depth: number;
 }
 
+export type MatchResult = 'win' | 'loss' | 'draw';
+
+export interface PremoveSpec {
+  from: Square;
+  to: Square;
+}
+
 export interface MatchSummary {
   id: string;
   dateIso: string;
@@ -238,7 +245,7 @@ export interface MatchSummary {
   botName: string;
   botElo: number;
   playerColor: Color;
-  result: 'win' | 'loss' | 'draw';
+  result: MatchResult;
   resultReason: string;
   pgn: string;
   whiteAccuracy: number;
@@ -260,6 +267,7 @@ export interface MatchSummary {
   rivalName?: string;
   rivalryMatchId?: string;
   shareHashUrl?: string;
+  ironmanTouchMove?: boolean;
 }
 
 export interface SavedGameState {
@@ -281,6 +289,7 @@ export interface SavedGameState {
   blackName?: string;
   rivalryMatchId?: string;
   rivalryLastMoveTs?: number;
+  ironmanTouchMove?: boolean;
 }
 
 export interface UserPreferences {
@@ -292,6 +301,8 @@ export interface UserPreferences {
   threatRadar: boolean;
   autoFlipPassAndPlay: boolean;
   trainingMode: boolean;
+  instantPremoves: boolean;
+  touchMoveIronman: boolean;
 }
 
 export interface TowerProgress {

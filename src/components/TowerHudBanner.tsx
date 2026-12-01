@@ -44,14 +44,14 @@ export const TowerHudBanner: React.FC<TowerHudBannerProps> = ({
   return (
     <div
       data-testid="tower-hud-banner"
-      className="w-full max-w-2xl mx-auto rounded-xl bg-[#131726]/92 shadow-[0_0_0_1px_rgba(212,175,55,0.28)] overflow-hidden"
+      className="w-full max-w-2xl mx-auto rounded-xl bg-[#141824] ring-1 ring-[#D4AF37]/30 overflow-hidden"
     >
-      <div className="px-3 py-1.5 flex items-center justify-between gap-2 text-xs">
+      <div className="px-3 py-2 flex items-center justify-between gap-2 text-[13px]">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="font-mono-chess tabular-nums text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#D4AF37]/18 text-[#E8C967] shrink-0">
-            FLOOR {floorSpec.floor}/6
+          <span className="tabular-nums text-[12px] font-semibold px-2 py-0.5 rounded-md bg-[#D4AF37]/16 text-[#D4AF37] shrink-0">
+            Floor {floorSpec.floor}/6
           </span>
-          <span className="font-display text-xs font-semibold text-[#F3EFE6] truncate">
+          <span className="text-[13px] font-semibold text-[#F4EFE6] truncate">
             {floorSpec.realmTitle}
           </span>
         </div>
@@ -60,15 +60,15 @@ export const TowerHudBanner: React.FC<TowerHudBannerProps> = ({
           {trial ? (
             <span
               data-testid="active-tower-trial"
-              className="inline-flex items-center gap-1 text-[11px] font-medium whitespace-nowrap"
+              className="inline-flex items-center gap-1 text-[12px] font-medium whitespace-nowrap"
               style={{ color: trial.accentColor }}
             >
               {TrialIcon && <TrialIcon className="w-3.5 h-3.5 shrink-0" />}
               <span>{trial.name}</span>
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1 text-[11px] text-[#8D96AA] whitespace-nowrap">
-              <ShieldAlert className="w-3 h-3 text-[#D4AF37]/80 shrink-0" />
+            <span className="inline-flex items-center gap-1 text-[12px] text-[#9AA3B5] whitespace-nowrap">
+              <ShieldAlert className="w-3.5 h-3.5 text-[#D4AF37]/80 shrink-0" />
               <span>Standard Ascent</span>
             </span>
           )}
@@ -76,12 +76,12 @@ export const TowerHudBanner: React.FC<TowerHudBannerProps> = ({
           {clockMs !== null && maxMs !== null && (
             <span
               data-testid="tower-clock-readout"
-              className={`font-mono-chess tabular-nums text-xs font-bold px-2 py-0.5 rounded-md ${
+              className={`tabular-nums text-[13px] font-bold px-2 py-0.5 rounded-md ${
                 isUrgent
                   ? 'bg-[#CA3431]/28 text-[#FCA5A5]'
                   : isPlayerTurn
-                    ? 'bg-[#D4AF37]/20 text-[#F6D365]'
-                    : 'bg-white/6 text-[#A9B1C2]'
+                    ? 'bg-[#D4AF37]/20 text-[#D4AF37]'
+                    : 'bg-white/6 text-[#9AA3B5]'
               }`}
               aria-label={`Remaining trial time ${formatClockMs(clockMs)}`}
             >
@@ -93,7 +93,7 @@ export const TowerHudBanner: React.FC<TowerHudBannerProps> = ({
 
       {/* GPU scaleX burning fuse / rapid clock progress bar */}
       {ratio !== null && (
-        <div className="h-[3px] w-full bg-white/8 overflow-hidden" aria-hidden="true">
+        <div className="h-[3px] w-full bg-white/[0.08] overflow-hidden" aria-hidden="true">
           <div
             className="h-full w-full origin-left transition-transform duration-150 ease-linear"
             style={{

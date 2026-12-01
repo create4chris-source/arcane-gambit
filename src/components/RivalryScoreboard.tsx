@@ -17,16 +17,15 @@ interface RivalryScoreboardProps {
 }
 
 /**
- * Compact Local Head-to-Head Rivalry Scoreboard (IndexedDB-backed).
+ * Local Head-to-Head Rivalry Scoreboard (IndexedDB-backed).
  * Displays saved friend profiles and head-to-head Wins, Losses, Draws,
- * Average Accuracy %, and Total Brilliant Moves with strict tabular alignment.
+ * Average Accuracy %, and Total Brilliant Moves with tabular Inter figures.
  */
 export const RivalryScoreboard: React.FC<RivalryScoreboardProps> = ({
   rivals,
   friendName,
   onSelectFriend,
   onSaveFriend,
-  compact = false,
 }) => {
   const cleanFriend = sanitizePlayerName(friendName, '');
   const matchedRival = findRivalByName(rivals, cleanFriend);
@@ -38,11 +37,11 @@ export const RivalryScoreboard: React.FC<RivalryScoreboardProps> = ({
   return (
     <div
       data-testid="rivalry-scoreboard"
-      className="pt-2.5 border-t border-white/8 space-y-2.5"
+      className="pt-3.5 border-t border-white/[0.08] space-y-3"
     >
-      {/* Saved Friends Quick Row + Save Friend Action */}
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] font-semibold text-[#A9B1C2] whitespace-nowrap">
+      {/* Header + Save Friend Action */}
+      <div className="flex items-center justify-between gap-2 min-w-0">
+        <span className="text-[13px] font-semibold text-[#F4EFE6] truncate">
           Rivalry Scoreboard
         </span>
 
@@ -51,23 +50,23 @@ export const RivalryScoreboard: React.FC<RivalryScoreboardProps> = ({
             type="button"
             onClick={() => onSaveFriend(cleanFriend)}
             data-testid="save-friend-btn"
-            className="ui-press min-h-[36px] px-2.5 rounded-lg bg-[#1D2438] hover:bg-[#252E47] text-[#E8C967] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
+            className="ui-press min-h-[44px] px-3 rounded-xl bg-[#1B2133] hover:bg-[#232B42] ring-1 ring-[#D4AF37]/40 text-[#D4AF37] text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
           >
-            <UserPlus className="w-3.5 h-3.5 shrink-0" />
+            <UserPlus className="w-4 h-4 shrink-0" />
             <span>Save {cleanFriend}</span>
           </button>
         ) : matchedRival ? (
-          <span className="text-[11px] font-mono-chess tabular-nums text-[#768096] whitespace-nowrap">
+          <span className="text-[13px] tabular-nums text-[#9AA3B5] whitespace-nowrap shrink-0">
             {matchedRival.gamesPlayed}{' '}
             {matchedRival.gamesPlayed === 1 ? 'Match' : 'Matches'}
           </span>
         ) : null}
       </div>
 
-      {/* Saved Friend Selector Buttons (Interactive controls) */}
+      {/* Saved Friend Selector Buttons */}
       {rivals.length > 0 && (
         <div
-          className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"
+          className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"
           role="group"
           aria-label="Saved Friends"
         >
@@ -80,15 +79,15 @@ export const RivalryScoreboard: React.FC<RivalryScoreboardProps> = ({
                 onClick={() => onSelectFriend(rival.name)}
                 aria-pressed={isSelected}
                 data-testid={`rival-pick-${rival.id}`}
-                className={`ui-press min-h-[36px] px-2.5 rounded-lg text-[11px] font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                className={`ui-press min-h-[44px] px-3 rounded-xl text-[13px] font-medium whitespace-nowrap shrink-0 cursor-pointer ${
                   isSelected
-                    ? 'bg-[#D4AF37]/20 text-[#F6D365] shadow-[0_0_0_1px_rgba(212,175,55,0.5)]'
-                    : 'bg-[#0B0D14]/75 text-[#A9B1C2] hover:text-[#F3EFE6] shadow-[0_0_0_1px_rgba(255,255,255,0.08)]'
+                    ? 'bg-[#1B2133] text-[#F4EFE6] ring-1 ring-[#D4AF37]/50'
+                    : 'bg-[#0B0D14] text-[#9AA3B5] hover:text-[#F4EFE6] ring-1 ring-white/[0.08]'
                 }`}
               >
                 <span>{rival.name}</span>
                 {rival.gamesPlayed > 0 && (
-                  <span className="ml-1.5 font-mono-chess tabular-nums text-[10px] opacity-80">
+                  <span className="ml-1.5 tabular-nums text-[12px] text-[#9AA3B5]">
                     {rival.wins}-{rival.losses}-{rival.draws}
                   </span>
                 )}
@@ -98,45 +97,45 @@ export const RivalryScoreboard: React.FC<RivalryScoreboardProps> = ({
         </div>
       )}
 
-      {/* Head-to-Head Metrics Row (Tabular Numerals, Unboxed Hairline Layout) */}
+      {/* Head-to-Head Metrics Row or Balanced 16px-padded Empty State Card */}
       {matchedRival ? (
         <div
           data-testid="rivalry-scoreboard-stats"
-          className={`grid grid-cols-3 gap-2 pt-2 border-t border-white/6 ${
-            compact ? 'text-[11px]' : 'text-xs'
-          }`}
+          className="grid grid-cols-3 gap-2.5 rounded-xl bg-[#0B0D14]/80 ring-1 ring-white/[0.08] p-3.5"
         >
-          <div>
-            <div className="text-[10px] text-[#768096]">Record (W-L-D)</div>
-            <div className="mt-0.5 font-mono-chess tabular-nums font-semibold text-[#F3EFE6] whitespace-nowrap">
-              <span className="text-[#96BC4B]">{matchedRival.wins}W</span>
+          <div className="min-w-0">
+            <div className="text-[12px] text-[#9AA3B5]">Record</div>
+            <div className="mt-1 tabular-nums text-[14px] font-semibold text-[#F4EFE6] whitespace-nowrap">
+              <span className="text-[#34D399]">{matchedRival.wins}W</span>
               <span className="text-white/25 mx-1">/</span>
-              <span className="text-[#CA3431]">{matchedRival.losses}L</span>
+              <span className="text-[#F87171]">{matchedRival.losses}L</span>
               <span className="text-white/25 mx-1">/</span>
-              <span className="text-[#F0C15C]">{matchedRival.draws}D</span>
+              <span className="text-[#D4AF37]">{matchedRival.draws}D</span>
             </div>
           </div>
 
-          <div>
-            <div className="text-[10px] text-[#768096]">Avg Accuracy</div>
-            <div className="mt-0.5 font-mono-chess tabular-nums font-semibold text-[#F3EFE6] whitespace-nowrap">
+          <div className="min-w-0">
+            <div className="text-[12px] text-[#9AA3B5]">Avg Accuracy</div>
+            <div className="mt-1 tabular-nums text-[14px] font-semibold text-[#F4EFE6] whitespace-nowrap">
               {matchedRival.gamesPlayed > 0 ? `${avgAcc.toFixed(1)}%` : '—'}
             </div>
           </div>
 
-          <div>
-            <div className="text-[10px] text-[#768096]">Brilliant Moves</div>
-            <div className="mt-0.5 font-mono-chess tabular-nums font-semibold text-[#1BADA6] whitespace-nowrap">
-              {matchedRival.brilliantMoves} <span className="text-[10px] opacity-85">!!</span>
+          <div className="min-w-0">
+            <div className="text-[12px] text-[#9AA3B5]">Brilliant</div>
+            <div className="mt-1 tabular-nums text-[14px] font-semibold text-[#D4AF37] whitespace-nowrap">
+              {matchedRival.brilliantMoves} !!
             </div>
           </div>
         </div>
       ) : (
-        <p className="text-[11px] text-[#768096] leading-snug">
-          {cleanFriend
-            ? `No matches played vs ${cleanFriend} yet. Save their profile or finish a match to track head-to-head accuracy and brilliant moves.`
-            : 'Enter a friend’s name to save their profile locally and track your head-to-head rivalry.'}
-        </p>
+        <div className="rounded-xl bg-[#0B0D14]/75 ring-1 ring-white/[0.08] p-4">
+          <p className="text-[13px] text-[#9AA3B5] leading-relaxed">
+            {cleanFriend
+              ? `No matches played against ${cleanFriend} yet. Save their profile or finish a game to track head-to-head accuracy and brilliant moves.`
+              : 'Enter a friend’s name to save their profile locally and track your head-to-head rivalry.'}
+          </p>
+        </div>
       )}
     </div>
   );

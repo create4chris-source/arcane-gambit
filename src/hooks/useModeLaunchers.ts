@@ -77,6 +77,8 @@ export interface UseModeLaunchersParams {
   handleStartTowerFloor: (floorArg?: number, trialArg?: boolean) => void;
   handleStartWhatsAppRivalry: (sideOverride?: Color) => void;
   launchPuzzle: (puzzle: TacticalPuzzle, isDaily: boolean) => void;
+  onClearCompetitiveState: () => void;
+  onRestoreIronman: (eligible: boolean) => void;
   triggerBotTurn: (
     sessionId: number,
     currentMoves: EvaluatedMove[],
@@ -143,6 +145,8 @@ export function useModeLaunchers({
   handleStartTowerFloor,
   handleStartWhatsAppRivalry,
   launchPuzzle,
+  onClearCompetitiveState,
+  onRestoreIronman,
   triggerBotTurn,
 }: UseModeLaunchersParams) {
   // Start a fresh match
@@ -183,6 +187,8 @@ export function useModeLaunchers({
     setEvalCp(15);
     setMateIn(null);
     setSelectedSquare(null);
+    onClearCompetitiveState();
+    onRestoreIronman(profile.preferences.touchMoveIronman);
     setLastMoveVisual(null);
     setPendingPromotion(null);
     setIsBotThinking(false);
@@ -210,6 +216,9 @@ export function useModeLaunchers({
     playerColor,
     playerName,
     profile.displayName,
+    profile.preferences.touchMoveIronman,
+    onClearCompetitiveState,
+    onRestoreIronman,
     setCoachExpanded,
     setEvalCp,
     setFen,
@@ -255,6 +264,8 @@ export function useModeLaunchers({
       setEvalCp(15);
       setMateIn(null);
       setSelectedSquare(null);
+      onClearCompetitiveState();
+      onRestoreIronman(profile.preferences.touchMoveIronman);
       setLastMoveVisual(null);
       setPendingPromotion(null);
       setIsBotThinking(false);
@@ -303,6 +314,9 @@ export function useModeLaunchers({
       setSelectedSquare,
       setShowBestMoveArrow,
       setTowerClockMs,
+      profile.preferences.touchMoveIronman,
+      onClearCompetitiveState,
+      onRestoreIronman,
       triggerBotTurn,
     ],
   );
@@ -402,6 +416,8 @@ export function useModeLaunchers({
         : null,
     );
     setReviewSummary(null);
+    onClearCompetitiveState();
+    onRestoreIronman(Boolean(savedGame.ironmanTouchMove && profile.preferences.touchMoveIronman));
     setScreen('playing');
 
     if (isSavedVsBot && restored.turn() !== savedGame.playerColor && !restored.isGameOver()) {
@@ -441,6 +457,9 @@ export function useModeLaunchers({
     setTowerClockMs,
     setTowerFloor,
     setTowerTrialEnabled,
+    profile.preferences.touchMoveIronman,
+    onClearCompetitiveState,
+    onRestoreIronman,
     triggerBotTurn,
   ]);
 
@@ -453,6 +472,7 @@ export function useModeLaunchers({
     setIsBotThinking(false);
     setIsEvaluating(false);
     setSelectedSquare(null);
+    onClearCompetitiveState();
     setShowBestMoveArrow(false);
 
     const chess = chessRef.current;
@@ -565,6 +585,7 @@ export function useModeLaunchers({
     towerFloor,
     towerTrialEnabled,
     trialDisablesRewind,
+    onClearCompetitiveState,
   ]);
 
   return {

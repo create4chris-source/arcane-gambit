@@ -502,6 +502,8 @@ function makeTestProfile(): PlayerProfile {
       threatRadar: true,
       autoFlipPassAndPlay: false,
       trainingMode: false,
+      instantPremoves: true,
+      touchMoveIronman: false,
     },
     puzzleStats: {
       currentStreak: 0,

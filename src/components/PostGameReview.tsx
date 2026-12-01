@@ -10,10 +10,12 @@ import {
   Crown,
   RotateCcw,
   Send,
+  Share2,
   Sparkles,
   Trophy,
   X,
 } from 'lucide-react';
+import { shouldAwardIronmanLaurel } from '../chess/competitiveRules';
 import { buildWhatsAppDeepLink, buildWhatsAppShareText } from '../chess/rivalry';
 import { CAMPAIGN_COMPLETION_BADGE_NAME, getPieceFinish } from '../chess/tower';
 import {
@@ -24,6 +26,7 @@ import {
 } from '../chess/types';
 import { computeReviewAnalytics } from '../chess/review';
 import { useAnimatedPresence } from '../hooks/useAnimatedPresence';
+import { shareOrDownloadBattleCard } from '../services/battleCardExport';
 
 const CLASS_ORDER: MoveClassification[] = [
   'brilliant',
@@ -40,6 +43,7 @@ const CLASS_ORDER: MoveClassification[] = [
 interface PostGameReviewProps {
   summary: MatchSummary | null;
   replayPly: number; // 0 = starting position, 1..N = move index
+  playerDisplayName?: string;
   equippedFinish?: PieceFinishId;
   onEquipFinish?: (finish: PieceFinishId) => void;
   onAscendTowerFloor?: (nextFloor: number) => void;
@@ -51,6 +55,7 @@ interface PostGameReviewProps {
 export const PostGameReview: React.FC<PostGameReviewProps> = ({
   summary,
   replayPly,
+  playerDisplayName = 'You',
   equippedFinish,
   onEquipFinish,
   onAscendTowerFloor,
@@ -59,6 +64,7 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
   onCloseReview,
 }) => {
   const [copiedPgn, setCopiedPgn] = useState(false);
+  const [cardShareState, setCardShareState] = useState<'idle' | 'working' | 'done'>('idle');
   const { mounted, shown } = useAnimatedPresence(Boolean(summary), 340);
   const lastSummaryRef = useRef<MatchSummary | null>(summary);
   if (summary) lastSummaryRef.current = summary;
@@ -81,11 +87,31 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
 
   const activeMove = replayPly > 0 ? activeSummary.moves[replayPly - 1] : null;
   const totalPlies = activeSummary.moves.length;
+  const isIronmanWin = shouldAwardIronmanLaurel(
+    activeSummary.result,
+    activeSummary.ironmanTouchMove,
+  );
 
   const handleCopy = () => {
     navigator.clipboard?.writeText(activeSummary.pgn).catch(() => {});
     setCopiedPgn(true);
     setTimeout(() => setCopiedPgn(false), 1800);
+  };
+
+  const handleShareBattleCard = async () => {
+    if (cardShareState === 'working') return;
+    setCardShareState('working');
+    try {
+      const outcome = await shareOrDownloadBattleCard(activeSummary, playerDisplayName);
+      if (outcome !== 'cancelled') {
+        setCardShareState('done');
+        setTimeout(() => setCardShareState('idle'), 2000);
+        return;
+      }
+    } catch {
+      // ignore export errors
+    }
+    setCardShareState('idle');
   };
 
   return (
@@ -143,6 +169,53 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
 
       {/* Scrollable Review Content */}
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
+        {/* Ironman Touch-Move Laurel Badge (awarded on victory with Touch-Move Ironman enabled) */}
+        {isIronmanWin && (
+          <div
+            data-testid="ironman-laurel-badge"
+            className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl bg-gradient-to-r from-[#231D11] via-[#1B2030] to-[#231D11] ring-1 ring-[#D4AF37]/55"
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <svg
+                viewBox="0 0 36 36"
+                className="w-8 h-8 shrink-0"
+                aria-hidden="true"
+              >
+                <path
+                  d="M15 29C7.5 26 5.5 18 8.5 9.5M21 29C28.5 26 30.5 18 27.5 9.5"
+                  fill="none"
+                  stroke="#E8C967"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                />
+                <ellipse cx="9.5" cy="22" rx="3.4" ry="1.6" transform="rotate(-24 9.5 22)" fill="#D4AF37" />
+                <ellipse cx="7.5" cy="16.5" rx="3.4" ry="1.6" transform="rotate(-6 7.5 16.5)" fill="#E8C967" />
+                <ellipse cx="9" cy="11.5" rx="3.2" ry="1.5" transform="rotate(22 9 11.5)" fill="#F5DC87" />
+                <ellipse cx="26.5" cy="22" rx="3.4" ry="1.6" transform="rotate(24 26.5 22)" fill="#D4AF37" />
+                <ellipse cx="28.5" cy="16.5" rx="3.4" ry="1.6" transform="rotate(6 28.5 16.5)" fill="#E8C967" />
+                <ellipse cx="27" cy="11.5" rx="3.2" ry="1.5" transform="rotate(-22 27 11.5)" fill="#F5DC87" />
+                <polygon
+                  points="18,9 23.5,12.2 22.8,20.5 18,24.5 13.2,20.5 12.5,12.2"
+                  fill="#242A3B"
+                  stroke="#F5DC87"
+                  strokeWidth="1.5"
+                />
+              </svg>
+              <div className="min-w-0">
+                <div className="text-[13px] font-bold text-[#F5DC87] tracking-wide truncate">
+                  Ironman Laurel
+                </div>
+                <div className="text-[12px] text-[#CBD3E1] truncate">
+                  Won under strict Touch-Move rules
+                </div>
+              </div>
+            </div>
+            <span className="shrink-0 px-2 py-0.5 rounded-lg bg-[#D4AF37]/20 text-[#F5DC87] ring-1 ring-[#D4AF37]/40 text-[12px] font-semibold">
+              Ironman
+            </span>
+          </div>
+        )}
+
         {/* Wizard's Tower Victory Reward Banner */}
         {activeSummary.mode === 'tower' &&
           activeSummary.result === 'win' &&
@@ -248,6 +321,7 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
             classification: lastMove?.classification,
             isGameOver: true,
             resultReason: activeSummary.resultReason,
+            ironmanWin: isIronmanWin,
             url: activeSummary.shareHashUrl,
           });
           const waHref = buildWhatsAppDeepLink(shareText);
@@ -487,11 +561,32 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
       <div className="p-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] bg-[#0F131E] border-t border-white/10 flex items-center gap-2">
         <button
           type="button"
+          onClick={handleShareBattleCard}
+          data-testid="share-battle-card-btn"
+          aria-label="Share WhatsApp Battle Card"
+          className="ui-press min-h-[48px] px-3 rounded-xl bg-[#1A1F2E] hover:bg-[#232A3E] border border-[#D4AF37]/30 text-xs font-semibold text-[#F5DC87] flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+        >
+          {cardShareState === 'done' ? (
+            <Check className="w-4 h-4 text-[#34D399]" />
+          ) : (
+            <Share2 className="w-4 h-4 text-[#D4AF37]" />
+          )}
+          <span>
+            {cardShareState === 'working'
+              ? 'Saving…'
+              : cardShareState === 'done'
+                ? 'Saved'
+                : 'Battle Card'}
+          </span>
+        </button>
+
+        <button
+          type="button"
           onClick={handleCopy}
-          className="ui-press min-h-[48px] px-3.5 rounded-xl bg-[#1A1F2E] hover:bg-[#232A3E] border border-white/10 text-xs font-medium text-[#F3EFE6] flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+          className="ui-press min-h-[48px] px-3 rounded-xl bg-[#1A1F2E] hover:bg-[#232A3E] border border-white/10 text-xs font-medium text-[#F3EFE6] flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
         >
           {copiedPgn ? <Check className="w-4 h-4 text-[#96BC4B]" /> : <Copy className="w-4 h-4" />}
-          <span>{copiedPgn ? 'Copied PGN' : 'Copy PGN'}</span>
+          <span>{copiedPgn ? 'Copied' : 'PGN'}</span>
         </button>
 
         {activeSummary.mode === 'tower' &&

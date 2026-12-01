@@ -90,6 +90,7 @@ export interface AppModalSheetsProps {
   onExecutePlayerMove: (from: Square, to: Square, promotion?: PieceSymbol) => void;
   onClosePuzzleLibrary: () => void;
   onCancelPromotion: () => void;
+  onOpenMenu: () => void;
   onCloseMenu: () => void;
   onOpenDnaDrawer: () => void;
   onCloseDnaDrawer: () => void;
@@ -162,6 +163,7 @@ export const AppModalSheets: React.FC<AppModalSheetsProps> = ({
   onExecutePlayerMove,
   onClosePuzzleLibrary,
   onCancelPromotion,
+  onOpenMenu,
   onCloseMenu,
   onOpenDnaDrawer,
   onCloseDnaDrawer,
@@ -202,6 +204,10 @@ export const AppModalSheets: React.FC<AppModalSheetsProps> = ({
         onSaveFriend={onSaveFriend}
         trainingMode={profile.preferences.trainingMode}
         onToggleTrainingMode={(val) => onUpdatePrefs({ trainingMode: val })}
+        instantPremoves={profile.preferences.instantPremoves}
+        onToggleInstantPremoves={(val) => onUpdatePrefs({ instantPremoves: val })}
+        touchMoveIronman={profile.preferences.touchMoveIronman}
+        onToggleTouchMoveIronman={(val) => onUpdatePrefs({ touchMoveIronman: val })}
         savedGame={savedGame}
         onStartMatch={onStartNewMatch}
         onStartTowerFloor={() => onStartTowerFloor(towerFloor, towerTrialEnabled)}
@@ -217,6 +223,7 @@ export const AppModalSheets: React.FC<AppModalSheetsProps> = ({
         }}
         onOpenEndgameDojo={onOpenEndgameDojo}
         onOpenDnaDrawer={onOpenDnaDrawer}
+        onOpenSettings={onOpenMenu}
       />
     )}
 
@@ -344,6 +351,12 @@ export const AppModalSheets: React.FC<AppModalSheetsProps> = ({
         if (trialDisablesRewind) return;
         onUpdatePrefs({ trainingMode: !profile.preferences.trainingMode });
       }}
+      onToggleInstantPremoves={() =>
+        onUpdatePrefs({ instantPremoves: !profile.preferences.instantPremoves })
+      }
+      onToggleTouchMoveIronman={() =>
+        onUpdatePrefs({ touchMoveIronman: !profile.preferences.touchMoveIronman })
+      }
       onFlipBoard={onFlipBoard}
       onNewMatch={onStartNewMatch}
       onReturnToTitle={() => onReturnToTitle(false)}
@@ -365,6 +378,7 @@ export const AppModalSheets: React.FC<AppModalSheetsProps> = ({
     <PostGameReview
       summary={reviewSummary}
       replayPly={replayPly}
+      playerDisplayName={playerName || profile.displayName}
       equippedFinish={profile.preferences.pieceFinish}
       onEquipFinish={(pieceFinish) => {
         audioEngine.playUiClick();

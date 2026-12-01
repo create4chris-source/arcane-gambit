@@ -123,10 +123,10 @@ export const OpponentStrip: React.FC<OpponentStripProps> = ({
       <div className="flex items-center gap-2.5 min-w-0 flex-1">
         {isVsBot ? (
           <div className="relative shrink-0">
-            <WizardAvatar botId={bot.id} size={34} />
+            <WizardAvatar botId={bot.id} size={36} />
           </div>
         ) : (
-          <div className="w-8 h-8 rounded-full bg-[#1A1F2E] shadow-[0_0_0_1px_rgba(212,175,55,0.3)] flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-full bg-[#141824] ring-1 ring-[#D4AF37]/30 flex items-center justify-center shrink-0">
             {mode === 'whatsapp_rivalry' ? (
               <MessageCircle className="w-4 h-4 text-[#D4AF37]" />
             ) : mode === 'pass_and_play' ? (
@@ -140,22 +140,22 @@ export const OpponentStrip: React.FC<OpponentStripProps> = ({
         <div className="min-w-0 flex-1 leading-tight">
           <div className="flex items-center gap-1.5 min-w-0">
             {mode === 'tower' && towerFloor && (
-              <span className="font-mono-chess tabular-nums text-[10px] font-bold text-[#E8C967] shrink-0">
+              <span className="tabular-nums text-[12px] font-semibold text-[#D4AF37] shrink-0">
                 F{towerFloor}
               </span>
             )}
-            <span className="font-semibold text-xs sm:text-sm text-[#F3EFE6] truncate">
+            <span className="font-semibold text-[15px] text-[#F4EFE6] truncate">
               {displayName}
             </span>
             {isVsBot && (
-              <span className="font-mono-chess tabular-nums text-[10px] sm:text-[11px] text-[#768096] shrink-0">
+              <span className="tabular-nums text-[12px] text-[#9AA3B5] shrink-0">
                 {bot.elo}
               </span>
             )}
             {topAdvantage > 0 && (
               <span
                 data-testid="opponent-material-advantage"
-                className="font-mono-chess tabular-nums text-[11px] font-bold text-[#E8C967] shrink-0"
+                className="tabular-nums text-[12px] font-semibold text-[#D4AF37] shrink-0"
               >
                 +{topAdvantage}
               </span>
@@ -163,7 +163,7 @@ export const OpponentStrip: React.FC<OpponentStripProps> = ({
           </div>
 
           {/* Captured Piece Silhouettes or Subtle Turn / Thinking Readout */}
-          <div className="mt-0.5 flex items-center gap-1.5 min-h-[15px] min-w-0">
+          <div className="mt-0.5 flex items-center gap-1.5 min-h-[16px] min-w-0">
             {topCaptured.length > 0 ? (
               <div
                 data-testid="opponent-captured-pieces"
@@ -179,7 +179,7 @@ export const OpponentStrip: React.FC<OpponentStripProps> = ({
                 ))}
               </div>
             ) : (
-              <span className="text-[11px] text-[#8D96AA] truncate">
+              <span className="text-[12px] text-[#9AA3B5] truncate">
                 {isBotThinking
                   ? 'Thinking…'
                   : isTopTurn
@@ -192,7 +192,7 @@ export const OpponentStrip: React.FC<OpponentStripProps> = ({
             {(bottomAdvantage > 0 || (bottomCaptured.length > 0 && topCaptured.length === 0)) && (
               <div
                 data-testid="player-material-summary"
-                className="hidden xs:inline-flex sm:inline-flex items-center gap-1 pl-1.5 ml-0.5 border-l border-white/10 min-w-0"
+                className="hidden sm:inline-flex items-center gap-1 pl-2 ml-0.5 border-l border-white/[0.08] min-w-0"
               >
                 {bottomCaptured.length > 0 && (
                   <span className="flex items-center overflow-hidden">
@@ -206,7 +206,7 @@ export const OpponentStrip: React.FC<OpponentStripProps> = ({
                   </span>
                 )}
                 {bottomAdvantage > 0 && (
-                  <span className="font-mono-chess tabular-nums text-[11px] font-semibold text-[#96BC4B] shrink-0">
+                  <span className="tabular-nums text-[12px] font-semibold text-[#34D399] shrink-0">
                     You +{bottomAdvantage}
                   </span>
                 )}
@@ -221,7 +221,7 @@ export const OpponentStrip: React.FC<OpponentStripProps> = ({
         {bottomAdvantage > 0 && (
           <span
             data-testid="mobile-player-material-advantage"
-            className="sm:hidden font-mono-chess tabular-nums text-[11px] font-bold text-[#96BC4B] px-1.5"
+            className="sm:hidden tabular-nums text-[12px] font-semibold text-[#34D399] px-1.5"
             aria-label={`Your material advantage plus ${bottomAdvantage}`}
           >
             +{bottomAdvantage}
@@ -232,10 +232,10 @@ export const OpponentStrip: React.FC<OpponentStripProps> = ({
           type="button"
           onClick={onToggleMute}
           aria-label={muted ? 'Unmute Sound Effects' : 'Mute Sound Effects'}
-          className="ui-press min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-[#141824]/85 shadow-[0_0_0_1px_rgba(255,255,255,0.08)] text-[#A9B1C2] hover:text-[#F3EFE6] cursor-pointer"
+          className="ui-press min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-[#141824] hover:bg-[#1B2133] ring-1 ring-white/[0.08] text-[#9AA3B5] hover:text-[#F4EFE6] cursor-pointer"
         >
           {muted ? (
-            <VolumeX className="w-4 h-4 text-[#CA3431]" />
+            <VolumeX className="w-4 h-4 text-[#F87171]" />
           ) : (
             <Volume2 className="w-4 h-4 text-[#D4AF37]" />
           )}
@@ -246,9 +246,9 @@ export const OpponentStrip: React.FC<OpponentStripProps> = ({
             type="button"
             onClick={onFinishAndReview}
             aria-label="Finish and Review Match"
-            className="ui-press min-h-[44px] px-3 rounded-xl bg-[#141824]/85 shadow-[0_0_0_1px_rgba(255,255,255,0.08)] text-[#A9B1C2] hover:text-[#E8C967] text-xs font-medium flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+            className="ui-press min-h-[44px] px-3 rounded-xl bg-[#141824] hover:bg-[#1B2133] ring-1 ring-white/[0.08] text-[#F4EFE6] hover:text-[#D4AF37] text-[13px] font-medium flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
           >
-            <Flag className="w-3.5 h-3.5" />
+            <Flag className="w-3.5 h-3.5 shrink-0" />
             <span>Review</span>
           </button>
         )}

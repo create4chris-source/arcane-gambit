@@ -220,6 +220,7 @@ export function buildWhatsAppShareText(params: {
   classification?: MoveClassification;
   isGameOver?: boolean;
   resultReason?: string;
+  ironmanWin?: boolean;
   url: string;
 }): string {
   const sender = sanitizePlayerName(params.senderName, 'Your rival');
@@ -228,11 +229,12 @@ export function buildWhatsAppShareText(params: {
     params.classification && CLASSIFICATION_META[params.classification]
       ? ` (${CLASSIFICATION_META[params.classification].label} ${CLASSIFICATION_META[params.classification].symbol})`
       : '';
+  const ironmanTag = params.ironmanWin ? ' [Ironman Touch-Move Victory]' : '';
 
   if (params.isGameOver && params.lastMoveSan) {
     const moveText = params.moveNumber ? `${params.moveNumber}. ${params.lastMoveSan}` : params.lastMoveSan;
     const suffix = params.resultReason ? ` — ${params.resultReason}` : '';
-    return `Arcane Gambit Chess: ${sender} played ${moveText}${badge}${suffix}. Replay our match:\n${params.url}`;
+    return `Arcane Gambit Chess: ${sender} played ${moveText}${badge}${suffix}${ironmanTag}. Replay our match:\n${params.url}`;
   }
 
   if (params.lastMoveSan) {

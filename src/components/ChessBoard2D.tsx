@@ -99,6 +99,9 @@ interface ChessBoard2DProps {
   threatRadarEnabled: boolean;
   threats: ThreatInfo;
   bestMoveArrow: { from: Square; to: Square } | null;
+  premoveOrigin?: Square | null;
+  queuedPremove?: { from: Square; to: Square } | null;
+  touchMoveLockedSquare?: Square | null;
   dojoGuide?: DojoCoachGuide | null;
   tacticalMotif?: TacticalMotif | null;
   onSquareClick: (sq: Square) => void;
@@ -155,6 +158,9 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
   threatRadarEnabled,
   threats,
   bestMoveArrow,
+  premoveOrigin = null,
+  queuedPremove = null,
+  touchMoveLockedSquare = null,
   dojoGuide = null,
   tacticalMotif = null,
   onSquareClick,
@@ -224,6 +230,13 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
               );
               const visiblePiece = pieceHiddenByFog ? null : piece;
               const isSelected = selectedSquare === sq;
+              const isTouchLocked = touchMoveLockedSquare === sq;
+              const premoveRole =
+                queuedPremove?.to === sq
+                  ? 'target'
+                  : queuedPremove?.from === sq || (!queuedPremove && premoveOrigin === sq)
+                    ? 'origin'
+                    : undefined;
               const isLastMove = !isShrouded && (lastMove?.from === sq || lastMove?.to === sq);
               const isLegal = legalTargetSquares.includes(sq);
               const isCapture = captureTargetSquares.includes(sq);
@@ -240,9 +253,11 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
                   key={sq}
                   type="button"
                   onClick={() => onSquareClick(sq)}
-                  aria-label={`Square ${sq}${visiblePiece ? `, ${visiblePiece.color === 'w' ? 'White' : 'Black'} ${visiblePiece.type}` : isShrouded ? ', shrouded in mist' : ''}${isLegal ? ', legal move' : ''}`}
+                  aria-label={`Square ${sq}${visiblePiece ? `, ${visiblePiece.color === 'w' ? 'White' : 'Black'} ${visiblePiece.type}` : isShrouded ? ', shrouded in mist' : ''}${isLegal ? ', legal move' : ''}${isTouchLocked ? ', touch-move locked' : ''}${premoveRole ? `, premove ${premoveRole}` : ''}`}
                   data-square={sq}
                   data-shrouded={isShrouded ? 'true' : undefined}
+                  data-touch-locked={isTouchLocked ? 'true' : undefined}
+                  data-premove={premoveRole}
                   className="relative flex items-center justify-center w-full h-full p-0 border-0 focus-visible:outline-2 focus-visible:outline-[#D4AF37] focus-visible:z-20 cursor-pointer"
                   style={{
                     backgroundColor: isLight ? theme.board2dLight : theme.board2dDark,
@@ -262,6 +277,46 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
                       className="absolute inset-0 pointer-events-none"
                       style={{ backgroundColor: theme.board2dSelected }}
                     />
+                  )}
+
+                  {/* Instant Premove crimson-rose translucent tint */}
+                  {premoveRole && (
+                    <span
+                      className="absolute inset-0 pointer-events-none"
+                      style={{
+                        backgroundColor:
+                          premoveRole === 'target'
+                            ? 'rgba(244, 63, 94, 0.46)'
+                            : 'rgba(225, 29, 72, 0.34)',
+                        boxShadow:
+                          premoveRole === 'target'
+                            ? 'inset 0 0 0 2px rgba(253, 164, 175, 0.85)'
+                            : 'inset 0 0 0 1.5px rgba(251, 113, 133, 0.68)',
+                      }}
+                    />
+                  )}
+
+                  {/* Touch-Move Ironman golden-iron rune lock ring */}
+                  {isTouchLocked && (
+                    <svg
+                      viewBox="0 0 64 64"
+                      aria-hidden="true"
+                      className="absolute inset-0 w-full h-full pointer-events-none z-10"
+                    >
+                      <polygon
+                        points="20,4 44,4 60,20 60,44 44,60 20,60 4,44 4,20"
+                        fill="rgba(212, 175, 55, 0.14)"
+                        stroke="#8F7A49"
+                        strokeWidth="3.5"
+                      />
+                      <polygon
+                        points="23,9 41,9 55,23 55,41 41,55 23,55 9,41 9,23"
+                        fill="none"
+                        stroke="#F4D36E"
+                        strokeWidth="1.8"
+                        strokeDasharray="6 3"
+                      />
+                    </svg>
                   )}
 
                   {/* King in Check radial glow */}

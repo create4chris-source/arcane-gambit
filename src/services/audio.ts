@@ -709,6 +709,88 @@ class ArcaneAudioEngine {
     }
   }
 
+  /**
+   * Instant Premove: crisp high-speed whip swoosh + tight transient snap when a queued premove fires.
+   */
+  playPremoveSwoosh() {
+    const ctx = this.getContext();
+    if (!ctx || !this.noiseBuffer) return;
+    const now = ctx.currentTime;
+
+    // Rapid high-speed air whip bandpass sweep
+    const noise = ctx.createBufferSource();
+    noise.buffer = this.noiseBuffer;
+
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.Q.setValueAtTime(2.6, now);
+    bp.frequency.setValueAtTime(520, now);
+    bp.frequency.exponentialRampToValueAtTime(3400, now + 0.055);
+    bp.frequency.exponentialRampToValueAtTime(1100, now + 0.13);
+
+    const nGain = ctx.createGain();
+    nGain.gain.setValueAtTime(0.001, now);
+    nGain.gain.linearRampToValueAtTime(0.24, now + 0.025);
+    nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.135);
+
+    noise.connect(bp);
+    bp.connect(nGain);
+    nGain.connect(ctx.destination);
+    noise.start(now);
+    noise.stop(now + 0.15);
+
+    // Crisp velocity pitch zip
+    const osc = ctx.createOscillator();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(420, now);
+    osc.frequency.exponentialRampToValueAtTime(1240, now + 0.055);
+    osc.frequency.exponentialRampToValueAtTime(640, now + 0.11);
+
+    const oGain = ctx.createGain();
+    oGain.gain.setValueAtTime(0.001, now);
+    oGain.gain.linearRampToValueAtTime(0.09, now + 0.015);
+    oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.115);
+
+    osc.connect(oGain);
+    oGain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.125);
+  }
+
+  /**
+   * Touch-Move Ironman: crisp golden-iron metallic latch click when a piece locks for the turn.
+   */
+  playTouchMoveLock(isBlockedTap = false) {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    const freqs = isBlockedTap ? [1320, 1760] : [1880, 2790];
+    freqs.forEach((freq, idx) => {
+      const t = now + idx * 0.022;
+      const osc = ctx.createOscillator();
+      osc.type = idx === 0 ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.86, t + 0.065);
+
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(freq, t);
+      bp.Q.value = 5.5;
+
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(isBlockedTap ? 0.08 : 0.12, t + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + 0.085);
+
+      osc.connect(bp);
+      bp.connect(g);
+      g.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.095);
+    });
+  }
+
   playUiClick() {
     const ctx = this.getContext();
     if (!ctx) return;

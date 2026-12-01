@@ -91,6 +91,9 @@ export interface ChessScene3DProps {
   threatRadarEnabled: boolean;
   threats: ThreatInfo;
   bestMoveArrow: { from: Square; to: Square } | null;
+  premoveOrigin?: Square | null;
+  queuedPremove?: { from: Square; to: Square } | null;
+  touchMoveLockedSquare?: Square | null;
   dojoGuide?: DojoCoachGuide | null;
   tacticalMotif?: TacticalMotif | null;
   isTitleMode: boolean;
@@ -198,6 +201,9 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
   threatRadarEnabled,
   threats,
   bestMoveArrow,
+  premoveOrigin = null,
+  queuedPremove = null,
+  touchMoveLockedSquare = null,
   dojoGuide = null,
   tacticalMotif = null,
   isTitleMode,
@@ -232,6 +238,9 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
     threatRadarEnabled,
     threats,
     bestMoveArrow,
+    premoveOrigin,
+    queuedPremove,
+    touchMoveLockedSquare,
     dojoGuide,
     tacticalMotif,
     isTitleMode,
@@ -251,6 +260,9 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
     threatRadarEnabled,
     threats,
     bestMoveArrow,
+    premoveOrigin,
+    queuedPremove,
+    touchMoveLockedSquare,
     dojoGuide,
     tacticalMotif,
     isTitleMode,
@@ -628,6 +640,61 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
         color: 0x96bc4b,
         transparent: true,
         opacity: 0.82,
+        depthWrite: false,
+      }),
+    );
+
+    // Instant Premove crimson-rose translucent tint + Touch-Move golden-iron rune lock ring (shared/pooled)
+    const matPremoveOrigin = trackDisp(
+      new THREE.MeshBasicMaterial({
+        color: 0xe11d48,
+        transparent: true,
+        opacity: 0.36,
+        depthWrite: false,
+      }),
+    );
+    const matPremoveTarget = trackDisp(
+      new THREE.MeshBasicMaterial({
+        color: 0xf43f5e,
+        transparent: true,
+        opacity: 0.48,
+        depthWrite: false,
+      }),
+    );
+    const matPremoveRing = trackDisp(
+      new THREE.MeshBasicMaterial({
+        color: 0xfda4af,
+        transparent: true,
+        opacity: 0.78,
+        depthWrite: false,
+      }),
+    );
+    const ironLockOuterGeo = trackDisp(new THREE.RingGeometry(0.39, 0.465, 8));
+    ironLockOuterGeo.rotateX(-Math.PI / 2);
+    ironLockOuterGeo.rotateY(Math.PI / 8);
+    const ironLockInnerGeo = trackDisp(new THREE.RingGeometry(0.315, 0.358, 8));
+    ironLockInnerGeo.rotateX(-Math.PI / 2);
+    const matIronLockFill = trackDisp(
+      new THREE.MeshBasicMaterial({
+        color: 0xc9a243,
+        transparent: true,
+        opacity: 0.24,
+        depthWrite: false,
+      }),
+    );
+    const matIronLockOuter = trackDisp(
+      new THREE.MeshBasicMaterial({
+        color: 0x8f7a49,
+        transparent: true,
+        opacity: 0.92,
+        depthWrite: false,
+      }),
+    );
+    const matIronLockInner = trackDisp(
+      new THREE.MeshBasicMaterial({
+        color: 0xf4d36e,
+        transparent: true,
+        opacity: 0.9,
         depthWrite: false,
       }),
     );
@@ -2275,6 +2342,9 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
         threatRadarEnabled: radarOn,
         threats: curThreats,
         bestMoveArrow: arrow,
+        premoveOrigin: pmOrigin,
+        queuedPremove: pmQueued,
+        touchMoveLockedSquare: lockedSq,
         dojoGuide: guide,
       } = stateRef.current;
 
@@ -2349,6 +2419,25 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
 
       if (sel) {
         addOverlay(sel, sqOverlayGeo, matSelected, 0.018);
+      }
+
+      // Touch-Move Ironman: subtle golden-iron octagonal rune lock ring around the locked piece
+      if (lockedSq && !titleOn) {
+        addOverlay(lockedSq, sqOverlayGeo, matIronLockFill, 0.019);
+        addOverlay(lockedSq, ironLockOuterGeo, matIronLockOuter, 0.026);
+        addOverlay(lockedSq, ironLockInnerGeo, matIronLockInner, 0.028);
+      }
+
+      // Instant Premove: translucent crimson-rose tint on origin & queued destination squares
+      if (!titleOn) {
+        if (pmQueued) {
+          addOverlay(pmQueued.from, sqOverlayGeo, matPremoveOrigin, 0.021);
+          addOverlay(pmQueued.to, sqOverlayGeo, matPremoveTarget, 0.021);
+          addOverlay(pmQueued.to, ringGeo, matPremoveRing, 0.026);
+        } else if (pmOrigin) {
+          addOverlay(pmOrigin, sqOverlayGeo, matPremoveOrigin, 0.021);
+          addOverlay(pmOrigin, ringGeo, matPremoveRing, 0.026);
+        }
       }
 
       for (const sq of legals) {
@@ -3328,6 +3417,9 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
     threatRadarEnabled,
     threats,
     bestMoveArrow,
+    premoveOrigin,
+    queuedPremove,
+    touchMoveLockedSquare,
     dojoGuide,
   ]);
 
