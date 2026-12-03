@@ -9,6 +9,7 @@ import {
   validateQueuedPremove,
 } from './chess/competitiveRules';
 import { engineClient } from './chess/engineClient';
+import { createGrandPrixTournament, recordGrandPrixRound } from './chess/grandPrix';
 import { computeMaterialState } from './chess/material';
 import { identifyOpening } from './chess/openings';
 import { computeThreatRadar } from './chess/radar';
@@ -28,6 +29,7 @@ import {
 } from './chess/specialMoves';
 import { computeFogOfWarVisibility, recordTowerVictory } from './chess/tower';
 import type {
+  CriticalPositionHint,
   EvaluatedMove,
   GameMode,
   MatchSummary,
@@ -43,24 +45,33 @@ import { BottomDock } from './components/BottomDock';
 import { ChessBoard2D } from './components/ChessBoard2D';
 import { ChessScene3D, type LastMoveVisual } from './components/ChessScene3D';
 import { CoachPill } from './components/CoachPill';
+import { CriticalPositionPill } from './components/CriticalPositionPill';
 import {
   DojoChronicleSidebar,
+  GrimoireChronicleSidebar,
   MatchChronicleSidebar,
   PuzzleChronicleSidebar,
 } from './components/DesktopSidebars';
 import { DojoBanner } from './components/DojoBanner';
 import { DojoBottomDock } from './components/DojoBottomDock';
 import { EvalBar } from './components/EvalBar';
+import { GrimoireBanner } from './components/GrimoireBanner';
+import { GrimoireBottomDock } from './components/GrimoireBottomDock';
+import { HighlightReelOverlay } from './components/HighlightReelOverlay';
 import { OpponentStrip } from './components/OpponentStrip';
 import { PuzzleBanner } from './components/PuzzleBanner';
 import { PuzzleBottomDock } from './components/PuzzleBottomDock';
 import type { TrainingLibraryTab } from './components/PuzzleLibraryModal';
 import { TowerHudBanner } from './components/TowerHudBanner';
+import { VoiceCommandHud } from './components/VoiceCommandHud';
 import { WhatsAppTurnBanner } from './components/WhatsAppTurnBanner';
 import { useDojoSession } from './hooks/useDojoSession';
+import { useGrimoireSession } from './hooks/useGrimoireSession';
+import { useHighlightReel } from './hooks/useHighlightReel';
 import { useModeLaunchers } from './hooks/useModeLaunchers';
 import { usePuzzleSession, type AppScreenState } from './hooks/usePuzzleSession';
 import { useTowerMode } from './hooks/useTowerMode';
+import { useVoiceCommand } from './hooks/useVoiceCommand';
 import { useWhatsAppRivalry } from './hooks/useWhatsAppRivalry';
 import { audioEngine } from './services/audio';
 import {
@@ -146,11 +157,19 @@ export default function App() {
   const [showBestMoveArrow, setShowBestMoveArrow] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [dnaDrawerOpen, setDnaDrawerOpen] = useState(false);
+  const [grandPrixOpen, setGrandPrixOpen] = useState(false);
+  const activeGrandPrixRoundRef = useRef<number | null>(null);
+  const [criticalHint, setCriticalHint] = useState<CriticalPositionHint | null>(null);
   const [resetCameraNonce, setResetCameraNonce] = useState(0);
 
-  // Post-Game Review & Replay Scrubber
+  // Post-Game Review, Replay Scrubber & Cinematic Highlight Reel
   const [reviewSummary, setReviewSummary] = useState<MatchSummary | null>(null);
   const [replayPly, setReplayPly] = useState<number>(0);
+
+  const highlightReel = useHighlightReel({
+    summary: reviewSummary,
+    onSyncReplayPly: setReplayPly,
+  });
 
   const [enPassantBannerVisible, setEnPassantBannerVisible] = useState<boolean>(false);
   const lastEnPassantBannerKeyRef = useRef<string>('');
@@ -334,6 +353,27 @@ export default function App() {
     onMoveCommitted: detectAndTriggerMotif,
   });
 
+  // Modular Offline Trap Grimoire Session hook (8 classic opening traps, 2 stages: Learn & Cast Live)
+  const grimoire = useGrimoireSession({
+    chessRef,
+    gameSessionIdRef,
+    moveNonceRef,
+    setProfile,
+    setFen,
+    setOrientation,
+    setSelectedSquare,
+    setPendingPromotion,
+    setIsBotThinking,
+    setIsEvaluating,
+    setReviewSummary,
+    setMenuOpen,
+    setShowBestMoveArrow,
+    setLastMoveVisual,
+    setScreen,
+    setPuzzleLibraryOpen: puzzle.setPuzzleLibraryOpen,
+    onMoveCommitted: detectAndTriggerMotif,
+  });
+
   const openTrainingLibrary = useCallback(
     (tab: TrainingLibraryTab) => {
       audioEngine.playUiClick();
@@ -460,15 +500,18 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Compute displayed FEN (either live match or Post-Game Review scrubber position)
+  // Compute displayed FEN (Highlight Reel, Post-Game Review scrubber, or live match)
   const displayedFen = useMemo(() => {
+    if (highlightReel.isPlaying && highlightReel.activeFen) {
+      return highlightReel.activeFen;
+    }
     if (reviewSummary) {
       if (replayPly === 0) return new Chess().fen();
       const target = reviewSummary.moves[replayPly - 1];
       return target ? target.fenAfter : fen;
     }
     return fen;
-  }, [reviewSummary, replayPly, fen]);
+  }, [highlightReel.isPlaying, highlightReel.activeFen, reviewSummary, replayPly, fen]);
 
   // Tactical Threat Radar, Floor 5 Fog of War visibility, & live captured material derived purely from displayed FEN
   const threats = useMemo(() => computeThreatRadar(displayedFen), [displayedFen]);
@@ -485,7 +528,12 @@ export default function App() {
       screen === 'puzzle' && !puzzle.isPuzzleReplying && puzzle.puzzleFeedback !== 'solved';
     const canInteractDojo =
       screen === 'dojo' && !dojo.isDojoThinking && dojo.dojoStatus === 'playing';
-    if (!selectedSquare || (!canInteractPlaying && !canInteractPuzzle && !canInteractDojo)) {
+    const canInteractGrimoire =
+      screen === 'grimoire' && !grimoire.isOpponentMoving && grimoire.status === 'playing';
+    if (
+      !selectedSquare ||
+      (!canInteractPlaying && !canInteractPuzzle && !canInteractDojo && !canInteractGrimoire)
+    ) {
       return { legalTargetSquares: [] as Square[], captureTargetSquares: [] as Square[] };
     }
     const legal = chessRef.current.moves({ square: selectedSquare, verbose: true });
@@ -506,6 +554,8 @@ export default function App() {
     puzzle.puzzleFeedback,
     dojo.isDojoThinking,
     dojo.dojoStatus,
+    grimoire.isOpponentMoving,
+    grimoire.status,
   ]);
 
   const latestMove = useMemo(() => {
@@ -515,8 +565,14 @@ export default function App() {
     return moves.length > 0 ? moves[moves.length - 1] : null;
   }, [reviewSummary, replayPly, moves]);
 
-  // Best Move / Puzzle Hint Stage-2 translucent green arrow (from -> to)
+  // Best Move / Puzzle Hint Stage-2 / Trap Grimoire Learn Stage translucent arrow (from -> to)
   const bestMoveArrow = useMemo(() => {
+    if (highlightReel.isPlaying) {
+      return null;
+    }
+    if (screen === 'grimoire') {
+      return grimoire.grimoireArrow;
+    }
     if (screen === 'puzzle') {
       if (
         puzzle.puzzleHintLevel >= 2 &&
@@ -543,7 +599,9 @@ export default function App() {
       to: latestMove.bestMoveUci.slice(2, 4) as Square,
     };
   }, [
+    highlightReel.isPlaying,
     screen,
+    grimoire.grimoireArrow,
     puzzle.puzzleHintLevel,
     puzzle.activePuzzle,
     puzzle.puzzleFeedback,
@@ -553,8 +611,11 @@ export default function App() {
     latestMove,
   ]);
 
-  // Displayed LastMoveVisual (supports review scrubber too)
+  // Displayed LastMoveVisual (supports Highlight Reel and review scrubber too)
   const displayedLastMove = useMemo<LastMoveVisual | null>(() => {
+    if (highlightReel.isPlaying) {
+      return highlightReel.activeLastMove;
+    }
     if (reviewSummary) {
       if (!latestMove) return null;
       const reviewChess = latestMove.isCheckmate ? new Chess(latestMove.fenAfter) : null;
@@ -585,7 +646,14 @@ export default function App() {
       };
     }
     return lastMoveVisual;
-  }, [reviewSummary, latestMove, replayPly, lastMoveVisual]);
+  }, [
+    highlightReel.isPlaying,
+    highlightReel.activeLastMove,
+    reviewSummary,
+    latestMove,
+    replayPly,
+    lastMoveVisual,
+  ]);
 
   // Crisp "EN PASSANT" micro-banner auto-hide whenever a Phantom Strike lands
   useEffect(() => {
@@ -602,6 +670,54 @@ export default function App() {
     }, 1650);
     return () => window.clearTimeout(timer);
   }, [displayedFen, displayedLastMove, screen]);
+
+  // Guided Play "Sixth-Sense" Mode: lightweight Web Worker critical turning-point check BEFORE player commits a move
+  useEffect(() => {
+    const guidedMode = profile.preferences.guidedPlayMode;
+    if (
+      screen !== 'playing' ||
+      reviewSummary ||
+      highlightReel.isPlaying ||
+      guidedMode === 'off' ||
+      isBotThinking ||
+      chessRef.current.isGameOver()
+    ) {
+      setCriticalHint(null);
+      return;
+    }
+
+    const isBotMatch = mode === 'bot' || mode === 'tower';
+    if (isBotMatch && chessRef.current.turn() !== playerColor) {
+      setCriticalHint(null);
+      return;
+    }
+
+    let cancelled = false;
+    setCriticalHint(null);
+
+    engineClient
+      .detectCriticalPosition(fen)
+      .then((hint) => {
+        if (cancelled) return;
+        setCriticalHint(hint.isCritical ? hint : null);
+      })
+      .catch(() => {
+        if (!cancelled) setCriticalHint(null);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    fen,
+    screen,
+    mode,
+    playerColor,
+    isBotThinking,
+    reviewSummary,
+    highlightReel.isPlaying,
+    profile.preferences.guidedPlayMode,
+  ]);
 
   // Finish match, compute Elo + unlocked badges + Tower progression + Head-to-Head Rivalry stats
   const finalizeGame = useCallback(
@@ -655,6 +771,10 @@ export default function App() {
       let newlyUnlockedFinish: PieceFinishId | null = null;
       let newlyUnlockedCampaignBadge = false;
       let newlyUnlockedProfileBorder: ProfileBorderId | null = null;
+      let grandPrixRound: number | null = null;
+      let grandPrixRank: number | null = null;
+      let grandPrixWonTournament = false;
+      let grandPrixTrophiesTotal = profile.grandPrixTrophies;
       const activeRivalName =
         mode === 'whatsapp_rivalry'
           ? playerColor === 'w'
@@ -677,6 +797,8 @@ export default function App() {
         let nextTowerProgress = profile.towerProgress;
         let nextProfileBorder: ProfileBorderId = profile.profileBorder;
         let nextUnlockedProfileBorders: ProfileBorderId[] = profile.unlockedProfileBorders;
+        let nextGrandPrix = profile.grandPrix;
+        let nextGrandPrixTrophies = profile.grandPrixTrophies;
 
         if (mode === 'tower' && result === 'win') {
           const outcome = recordTowerVictory(
@@ -699,6 +821,21 @@ export default function App() {
           nextProfileBorder = outcome.nextProfileBorder;
         }
 
+        // Offline Arcane Grand Prix round recording & realistic bot-vs-bot simulation
+        const activeGpRound = activeGrandPrixRoundRef.current;
+        if (mode === 'bot' && activeGpRound !== null && profile.grandPrix) {
+          const gpOutcome = recordGrandPrixRound(profile.grandPrix, activeGpRound, result);
+          nextGrandPrix = gpOutcome.nextState;
+          grandPrixRound = activeGpRound;
+          grandPrixRank = gpOutcome.playerRank;
+          grandPrixWonTournament = gpOutcome.wonTournament;
+          if (gpOutcome.newlyEarnedTrophy) {
+            nextGrandPrixTrophies = profile.grandPrixTrophies + 1;
+          }
+          grandPrixTrophiesTotal = nextGrandPrixTrophies;
+          activeGrandPrixRoundRef.current = null;
+        }
+
         const updatedProfile: PlayerProfile = {
           ...profile,
           elo: eloAfter,
@@ -710,6 +847,8 @@ export default function App() {
           profileBorder: nextProfileBorder,
           unlockedProfileBorders: nextUnlockedProfileBorders,
           towerProgress: nextTowerProgress,
+          grandPrix: nextGrandPrix,
+          grandPrixTrophies: nextGrandPrixTrophies,
           gamesPlayed: profile.gamesPlayed + 1,
           wins: profile.wins + (result === 'win' ? 1 : 0),
           draws: profile.draws + (result === 'draw' ? 1 : 0),
@@ -764,7 +903,9 @@ export default function App() {
           mode === 'tower'
             ? `Floor ${tower.towerFloor} · ${activeBot.title}`
             : mode === 'bot'
-              ? activeBot.title
+              ? grandPrixRound
+                ? `GP Rd ${grandPrixRound} · ${activeBot.title}`
+                : activeBot.title
               : mode === 'whatsapp_rivalry'
                 ? `${activeRivalName || 'Friend'} (WhatsApp)`
                 : mode === 'pass_and_play'
@@ -799,6 +940,10 @@ export default function App() {
         ironmanTouchMove: Boolean(
           ironmanEligibleRef.current && profile.preferences.touchMoveIronman,
         ),
+        grandPrixRound,
+        grandPrixRank,
+        grandPrixWonTournament,
+        grandPrixTrophiesTotal,
       };
 
       const updatedHistory = await saveMatchSummary(summary);
@@ -1328,6 +1473,27 @@ export default function App() {
   );
   executePlayerMoveRef.current = executePlayerMove;
 
+  // Optional Wizard Voice Command (Web Speech API, gracefully hidden on unsupported browsers)
+  const voiceCanAcceptMove =
+    screen === 'playing' &&
+    !reviewSummary &&
+    !highlightReel.isPlaying &&
+    !chessRef.current.isGameOver() &&
+    (mode === 'bot' || mode === 'tower'
+      ? !isBotThinking && chessRef.current.turn() === playerColor
+      : mode === 'whatsapp_rivalry'
+        ? chessRef.current.turn() === playerColor
+        : true);
+
+  const voiceCommand = useVoiceCommand({
+    enabled: screen === 'playing' && !reviewSummary && !highlightReel.isPlaying,
+    canAcceptMove: voiceCanAcceptMove,
+    fen,
+    touchMoveLockedSquare,
+    pendingPromotion,
+    onExecuteMove: executePlayerMove,
+  });
+
   // Handle square tap/click on either 3D or 2D board
   const handleSquareClick = useCallback(
     (sq: Square) => {
@@ -1389,6 +1555,43 @@ export default function App() {
 
         const clickedPiece = chess.get(sq);
         if (clickedPiece && clickedPiece.color === chess.turn()) {
+          if (selectedSquare === sq) {
+            setSelectedSquare(null);
+          } else {
+            audioEngine.playUiClick();
+            setSelectedSquare(sq);
+          }
+        } else {
+          setSelectedSquare(null);
+        }
+        return;
+      }
+
+      if (screen === 'grimoire') {
+        if (!grimoire.activeTrap || grimoire.isOpponentMoving || grimoire.status !== 'playing') {
+          return;
+        }
+        const chess = chessRef.current;
+        if (chess.turn() !== grimoire.activeTrap.playsAs) return;
+
+        if (selectedSquare && legalTargetSquares.includes(sq)) {
+          const piece = chess.get(selectedSquare);
+          const isPromo =
+            piece?.type === 'p' &&
+            ((piece.color === 'w' && sq[1] === '8') || (piece.color === 'b' && sq[1] === '1'));
+          if (isPromo) {
+            setPendingPromotion({ from: selectedSquare, to: sq });
+            return;
+          }
+          grimoire.executeGrimoireMove(selectedSquare, sq);
+          return;
+        }
+
+        const clickedPiece = chess.get(sq);
+        if (clickedPiece && clickedPiece.color === chess.turn()) {
+          if (grimoire.lastFeedback === 'wrong') {
+            grimoire.clearWrongFeedback();
+          }
           if (selectedSquare === sq) {
             setSelectedSquare(null);
           } else {
@@ -1503,6 +1706,12 @@ export default function App() {
       dojo.isDojoThinking,
       dojo.dojoStatus,
       dojo.executeDojoPlayerMove,
+      grimoire.activeTrap,
+      grimoire.isOpponentMoving,
+      grimoire.status,
+      grimoire.lastFeedback,
+      grimoire.executeGrimoireMove,
+      grimoire.clearWrongFeedback,
       reviewSummary,
       isBotThinking,
       mode,
@@ -1588,10 +1797,52 @@ export default function App() {
     setDnaDrawerOpen(true);
   }, []);
 
+  // Offline Arcane Grand Prix modal open / reset / round launch (reuses existing handleSwitchGameMode!)
+  const handleOpenGrandPrix = useCallback(() => {
+    audioEngine.playUiClick();
+    setProfile((prev) => {
+      if (prev.grandPrix) return prev;
+      const freshGp = createGrandPrixTournament(
+        rivalry.playerName || prev.displayName,
+        prev.elo,
+      );
+      const updated = { ...prev, grandPrix: freshGp };
+      saveProfile(updated);
+      return updated;
+    });
+    setGrandPrixOpen(true);
+  }, [rivalry.playerName]);
+
+  const handleStartNewGrandPrix = useCallback(() => {
+    audioEngine.playUiClick();
+    activeGrandPrixRoundRef.current = null;
+    setProfile((prev) => {
+      const freshGp = createGrandPrixTournament(
+        rivalry.playerName || prev.displayName,
+        prev.elo,
+      );
+      const updated = { ...prev, grandPrix: freshGp };
+      saveProfile(updated);
+      return updated;
+    });
+  }, [rivalry.playerName]);
+
+  const handleLaunchGrandPrixRound = useCallback(
+    (round: number, opponentBotId: string, color: Color) => {
+      audioEngine.playUiClick();
+      setGrandPrixOpen(false);
+      setReviewSummary(null);
+      activeGrandPrixRoundRef.current = round;
+      launchers.handleSwitchGameMode('bot', opponentBotId, color);
+    },
+    [launchers],
+  );
+
   const handleReturnToTitle = useCallback(
     (playClick = false) => {
       if (playClick) audioEngine.playUiClick();
       gameSessionIdRef.current++;
+      activeGrandPrixRoundRef.current = null;
       clearCompetitiveTurnState();
       setIsBotThinking(false);
       setReviewSummary(null);
@@ -1612,9 +1863,14 @@ export default function App() {
     finalizeGame(moves, reason, res);
   }, [finalizeGame, mode, moves, tower.towerFloor]);
 
-  // Keyboard shortcuts: Enter/Space on Title starts game; Escape toggles Menu or Puzzle Library
+  // Keyboard shortcuts: Enter/Space on Title starts game; Escape exits Highlight Reel or toggles Menu / Library
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (highlightReel.isPlaying && e.key === 'Escape') {
+        e.preventDefault();
+        highlightReel.stopReel(true);
+        return;
+      }
       if (screen === 'title' && (e.key === 'Enter' || e.key === ' ')) {
         const tag = document.activeElement?.tagName;
         if (tag !== 'BUTTON' && tag !== 'INPUT' && tag !== 'TEXTAREA') {
@@ -1627,7 +1883,10 @@ export default function App() {
         } else {
           setMenuOpen((prev) => !prev);
         }
-      } else if ((screen === 'puzzle' || screen === 'dojo') && e.key === 'Escape') {
+      } else if (
+        (screen === 'puzzle' || screen === 'dojo' || screen === 'grimoire') &&
+        e.key === 'Escape'
+      ) {
         if (puzzle.puzzleLibraryOpen) {
           puzzle.setPuzzleLibraryOpen(false);
         } else {
@@ -1638,7 +1897,15 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [screen, launchers.handleStartNewMatch, puzzle.puzzleLibraryOpen, puzzle.setPuzzleLibraryOpen]);
+  }, [
+    highlightReel.isPlaying,
+    highlightReel.stopReel,
+    screen,
+    launchers.handleStartNewMatch,
+    puzzle.puzzleLibraryOpen,
+    puzzle.setPuzzleLibraryOpen,
+    clearPremoveState,
+  ]);
 
   // Build paired move rows for desktop Move Sheet
   const moveRows = useMemo(() => {
@@ -1708,8 +1975,25 @@ export default function App() {
               onToggleMute={() => updatePrefs({ muted: !profile.preferences.muted })}
               onBackToTitle={() => handleReturnToTitle(true)}
             />
+          ) : screen === 'grimoire' && grimoire.activeTrap ? (
+            <GrimoireBanner
+              trap={grimoire.activeTrap}
+              stage={grimoire.stage}
+              status={grimoire.status}
+              completedMoves={grimoire.playerProgress.completedPlayerMoves}
+              totalMoves={grimoire.playerProgress.totalPlayerMoves}
+              isOpponentMoving={grimoire.isOpponentMoving}
+              lastFeedback={grimoire.lastFeedback}
+              currentStep={grimoire.currentStep}
+              lastOpponentNote={grimoire.lastOpponentNote}
+              muted={profile.preferences.muted}
+              onSwitchStage={grimoire.switchStage}
+              onToggleMute={() => updatePrefs({ muted: !profile.preferences.muted })}
+              onBackToTitle={() => handleReturnToTitle(true)}
+            />
           ) : (
-            screen !== 'title' && (
+            screen !== 'title' &&
+            !highlightReel.isPlaying && (
               <header className="relative z-20 shrink-0 px-2.5 sm:px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-1 flex flex-col gap-1.5">
                 {/* Slim Wizard's Tower Campaign Floor & Trial Timer Strip */}
                 {mode === 'tower' && (
@@ -1759,6 +2043,9 @@ export default function App() {
                   material={material}
                   muted={profile.preferences.muted}
                   canReview={!reviewSummary && moves.length > 0}
+                  voiceSupported={voiceCommand.isSupported && !reviewSummary}
+                  voiceListening={voiceCommand.isListening}
+                  onToggleVoice={voiceCommand.toggleListening}
                   onToggleMute={() => updatePrefs({ muted: !profile.preferences.muted })}
                   onFinishAndReview={() =>
                     finalizeGame(
@@ -1788,29 +2075,37 @@ export default function App() {
             )
           )}
 
-          {/* Board Stage (edge-to-edge full bleed on Title Screen, clean framed stage in Match/Puzzle) */}
+          {/* Board Stage (edge-to-edge full bleed on Title Screen & Highlight Reel, clean framed stage in Match/Puzzle) */}
           <div
             className={`relative flex-1 min-h-0 flex items-stretch ${
-              screen === 'title' ? 'p-0' : 'gap-1.5 sm:gap-2 px-1.5 sm:px-3 py-1'
+              screen === 'title' || highlightReel.isPlaying
+                ? 'p-0'
+                : 'gap-1.5 sm:gap-2 px-1.5 sm:px-3 py-1'
             }`}
           >
-            {screen !== 'title' && screen !== 'puzzle' && screen !== 'dojo' && (
-              <div className="py-2 sm:py-4 flex items-stretch">
-                <EvalBar
-                  evalCp={latestMove ? latestMove.evalAfterCp : evalCp}
-                  mateIn={latestMove ? latestMove.mateIn ?? null : mateIn}
-                  orientation={orientation}
-                  visible={effectiveShowEvalBar}
-                />
-              </div>
-            )}
+            {screen !== 'title' &&
+              screen !== 'puzzle' &&
+              screen !== 'dojo' &&
+              screen !== 'grimoire' &&
+              !highlightReel.isPlaying && (
+                <div className="py-2 sm:py-4 flex items-stretch">
+                  <EvalBar
+                    evalCp={latestMove ? latestMove.evalAfterCp : evalCp}
+                    mateIn={latestMove ? latestMove.mateIn ?? null : mateIn}
+                    orientation={orientation}
+                    visible={effectiveShowEvalBar}
+                  />
+                </div>
+              )}
 
             <div
               className={`relative flex-1 min-w-0 min-h-0 overflow-hidden ${
-                screen === 'title' ? '' : 'rounded-2xl'
+                screen === 'title' || highlightReel.isPlaying ? '' : 'rounded-2xl'
               }`}
             >
-              {profile.preferences.viewMode === '3d' || screen === 'title' ? (
+              {profile.preferences.viewMode === '3d' ||
+              screen === 'title' ||
+              highlightReel.isPlaying ? (
                 <ChessScene3D
                   fen={displayedFen}
                   orientation={orientation}
@@ -1819,11 +2114,13 @@ export default function App() {
                   fogOfWarEnabled={Boolean(fogState)}
                   fogViewerColor={playerColor}
                   visibleSquares={fogState?.visibleSquares ?? null}
-                  selectedSquare={selectedSquare}
-                  legalTargetSquares={legalTargetSquares}
-                  captureTargetSquares={captureTargetSquares}
+                  selectedSquare={highlightReel.isPlaying ? null : selectedSquare}
+                  legalTargetSquares={highlightReel.isPlaying ? [] : legalTargetSquares}
+                  captureTargetSquares={highlightReel.isPlaying ? [] : captureTargetSquares}
                   lastMove={displayedLastMove}
-                  threatRadarEnabled={effectiveThreatRadar}
+                  threatRadarEnabled={
+                    screen === 'grimoire' || highlightReel.isPlaying ? false : effectiveThreatRadar
+                  }
                   threats={threats}
                   bestMoveArrow={bestMoveArrow}
                   premoveOrigin={screen === 'playing' && !reviewSummary ? premoveOrigin : null}
@@ -1831,8 +2128,40 @@ export default function App() {
                   touchMoveLockedSquare={
                     screen === 'playing' && !reviewSummary ? touchMoveLockedSquare : null
                   }
-                  dojoGuide={screen === 'dojo' && dojo.coachOverlayEnabled ? dojo.dojoGuide : null}
-                  tacticalMotif={screen !== 'title' && !reviewSummary ? activeTacticalMotif : null}
+                  dojoGuide={
+                    screen === 'grimoire'
+                      ? grimoire.grimoireGuide
+                      : screen === 'dojo' && dojo.coachOverlayEnabled
+                        ? dojo.dojoGuide
+                        : null
+                  }
+                  tacticalMotif={
+                    highlightReel.isPlaying
+                      ? highlightReel.activeMotif
+                      : screen !== 'title' && !reviewSummary
+                        ? activeTacticalMotif
+                        : null
+                  }
+                  highlightFocus={highlightReel.isPlaying ? highlightReel.highlightFocus : null}
+                  voiceAmbiguousSquares={
+                    screen === 'playing' && !reviewSummary && !highlightReel.isPlaying
+                      ? voiceCommand.ambiguousSquares
+                      : []
+                  }
+                  voiceConfirmSquare={
+                    screen === 'playing' && !reviewSummary && !highlightReel.isPlaying
+                      ? voiceCommand.confirmFlash
+                      : null
+                  }
+                  guidedAuraSquare={
+                    screen === 'playing' &&
+                    !reviewSummary &&
+                    !highlightReel.isPlaying &&
+                    profile.preferences.guidedPlayMode === 'aura' &&
+                    criticalHint?.isCritical
+                      ? criticalHint.keyPieceSquare
+                      : null
+                  }
                   isTitleMode={screen === 'title'}
                   resetCameraNonce={resetCameraNonce}
                   onSquareClick={handleSquareClick}
@@ -1849,7 +2178,7 @@ export default function App() {
                   legalTargetSquares={legalTargetSquares}
                   captureTargetSquares={captureTargetSquares}
                   lastMove={displayedLastMove}
-                  threatRadarEnabled={effectiveThreatRadar}
+                  threatRadarEnabled={screen === 'grimoire' ? false : effectiveThreatRadar}
                   threats={threats}
                   bestMoveArrow={bestMoveArrow}
                   premoveOrigin={screen === 'playing' && !reviewSummary ? premoveOrigin : null}
@@ -1857,9 +2186,52 @@ export default function App() {
                   touchMoveLockedSquare={
                     screen === 'playing' && !reviewSummary ? touchMoveLockedSquare : null
                   }
-                  dojoGuide={screen === 'dojo' && dojo.coachOverlayEnabled ? dojo.dojoGuide : null}
+                  dojoGuide={
+                    screen === 'grimoire'
+                      ? grimoire.grimoireGuide
+                      : screen === 'dojo' && dojo.coachOverlayEnabled
+                        ? dojo.dojoGuide
+                        : null
+                  }
                   tacticalMotif={!reviewSummary ? activeTacticalMotif : null}
+                  voiceAmbiguousSquares={
+                    screen === 'playing' && !reviewSummary ? voiceCommand.ambiguousSquares : []
+                  }
+                  voiceConfirmSquare={
+                    screen === 'playing' && !reviewSummary ? voiceCommand.confirmFlash : null
+                  }
+                  guidedAuraSquare={
+                    screen === 'playing' &&
+                    !reviewSummary &&
+                    !highlightReel.isPlaying &&
+                    profile.preferences.guidedPlayMode === 'aura' &&
+                    criticalHint?.isCritical
+                      ? criticalHint.keyPieceSquare
+                      : null
+                  }
                   onSquareClick={handleSquareClick}
+                />
+              )}
+
+              {/* Guided Play "Sixth-Sense" Critical Turning Point Alert Pill (above board, zero blur over WebGL) */}
+              <CriticalPositionPill
+                visible={Boolean(
+                  screen === 'playing' &&
+                    !reviewSummary &&
+                    !highlightReel.isPlaying &&
+                    criticalHint?.isCritical,
+                )}
+                mode={profile.preferences.guidedPlayMode}
+              />
+
+              {/* Wizard Voice Command Pulsing Gold Waveform Mic Pill & Ambiguity Toast */}
+              {screen === 'playing' && !reviewSummary && !highlightReel.isPlaying && (
+                <VoiceCommandHud
+                  isListening={voiceCommand.isListening}
+                  liveTranscript={voiceCommand.liveTranscript}
+                  feedbackTone={voiceCommand.feedbackTone}
+                  feedbackMessage={voiceCommand.feedbackMessage}
+                  onStopListening={() => voiceCommand.stopListening(false)}
                 />
               )}
 
@@ -1868,7 +2240,11 @@ export default function App() {
                 <div
                   data-testid={queuedPremove ? 'premove-queued-pill' : 'touch-move-lock-pill'}
                   aria-live="polite"
-                  className="pointer-events-none absolute bottom-2.5 left-1/2 -translate-x-1/2 z-20"
+                  className={`pointer-events-none absolute left-1/2 -translate-x-1/2 z-20 ${
+                    voiceCommand.isListening || voiceCommand.feedbackMessage
+                      ? 'bottom-15'
+                      : 'bottom-2.5'
+                  }`}
                 >
                   {queuedPremove ? (
                     <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#1C0E16]/92 ring-1 ring-[#F43F5E]/55 text-[12px] font-semibold text-[#FDA4AF] whitespace-nowrap shadow-[0_6px_20px_rgba(0,0,0,0.55)]">
@@ -1887,7 +2263,7 @@ export default function App() {
               )}
 
               {/* Crisp "EN PASSANT" Phantom Strike Micro-Banner (GPU transform + opacity only) */}
-              {screen !== 'title' && (
+              {screen !== 'title' && !highlightReel.isPlaying && (
                 <div
                   data-testid="en-passant-banner"
                   aria-live="polite"
@@ -2005,8 +2381,29 @@ export default function App() {
                 }}
               />
             </footer>
+          ) : screen === 'grimoire' && grimoire.activeTrap ? (
+            <footer className="relative z-20 shrink-0 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1">
+              <GrimoireBottomDock
+                viewMode={profile.preferences.viewMode}
+                stage={grimoire.stage}
+                onSwitchStage={grimoire.switchStage}
+                onResetTrap={grimoire.resetTrap}
+                onToggleViewMode={() => {
+                  audioEngine.playUiClick();
+                  updatePrefs({
+                    viewMode: profile.preferences.viewMode === '3d' ? '2d' : '3d',
+                  });
+                }}
+                onOpenGrimoireLibrary={() => openTrainingLibrary('grimoire')}
+                onResetCamera={() => {
+                  audioEngine.playUiClick();
+                  setResetCameraNonce((n) => n + 1);
+                }}
+              />
+            </footer>
           ) : (
-            screen !== 'title' && (
+            screen !== 'title' &&
+            !highlightReel.isPlaying && (
               <footer className="relative z-20 shrink-0 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1">
                 <BottomDock
                   viewMode={profile.preferences.viewMode}
@@ -2068,6 +2465,19 @@ export default function App() {
           />
         )}
 
+        {/* Desktop-only Compact Trap Grimoire Sidebar */}
+        {screen === 'grimoire' && grimoire.activeTrap && (
+          <GrimoireChronicleSidebar
+            activeTrap={grimoire.activeTrap}
+            stage={grimoire.stage}
+            grimoireProgress={profile.grimoireProgress}
+            movesSan={grimoire.movesSan}
+            onSwitchStage={grimoire.switchStage}
+            onLaunchTrap={grimoire.launchTrap}
+            onOpenGrimoireLibrary={() => openTrainingLibrary('grimoire')}
+          />
+        )}
+
         {/* Desktop-only Compact Notation Sheet (lg: only — never clutters mobile!) */}
         {screen === 'playing' && !reviewSummary && (
           <MatchChronicleSidebar
@@ -2080,6 +2490,15 @@ export default function App() {
           />
         )}
       </div>
+
+      {/* Cinematic 3D Highlight Reel HUD (top callout + bottom-right Skip pill) */}
+      <HighlightReelOverlay
+        isPlaying={highlightReel.isPlaying}
+        moments={highlightReel.moments}
+        activeIndex={highlightReel.activeIndex}
+        phase={highlightReel.phase}
+        onSkipToReview={() => highlightReel.stopReel(true)}
+      />
 
       {/* Modular Title Overlay, Modals, Bottom Sheets & Drawers */}
       <AppModalSheets
@@ -2114,11 +2533,18 @@ export default function App() {
         dojoResultReason={dojo.dojoResultReason}
         dojoPlayerMoves={dojo.dojoPlayerMoves}
         dojoEarnedStars={dojo.dojoEarnedStars}
+        activeTrapSpell={grimoire.activeTrap}
+        grimoireStatus={grimoire.status}
+        grimoireWrongCount={grimoire.wrongAttemptCount}
         pendingPromotion={pendingPromotion}
         menuOpen={menuOpen}
         dnaDrawerOpen={dnaDrawerOpen}
+        grandPrixOpen={grandPrixOpen}
         reviewSummary={reviewSummary}
         replayPly={replayPly}
+        highlightReelPlaying={highlightReel.isPlaying}
+        highlightCount={highlightReel.highlightCount}
+        onWatchHighlightReel={highlightReel.startReel}
         onSelectMode={setMode}
         onSelectBot={setBotId}
         onSelectTowerFloor={tower.setTowerFloor}
@@ -2129,17 +2555,41 @@ export default function App() {
         onSaveFriend={rivalry.handleSaveFriend}
         onUpdatePrefs={updatePrefs}
         onSelectProfileBorder={handleSelectProfileBorder}
-        onStartNewMatch={launchers.handleStartNewMatch}
-        onStartTowerFloor={tower.handleStartTowerFloor}
-        onStartWhatsAppRivalry={rivalry.handleStartWhatsAppRivalry}
-        onResumeSavedMatch={launchers.handleResumeSavedMatch}
-        onSwitchGameMode={launchers.handleSwitchGameMode}
+        onStartNewMatch={() => {
+          activeGrandPrixRoundRef.current = null;
+          launchers.handleStartNewMatch();
+        }}
+        onStartTowerFloor={(fl, tr) => {
+          activeGrandPrixRoundRef.current = null;
+          tower.handleStartTowerFloor(fl, tr);
+        }}
+        onStartWhatsAppRivalry={(c) => {
+          activeGrandPrixRoundRef.current = null;
+          rivalry.handleStartWhatsAppRivalry(c);
+        }}
+        onResumeSavedMatch={() => {
+          activeGrandPrixRoundRef.current = null;
+          launchers.handleResumeSavedMatch();
+        }}
+        onSwitchGameMode={(nextMode, nextBotId, nextColor) => {
+          activeGrandPrixRoundRef.current = null;
+          launchers.handleSwitchGameMode(nextMode, nextBotId, nextColor);
+        }}
         onLaunchPuzzle={puzzle.launchPuzzle}
         onLaunchDojoDrill={dojo.launchDojoDrill}
         onOpenEndgameDojo={() => openTrainingLibrary('dojo')}
+        onOpenGrandPrix={handleOpenGrandPrix}
+        onCloseGrandPrix={() => setGrandPrixOpen(false)}
+        onLaunchGrandPrixRound={handleLaunchGrandPrixRound}
+        onStartNewGrandPrix={handleStartNewGrandPrix}
         onRetryDojoDrill={dojo.resetDojoDrill}
+        onLaunchTrapSpell={grimoire.launchTrap}
+        onStartGrimoireCastLive={() => grimoire.switchStage('cast')}
+        onRetryGrimoireTrap={grimoire.resetTrap}
+        onOpenTrapGrimoire={() => openTrainingLibrary('grimoire')}
         onExecutePuzzleAttempt={puzzle.executePuzzleAttempt}
         onExecuteDojoPlayerMove={dojo.executeDojoPlayerMove}
+        onExecuteGrimoireMove={grimoire.executeGrimoireMove}
         onExecutePlayerMove={executePlayerMove}
         onClosePuzzleLibrary={() => puzzle.setPuzzleLibraryOpen(false)}
         onCancelPromotion={() => setPendingPromotion(null)}

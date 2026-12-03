@@ -1,0 +1,168 @@
+import React from 'react';
+import {
+  ArrowRight,
+  Award,
+  BookOpen,
+  Flame,
+  RotateCcw,
+  ScrollText,
+  Sparkles,
+} from 'lucide-react';
+import type { TrapSpell } from '../chess/types';
+import { useAnimatedPresence } from '../hooks/useAnimatedPresence';
+import type { GrimoireSessionStatus } from '../hooks/useGrimoireSession';
+
+interface GrimoireResultCardProps {
+  open: boolean;
+  trap: TrapSpell | null;
+  status: GrimoireSessionStatus;
+  wrongAttemptCount: number;
+  masteredCount: number;
+  totalTraps: number;
+  hasNextTrap: boolean;
+  onStartCastLive: () => void;
+  onNextTrap: () => void;
+  onReplay: () => void;
+  onOpenGrimoireMenu: () => void;
+}
+
+export const GrimoireResultCard: React.FC<GrimoireResultCardProps> = ({
+  open,
+  trap,
+  status,
+  wrongAttemptCount,
+  masteredCount,
+  totalTraps,
+  hasNextTrap,
+  onStartCastLive,
+  onNextTrap,
+  onReplay,
+  onOpenGrimoireMenu,
+}) => {
+  const { mounted, shown } = useAnimatedPresence(open && Boolean(trap) && status !== 'playing', 240);
+  if (!mounted || !trap) return null;
+
+  const isMastered = status === 'mastered';
+  const isFlawless = isMastered && wrongAttemptCount === 0;
+
+  return (
+    <div
+      className={`fixed inset-0 z-40 flex items-center justify-center p-4 bg-[#070910]/76 backdrop-blur-sm transition-opacity duration-200 motion-reduce:transition-none ${
+        shown ? 'opacity-100' : 'opacity-0 pointer-events-none'
+      }`}
+      role="dialog"
+      aria-modal="true"
+      aria-label={isMastered ? 'Trap Grimoire Mastered' : 'Trap Spell Learned'}
+      data-testid="grimoire-result-card"
+    >
+      <div
+        className={`w-full max-w-sm rounded-2xl bg-[#141824] border border-[#D4AF37]/45 shadow-2xl p-5 text-center transition-[transform,opacity] duration-200 motion-reduce:transition-none [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] ${
+          shown ? 'opacity-100 scale-100 translate-y-0' : 'opacity-0 scale-95 translate-y-2'
+        }`}
+      >
+        {/* Header Icon */}
+        <div
+          className={`w-12 h-12 mx-auto rounded-2xl flex items-center justify-center mb-3 border ${
+            isMastered
+              ? 'bg-[#D4AF37]/20 border-[#D4AF37]/55 text-[#F5DC87]'
+              : 'bg-[#D4AF37]/12 border-[#D4AF37]/35 text-[#D4AF37]'
+          }`}
+        >
+          {isMastered ? <Award className="w-6 h-6" /> : <BookOpen className="w-6 h-6" />}
+        </div>
+
+        {/* GRIMOIRE MASTERED Gold Seal Stamp */}
+        {isMastered && (
+          <div
+            data-testid="grimoire-mastered-stamp"
+            className="inline-flex items-center gap-1.5 px-3 py-1 mb-2.5 rounded-lg bg-[#D4AF37]/18 border border-[#D4AF37]/70 text-[#F5DC87] font-display text-[12px] font-bold tracking-[0.16em] uppercase shadow-[0_0_18px_rgba(212,175,55,0.28)]"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-[#D4AF37]" />
+            <span>GRIMOIRE MASTERED</span>
+          </div>
+        )}
+
+        <h2 className="font-display text-[18px] font-bold text-[#F4EFE6]">
+          {isMastered ? trap.finisherLabel : 'Spell Learned!'}
+        </h2>
+        <p className="text-[13px] text-[#9AA3B5] mt-1">{trap.title}</p>
+
+        <p className="text-[13px] text-[#D7DCE8] leading-relaxed mt-3 mb-4">
+          {isMastered
+            ? isFlawless
+              ? 'Flawless execution from memory with zero missteps! Your mastery stamp is sealed in the Grimoire.'
+              : 'You executed the full opening trap with zero hints. Your mastery stamp is sealed in the Grimoire.'
+            : 'Now prove you own this trap: reset the board with all hints turned off and cast it live from memory!'}
+        </p>
+
+        {/* Stats Row */}
+        <div className="grid grid-cols-2 gap-2 mb-4 text-left">
+          <div className="rounded-xl bg-[#0B0D14] border border-white/[0.08] px-3 py-2">
+            <div className="text-[12px] text-[#9AA3B5]">
+              {isMastered ? 'Accuracy' : 'Trap Length'}
+            </div>
+            <div className="text-[15px] font-semibold text-[#F4EFE6] tabular-nums">
+              {isMastered
+                ? isFlawless
+                  ? 'Flawless'
+                  : `${wrongAttemptCount} retry${wrongAttemptCount === 1 ? '' : 's'}`
+                : `${trap.moveCount} moves`}
+            </div>
+          </div>
+          <div className="rounded-xl bg-[#0B0D14] border border-white/[0.08] px-3 py-2">
+            <div className="text-[12px] text-[#9AA3B5]">Grimoire</div>
+            <div className="text-[15px] font-semibold text-[#D4AF37] tabular-nums">
+              {masteredCount} / {totalTraps}
+            </div>
+          </div>
+        </div>
+
+        {/* Action Buttons */}
+        <div className="flex flex-col gap-2">
+          {!isMastered ? (
+            <button
+              type="button"
+              onClick={onStartCastLive}
+              data-testid="grimoire-start-cast-btn"
+              className="ui-press w-full min-h-[46px] px-4 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#B89027] text-[#0B0D14] font-semibold text-[15px] flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <Flame className="w-4 h-4" />
+              <span>Cast It Live</span>
+            </button>
+          ) : (
+            hasNextTrap && (
+              <button
+                type="button"
+                onClick={onNextTrap}
+                data-testid="grimoire-next-trap-btn"
+                className="ui-press w-full min-h-[46px] px-4 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#B89027] text-[#0B0D14] font-semibold text-[15px] flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <span>Next Opening Trap</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            )
+          )}
+
+          <button
+            type="button"
+            onClick={onReplay}
+            className="ui-press w-full min-h-[44px] px-4 rounded-xl bg-[#1B2133] hover:bg-[#242C44] border border-white/[0.08] text-[#F4EFE6] text-[14px] font-medium flex items-center justify-center gap-1.5 cursor-pointer"
+          >
+            <RotateCcw className="w-4 h-4" />
+            <span>{isMastered ? 'Cast Again' : 'Replay Walkthrough'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenGrimoireMenu}
+            data-testid="grimoire-all-traps-btn"
+            className="ui-press w-full min-h-[44px] px-4 rounded-xl bg-transparent hover:bg-white/[0.05] border border-white/[0.08] text-[#9AA3B5] hover:text-[#F4EFE6] text-[13px] font-medium flex items-center justify-center gap-1.5 cursor-pointer"
+          >
+            <ScrollText className="w-4 h-4 text-[#D4AF37]" />
+            <span>All 8 Trap Spells</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};

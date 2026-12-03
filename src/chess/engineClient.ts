@@ -1,6 +1,6 @@
-import { evaluatePlayedMove, findBotMove, searchPosition } from './engine';
+import { detectCriticalPosition, evaluatePlayedMove, findBotMove, searchPosition } from './engine';
 import { detectTacticalMotif } from './motifs';
-import type { TacticalMotif, WorkerRequest, WorkerResponse } from './types';
+import type { CriticalPositionHint, TacticalMotif, WorkerRequest, WorkerResponse } from './types';
 
 type PendingEntry = {
   resolve: (res: WorkerResponse) => void;
@@ -56,6 +56,9 @@ class ChessEngineClient {
           } else if (req.type === 'detect_motifs') {
             const motif = detectTacticalMotif(req.fenBefore, req.moveUci, req.fenAfter);
             resolve({ id: req.id, type: 'detect_motifs_result', motif });
+          } else if (req.type === 'detect_critical_position') {
+            const hint = detectCriticalPosition(req.fen);
+            resolve({ id: req.id, type: 'critical_position_result', hint });
           } else {
             const r = searchPosition(req.fen, req.depth ?? 3, 240, true, 0.7);
             resolve({
@@ -126,6 +129,13 @@ class ChessEngineClient {
     const res = await this.send({ id, type: 'eval_position', fen, depth });
     if (res.type !== 'eval_position_result') throw new Error('Unexpected response type');
     return res;
+  }
+
+  async detectCriticalPosition(fen: string): Promise<CriticalPositionHint> {
+    const id = this.nextId++;
+    const res = await this.send({ id, type: 'detect_critical_position', fen });
+    if (res.type !== 'critical_position_result') throw new Error('Unexpected response type');
+    return res.hint;
   }
 
   terminate() {

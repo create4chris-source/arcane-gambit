@@ -83,13 +83,58 @@ function drawLaurelWreath(
   ctx.restore();
 }
 
+function drawChampionTrophy(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  scale = 1,
+) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(scale, scale);
+
+  const cupGrad = ctx.createLinearGradient(-16, -16, 16, 16);
+  cupGrad.addColorStop(0, '#FFF0B8');
+  cupGrad.addColorStop(0.5, '#D4AF37');
+  cupGrad.addColorStop(1, '#9A7422');
+
+  ctx.fillStyle = cupGrad;
+  ctx.strokeStyle = '#FCE694';
+  ctx.lineWidth = 1.6;
+
+  // Trophy cup body
+  ctx.beginPath();
+  ctx.moveTo(-12, -14);
+  ctx.lineTo(12, -14);
+  ctx.quadraticCurveTo(11, 2, 0, 6);
+  ctx.quadraticCurveTo(-11, 2, -12, -14);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Handles
+  ctx.beginPath();
+  ctx.arc(-13, -8, 5, Math.PI * 0.45, Math.PI * 1.55);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(13, -8, 5, -Math.PI * 0.55, Math.PI * 0.55);
+  ctx.stroke();
+
+  // Stem & base
+  ctx.fillRect(-2.5, 5, 5, 7);
+  ctx.fillRect(-10, 11, 20, 4.5);
+
+  ctx.restore();
+}
+
 /**
  * Renders a shareable Obsidian & Burnished Gold WhatsApp Battle Card (1080x1350 PNG),
- * awarding the Golden-Iron "IRONMAN" Laurel Badge when won with Touch-Move Ironman enabled.
+ * awarding the Golden-Iron "IRONMAN" Laurel Badge and/or commemorative Arcane Grand Prix Champion Banner.
  */
 export function renderWhatsAppBattleCardCanvas(
   summary: MatchSummary,
   playerDisplayName: string,
+  grandPrixTrophies = 0,
 ): HTMLCanvasElement {
   const W = 1080;
   const H = 1350;
@@ -99,6 +144,8 @@ export function renderWhatsAppBattleCardCanvas(
   const ctx = canvas.getContext('2d')!;
 
   const isIronmanWin = shouldAwardIronmanLaurel(summary.result, summary.ironmanTouchMove);
+  const totalTrophies = Math.max(summary.grandPrixTrophiesTotal ?? 0, grandPrixTrophies);
+  const hasGrandPrixChampionBanner = Boolean(summary.grandPrixWonTournament || totalTrophies > 0);
   const playerAcc = summary.playerColor === 'w' ? summary.whiteAccuracy : summary.blackAccuracy;
   const oppAcc = summary.playerColor === 'w' ? summary.blackAccuracy : summary.whiteAccuracy;
   const moveCount = Math.max(1, Math.ceil(summary.totalPlies / 2));
@@ -127,7 +174,10 @@ export function renderWhatsAppBattleCardCanvas(
 
   // Outer hairline frame
   drawRoundedRect(ctx, 44, 44, W - 88, H - 88, 36);
-  ctx.strokeStyle = isIronmanWin ? 'rgba(212, 175, 55, 0.55)' : 'rgba(255, 255, 255, 0.12)';
+  ctx.strokeStyle =
+    isIronmanWin || hasGrandPrixChampionBanner
+      ? 'rgba(212, 175, 55, 0.58)'
+      : 'rgba(255, 255, 255, 0.12)';
   ctx.lineWidth = 2.5;
   ctx.stroke();
 
@@ -135,7 +185,7 @@ export function renderWhatsAppBattleCardCanvas(
   ctx.textAlign = 'center';
   ctx.fillStyle = '#D4AF37';
   ctx.font = '700 26px "Cinzel", Georgia, serif';
-  ctx.fillText('ARCANE GAMBIT  ·  BATTLE CARD', W / 2, 126);
+  ctx.fillText('ARCANE GAMBIT  ·  BATTLE CARD', W / 2, 118);
 
   // Result Headline
   const headline =
@@ -146,23 +196,61 @@ export function renderWhatsAppBattleCardCanvas(
         : 'DEFEAT';
   ctx.fillStyle =
     summary.result === 'win' ? '#F4EFE6' : summary.result === 'draw' ? '#D6DBE6' : '#FCA5A5';
-  ctx.font = '700 84px "Cinzel", Georgia, serif';
-  ctx.fillText(headline, W / 2, 232);
+  ctx.font = '700 80px "Cinzel", Georgia, serif';
+  ctx.fillText(headline, W / 2, 214);
 
   // Result Reason subtitle
   ctx.fillStyle = '#9AA3B5';
-  ctx.font = '600 30px "Inter", system-ui, sans-serif';
-  ctx.fillText(summary.resultReason || 'Completed Match', W / 2, 286);
+  ctx.font = '600 28px "Inter", system-ui, sans-serif';
+  ctx.fillText(summary.resultReason || 'Completed Match', W / 2, 264);
 
-  // Ironman Laurel Badge (when won with Touch-Move Ironman enabled)
-  let nextY = 340;
+  // Honors stack: Commemorative Arcane Grand Prix Champion Banner & Ironman Laurel Badge
+  let nextY = 300;
+  const bothBanners = isIronmanWin && hasGrandPrixChampionBanner;
+
+  if (hasGrandPrixChampionBanner) {
+    const bannerW = 680;
+    const bannerH = bothBanners ? 82 : 94;
+    const bx = (W - bannerW) / 2;
+    const by = nextY;
+
+    drawRoundedRect(ctx, bx, by, bannerW, bannerH, 22);
+    const gpGrad = ctx.createLinearGradient(bx, by, bx + bannerW, by + bannerH);
+    gpGrad.addColorStop(0, 'rgba(212, 175, 55, 0.34)');
+    gpGrad.addColorStop(0.5, 'rgba(34, 28, 14, 0.96)');
+    gpGrad.addColorStop(1, 'rgba(212, 175, 55, 0.28)');
+    ctx.fillStyle = gpGrad;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(247, 223, 132, 0.85)';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    drawChampionTrophy(ctx, bx + 56, by + bannerH / 2, bothBanners ? 1.15 : 1.3);
+
+    const trophyCount = Math.max(1, totalTrophies);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#FCE694';
+    ctx.font = `700 ${bothBanners ? 24 : 27}px "Cinzel", Georgia, serif`;
+    ctx.fillText('ARCANE GRAND PRIX CHAMPION', bx + 106, by + (bothBanners ? 36 : 42));
+
+    ctx.fillStyle = '#E5DFD0';
+    ctx.font = `500 ${bothBanners ? 19 : 21}px "Inter", system-ui, sans-serif`;
+    ctx.fillText(
+      `${trophyCount}× Gold Trophy · 6-Wizard Offline Round-Robin`,
+      bx + 106,
+      by + (bothBanners ? 63 : 72),
+    );
+
+    nextY = by + bannerH + (bothBanners ? 16 : 36);
+  }
+
   if (isIronmanWin) {
-    const badgeW = 540;
-    const badgeH = 92;
+    const badgeW = 560;
+    const badgeH = bothBanners ? 80 : 92;
     const bx = (W - badgeW) / 2;
-    const by = 322;
+    const by = nextY;
 
-    drawRoundedRect(ctx, bx, by, badgeW, badgeH, 24);
+    drawRoundedRect(ctx, bx, by, badgeW, badgeH, 22);
     const pillGrad = ctx.createLinearGradient(bx, by, bx + badgeW, by + badgeH);
     pillGrad.addColorStop(0, 'rgba(212, 175, 55, 0.24)');
     pillGrad.addColorStop(0.5, 'rgba(43, 49, 66, 0.92)');
@@ -173,20 +261,22 @@ export function renderWhatsAppBattleCardCanvas(
     ctx.lineWidth = 2.5;
     ctx.stroke();
 
-    drawLaurelWreath(ctx, bx + 58, by + badgeH / 2, 1.35);
+    drawLaurelWreath(ctx, bx + 56, by + badgeH / 2, bothBanners ? 1.18 : 1.35);
 
     ctx.textAlign = 'left';
     ctx.fillStyle = '#F5DC87';
-    ctx.font = '700 28px "Cinzel", Georgia, serif';
-    ctx.fillText('IRONMAN LAUREL', bx + 110, by + 42);
+    ctx.font = `700 ${bothBanners ? 24 : 28}px "Cinzel", Georgia, serif`;
+    ctx.fillText('IRONMAN LAUREL', bx + 106, by + (bothBanners ? 36 : 42));
 
     ctx.fillStyle = '#CBD3E1';
-    ctx.font = '500 21px "Inter", system-ui, sans-serif';
-    ctx.fillText('Won under strict Touch-Move rules', bx + 110, by + 72);
+    ctx.font = `500 ${bothBanners ? 19 : 21}px "Inter", system-ui, sans-serif`;
+    ctx.fillText('Won under strict Touch-Move rules', bx + 106, by + (bothBanners ? 62 : 72));
 
-    nextY = by + badgeH + 42;
-  } else {
-    nextY = 352;
+    nextY = by + badgeH + (bothBanners ? 26 : 38);
+  }
+
+  if (!isIronmanWin && !hasGrandPrixChampionBanner) {
+    nextY = 342;
   }
 
   // Matchup Card
@@ -239,8 +329,18 @@ export function renderWhatsAppBattleCardCanvas(
     { label: 'MOVES', value: `${moveCount}`, sub: `${summary.totalPlies} plies` },
     {
       label: 'MODE',
-      value: summary.towerFloor ? `Floor ${summary.towerFloor}` : summary.mode === 'whatsapp_rivalry' ? 'Rivalry' : 'Duel',
-      sub: isIronmanWin ? 'Ironman' : 'Standard',
+      value: summary.grandPrixRound
+        ? `GP Rd ${summary.grandPrixRound}`
+        : summary.towerFloor
+          ? `Floor ${summary.towerFloor}`
+          : summary.mode === 'whatsapp_rivalry'
+            ? 'Rivalry'
+            : 'Duel',
+      sub: summary.grandPrixWonTournament
+        ? '1st Champion'
+        : isIronmanWin
+          ? 'Ironman'
+          : 'Standard',
     },
   ];
 
@@ -310,18 +410,24 @@ function canvasToPngBlob(canvas: HTMLCanvasElement): Promise<Blob | null> {
 export async function shareOrDownloadBattleCard(
   summary: MatchSummary,
   playerDisplayName: string,
+  grandPrixTrophies = 0,
 ): Promise<'shared' | 'downloaded' | 'cancelled'> {
-  const canvas = renderWhatsAppBattleCardCanvas(summary, playerDisplayName);
+  const canvas = renderWhatsAppBattleCardCanvas(summary, playerDisplayName, grandPrixTrophies);
   const blob = await canvasToPngBlob(canvas);
   const isIronmanWin = shouldAwardIronmanLaurel(summary.result, summary.ironmanTouchMove);
-  const filename = isIronmanWin
-    ? 'arcane-gambit-ironman-battle-card.png'
-    : 'arcane-gambit-battle-card.png';
+  const totalTrophies = Math.max(summary.grandPrixTrophiesTotal ?? 0, grandPrixTrophies);
+  const isChampion = Boolean(summary.grandPrixWonTournament || totalTrophies > 0);
+  const filename = isChampion
+    ? 'arcane-gambit-grand-prix-champion-card.png'
+    : isIronmanWin
+      ? 'arcane-gambit-ironman-battle-card.png'
+      : 'arcane-gambit-battle-card.png';
 
   const playerAcc = summary.playerColor === 'w' ? summary.whiteAccuracy : summary.blackAccuracy;
   const opp = summary.rivalName || summary.botName;
+  const gpLine = isChampion ? ' [Arcane Grand Prix Champion]' : '';
   const ironmanLine = isIronmanWin ? ' [Ironman Touch-Move Laurel]' : '';
-  const shareText = `Arcane Gambit Battle Card: ${summary.result.toUpperCase()} vs ${opp} (${playerAcc}% accuracy)${ironmanLine}${summary.shareHashUrl ? `\n${summary.shareHashUrl}` : ''}`;
+  const shareText = `Arcane Gambit Battle Card: ${summary.result.toUpperCase()} vs ${opp} (${playerAcc}% accuracy)${gpLine}${ironmanLine}${summary.shareHashUrl ? `\n${summary.shareHashUrl}` : ''}`;
 
   if (blob && typeof File !== 'undefined' && typeof navigator !== 'undefined' && navigator.share) {
     try {

@@ -96,6 +96,10 @@ export interface ChessScene3DProps {
   touchMoveLockedSquare?: Square | null;
   dojoGuide?: DojoCoachGuide | null;
   tacticalMotif?: TacticalMotif | null;
+  highlightFocus?: { square: Square; isCheckmate: boolean; nonce: number } | null;
+  voiceAmbiguousSquares?: Square[];
+  voiceConfirmSquare?: { square: Square; nonce: number } | null;
+  guidedAuraSquare?: Square | null;
   isTitleMode: boolean;
   resetCameraNonce: number;
   onSquareClick: (sq: Square) => void;
@@ -206,6 +210,10 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
   touchMoveLockedSquare = null,
   dojoGuide = null,
   tacticalMotif = null,
+  highlightFocus = null,
+  voiceAmbiguousSquares = [],
+  voiceConfirmSquare = null,
+  guidedAuraSquare = null,
   isTitleMode,
   resetCameraNonce,
   onSquareClick,
@@ -243,6 +251,10 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
     touchMoveLockedSquare,
     dojoGuide,
     tacticalMotif,
+    highlightFocus,
+    voiceAmbiguousSquares,
+    voiceConfirmSquare,
+    guidedAuraSquare,
     isTitleMode,
   });
   stateRef.current = {
@@ -265,6 +277,10 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
     touchMoveLockedSquare,
     dojoGuide,
     tacticalMotif,
+    highlightFocus,
+    voiceAmbiguousSquares,
+    voiceConfirmSquare,
+    guidedAuraSquare,
     isTitleMode,
   };
 
@@ -278,6 +294,10 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
     resetCamera: (orient: Color, instant?: boolean) => void;
     triggerMoveEffects: (mv: LastMoveVisual) => void;
     triggerTacticalMotif: (motif: TacticalMotif | null) => void;
+    focusHighlightSquare: (
+      focus: { square: Square; isCheckmate: boolean; nonce: number } | null,
+    ) => void;
+    triggerVoiceConfirm: (flash: { square: Square; nonce: number } | null) => void;
     syncMoodTargets: (snapImmediate?: boolean) => void;
     syncTitleMode: (titleActive: boolean) => void;
     requestRender: () => void;
@@ -699,6 +719,56 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
       }),
     );
 
+    // Wizard Voice Command amber ambiguity candidate materials
+    const matVoiceAmbigFill = trackDisp(
+      new THREE.MeshBasicMaterial({
+        color: 0xf59e0b,
+        transparent: true,
+        opacity: 0.3,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
+      }),
+    );
+    const matVoiceAmbigRing = trackDisp(
+      new THREE.MeshBasicMaterial({
+        color: 0xfbbf24,
+        transparent: true,
+        opacity: 0.95,
+        depthWrite: false,
+      }),
+    );
+
+    // Guided Play "Sixth-Sense" soft golden key-piece aura materials (origin piece only)
+    const matGuidedAuraFill = trackDisp(
+      new THREE.MeshBasicMaterial({
+        color: 0xe8c967,
+        transparent: true,
+        opacity: 0.24,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
+      }),
+    );
+    const matGuidedAuraRing = trackDisp(
+      new THREE.MeshBasicMaterial({
+        color: 0xf7df84,
+        transparent: true,
+        opacity: 0.9,
+        depthWrite: false,
+      }),
+    );
+    const matGuidedAuraInner = trackDisp(
+      new THREE.MeshBasicMaterial({
+        color: 0xfff3c4,
+        transparent: true,
+        opacity: 0.65,
+        depthWrite: false,
+      }),
+    );
+
     // Endgame Dojo Coach Overlay & Rule of the Square shared materials (polygonOffset prevents Z-fighting)
     const dojoRingGeo = trackDisp(new THREE.RingGeometry(0.37, 0.45, 4));
     dojoRingGeo.rotateX(-Math.PI / 2);
@@ -1027,6 +1097,52 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
       life: 0,
       maxLife: 0.58,
     };
+
+    // 6b. Pooled Wizard Voice Command Arcane Gold Confirmation Ring
+    const voiceConfirmMat = trackDisp(
+      new THREE.MeshBasicMaterial({
+        color: 0xf5d76e,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }),
+    );
+    const voiceConfirmMesh = new THREE.Mesh(runeFlashGeo, voiceConfirmMat);
+    voiceConfirmMesh.visible = false;
+    voiceConfirmMesh.renderOrder = 8;
+    scene.add(voiceConfirmMesh);
+
+    const voiceConfirmPulse = {
+      active: false,
+      life: 0,
+      maxLife: 0.62,
+    };
+    let lastVoiceConfirmNonce = -1;
+
+    function triggerVoiceConfirm(flash: { square: Square; nonce: number } | null) {
+      if (!flash || stateRef.current.isTitleMode) return;
+      if (flash.nonce === lastVoiceConfirmNonce) return;
+      lastVoiceConfirmNonce = flash.nonce;
+
+      squareToWorld(flash.square, voiceConfirmMesh.position, 0.045);
+      voiceConfirmMesh.visible = true;
+      if (prefersReducedMotion) {
+        voiceConfirmMesh.scale.set(1.05, 1.05, 1);
+        voiceConfirmMesh.rotation.z = 0;
+        voiceConfirmMat.opacity = 0.85;
+        voiceConfirmPulse.active = true;
+        voiceConfirmPulse.life = 0.35;
+        requestRender();
+      } else {
+        voiceConfirmMesh.scale.set(0.65, 0.65, 1);
+        voiceConfirmMesh.rotation.z = 0;
+        voiceConfirmMat.opacity = 0.95;
+        voiceConfirmPulse.active = true;
+        voiceConfirmPulse.life = 0;
+        ensureLoopRunning();
+      }
+    }
 
     // 7. Pooled En Passant Translucent Ghost Slash Crescent
     const ghostSlashGeo = trackDisp(new THREE.RingGeometry(0.32, 0.82, 22, 1, -1.05, 2.1));
@@ -2346,6 +2462,8 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
         queuedPremove: pmQueued,
         touchMoveLockedSquare: lockedSq,
         dojoGuide: guide,
+        voiceAmbiguousSquares: voiceAmbig,
+        guidedAuraSquare: auraSq,
       } = stateRef.current;
 
       const addOverlay = (sq: Square, geo: THREE.BufferGeometry, mat: THREE.Material, y: number) => {
@@ -2426,6 +2544,22 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
         addOverlay(lockedSq, sqOverlayGeo, matIronLockFill, 0.019);
         addOverlay(lockedSq, ironLockOuterGeo, matIronLockOuter, 0.026);
         addOverlay(lockedSq, ironLockInnerGeo, matIronLockInner, 0.028);
+      }
+
+      // Wizard Voice Command: amber glow + double ring around ambiguous candidate pieces
+      if (!titleOn && voiceAmbig && voiceAmbig.length > 0) {
+        for (const ambSq of voiceAmbig) {
+          addOverlay(ambSq, sqOverlayGeo, matVoiceAmbigFill, 0.022);
+          addOverlay(ambSq, ironLockOuterGeo, matVoiceAmbigRing, 0.029);
+          addOverlay(ambSq, ringGeo, matVoiceAmbigRing, 0.031);
+        }
+      }
+
+      // Guided Play "Guided Aura": softly illuminates ONLY the key piece holding the winning idea
+      if (!titleOn && auraSq && (!activeFog || vis!.has(auraSq))) {
+        addOverlay(auraSq, sqOverlayGeo, matGuidedAuraFill, 0.017);
+        addOverlay(auraSq, ringGeo, matGuidedAuraRing, 0.025);
+        addOverlay(auraSq, ironLockInnerGeo, matGuidedAuraInner, 0.027);
       }
 
       // Instant Premove: translucent crimson-rose tint on origin & queued destination squares
@@ -2569,14 +2703,16 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
         triggerShockwave(mv.to, 0x1bada6, 2.6, 0.5);
       }
 
-      const moveKey = `${stateRef.current.fen}|${mv.from}-${mv.to}`;
+      const moveKey = stateRef.current.highlightFocus
+        ? `${stateRef.current.fen}|${mv.from}-${mv.to}|reel-${mv.nonce}`
+        : `${stateRef.current.fen}|${mv.from}-${mv.to}`;
       if (moveKey === lastSpecialMoveKey) return;
       lastSpecialMoveKey = moveKey;
 
       // Non-capture Checkmate fires full 0.35x slow-motion finisher immediately
       if (mv.isCheckmate && !mv.captured && !mv.promotion) {
         const kingSq = mv.defeatedKingSquare ?? mv.to;
-        triggerCheckmateFinisher(mv.to, kingSq, `${stateRef.current.fen}|${mv.to}`);
+        triggerCheckmateFinisher(mv.to, kingSq, `${moveKey}|mate`);
       } else if (mv.isDraw) {
         // Gentle twilight mist particles drifting softly across the board on Stalemate / Draw
         spawnParticles(0, 0.25, 0, 0x8fb5d9, 22, 0.75, 2.4, 0, 0, 0, 0.65, -0.35, 1.35);
@@ -2585,6 +2721,54 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
         cameraTrauma = Math.max(cameraTrauma, 0.5);
         ensureLoopRunning();
       }
+    }
+
+    function focusHighlightSquare(
+      focus: { square: Square; isCheckmate: boolean; nonce: number } | null,
+    ) {
+      if (!focus) {
+        lastCheckmateKey = '';
+        lastSpecialMoveKey = '';
+        if (cinematicPhase !== 'idle' && !prefersReducedMotion) {
+          cinematicPhase = 'return';
+          ensureLoopRunning();
+        }
+        return;
+      }
+
+      // Allow fresh replay of checkmate / special move cinematics during Highlight Reel
+      lastCheckmateKey = '';
+      lastSpecialMoveKey = '';
+
+      if (stateRef.current.isTitleMode || prefersReducedMotion) return;
+
+      // Checkmate uses the signature slow-motion orbital sweep rather than a static hover
+      if (focus.isCheckmate) {
+        const lm = stateRef.current.lastMove;
+        if (lm && cinematicPhase !== 'checkmate_orbit') {
+          triggerCheckmateFinisher(
+            lm.to,
+            lm.defeatedKingSquare ?? focus.square,
+            `reel-mate-${focus.nonce}`,
+          );
+        }
+        return;
+      }
+
+      if (cinematicPhase === 'idle') {
+        _camRestPos.copy(camera.position);
+        _camRestTarget.copy(controls.target);
+      }
+      squareToWorld(focus.square, _vec3D, 0.45);
+      _camZoomTarget.copy(_camRestTarget).lerp(_vec3D, 0.52);
+      _camZoomPos.copy(_camRestPos).lerp(_vec3D, 0.32);
+      _camZoomPos.y = Math.max(4.1, _camZoomPos.y);
+
+      desiredCamPos = null;
+      desiredCamTarget = null;
+      cinematicPhase = 'zoom_in';
+      cinematicHoldRemaining = 1.25;
+      ensureLoopRunning();
     }
 
     function syncTitleMode(titleActive: boolean) {
@@ -2993,6 +3177,23 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
         }
       }
 
+      // Pooled Wizard Voice Command Arcane Gold Confirmation Ring
+      if (voiceConfirmPulse.active) {
+        voiceConfirmPulse.life += simDt;
+        const u = Math.min(1, voiceConfirmPulse.life / voiceConfirmPulse.maxLife);
+        if (u >= 1) {
+          voiceConfirmPulse.active = false;
+          voiceConfirmMesh.visible = false;
+        } else {
+          const easeOut = 1 - Math.pow(1 - u, 2.6);
+          const sc = 0.65 + easeOut * 1.35;
+          voiceConfirmMesh.scale.set(sc, sc, 1);
+          voiceConfirmMesh.rotation.z = u * Math.PI * 0.55;
+          voiceConfirmMat.opacity = (1 - u) * 0.95;
+          keepAnimating = true;
+        }
+      }
+
       // Pooled En Passant Ghost Slash Crescent
       if (ghostSlash.active) {
         ghostSlash.life += simDt;
@@ -3344,6 +3545,8 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
       resetCamera,
       triggerMoveEffects,
       triggerTacticalMotif,
+      focusHighlightSquare,
+      triggerVoiceConfirm,
       syncMoodTargets,
       syncTitleMode,
       requestRender,
@@ -3421,6 +3624,8 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
     queuedPremove,
     touchMoveLockedSquare,
     dojoGuide,
+    voiceAmbiguousSquares,
+    guidedAuraSquare,
   ]);
 
   useEffect(() => {
@@ -3434,6 +3639,14 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
   useEffect(() => {
     controllerRef.current?.triggerTacticalMotif(tacticalMotif ?? null);
   }, [tacticalMotif?.nonce, Boolean(tacticalMotif)]);
+
+  useEffect(() => {
+    controllerRef.current?.focusHighlightSquare(highlightFocus ?? null);
+  }, [highlightFocus?.nonce, Boolean(highlightFocus)]);
+
+  useEffect(() => {
+    controllerRef.current?.triggerVoiceConfirm(voiceConfirmSquare ?? null);
+  }, [voiceConfirmSquare?.nonce, Boolean(voiceConfirmSquare)]);
 
   useEffect(() => {
     controllerRef.current?.syncTitleMode(isTitleMode);

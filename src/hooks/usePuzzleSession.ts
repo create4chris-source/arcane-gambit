@@ -19,7 +19,7 @@ import type { PuzzleFeedbackStatus } from '../components/PuzzleBanner';
 import { audioEngine } from '../services/audio';
 import { saveProfile } from '../services/storage';
 
-export type AppScreenState = 'title' | 'playing' | 'gameover' | 'puzzle' | 'dojo';
+export type AppScreenState = 'title' | 'playing' | 'gameover' | 'puzzle' | 'dojo' | 'grimoire';
 
 export interface UsePuzzleSessionParams {
   chessRef: MutableRefObject<Chess>;

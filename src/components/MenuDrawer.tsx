@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   Copy,
   Crown,
+  Eye,
   Flag,
   FlipVertical2,
   History,
@@ -39,6 +40,7 @@ import {
 } from '../chess/tower';
 import type {
   GameMode,
+  GuidedPlayMode,
   MatchSummary,
   PieceFinishId,
   PlayerProfile,
@@ -78,6 +80,7 @@ interface MenuDrawerProps {
   onToggleTrainingMode: () => void;
   onToggleInstantPremoves: () => void;
   onToggleTouchMoveIronman: () => void;
+  onChangeGuidedPlayMode: (mode: GuidedPlayMode) => void;
   onFlipBoard: () => void;
   onNewMatch: () => void;
   onSwitchGameMode: (nextMode: GameMode, nextBotId: string, nextColor: Color) => void;
@@ -118,6 +121,7 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
   onToggleTrainingMode,
   onToggleInstantPremoves,
   onToggleTouchMoveIronman,
+  onChangeGuidedPlayMode,
   onFlipBoard,
   onNewMatch,
   onSwitchGameMode,
@@ -288,6 +292,102 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
                 )}
                 <span>{rewindSealed ? 'Rewind: Sealed' : `Rewind: ${profile.preferences.trainingMode ? 'On' : 'Off'}`}</span>
               </button>
+            </div>
+
+            {/* Guided Play — Sixth-Sense Training Dial */}
+            <div className="pt-2 border-t border-white/8 space-y-2">
+              <div className="text-[12px] font-semibold text-[#9AA3B5] px-0.5">
+                Training Settings · Sixth-Sense
+              </div>
+
+              <div
+                className={`rounded-xl p-3 space-y-2.5 ${
+                  profile.preferences.guidedPlayMode !== 'off'
+                    ? 'bg-[#D4AF37]/12 ring-1 ring-[#D4AF37]/45'
+                    : 'bg-[#1A1F2E] ring-1 ring-white/[0.08]'
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() =>
+                    onChangeGuidedPlayMode(
+                      profile.preferences.guidedPlayMode === 'off' ? 'nudge' : 'off',
+                    )
+                  }
+                  aria-pressed={profile.preferences.guidedPlayMode !== 'off'}
+                  data-testid="settings-toggle-guided-play"
+                  className="ui-press w-full min-h-[44px] text-left flex items-center justify-between gap-3 cursor-pointer"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                    <Eye
+                      className={`w-4 h-4 shrink-0 ${
+                        profile.preferences.guidedPlayMode !== 'off'
+                          ? 'text-[#F7DF84]'
+                          : 'text-[#9AA3B5]'
+                      }`}
+                    />
+                    <div className="min-w-0">
+                      <div className="text-[14px] font-semibold text-[#F4EFE6] truncate">
+                        Guided Play · Sixth-Sense
+                      </div>
+                      <div className="text-[12px] text-[#9AA3B5] truncate">
+                        Sense critical 1–2 move cliffs before moving
+                      </div>
+                    </div>
+                  </div>
+                  <span
+                    className={`text-[12px] font-semibold px-2.5 py-1 rounded-lg shrink-0 ${
+                      profile.preferences.guidedPlayMode !== 'off'
+                        ? 'bg-[#D4AF37] text-[#0B0D14]'
+                        : 'bg-[#0B0D14] text-[#9AA3B5]'
+                    }`}
+                  >
+                    {profile.preferences.guidedPlayMode !== 'off' ? 'On' : 'Off'}
+                  </span>
+                </button>
+
+                <div
+                  role="radiogroup"
+                  aria-label="Guided Play Assistance Level"
+                  className="grid grid-cols-2 gap-2"
+                >
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={profile.preferences.guidedPlayMode === 'nudge'}
+                    data-testid="guided-dial-nudge"
+                    onClick={() => onChangeGuidedPlayMode('nudge')}
+                    className={`ui-press min-h-[48px] px-2.5 py-2 rounded-lg text-left cursor-pointer ${
+                      profile.preferences.guidedPlayMode === 'nudge'
+                        ? 'bg-[#D4AF37]/20 ring-1 ring-[#D4AF37]/70 text-[#F7DF84]'
+                        : 'bg-[#0B0D14]/70 hover:bg-[#141824] ring-1 ring-white/[0.08] text-[#C8CFDC]'
+                    }`}
+                  >
+                    <div className="text-[12px] font-semibold leading-tight">Nudge Only</div>
+                    <div className="text-[11px] text-[#9AA3B5] leading-snug mt-0.5">
+                      Alert pill on sharp tactics
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={profile.preferences.guidedPlayMode === 'aura'}
+                    data-testid="guided-dial-aura"
+                    onClick={() => onChangeGuidedPlayMode('aura')}
+                    className={`ui-press min-h-[48px] px-2.5 py-2 rounded-lg text-left cursor-pointer ${
+                      profile.preferences.guidedPlayMode === 'aura'
+                        ? 'bg-[#D4AF37]/20 ring-1 ring-[#D4AF37]/70 text-[#F7DF84]'
+                        : 'bg-[#0B0D14]/70 hover:bg-[#141824] ring-1 ring-white/[0.08] text-[#C8CFDC]'
+                    }`}
+                  >
+                    <div className="text-[12px] font-semibold leading-tight">Guided Aura</div>
+                    <div className="text-[11px] text-[#9AA3B5] leading-snug mt-0.5">
+                      Softly glows key piece
+                    </div>
+                  </button>
+                </div>
+              </div>
             </div>
 
             {/* Competitive Gameplay Options: Instant Premoves & Touch-Move Ironman */}

@@ -1,4 +1,4 @@
-import { evaluatePlayedMove, findBotMove, searchPosition } from './engine';
+import { detectCriticalPosition, evaluatePlayedMove, findBotMove, searchPosition } from './engine';
 import { detectTacticalMotif } from './motifs';
 import type { WorkerRequest, WorkerResponse } from './types';
 
@@ -44,6 +44,17 @@ self.onmessage = (event: MessageEvent<WorkerRequest>) => {
         id: req.id,
         type: 'detect_motifs_result',
         motif,
+      };
+      self.postMessage(response);
+      return;
+    }
+
+    if (req.type === 'detect_critical_position') {
+      const hint = detectCriticalPosition(req.fen);
+      const response: WorkerResponse = {
+        id: req.id,
+        type: 'critical_position_result',
+        hint,
       };
       self.postMessage(response);
       return;

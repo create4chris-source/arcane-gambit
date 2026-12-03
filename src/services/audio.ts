@@ -791,6 +791,64 @@ class ArcaneAudioEngine {
     });
   }
 
+  /**
+   * Wizard Voice Command: crisp arcane golden two-tone crystalline chime when a spoken move locks in.
+   */
+  playVoiceConfirm() {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    const notes: [number, number, number][] = [
+      [880.0, 0.0, 0.11], // A5
+      [1318.51, 0.055, 0.13], // E6 (bright fifth shimmer)
+      [1760.0, 0.105, 0.07], // A6 harmonic sparkle
+    ];
+    notes.forEach(([freq, offset, peak], idx) => {
+      const t = now + offset;
+      const osc = ctx.createOscillator();
+      osc.type = idx === 1 ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(peak, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + 0.28);
+
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.3);
+    });
+  }
+
+  /**
+   * Wizard Voice Command: gentle warm amber double-ping when a spoken move is ambiguous or illegal.
+   */
+  playVoiceAmbiguous() {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    const freqs = [440, 392]; // A4 -> G4 inquisitive cadence
+    freqs.forEach((freq, idx) => {
+      const t = now + idx * 0.075;
+      const osc = ctx.createOscillator();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, t);
+
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.085, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + 0.18);
+
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.2);
+    });
+  }
+
   playUiClick() {
     const ctx = this.getContext();
     if (!ctx) return;

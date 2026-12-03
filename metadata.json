@@ -1,6 +1,6 @@
 {
   "name": "ARCANE GAMBIT: 3D Wizard's Chess",
   "description": "100% offline-first installable 3D & 2D Wizard's Chess PWA with 6-tier Web Worker AI bots, live move classification, plain-English chess coach, tactical threat radar, and procedural Web Audio.",
-  "requestFramePermissions": [],
+  "requestFramePermissions": ["microphone"],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

@@ -1,4 +1,5 @@
 import type {
+  GuidedPlayMode,
   MatchSummary,
   PlayerProfile,
   ProfileBorderId,
@@ -14,6 +15,8 @@ import {
 } from '../chess/tower';
 import { normalizeRivals, sanitizePlayerName } from '../chess/rivalry';
 import { normalizeDojoProgress } from '../chess/dojo';
+import { normalizeGrimoireProgress } from '../chess/grimoire';
+import { normalizeGrandPrixState } from '../chess/grandPrix';
 
 const DB_NAME = 'arcane_gambit_offline_db';
 const DB_VERSION = 1;
@@ -31,6 +34,7 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   trainingMode: true,
   instantPremoves: true,
   touchMoveIronman: false,
+  guidedPlayMode: 'off',
 };
 
 export const DEFAULT_PUZZLE_STATS: PuzzleStats = {
@@ -57,6 +61,9 @@ export const DEFAULT_PROFILE: PlayerProfile = {
   towerProgress: DEFAULT_TOWER_PROGRESS,
   rivals: [],
   dojoProgress: {},
+  grimoireProgress: {},
+  grandPrix: null,
+  grandPrixTrophies: 0,
 };
 
 let dbPromise: Promise<IDBDatabase | null> | null = null;
@@ -195,6 +202,12 @@ export async function loadProfile(): Promise<PlayerProfile> {
         ? ARCHMAGE_PROFILE_BORDER_ID
         : 'default';
 
+  const rawGuided = stored.preferences?.guidedPlayMode;
+  const safeGuidedPlayMode: GuidedPlayMode =
+    rawGuided === 'nudge' || rawGuided === 'aura' || rawGuided === 'off'
+      ? rawGuided
+      : 'off';
+
   return {
     ...DEFAULT_PROFILE,
     ...stored,
@@ -206,6 +219,7 @@ export async function loadProfile(): Promise<PlayerProfile> {
       ...DEFAULT_PREFERENCES,
       ...(stored.preferences ?? {}),
       pieceFinish: safeFinish,
+      guidedPlayMode: safeGuidedPlayMode,
     },
     puzzleStats: {
       ...DEFAULT_PUZZLE_STATS,
@@ -217,6 +231,12 @@ export async function loadProfile(): Promise<PlayerProfile> {
     towerProgress: normalizedTower,
     rivals: normalizeRivals(stored.rivals),
     dojoProgress: normalizeDojoProgress(stored.dojoProgress),
+    grimoireProgress: normalizeGrimoireProgress(stored.grimoireProgress),
+    grandPrix: normalizeGrandPrixState(stored.grandPrix),
+    grandPrixTrophies:
+      typeof stored.grandPrixTrophies === 'number' && stored.grandPrixTrophies >= 0
+        ? Math.floor(stored.grandPrixTrophies)
+        : 0,
   };
 }
 

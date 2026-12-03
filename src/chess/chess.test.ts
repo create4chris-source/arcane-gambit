@@ -504,6 +504,7 @@ function makeTestProfile(): PlayerProfile {
       trainingMode: false,
       instantPremoves: true,
       touchMoveIronman: false,
+      guidedPlayMode: 'off',
     },
     puzzleStats: {
       currentStreak: 0,
@@ -515,6 +516,9 @@ function makeTestProfile(): PlayerProfile {
     towerProgress: { ...DEFAULT_TOWER_PROGRESS },
     rivals: [],
     dojoProgress: {},
+    grimoireProgress: {},
+    grandPrix: null,
+    grandPrixTrophies: 0,
   };
 }
 

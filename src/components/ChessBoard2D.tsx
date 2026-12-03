@@ -104,6 +104,9 @@ interface ChessBoard2DProps {
   touchMoveLockedSquare?: Square | null;
   dojoGuide?: DojoCoachGuide | null;
   tacticalMotif?: TacticalMotif | null;
+  voiceAmbiguousSquares?: Square[];
+  voiceConfirmSquare?: { square: Square; nonce: number } | null;
+  guidedAuraSquare?: Square | null;
   onSquareClick: (sq: Square) => void;
 }
 
@@ -163,6 +166,9 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
   touchMoveLockedSquare = null,
   dojoGuide = null,
   tacticalMotif = null,
+  voiceAmbiguousSquares = [],
+  voiceConfirmSquare = null,
+  guidedAuraSquare = null,
   onSquareClick,
 }) => {
   const theme = THEMES[themeId];
@@ -231,6 +237,9 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
               const visiblePiece = pieceHiddenByFog ? null : piece;
               const isSelected = selectedSquare === sq;
               const isTouchLocked = touchMoveLockedSquare === sq;
+              const isVoiceAmbiguous = voiceAmbiguousSquares.includes(sq);
+              const isVoiceConfirmed = voiceConfirmSquare?.square === sq;
+              const isGuidedAura = !isShrouded && guidedAuraSquare === sq;
               const premoveRole =
                 queuedPremove?.to === sq
                   ? 'target'
@@ -253,10 +262,13 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
                   key={sq}
                   type="button"
                   onClick={() => onSquareClick(sq)}
-                  aria-label={`Square ${sq}${visiblePiece ? `, ${visiblePiece.color === 'w' ? 'White' : 'Black'} ${visiblePiece.type}` : isShrouded ? ', shrouded in mist' : ''}${isLegal ? ', legal move' : ''}${isTouchLocked ? ', touch-move locked' : ''}${premoveRole ? `, premove ${premoveRole}` : ''}`}
+                  aria-label={`Square ${sq}${visiblePiece ? `, ${visiblePiece.color === 'w' ? 'White' : 'Black'} ${visiblePiece.type}` : isShrouded ? ', shrouded in mist' : ''}${isLegal ? ', legal move' : ''}${isTouchLocked ? ', touch-move locked' : ''}${isGuidedAura ? ', critical key piece' : ''}${isVoiceAmbiguous ? ', ambiguous voice candidate' : ''}${premoveRole ? `, premove ${premoveRole}` : ''}`}
                   data-square={sq}
                   data-shrouded={isShrouded ? 'true' : undefined}
                   data-touch-locked={isTouchLocked ? 'true' : undefined}
+                  data-guided-aura={isGuidedAura ? 'true' : undefined}
+                  data-voice-ambiguous={isVoiceAmbiguous ? 'true' : undefined}
+                  data-voice-confirm={isVoiceConfirmed ? 'true' : undefined}
                   data-premove={premoveRole}
                   className="relative flex items-center justify-center w-full h-full p-0 border-0 focus-visible:outline-2 focus-visible:outline-[#D4AF37] focus-visible:z-20 cursor-pointer"
                   style={{
@@ -315,6 +327,54 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
                         stroke="#F4D36E"
                         strokeWidth="1.8"
                         strokeDasharray="6 3"
+                      />
+                    </svg>
+                  )}
+
+                  {/* Guided Play Sixth-Sense golden aura on key piece square only */}
+                  {isGuidedAura && (
+                    <span
+                      aria-hidden="true"
+                      className="guided-aura-pulse absolute inset-[3px] rounded-full pointer-events-none z-10 border-2 border-[#F7DF84]"
+                      style={{
+                        backgroundColor: 'rgba(232, 201, 103, 0.24)',
+                        boxShadow: 'inset 0 0 12px rgba(247, 223, 132, 0.52), 0 0 10px rgba(212, 175, 55, 0.4)',
+                      }}
+                    />
+                  )}
+
+                  {/* Wizard Voice Command amber candidate highlight ring */}
+                  {isVoiceAmbiguous && (
+                    <span
+                      className="absolute inset-0.5 rounded-lg pointer-events-none z-10 border-2 border-[#F59E0B]"
+                      style={{
+                        backgroundColor: 'rgba(245, 158, 11, 0.30)',
+                        boxShadow: 'inset 0 0 12px rgba(251, 191, 36, 0.55)',
+                      }}
+                    />
+                  )}
+
+                  {/* Wizard Voice Command arcane gold confirmation ring flash */}
+                  {isVoiceConfirmed && voiceConfirmSquare && (
+                    <svg
+                      key={voiceConfirmSquare.nonce}
+                      viewBox="0 0 64 64"
+                      aria-hidden="true"
+                      className="voice-ring-flash absolute inset-0 w-full h-full pointer-events-none z-20"
+                    >
+                      <polygon
+                        points="32,4 56,18 56,46 32,60 8,46 8,18"
+                        fill="rgba(245, 215, 110, 0.18)"
+                        stroke="#F5D76E"
+                        strokeWidth="3"
+                      />
+                      <circle
+                        cx="32"
+                        cy="32"
+                        r="22"
+                        fill="none"
+                        stroke="#FFF3C4"
+                        strokeWidth="1.6"
                       />
                     </svg>
                   )}

@@ -1,20 +1,44 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, Flame, GraduationCap, Sparkles, Star, Swords } from 'lucide-react';
+import {
+  Award,
+  BookOpen,
+  CheckCircle2,
+  Flame,
+  GraduationCap,
+  ScrollText,
+  Sparkles,
+  Star,
+  Swords,
+} from 'lucide-react';
 import {
   ENDGAME_DOJO_DRILLS,
   getTotalDojoStars,
   MAX_DOJO_STARS,
 } from '../chess/dojo';
 import {
+  getMasteredTrapCount,
+  TOTAL_GRIMOIRE_SPELLS,
+  TRAP_GRIMOIRE_SPELLS,
+} from '../chess/grimoire';
+import {
   CURATED_PUZZLES,
   getPuzzleDifficulty,
   getPuzzlePlayerColor,
   type PuzzleDifficulty,
 } from '../chess/puzzles';
-import type { DojoProgress, EndgameDrill, TacticalPuzzle } from '../chess/types';
+import type {
+  DojoProgress,
+  EndgameDrill,
+  GrimoireProgress,
+  GrimoireStage,
+  TacticalPuzzle,
+  TrapSpell,
+} from '../chess/types';
 import { BottomSheet } from './BottomSheet';
 
-export type TrainingLibraryTab = 'puzzles' | 'dojo';
+export type TrainingLibraryTab = 'puzzles' | 'dojo' | 'grimoire';
+
+const TRAINING_TAB_ORDER: TrainingLibraryTab[] = ['puzzles', 'dojo', 'grimoire'];
 
 interface PuzzleLibraryModalProps {
   open: boolean;
@@ -27,8 +51,11 @@ interface PuzzleLibraryModalProps {
   activePuzzleId: string | null;
   dojoProgress: DojoProgress;
   activeDojoId: string | null;
+  grimoireProgress: GrimoireProgress;
+  activeTrapId: string | null;
   onSelectPuzzle: (puzzle: TacticalPuzzle, isDaily: boolean) => void;
   onSelectDojoDrill: (drill: EndgameDrill) => void;
+  onSelectTrapSpell: (trap: TrapSpell, stage?: GrimoireStage) => void;
 }
 
 type DifficultyFilter = 'all' | PuzzleDifficulty;
@@ -66,8 +93,11 @@ export const PuzzleLibraryModal: React.FC<PuzzleLibraryModalProps> = ({
   activePuzzleId,
   dojoProgress,
   activeDojoId,
+  grimoireProgress,
+  activeTrapId,
   onSelectPuzzle,
   onSelectDojoDrill,
+  onSelectTrapSpell,
 }) => {
   const [activeTab, setActiveTab] = useState<TrainingLibraryTab>(initialTab);
   const [filter, setFilter] = useState<DifficultyFilter>('all');
@@ -88,25 +118,30 @@ export const PuzzleLibraryModal: React.FC<PuzzleLibraryModalProps> = ({
 
   const dailyDifficulty = getPuzzleDifficulty(dailyPuzzle.rating);
   const activeFilterIdx = Math.max(0, FILTER_ORDER.indexOf(filter));
+  const activeTabIdx = Math.max(0, TRAINING_TAB_ORDER.indexOf(activeTab));
   const totalDojoStars = useMemo(() => getTotalDojoStars(dojoProgress), [dojoProgress]);
   const completedDojoCount = useMemo(
     () => ENDGAME_DOJO_DRILLS.filter((d) => Boolean(dojoProgress[d.id])).length,
     [dojoProgress],
   );
+  const masteredTrapCount = useMemo(
+    () => getMasteredTrapCount(grimoireProgress),
+    [grimoireProgress],
+  );
 
   const pinnedSubHeader = (
-    <div className="px-4 sm:px-5 pt-3 pb-2.5 space-y-2.5 border-b border-white/8 bg-[#10141F]/90">
-      {/* Primary 2-Tab Switcher: Tactical Puzzles | Endgame Dojo */}
+    <div className="px-4 sm:px-5 pt-3 pb-2.5 space-y-2.5 border-b border-white/[0.08] bg-[#10141F]/90">
+      {/* Primary 3-Tab Switcher: Puzzles | Dojo | Grimoire */}
       <div
         className="p-1 rounded-xl bg-[#0B0D14] shadow-[0_0_0_1px_rgba(255,255,255,0.08)]"
         role="tablist"
         aria-label="Training Section"
       >
-        <div className="relative grid grid-cols-2">
+        <div className="relative grid grid-cols-3">
           <span
             aria-hidden="true"
-            className="ui-segmented-pill pointer-events-none absolute inset-y-0 left-0 w-1/2 rounded-lg bg-[#1D2438] shadow-[0_0_0_1px_rgba(212,175,55,0.42)]"
-            style={{ transform: `translate3d(${activeTab === 'puzzles' ? 0 : 100}%, 0, 0)` }}
+            className="ui-segmented-pill pointer-events-none absolute inset-y-0 left-0 w-1/3 rounded-lg bg-[#1D2438] shadow-[0_0_0_1px_rgba(212,175,55,0.42)]"
+            style={{ transform: `translate3d(${activeTabIdx * 100}%, 0, 0)` }}
           />
           <button
             type="button"
@@ -114,13 +149,15 @@ export const PuzzleLibraryModal: React.FC<PuzzleLibraryModalProps> = ({
             aria-selected={activeTab === 'puzzles'}
             data-testid="training-tab-puzzles"
             onClick={() => setActiveTab('puzzles')}
-            className={`ui-press relative z-10 min-h-[42px] px-2.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
-              activeTab === 'puzzles' ? 'text-[#E8C967]' : 'text-[#A9B1C2] hover:text-[#F3EFE6]'
+            className={`ui-press relative z-10 min-h-[44px] px-1.5 rounded-lg text-[12px] font-semibold flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 cursor-pointer whitespace-nowrap ${
+              activeTab === 'puzzles' ? 'text-[#E8C967]' : 'text-[#9AA3B5] hover:text-[#F4EFE6]'
             }`}
           >
-            <Swords className="w-3.5 h-3.5 shrink-0" />
-            <span>Tactical Puzzles</span>
-            <span className="font-mono-chess text-[10px] opacity-80">
+            <span className="inline-flex items-center gap-1">
+              <Swords className="w-3.5 h-3.5 shrink-0" />
+              <span>Puzzles</span>
+            </span>
+            <span className="tabular-nums text-[12px] opacity-80">
               {solvedIds.length}/{CURATED_PUZZLES.length}
             </span>
           </button>
@@ -130,14 +167,34 @@ export const PuzzleLibraryModal: React.FC<PuzzleLibraryModalProps> = ({
             aria-selected={activeTab === 'dojo'}
             data-testid="training-tab-dojo"
             onClick={() => setActiveTab('dojo')}
-            className={`ui-press relative z-10 min-h-[42px] px-2.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
-              activeTab === 'dojo' ? 'text-[#E8C967]' : 'text-[#A9B1C2] hover:text-[#F3EFE6]'
+            className={`ui-press relative z-10 min-h-[44px] px-1.5 rounded-lg text-[12px] font-semibold flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 cursor-pointer whitespace-nowrap ${
+              activeTab === 'dojo' ? 'text-[#E8C967]' : 'text-[#9AA3B5] hover:text-[#F4EFE6]'
             }`}
           >
-            <GraduationCap className="w-3.5 h-3.5 shrink-0" />
-            <span>Endgame Dojo</span>
-            <span className="font-mono-chess text-[10px] text-[#E8C967]">
+            <span className="inline-flex items-center gap-1">
+              <GraduationCap className="w-3.5 h-3.5 shrink-0" />
+              <span>Dojo</span>
+            </span>
+            <span className="tabular-nums text-[12px] text-[#E8C967]">
               {totalDojoStars}/{MAX_DOJO_STARS}★
+            </span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'grimoire'}
+            data-testid="training-tab-grimoire"
+            onClick={() => setActiveTab('grimoire')}
+            className={`ui-press relative z-10 min-h-[44px] px-1.5 rounded-lg text-[12px] font-semibold flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 cursor-pointer whitespace-nowrap ${
+              activeTab === 'grimoire' ? 'text-[#E8C967]' : 'text-[#9AA3B5] hover:text-[#F4EFE6]'
+            }`}
+          >
+            <span className="inline-flex items-center gap-1">
+              <ScrollText className="w-3.5 h-3.5 shrink-0" />
+              <span>Grimoire</span>
+            </span>
+            <span className="tabular-nums text-[12px] text-[#E8C967]">
+              {masteredTrapCount}/{TOTAL_GRIMOIRE_SPELLS}
             </span>
           </button>
         </div>
@@ -232,25 +289,44 @@ export const PuzzleLibraryModal: React.FC<PuzzleLibraryModalProps> = ({
             </div>
           </div>
         </>
-      ) : (
+      ) : activeTab === 'dojo' ? (
         /* Endgame Dojo Mastery Summary Banner */
         <div className="p-3 rounded-xl bg-[#151C2E] border border-[#D4AF37]/30 flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-[#E8C967] uppercase">
+            <div className="flex items-center gap-1.5 text-[12px] font-semibold tracking-wider text-[#E8C967] uppercase">
               <GraduationCap className="w-3.5 h-3.5" />
               <span>Grandmaster Endgame Dojo</span>
             </div>
-            <p className="text-xs text-[#A9B1C2] mt-0.5 leading-snug">
+            <p className="text-[12px] text-[#9AA3B5] mt-0.5 leading-snug">
               8 interactive 3D drills vs offline Grandmaster AI with live Coach Overlay &amp; star mastery.
             </p>
           </div>
           <div className="shrink-0 text-right">
-            <div className="font-mono-chess tabular-nums text-sm font-bold text-[#E8C967]">
+            <div className="tabular-nums text-[14px] font-bold text-[#E8C967]">
               {totalDojoStars}/{MAX_DOJO_STARS} ★
             </div>
-            <div className="text-[10px] text-[#768096] font-mono-chess">
+            <div className="text-[12px] text-[#9AA3B5] tabular-nums">
               {completedDojoCount}/{ENDGAME_DOJO_DRILLS.length} cleared
             </div>
+          </div>
+        </div>
+      ) : (
+        /* Trap Grimoire Mastery Summary Banner */
+        <div className="p-3 rounded-xl bg-gradient-to-r from-[#1A1610] via-[#171A26] to-[#141824] border border-[#D4AF37]/40 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 text-[12px] font-semibold tracking-wider text-[#E8C967] uppercase">
+              <ScrollText className="w-3.5 h-3.5 text-[#D4AF37]" />
+              <span>Opening Trap Grimoire</span>
+            </div>
+            <p className="text-[12px] text-[#9AA3B5] mt-0.5 leading-snug">
+              Learn the bait step-by-step, then Cast It Live from memory with hints off.
+            </p>
+          </div>
+          <div className="shrink-0 text-right">
+            <div className="tabular-nums text-[14px] font-bold text-[#D4AF37]">
+              {masteredTrapCount}/{TOTAL_GRIMOIRE_SPELLS}
+            </div>
+            <div className="text-[12px] text-[#9AA3B5]">mastered</div>
           </div>
         </div>
       )}
@@ -262,14 +338,24 @@ export const PuzzleLibraryModal: React.FC<PuzzleLibraryModalProps> = ({
       open={open}
       onClose={onClose}
       ariaLabel="Offline Training & Puzzles"
-      title={activeTab === 'dojo' ? 'Endgame Dojo' : 'Tactical Practice Pack'}
+      title={
+        activeTab === 'dojo'
+          ? 'Endgame Dojo'
+          : activeTab === 'grimoire'
+            ? 'Trap Grimoire'
+            : 'Tactical Practice Pack'
+      }
       subtitle={
         activeTab === 'dojo' ? (
-          <span className="font-mono-chess tabular-nums">
+          <span className="tabular-nums">
             {totalDojoStars}/{MAX_DOJO_STARS} Gold Stars · Live Grandmaster Engine
           </span>
+        ) : activeTab === 'grimoire' ? (
+          <span className="tabular-nums">
+            {masteredTrapCount}/{TOTAL_GRIMOIRE_SPELLS} Mastered · 8 Classic Opening Traps
+          </span>
         ) : (
-          <span className="font-mono-chess tabular-nums">
+          <span className="tabular-nums">
             {solvedIds.length}/{CURATED_PUZZLES.length} solved · 100% Offline
           </span>
         )
@@ -297,7 +383,7 @@ export const PuzzleLibraryModal: React.FC<PuzzleLibraryModalProps> = ({
                 }`}
               >
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <span className="font-mono-chess tabular-nums text-xs text-[#768096] w-5 shrink-0">
+                  <span className="tabular-nums text-xs text-[#768096] w-5 shrink-0">
                     {String(index + 1).padStart(2, '0')}
                   </span>
                   <div className="min-w-0">
@@ -312,11 +398,11 @@ export const PuzzleLibraryModal: React.FC<PuzzleLibraryModalProps> = ({
                 <div className="flex items-center gap-2 shrink-0">
                   <span
                     data-testid={`puzzle-difficulty-${p.id}`}
-                    className={`px-2 py-0.5 rounded-md border text-[10px] font-semibold tracking-wide whitespace-nowrap ${difficulty.bgClass} ${difficulty.borderClass} ${difficulty.textClass}`}
+                    className={`px-2 py-0.5 rounded-md border text-[12px] font-semibold tracking-wide whitespace-nowrap ${difficulty.bgClass} ${difficulty.borderClass} ${difficulty.textClass}`}
                   >
                     {difficulty.label}
                   </span>
-                  <span className="font-mono-chess tabular-nums text-xs text-[#D4AF37] w-10 text-right">
+                  <span className="tabular-nums text-xs text-[#D4AF37] w-10 text-right">
                     {p.rating}
                   </span>
                   {solved && (
@@ -330,7 +416,7 @@ export const PuzzleLibraryModal: React.FC<PuzzleLibraryModalProps> = ({
             );
           })}
         </div>
-      ) : (
+      ) : activeTab === 'dojo' ? (
         <div className="space-y-2" data-testid="dojo-drill-list">
           {ENDGAME_DOJO_DRILLS.map((drill) => {
             const record = dojoProgress[drill.id];
@@ -353,7 +439,7 @@ export const PuzzleLibraryModal: React.FC<PuzzleLibraryModalProps> = ({
                 }`}
               >
                 <div className="flex items-start gap-2.5 min-w-0 flex-1">
-                  <span className="font-mono-chess tabular-nums text-xs text-[#768096] w-5 pt-0.5 shrink-0">
+                  <span className="tabular-nums text-xs text-[#768096] w-5 pt-0.5 shrink-0">
                     {String(drill.order).padStart(2, '0')}
                   </span>
                   <div className="min-w-0 flex-1">
@@ -362,7 +448,7 @@ export const PuzzleLibraryModal: React.FC<PuzzleLibraryModalProps> = ({
                         {drill.title}
                       </span>
                       <span
-                        className={`px-1.5 py-0.5 rounded border text-[10px] font-semibold whitespace-nowrap ${diffStyle.bg} ${diffStyle.border} ${diffStyle.text}`}
+                        className={`px-1.5 py-0.5 rounded border text-[12px] font-semibold whitespace-nowrap ${diffStyle.bg} ${diffStyle.border} ${diffStyle.text}`}
                       >
                         {drill.difficulty}
                       </span>
@@ -370,14 +456,14 @@ export const PuzzleLibraryModal: React.FC<PuzzleLibraryModalProps> = ({
                     <p className="text-xs text-[#A9B1C2] mt-0.5 line-clamp-2 leading-snug">
                       {drill.subtitle}
                     </p>
-                    <div className="mt-1.5 flex items-center gap-2 text-[11px] font-mono-chess text-[#768096]">
+                    <div className="mt-1.5 flex items-center gap-2 text-[12px] text-[#9AA3B5]">
                       <span className="text-[#7CEAE4]">{drill.objectiveLabel}</span>
                       <span>·</span>
                       <span>Play {drill.playerColor === 'w' ? 'White' : 'Black'}</span>
                       {record && (
                         <>
                           <span>·</span>
-                          <span className="text-[#E8C967]">Best {record.bestMoves}m</span>
+                          <span className="text-[#E8C967] tabular-nums">Best {record.bestMoves}m</span>
                         </>
                       )}
                     </div>
@@ -401,11 +487,114 @@ export const PuzzleLibraryModal: React.FC<PuzzleLibraryModalProps> = ({
                       />
                     ))}
                   </div>
-                  <span className="text-[10px] font-mono-chess text-[#768096]">
+                  <span className="text-[12px] text-[#9AA3B5]">
                     {stars > 0 ? 'Mastered' : 'Start'}
                   </span>
                 </div>
               </button>
+            );
+          })}
+        </div>
+      ) : (
+        /* Trap Grimoire: 8 Sleek Dark-Gold Spell Cards */
+        <div className="space-y-3" data-testid="grimoire-spell-list">
+          {TRAP_GRIMOIRE_SPELLS.map((trap) => {
+            const record = grimoireProgress[trap.id];
+            const isMastered = Boolean(record?.mastered);
+            const isLearned = Boolean(record?.learned);
+            const isCurrent = trap.id === activeTrapId;
+            return (
+              <div
+                key={trap.id}
+                data-testid={`grimoire-card-${trap.id}`}
+                className={`rounded-2xl p-3.5 transition-colors ${
+                  isCurrent
+                    ? 'bg-gradient-to-br from-[#1F1C14] via-[#181D2D] to-[#141824] border border-[#D4AF37]/70 shadow-[0_0_24px_rgba(212,175,55,0.18)]'
+                    : isMastered
+                      ? 'bg-gradient-to-br from-[#1C1810] via-[#161B2A] to-[#141824] border border-[#D4AF37]/50'
+                      : 'bg-gradient-to-br from-[#161925] to-[#111520] border border-[#D4AF37]/25 hover:border-[#D4AF37]/45'
+                }`}
+              >
+                {/* Card Header: Trap Name + Plays As + Move Count + Mastered Stamp */}
+                <div className="flex items-start justify-between gap-2.5">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="tabular-nums text-[12px] font-semibold text-[#D4AF37]">
+                        #{String(trap.order).padStart(2, '0')}
+                      </span>
+                      <h3 className="font-display text-[15px] font-bold text-[#F4EFE6] leading-snug">
+                        {trap.title}
+                      </h3>
+                    </div>
+
+                    {/* Metadata Row: Plays As + Move Count + Opening Family */}
+                    <div className="mt-1.5 flex items-center gap-2 flex-wrap text-[12px]">
+                      <span
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border font-medium ${
+                          trap.playsAs === 'w'
+                            ? 'bg-[#F4EFE6]/10 border-[#F4EFE6]/25 text-[#F4EFE6]'
+                            : 'bg-[#0B0D14] border-white/[0.14] text-[#D7DCE8]'
+                        }`}
+                      >
+                        <span aria-hidden="true">{trap.playsAs === 'w' ? '♔' : '♚'}</span>
+                        <span>Plays {trap.playsAs === 'w' ? 'White' : 'Black'}</span>
+                      </span>
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#D4AF37]/12 border border-[#D4AF37]/30 text-[#E8C967] font-semibold tabular-nums">
+                        {trap.moveCount} moves
+                      </span>
+                      {isMastered ? (
+                        <span
+                          data-testid={`grimoire-card-mastered-${trap.id}`}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#D4AF37]/20 border border-[#D4AF37]/70 text-[#F5DC87] font-display text-[12px] font-bold tracking-wider uppercase"
+                        >
+                          <Award className="w-3.5 h-3.5 text-[#D4AF37]" />
+                          <span>GRIMOIRE MASTERED</span>
+                        </span>
+                      ) : isLearned ? (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#34D399]/12 border border-[#34D399]/35 text-[#34D399] font-medium">
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span>Learned</span>
+                        </span>
+                      ) : null}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Punchy 1-Line Hook */}
+                <p className="mt-2.5 text-[13px] text-[#D7DCE8] leading-snug">{trap.hook}</p>
+
+                {/* 2-Stage Action Buttons: Learn the Spell | Cast It Live */}
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    data-testid={`grimoire-learn-btn-${trap.id}`}
+                    onClick={() => {
+                      onSelectTrapSpell(trap, 'learn');
+                      onClose();
+                    }}
+                    className="ui-press min-h-[44px] px-3 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#B89027] text-[#0B0D14] text-[13px] font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <BookOpen className="w-4 h-4 shrink-0" />
+                    <span>Learn Spell</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid={`grimoire-cast-btn-${trap.id}`}
+                    onClick={() => {
+                      onSelectTrapSpell(trap, 'cast');
+                      onClose();
+                    }}
+                    className={`ui-press min-h-[44px] px-3 rounded-xl text-[13px] font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
+                      isLearned || isMastered
+                        ? 'bg-[#D4AF37]/16 hover:bg-[#D4AF37]/25 border border-[#D4AF37]/55 text-[#F5DC87]'
+                        : 'bg-[#1B2133] hover:bg-[#232B42] border border-white/[0.1] text-[#F4EFE6]'
+                    }`}
+                  >
+                    <Flame className="w-4 h-4 text-[#D4AF37] shrink-0" />
+                    <span>Cast It Live</span>
+                  </button>
+                </div>
+              </div>
             );
           })}
         </div>

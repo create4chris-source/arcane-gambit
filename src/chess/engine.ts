@@ -3,7 +3,7 @@ import { getBotById } from './bots';
 import { evaluateBoard, getMaterialBalance, MATERIAL_SIMPLE } from './evaluation';
 import { identifyOpening, isBookMoveInPosition, pickRandomBookMove } from './openings';
 import { computeThreatRadar, getAttackersOfSquare } from './radar';
-import type { BotTier, MoveClassification } from './types';
+import type { BotTier, CriticalPositionHint, MoveClassification } from './types';
 
 // ============================================================================
 // ZOBRIST HASHING & TRANSPOSITION TABLE
@@ -842,4 +842,118 @@ export function evaluatePlayedMove(
     explanation,
     openingName,
   };
+}
+
+/**
+ * Fast lightweight "Sixth-Sense" Critical Turning Point detector for Guided Play Mode.
+ * Returns isCritical = true when ONLY 1 or 2 legal moves hold the position/advantage
+ * and every other legal move drops by >= 150 centipawns.
+ */
+export function detectCriticalPosition(fen: string): CriticalPositionHint {
+  const empty: CriticalPositionHint = {
+    isCritical: false,
+    winningMoveCount: 0,
+    dropCp: 0,
+    keyPieceSquare: null,
+  };
+
+  let chess: Chess;
+  try {
+    chess = new Chess(fen);
+  } catch {
+    return empty;
+  }
+
+  if (chess.isGameOver()) return empty;
+  const legalMoves = chess.moves({ verbose: true });
+  if (legalMoves.length < 2) return empty;
+
+  // Step 1: Fast root search to find best move and baseline evaluation
+  const initial = searchPosition(fen, 3, 105, true, 0.72);
+  if (!initial.bestMove || initial.depthReached < 1) {
+    return empty;
+  }
+
+  const sideMult = chess.turn() === 'w' ? 1 : -1;
+  const bestScoreSide = initial.scoreWhiteCp * sideMult;
+  if (initial.depthReached < 2 && Math.abs(bestScoreSide) <= MATE_THRESHOLD) {
+    return empty;
+  }
+
+  // Only flag critical positions where best play holds equality/advantage (not dead-lost positions)
+  if (bestScoreSide < -80) {
+    return empty;
+  }
+
+  const DROP_THRESHOLD_CP = 150;
+  const holdingThreshold = bestScoreSide - DROP_THRESHOLD_CP;
+  const bestUci = moveToUci(initial.bestMove);
+
+  // Order remaining moves by previous root score / move heuristic so any extra holding moves are found immediately
+  const rootScoreMap = new Map(initial.scoredMoves.map((m) => [m.uci, m.scoreSideCp]));
+  const otherMoves = legalMoves
+    .filter((m) => moveToUci(m) !== bestUci)
+    .sort((a, b) => (rootScoreMap.get(moveToUci(b)) ?? -INF) - (rootScoreMap.get(moveToUci(a)) ?? -INF));
+
+  const checkDepth = Math.max(1, Math.min(2, initial.depthReached - 1));
+  const ctx: SearchContext = {
+    nodes: 0,
+    startTime: Date.now(),
+    timeBudgetMs: 145,
+    aborted: false,
+    useQuiescence: true,
+    aggression: 0.72,
+    killers: Array.from({ length: 16 }, () => [null, null]),
+  };
+
+  let holdingCount = 1; // Best move always holds
+  let nonHoldingCount = 0;
+  let bestNonHoldingScore = -INF;
+
+  // Narrow window around the 150cp cliff makes verifying remaining moves fast and exact
+  const windowAlpha = holdingThreshold - 30;
+  const windowBeta = bestScoreSide + 35;
+
+  for (let i = 0; i < otherMoves.length; i++) {
+    const m = otherMoves[i];
+    chess.move(m);
+    const score = -negamax(chess, checkDepth, -windowBeta, -windowAlpha, 1, ctx);
+    chess.undo();
+
+    if (ctx.aborted) {
+      // Bail safely rather than emitting a false-positive critical alert
+      return empty;
+    }
+
+    if (score >= holdingThreshold) {
+      holdingCount += 1;
+      // If 3 or more moves hold the position, it is NOT a critical 1-2 move cliff -> early exit!
+      if (holdingCount >= 3) {
+        return {
+          isCritical: false,
+          winningMoveCount: holdingCount,
+          dropCp: 0,
+          keyPieceSquare: null,
+        };
+      }
+    } else {
+      nonHoldingCount += 1;
+      if (score > bestNonHoldingScore) {
+        bestNonHoldingScore = score;
+      }
+    }
+  }
+
+  if ((holdingCount === 1 || holdingCount === 2) && nonHoldingCount >= 1) {
+    const rawDrop = bestNonHoldingScore > -INF ? bestScoreSide - bestNonHoldingScore : DROP_THRESHOLD_CP;
+    const dropCp = Math.max(DROP_THRESHOLD_CP, Math.min(9999, Math.round(rawDrop)));
+    return {
+      isCritical: true,
+      winningMoveCount: holdingCount,
+      dropCp,
+      keyPieceSquare: initial.bestMove.from,
+    };
+  }
+
+  return empty;
 }

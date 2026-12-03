@@ -2,12 +2,19 @@ import React from 'react';
 import type { Color, PieceSymbol, Square } from 'chess.js';
 import type { DnaTargetAction } from '../chess/dna';
 import { getNextDojoDrill, getTotalDojoStars, MAX_DOJO_STARS } from '../chess/dojo';
+import {
+  getMasteredTrapCount,
+  getNextTrapSpell,
+  TOTAL_GRIMOIRE_SPELLS,
+} from '../chess/grimoire';
 import { CURATED_PUZZLES, pickNextPracticePuzzle } from '../chess/puzzles';
 import { getTowerFloor } from '../chess/tower';
 import type {
   EndgameDrill,
   EvaluatedMove,
   GameMode,
+  GrimoireStage,
+  GuidedPlayMode,
   MatchSummary,
   PieceFinishId,
   PlayerProfile,
@@ -15,11 +22,15 @@ import type {
   SavedGameState,
   TacticalPuzzle,
   ThemeId,
+  TrapSpell,
 } from '../chess/types';
 import type { DojoSessionStatus } from '../hooks/useDojoSession';
+import type { GrimoireSessionStatus } from '../hooks/useGrimoireSession';
 import type { AppScreenState } from '../hooks/usePuzzleSession';
 import { audioEngine } from '../services/audio';
 import { DojoResultCard } from './DojoResultCard';
+import { GrandPrixModal } from './GrandPrixModal';
+import { GrimoireResultCard } from './GrimoireResultCard';
 import { MenuDrawer } from './MenuDrawer';
 import { PostGameReview } from './PostGameReview';
 import { PromotionModal } from './PromotionModal';
@@ -61,11 +72,17 @@ export interface AppModalSheetsProps {
   dojoResultReason: string;
   dojoPlayerMoves: number;
   dojoEarnedStars: 1 | 2 | 3 | null;
+  activeTrapSpell: TrapSpell | null;
+  grimoireStatus: GrimoireSessionStatus;
+  grimoireWrongCount: number;
   pendingPromotion: { from: Square; to: Square } | null;
   menuOpen: boolean;
   dnaDrawerOpen: boolean;
+  grandPrixOpen: boolean;
   reviewSummary: MatchSummary | null;
   replayPly: number;
+  highlightReelPlaying: boolean;
+  highlightCount: number;
   onSelectMode: (mode: GameMode) => void;
   onSelectBot: (botId: string) => void;
   onSelectTowerFloor: (floor: number) => void;
@@ -84,9 +101,18 @@ export interface AppModalSheetsProps {
   onLaunchPuzzle: (puzzle: TacticalPuzzle, isDaily: boolean) => void;
   onLaunchDojoDrill: (drill: EndgameDrill) => void;
   onOpenEndgameDojo: () => void;
+  onOpenGrandPrix: () => void;
+  onCloseGrandPrix: () => void;
+  onLaunchGrandPrixRound: (round: number, botId: string, color: Color) => void;
+  onStartNewGrandPrix: () => void;
   onRetryDojoDrill: () => void;
+  onLaunchTrapSpell: (trap: TrapSpell, stage?: GrimoireStage) => void;
+  onStartGrimoireCastLive: () => void;
+  onRetryGrimoireTrap: () => void;
+  onOpenTrapGrimoire: () => void;
   onExecutePuzzleAttempt: (from: Square, to: Square, promotion?: PieceSymbol) => void;
   onExecuteDojoPlayerMove: (from: Square, to: Square, promotion?: PieceSymbol) => void;
+  onExecuteGrimoireMove: (from: Square, to: Square, promotion?: PieceSymbol) => void;
   onExecutePlayerMove: (from: Square, to: Square, promotion?: PieceSymbol) => void;
   onClosePuzzleLibrary: () => void;
   onCancelPromotion: () => void;
@@ -100,6 +126,7 @@ export interface AppModalSheetsProps {
   onResignAndReview: () => void;
   onOpenHistoryReview: (summary: MatchSummary) => void;
   onSetReplayPly: (ply: number) => void;
+  onWatchHighlightReel: () => void;
   onCloseReview: () => void;
 }
 
@@ -134,11 +161,17 @@ export const AppModalSheets: React.FC<AppModalSheetsProps> = ({
   dojoResultReason,
   dojoPlayerMoves,
   dojoEarnedStars,
+  activeTrapSpell,
+  grimoireStatus,
+  grimoireWrongCount,
   pendingPromotion,
   menuOpen,
   dnaDrawerOpen,
+  grandPrixOpen,
   reviewSummary,
   replayPly,
+  highlightReelPlaying,
+  highlightCount,
   onSelectMode,
   onSelectBot,
   onSelectTowerFloor,
@@ -157,9 +190,18 @@ export const AppModalSheets: React.FC<AppModalSheetsProps> = ({
   onLaunchPuzzle,
   onLaunchDojoDrill,
   onOpenEndgameDojo,
+  onOpenGrandPrix,
+  onCloseGrandPrix,
+  onLaunchGrandPrixRound,
+  onStartNewGrandPrix,
   onRetryDojoDrill,
+  onLaunchTrapSpell,
+  onStartGrimoireCastLive,
+  onRetryGrimoireTrap,
+  onOpenTrapGrimoire,
   onExecutePuzzleAttempt,
   onExecuteDojoPlayerMove,
+  onExecuteGrimoireMove,
   onExecutePlayerMove,
   onClosePuzzleLibrary,
   onCancelPromotion,
@@ -173,10 +215,13 @@ export const AppModalSheets: React.FC<AppModalSheetsProps> = ({
   onResignAndReview,
   onOpenHistoryReview,
   onSetReplayPly,
+  onWatchHighlightReel,
   onCloseReview,
 }) => {
   const nextDojoDrill = activeDojoDrill ? getNextDojoDrill(activeDojoDrill.id) : null;
   const totalDojoStars = getTotalDojoStars(profile.dojoProgress);
+  const nextTrapSpell = activeTrapSpell ? getNextTrapSpell(activeTrapSpell.id) : null;
+  const masteredTrapCount = getMasteredTrapCount(profile.grimoireProgress);
 
   return (
   <>
@@ -222,6 +267,7 @@ export const AppModalSheets: React.FC<AppModalSheetsProps> = ({
           onLaunchPuzzle(next, next.id === dailyPuzzle.id);
         }}
         onOpenEndgameDojo={onOpenEndgameDojo}
+        onOpenGrandPrix={onOpenGrandPrix}
         onOpenDnaDrawer={onOpenDnaDrawer}
         onOpenSettings={onOpenMenu}
       />
@@ -268,7 +314,24 @@ export const AppModalSheets: React.FC<AppModalSheetsProps> = ({
       onOpenDojoMenu={onOpenEndgameDojo}
     />
 
-    {/* Offline Tactical Practice Pack + Endgame Dojo Library Modal */}
+    {/* Trap Grimoire Stage 1 Learned / Stage 2 GRIMOIRE MASTERED Card */}
+    <GrimoireResultCard
+      open={screen === 'grimoire' && Boolean(activeTrapSpell) && grimoireStatus !== 'playing'}
+      trap={activeTrapSpell}
+      status={grimoireStatus}
+      wrongAttemptCount={grimoireWrongCount}
+      masteredCount={masteredTrapCount}
+      totalTraps={TOTAL_GRIMOIRE_SPELLS}
+      hasNextTrap={Boolean(nextTrapSpell)}
+      onStartCastLive={onStartGrimoireCastLive}
+      onNextTrap={() => {
+        if (nextTrapSpell) onLaunchTrapSpell(nextTrapSpell, 'learn');
+      }}
+      onReplay={onRetryGrimoireTrap}
+      onOpenGrimoireMenu={onOpenTrapGrimoire}
+    />
+
+    {/* Offline Tactical Practice Pack + Endgame Dojo + Trap Grimoire Library Modal */}
     <PuzzleLibraryModal
       open={puzzleLibraryOpen}
       initialTab={trainingLibraryTab}
@@ -280,8 +343,11 @@ export const AppModalSheets: React.FC<AppModalSheetsProps> = ({
       activePuzzleId={activePuzzle?.id ?? null}
       dojoProgress={profile.dojoProgress}
       activeDojoId={activeDojoDrill?.id ?? null}
+      grimoireProgress={profile.grimoireProgress}
+      activeTrapId={activeTrapSpell?.id ?? null}
       onSelectPuzzle={(p, isDaily) => onLaunchPuzzle(p, isDaily)}
       onSelectDojoDrill={onLaunchDojoDrill}
+      onSelectTrapSpell={onLaunchTrapSpell}
     />
 
     {/* Pawn Promotion Picker Modal (scales from 0.95 anchored to promoting board edge) */}
@@ -302,6 +368,8 @@ export const AppModalSheets: React.FC<AppModalSheetsProps> = ({
           onExecutePuzzleAttempt(pendingPromotion.from, pendingPromotion.to, piece);
         } else if (screen === 'dojo') {
           onExecuteDojoPlayerMove(pendingPromotion.from, pendingPromotion.to, piece);
+        } else if (screen === 'grimoire') {
+          onExecuteGrimoireMove(pendingPromotion.from, pendingPromotion.to, piece);
         } else {
           onExecutePlayerMove(pendingPromotion.from, pendingPromotion.to, piece);
         }
@@ -357,12 +425,26 @@ export const AppModalSheets: React.FC<AppModalSheetsProps> = ({
       onToggleTouchMoveIronman={() =>
         onUpdatePrefs({ touchMoveIronman: !profile.preferences.touchMoveIronman })
       }
+      onChangeGuidedPlayMode={(guidedPlayMode: GuidedPlayMode) => {
+        audioEngine.playUiClick();
+        onUpdatePrefs({ guidedPlayMode });
+      }}
       onFlipBoard={onFlipBoard}
       onNewMatch={onStartNewMatch}
       onReturnToTitle={() => onReturnToTitle(false)}
       onResignAndReview={onResignAndReview}
       onOpenHistoryReview={onOpenHistoryReview}
       onOpenDnaDrawer={onOpenDnaDrawer}
+    />
+
+    {/* Offline Arcane Grand Prix 6-Wizard Round-Robin Crosstable Modal */}
+    <GrandPrixModal
+      open={grandPrixOpen}
+      onClose={onCloseGrandPrix}
+      tournament={profile.grandPrix}
+      trophies={profile.grandPrixTrophies}
+      onPlayRound={onLaunchGrandPrixRound}
+      onStartNewTournament={onStartNewGrandPrix}
     />
 
     {/* Wizard's DNA Offline 5-Axis Player Profile Drawer */}
@@ -377,8 +459,11 @@ export const AppModalSheets: React.FC<AppModalSheetsProps> = ({
     {/* Post-Game Review Screen & Live Board Replay Scrubber (interruptible sheet) */}
     <PostGameReview
       summary={reviewSummary}
+      hidden={highlightReelPlaying}
       replayPly={replayPly}
+      highlightCount={highlightCount}
       playerDisplayName={playerName || profile.displayName}
+      grandPrixTrophies={profile.grandPrixTrophies}
       equippedFinish={profile.preferences.pieceFinish}
       onEquipFinish={(pieceFinish) => {
         audioEngine.playUiClick();
@@ -387,7 +472,9 @@ export const AppModalSheets: React.FC<AppModalSheetsProps> = ({
       onAscendTowerFloor={(nextFloor) => {
         onStartTowerFloor(nextFloor, false);
       }}
+      onOpenGrandPrix={onOpenGrandPrix}
       onSetReplayPly={onSetReplayPly}
+      onWatchHighlightReel={onWatchHighlightReel}
       onPlayAgain={onStartNewMatch}
       onCloseReview={onCloseReview}
     />

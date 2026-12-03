@@ -1,6 +1,6 @@
 import React from 'react';
 import type { Color } from 'chess.js';
-import { Flag, MessageCircle, Microscope, Users, Volume2, VolumeX } from 'lucide-react';
+import { Flag, MessageCircle, Mic, MicOff, Microscope, Users, Volume2, VolumeX } from 'lucide-react';
 import type { CapturablePiece, MaterialState } from '../chess/material';
 import type { BotTier, GameMode } from '../chess/types';
 import { WizardAvatar } from './WizardAvatar';
@@ -63,6 +63,9 @@ interface OpponentStripProps {
   material: MaterialState;
   muted: boolean;
   canReview: boolean;
+  voiceSupported?: boolean;
+  voiceListening?: boolean;
+  onToggleVoice?: () => void;
   onToggleMute: () => void;
   onFinishAndReview: () => void;
 }
@@ -84,6 +87,9 @@ export const OpponentStrip: React.FC<OpponentStripProps> = ({
   material,
   muted,
   canReview,
+  voiceSupported = false,
+  voiceListening = false,
+  onToggleVoice,
   onToggleMute,
   onFinishAndReview,
 }) => {
@@ -226,6 +232,36 @@ export const OpponentStrip: React.FC<OpponentStripProps> = ({
           >
             +{bottomAdvantage}
           </span>
+        )}
+
+        {voiceSupported && onToggleVoice && (
+          <button
+            type="button"
+            onClick={onToggleVoice}
+            aria-pressed={voiceListening}
+            aria-label={
+              voiceListening
+                ? 'Disable Wizard Voice Command'
+                : 'Enable Wizard Voice Command'
+            }
+            title={
+              voiceListening
+                ? 'Wizard Voice Command: Listening (click to stop)'
+                : 'Wizard Voice Command (speak moves aloud)'
+            }
+            data-testid="voice-command-toggle"
+            className={`ui-press min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl cursor-pointer ${
+              voiceListening
+                ? 'bg-[#D4AF37]/20 ring-1 ring-[#D4AF37]/75 text-[#F4D36E] shadow-[0_0_16px_rgba(212,175,55,0.28)]'
+                : 'bg-[#141824] hover:bg-[#1B2133] ring-1 ring-white/[0.08] text-[#9AA3B5] hover:text-[#F4EFE6]'
+            }`}
+          >
+            {voiceListening ? (
+              <Mic className="w-4 h-4 text-[#F4D36E]" />
+            ) : (
+              <MicOff className="w-4 h-4" />
+            )}
+          </button>
         )}
 
         <button

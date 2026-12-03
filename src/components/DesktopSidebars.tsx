@@ -1,6 +1,22 @@
 import React from 'react';
-import { ArrowRight, Eye, EyeOff, Flame, GraduationCap, Library, Star } from 'lucide-react';
+import {
+  ArrowRight,
+  Award,
+  BookOpen,
+  Eye,
+  EyeOff,
+  Flame,
+  GraduationCap,
+  Library,
+  ScrollText,
+  Star,
+} from 'lucide-react';
 import { getNextDojoDrill, getTotalDojoStars, MAX_DOJO_STARS } from '../chess/dojo';
+import {
+  getMasteredTrapCount,
+  getNextTrapSpell,
+  TOTAL_GRIMOIRE_SPELLS,
+} from '../chess/grimoire';
 import {
   CURATED_PUZZLES,
   getPuzzleDifficulty,
@@ -13,8 +29,11 @@ import {
   type DojoProgress,
   type EndgameDrill,
   type EvaluatedMove,
+  type GrimoireProgress,
+  type GrimoireStage,
   type TacticalPuzzle,
   type ThreatInfo,
+  type TrapSpell,
 } from '../chess/types';
 import { audioEngine } from '../services/audio';
 
@@ -284,6 +303,150 @@ export const DojoChronicleSidebar: React.FC<DojoChronicleSidebarProps> = ({
         >
           <GraduationCap className="w-3.5 h-3.5 text-[#E8C967]" />
           <span>All 8 Endgame Drills</span>
+        </button>
+      </div>
+    </aside>
+  );
+};
+
+export interface GrimoireChronicleSidebarProps {
+  activeTrap: TrapSpell;
+  stage: GrimoireStage;
+  grimoireProgress: GrimoireProgress;
+  movesSan: string[];
+  onSwitchStage: (nextStage: GrimoireStage) => void;
+  onLaunchTrap: (trap: TrapSpell, stage?: GrimoireStage) => void;
+  onOpenGrimoireLibrary: () => void;
+}
+
+export const GrimoireChronicleSidebar: React.FC<GrimoireChronicleSidebarProps> = ({
+  activeTrap,
+  stage,
+  grimoireProgress,
+  movesSan,
+  onSwitchStage,
+  onLaunchTrap,
+  onOpenGrimoireLibrary,
+}) => {
+  const masteredCount = getMasteredTrapCount(grimoireProgress);
+  const record = grimoireProgress[activeTrap.id];
+  const nextTrap = getNextTrapSpell(activeTrap.id);
+  const isLearn = stage === 'learn';
+
+  return (
+    <aside className="hidden lg:flex w-72 shrink-0 flex-col bg-[#10141F] border-l border-white/[0.08] p-4">
+      <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
+        <div>
+          <h2 className="font-display text-[14px] font-semibold text-[#F4EFE6]">
+            Trap Grimoire
+          </h2>
+          <p className="text-[12px] text-[#9AA3B5] truncate max-w-[175px]">
+            Spell #{activeTrap.order} · {activeTrap.openingFamily}
+          </p>
+        </div>
+        <span className="inline-flex items-center gap-1 tabular-nums text-[12px] font-semibold text-[#D4AF37]">
+          <Award className="w-3.5 h-3.5" />
+          {masteredCount}/{TOTAL_GRIMOIRE_SPELLS}
+        </span>
+      </div>
+
+      <div className="py-3 border-b border-white/[0.08] space-y-2 text-[12px]">
+        <div className="flex items-center justify-between">
+          <span className="text-[#9AA3B5]">Plays As</span>
+          <span className="text-[#F4EFE6] font-medium">
+            {activeTrap.playsAs === 'w' ? 'White' : 'Black'}
+          </span>
+        </div>
+        <div className="flex items-center justify-between">
+          <span className="text-[#9AA3B5]">Trap Length</span>
+          <span className="text-[#E8C967] tabular-nums font-medium">
+            {activeTrap.moveCount} moves
+          </span>
+        </div>
+        <div className="flex items-center justify-between">
+          <span className="text-[#9AA3B5]">Status</span>
+          <span className={record?.mastered ? 'text-[#D4AF37] font-semibold' : 'text-[#9AA3B5]'}>
+            {record?.mastered ? 'GRIMOIRE MASTERED' : record?.learned ? 'Learned' : 'In Training'}
+          </span>
+        </div>
+
+        {/* 2-Stage Switcher */}
+        <div className="grid grid-cols-2 gap-1.5 pt-1">
+          <button
+            type="button"
+            onClick={() => onSwitchStage('learn')}
+            className={`ui-press min-h-[40px] px-2 rounded-xl text-[12px] font-semibold flex items-center justify-center gap-1 cursor-pointer ${
+              isLearn
+                ? 'bg-[#D4AF37]/20 border border-[#D4AF37]/55 text-[#F5DC87]'
+                : 'bg-[#141824] border border-white/[0.08] text-[#9AA3B5] hover:text-[#F4EFE6]'
+            }`}
+          >
+            <BookOpen className="w-3.5 h-3.5" />
+            <span>Learn</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onSwitchStage('cast')}
+            className={`ui-press min-h-[40px] px-2 rounded-xl text-[12px] font-semibold flex items-center justify-center gap-1 cursor-pointer ${
+              !isLearn
+                ? 'bg-[#D4AF37]/20 border border-[#D4AF37]/55 text-[#F5DC87]'
+                : 'bg-[#141824] border border-white/[0.08] text-[#9AA3B5] hover:text-[#F4EFE6]'
+            }`}
+          >
+            <Flame className="w-3.5 h-3.5" />
+            <span>Cast Live</span>
+          </button>
+        </div>
+      </div>
+
+      <div className="flex-1 overflow-y-auto py-3">
+        <div className="text-[12px] font-semibold text-[#9AA3B5] mb-2">Spell Sequence</div>
+        {movesSan.length === 0 ? (
+          <p className="text-[12px] text-[#9AA3B5] py-3">
+            {isLearn
+              ? 'Follow the glowing squares to learn every move of the trap.'
+              : 'Execute the opening trap from memory with hints off.'}
+          </p>
+        ) : (
+          <div className="flex flex-wrap gap-1.5 text-[12px] tabular-nums">
+            {movesSan.map((san, idx) => (
+              <span
+                key={`${san}-${idx}`}
+                className={`px-2 py-1 rounded-lg border ${
+                  idx % 2 === 0
+                    ? 'bg-[#1D2438] border-[#D4AF37]/35 text-[#F4EFE6]'
+                    : 'bg-[#141824] border-white/[0.08] text-[#9AA3B5]'
+                }`}
+              >
+                {idx % 2 === 0 ? `${Math.floor(idx / 2) + 1}. ` : ''}
+                {san}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="pt-3 border-t border-white/[0.08] flex flex-col gap-2">
+        {nextTrap && (
+          <button
+            type="button"
+            onClick={() => onLaunchTrap(nextTrap, 'learn')}
+            className="ui-press w-full min-h-[44px] px-3 rounded-xl bg-[#1D2438] hover:bg-[#252E47] border border-[#D4AF37]/40 text-[#F4EFE6] text-[12px] font-medium flex items-center justify-center gap-1.5 cursor-pointer"
+          >
+            <span className="truncate">Next: {nextTrap.title}</span>
+            <ArrowRight className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => {
+            audioEngine.playUiClick();
+            onOpenGrimoireLibrary();
+          }}
+          className="ui-press w-full min-h-[44px] px-3 rounded-xl bg-[#0F131E] hover:bg-[#192033] border border-white/[0.08] text-[#9AA3B5] hover:text-[#F4EFE6] text-[12px] font-medium flex items-center justify-center gap-1.5 cursor-pointer"
+        >
+          <ScrollText className="w-3.5 h-3.5 text-[#D4AF37]" />
+          <span>All 8 Trap Spells</span>
         </button>
       </div>
     </aside>

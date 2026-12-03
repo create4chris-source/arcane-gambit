@@ -24,6 +24,46 @@ export type ProfileBorderId = 'default' | 'archmage';
 
 export type ViewMode = '3d' | '2d';
 
+export type GuidedPlayMode = 'off' | 'nudge' | 'aura';
+
+export interface CriticalPositionHint {
+  isCritical: boolean;
+  winningMoveCount: number;
+  dropCp: number;
+  keyPieceSquare: Square | null;
+}
+
+export interface GrandPrixParticipant {
+  id: string; // 'player' or BotTier.id
+  name: string;
+  title: string;
+  elo: number;
+  isPlayer: boolean;
+  botId?: string;
+}
+
+export type GrandPrixResult = '1-0' | '0-1' | '1/2-1/2';
+
+export interface GrandPrixPairing {
+  round: number; // 1..5
+  whiteId: string;
+  blackId: string;
+  result: GrandPrixResult | null;
+  simulated?: boolean;
+}
+
+export interface GrandPrixState {
+  id: string;
+  createdAtIso: string;
+  currentRound: number; // 1..5
+  status: 'active' | 'completed';
+  participants: GrandPrixParticipant[];
+  pairings: GrandPrixPairing[];
+  lastRoundHighlights: string[];
+  winnerId: string | null;
+  championRewarded: boolean;
+}
+
 export type MoveClassification =
   | 'brilliant'
   | 'great'
@@ -268,6 +308,10 @@ export interface MatchSummary {
   rivalryMatchId?: string;
   shareHashUrl?: string;
   ironmanTouchMove?: boolean;
+  grandPrixRound?: number | null;
+  grandPrixRank?: number | null;
+  grandPrixWonTournament?: boolean;
+  grandPrixTrophiesTotal?: number;
 }
 
 export interface SavedGameState {
@@ -303,6 +347,7 @@ export interface UserPreferences {
   trainingMode: boolean;
   instantPremoves: boolean;
   touchMoveIronman: boolean;
+  guidedPlayMode: GuidedPlayMode;
 }
 
 export interface TowerProgress {
@@ -419,6 +464,47 @@ export interface EndgameDrill {
   openingTip: string;
 }
 
+export type TrapSpellId =
+  | 'scholars-mate-crush'
+  | 'fried-liver-attack'
+  | 'legals-mate-trap'
+  | 'blackburne-shilling-gambit'
+  | 'englund-gambit-trap'
+  | 'halosar-trap'
+  | 'stafford-gambit'
+  | 'noahs-ark-trap';
+
+export type GrimoireStage = 'learn' | 'cast';
+
+export interface TrapStep {
+  uci: string; // e.g. 'e2e4', 'e1c1'
+  color: Color;
+  headline: string;
+  explanation: string; // Plain-English coaching on why opponent takes bait / why this move crushes
+  baitSquare?: Square; // Optional extra square to softly highlight (e.g. hanging Queen / vulnerable f7)
+}
+
+export interface TrapSpell {
+  id: TrapSpellId;
+  order: number;
+  title: string;
+  openingFamily: string;
+  playsAs: Color;
+  moveCount: number;
+  hook: string;
+  finisherLabel: string; // e.g. "Forced Checkmate", "Bishop Trapped", "Queen Fork"
+  steps: TrapStep[];
+}
+
+export interface GrimoireTrapRecord {
+  learned: boolean;
+  mastered: boolean;
+  flawless?: boolean;
+  masteredAtIso?: string;
+}
+
+export type GrimoireProgress = Record<string, GrimoireTrapRecord>;
+
 export interface PlayerProfile {
   displayName: string;
   elo: number;
@@ -435,6 +521,9 @@ export interface PlayerProfile {
   towerProgress: TowerProgress;
   rivals: RivalProfile[];
   dojoProgress: DojoProgress;
+  grimoireProgress: GrimoireProgress;
+  grandPrix: GrandPrixState | null;
+  grandPrixTrophies: number;
 }
 
 export interface WorkerBestMoveRequest {
@@ -468,11 +557,18 @@ export interface WorkerDetectMotifsRequest {
   fenAfter: string;
 }
 
+export interface WorkerDetectCriticalPositionRequest {
+  id: number;
+  type: 'detect_critical_position';
+  fen: string;
+}
+
 export type WorkerRequest =
   | WorkerBestMoveRequest
   | WorkerEvaluateMoveRequest
   | WorkerEvalPositionRequest
-  | WorkerDetectMotifsRequest;
+  | WorkerDetectMotifsRequest
+  | WorkerDetectCriticalPositionRequest;
 
 export type WorkerResponse =
   | {
@@ -513,6 +609,11 @@ export type WorkerResponse =
       id: number;
       type: 'detect_motifs_result';
       motif: TacticalMotif | null;
+    }
+  | {
+      id: number;
+      type: 'critical_position_result';
+      hint: CriticalPositionHint;
     }
   | {
       id: number;

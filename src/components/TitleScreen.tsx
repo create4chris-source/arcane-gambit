@@ -19,6 +19,7 @@ import {
   Shield,
   Sparkles,
   Swords,
+  Trophy,
   Users,
   WifiOff,
   X,
@@ -26,6 +27,11 @@ import {
 } from 'lucide-react';
 import { BOT_TIERS, getBotById } from '../chess/bots';
 import { getTotalDojoStars, MAX_DOJO_STARS } from '../chess/dojo';
+import {
+  computeGrandPrixStandings,
+  formatGrandPrixPoints,
+  GRAND_PRIX_TOTAL_ROUNDS,
+} from '../chess/grandPrix';
 import { CURATED_PUZZLES, getPuzzleDifficulty, getPuzzlePlayerColor } from '../chess/puzzles';
 import {
   ARCHMAGE_PROFILE_BORDER_ID,
@@ -73,6 +79,7 @@ interface TitleScreenProps {
   onStartDailyPuzzle: () => void;
   onStartPracticePuzzle: () => void;
   onOpenEndgameDojo: () => void;
+  onOpenGrandPrix: () => void;
   onOpenDnaDrawer: () => void;
   onOpenSettings: () => void;
 }
@@ -118,6 +125,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   onStartDailyPuzzle,
   onStartPracticePuzzle,
   onOpenEndgameDojo,
+  onOpenGrandPrix,
   onOpenDnaDrawer,
   onOpenSettings,
 }) => {
@@ -667,6 +675,54 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
 
                 {/* Match Options Strip: White/Black (7) + Time-Turner (5) */}
                 {renderMatchOptionsStrip()}
+
+                {/* Offline Arcane Grand Prix 6-Wizard Tournament Card */}
+                {(() => {
+                  const gp = profile.grandPrix;
+                  const gpStandings = gp ? computeGrandPrixStandings(gp) : null;
+                  const gpPlayer = gpStandings?.find((r) => r.participant.isPlayer) ?? null;
+                  const subtitle = !gp
+                    ? '6-Wizard Round-Robin · 5 Rounds'
+                    : gp.status === 'completed'
+                      ? `Finished #${gpPlayer?.rank ?? 1} · ${formatGrandPrixPoints(gpPlayer?.points ?? 0)}/5 pts`
+                      : `Round ${gp.currentRound}/${GRAND_PRIX_TOTAL_ROUNDS} · Ranked #${gpPlayer?.rank ?? 1} · ${formatGrandPrixPoints(gpPlayer?.points ?? 0)} pts`;
+                  return (
+                    <button
+                      type="button"
+                      onClick={onOpenGrandPrix}
+                      data-testid="grand-prix-card-mobile"
+                      className="ui-press w-full min-h-[58px] px-3.5 py-2.5 rounded-2xl bg-gradient-to-r from-[#1E1A10] via-[#171A26] to-[#141824] ring-1 ring-[#D4AF37]/40 hover:ring-[#D4AF37]/65 flex items-center justify-between gap-3 text-left cursor-pointer"
+                    >
+                      <div className="flex items-center gap-3 min-w-0 flex-1">
+                        <div className="w-9 h-9 rounded-xl bg-[#D4AF37]/15 ring-1 ring-[#D4AF37]/45 flex items-center justify-center shrink-0">
+                          <Trophy className="w-4 h-4 text-[#D4AF37]" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="text-[14px] font-bold text-[#F4EFE6] truncate">
+                              Arcane Grand Prix
+                            </span>
+                            {profile.grandPrixTrophies > 0 && (
+                              <span
+                                data-testid="grand-prix-trophies-badge"
+                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#D4AF37]/20 text-[11px] font-bold tabular-nums text-[#F7DF84] shrink-0"
+                              >
+                                <Crown className="w-3 h-3 text-[#D4AF37]" />
+                                {profile.grandPrixTrophies}
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[12px] text-[#9AA3B5] tabular-nums truncate">
+                            {subtitle}
+                          </div>
+                        </div>
+                      </div>
+                      <span className="shrink-0 px-3 py-1.5 rounded-xl bg-[#D4AF37]/18 ring-1 ring-[#D4AF37]/45 text-[12px] font-semibold text-[#F7DF84] whitespace-nowrap">
+                        {gp && gp.status === 'active' ? 'Standings' : 'Enter'}
+                      </span>
+                    </button>
+                  );
+                })()}
               </div>
             ) : selectedMode === 'tower' ? (
               <div className="flex flex-col gap-3.5" data-testid="mobile-tower-panel">
@@ -1063,6 +1119,51 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                   );
                 })}
               </div>
+
+              {/* Offline Arcane Grand Prix 6-Wizard Tournament Card */}
+              {(() => {
+                const gp = profile.grandPrix;
+                const gpStandings = gp ? computeGrandPrixStandings(gp) : null;
+                const gpPlayer = gpStandings?.find((r) => r.participant.isPlayer) ?? null;
+                const subtitle = !gp
+                  ? '6-Wizard Offline Round-Robin · 5 Rounds · Live Crosstable & Elo Sims'
+                  : gp.status === 'completed'
+                    ? `Tournament Complete · Finished #${gpPlayer?.rank ?? 1} (${formatGrandPrixPoints(gpPlayer?.points ?? 0)}/5 pts)`
+                    : `Round ${gp.currentRound} of ${GRAND_PRIX_TOTAL_ROUNDS} · Currently #${gpPlayer?.rank ?? 1} (${formatGrandPrixPoints(gpPlayer?.points ?? 0)} pts)`;
+                return (
+                  <button
+                    type="button"
+                    onClick={onOpenGrandPrix}
+                    data-testid="grand-prix-card-desktop"
+                    className="ui-press w-full min-h-[64px] px-4 py-3 rounded-2xl bg-gradient-to-r from-[#211C10] via-[#171B29] to-[#141824] ring-1 ring-[#D4AF37]/45 hover:ring-[#D4AF37]/70 flex items-center justify-between gap-3 text-left cursor-pointer"
+                  >
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                      <div className="w-10 h-10 rounded-xl bg-[#D4AF37]/15 ring-1 ring-[#D4AF37]/50 flex items-center justify-center shrink-0">
+                        <Trophy className="w-5 h-5 text-[#D4AF37]" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="text-[15px] font-bold text-[#F4EFE6] truncate">
+                            Arcane Grand Prix
+                          </span>
+                          {profile.grandPrixTrophies > 0 && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#D4AF37]/20 text-[11px] font-bold tabular-nums text-[#F7DF84] shrink-0">
+                              <Crown className="w-3 h-3 text-[#D4AF37]" />
+                              {profile.grandPrixTrophies}× Champion
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-[12px] text-[#9AA3B5] tabular-nums truncate mt-0.5">
+                          {subtitle}
+                        </div>
+                      </div>
+                    </div>
+                    <span className="shrink-0 px-3.5 py-2 rounded-xl bg-[#D4AF37] text-[#0B0D14] text-[13px] font-bold whitespace-nowrap">
+                      {gp && gp.status === 'active' ? 'Open Crosstable' : 'Enter Grand Prix'}
+                    </span>
+                  </button>
+                );
+              })()}
 
               <div className="pt-3.5 border-t border-white/[0.08]">{renderMatchOptionsStrip()}</div>
             </div>

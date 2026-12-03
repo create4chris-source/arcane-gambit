@@ -8,6 +8,7 @@ import {
   Copy,
   Check,
   Crown,
+  Film,
   RotateCcw,
   Send,
   Share2,
@@ -42,30 +43,40 @@ const CLASS_ORDER: MoveClassification[] = [
 
 interface PostGameReviewProps {
   summary: MatchSummary | null;
+  hidden?: boolean;
   replayPly: number; // 0 = starting position, 1..N = move index
+  highlightCount?: number;
   playerDisplayName?: string;
+  grandPrixTrophies?: number;
   equippedFinish?: PieceFinishId;
   onEquipFinish?: (finish: PieceFinishId) => void;
   onAscendTowerFloor?: (nextFloor: number) => void;
+  onOpenGrandPrix?: () => void;
   onSetReplayPly: (ply: number) => void;
+  onWatchHighlightReel?: () => void;
   onPlayAgain: () => void;
   onCloseReview: () => void;
 }
 
 export const PostGameReview: React.FC<PostGameReviewProps> = ({
   summary,
+  hidden = false,
   replayPly,
+  highlightCount = 0,
   playerDisplayName = 'You',
+  grandPrixTrophies = 0,
   equippedFinish,
   onEquipFinish,
   onAscendTowerFloor,
+  onOpenGrandPrix,
   onSetReplayPly,
+  onWatchHighlightReel,
   onPlayAgain,
   onCloseReview,
 }) => {
   const [copiedPgn, setCopiedPgn] = useState(false);
   const [cardShareState, setCardShareState] = useState<'idle' | 'working' | 'done'>('idle');
-  const { mounted, shown } = useAnimatedPresence(Boolean(summary), 340);
+  const { mounted, shown } = useAnimatedPresence(Boolean(summary) && !hidden, 340);
   const lastSummaryRef = useRef<MatchSummary | null>(summary);
   if (summary) lastSummaryRef.current = summary;
   const activeSummary = summary ?? lastSummaryRef.current;
@@ -102,7 +113,11 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
     if (cardShareState === 'working') return;
     setCardShareState('working');
     try {
-      const outcome = await shareOrDownloadBattleCard(activeSummary, playerDisplayName);
+      const outcome = await shareOrDownloadBattleCard(
+        activeSummary,
+        playerDisplayName,
+        grandPrixTrophies,
+      );
       if (outcome !== 'cancelled') {
         setCardShareState('done');
         setTimeout(() => setCardShareState('idle'), 2000);
@@ -169,6 +184,53 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
 
       {/* Scrollable Review Content */}
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
+        {/* Arcane Grand Prix Round / Champion Banner */}
+        {activeSummary.grandPrixRound && (
+          <div
+            data-testid="review-grand-prix-banner"
+            className={`p-3.5 rounded-2xl border space-y-2.5 ${
+              activeSummary.grandPrixWonTournament
+                ? 'bg-gradient-to-br from-[#2B220F] via-[#1C1A16] to-[#141824] border-[#F7DF84]/70'
+                : 'bg-gradient-to-br from-[#1C1A12] to-[#141824] border-[#D4AF37]/45'
+            }`}
+          >
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-[#D4AF37]/20 ring-1 ring-[#D4AF37]/55 flex items-center justify-center shrink-0">
+                {activeSummary.grandPrixWonTournament ? (
+                  <Crown className="w-5 h-5 text-[#F7DF84]" />
+                ) : (
+                  <Trophy className="w-4 h-4 text-[#D4AF37]" />
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="text-[13px] font-display font-bold text-[#F7DF84] tracking-wide truncate">
+                  {activeSummary.grandPrixWonTournament
+                    ? `GRAND PRIX CHAMPION · TROPHY #${Math.max(1, activeSummary.grandPrixTrophiesTotal ?? grandPrixTrophies)}`
+                    : `GRAND PRIX ROUND ${activeSummary.grandPrixRound} RECORDED`}
+                </div>
+                <div className="text-[12px] text-[#CBD3E1] tabular-nums">
+                  {activeSummary.grandPrixWonTournament
+                    ? '1st Place! Commemorative Banner unlocked on Battle Cards.'
+                    : `Live Tournament Standing: #${activeSummary.grandPrixRank ?? 1} of 6 · Other boards simulated`}
+                </div>
+              </div>
+            </div>
+
+            {onOpenGrandPrix && (
+              <button
+                type="button"
+                data-testid="review-open-grand-prix-btn"
+                onClick={onOpenGrandPrix}
+                className="ui-press w-full min-h-[44px] px-3.5 rounded-xl bg-[#D4AF37] hover:bg-[#E8C967] text-[#0B0D14] font-bold text-[13px] flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <Trophy className="w-4 h-4" />
+                <span>View Grand Prix Standings</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+        )}
+
         {/* Ironman Touch-Move Laurel Badge (awarded on victory with Touch-Move Ironman enabled) */}
         {isIronmanWin && (
           <div
@@ -442,6 +504,23 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
               <ChevronsRight className="w-4 h-4" />
             </button>
           </div>
+
+          {onWatchHighlightReel && totalPlies > 0 && highlightCount > 0 && (
+            <button
+              type="button"
+              onClick={onWatchHighlightReel}
+              data-testid="watch-highlight-reel-btn"
+              className="ui-press w-full min-h-[44px] px-3.5 rounded-xl bg-gradient-to-r from-[#262013] via-[#1E2336] to-[#262013] hover:from-[#302715] hover:to-[#302715] border border-[#D4AF37]/45 text-[#F5DC87] text-[13px] font-semibold flex items-center justify-between gap-2 cursor-pointer"
+            >
+              <span className="inline-flex items-center gap-2 min-w-0">
+                <Film className="w-4 h-4 text-[#D4AF37] shrink-0" />
+                <span className="truncate">Watch Highlight Reel</span>
+              </span>
+              <span className="text-[12px] text-[#D4AF37] tabular-nums whitespace-nowrap shrink-0">
+                {highlightCount} {highlightCount === 1 ? 'moment' : 'moments'}
+              </span>
+            </button>
+          )}
 
           {activeMove && (
             <div className="pt-2 border-t border-white/8 text-xs">
