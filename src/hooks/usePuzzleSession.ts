@@ -15,6 +15,7 @@ import {
   validatePuzzleMove,
 } from '../chess/puzzles';
 import { missPuzzle, passMistake, passPuzzle, splitDue } from '../chess/spacing';
+import { noteToday } from '../chess/todayRecord';
 import { hasPlayedSeed, markSeedPlayed, packSize, type RushChallenge } from '../chess/challenge';
 import { nextRushPuzzle, recordRushResult, startRush, type RushRun } from '../chess/rush';
 import { buildLastMoveVisual, getSpecialMoveSfxKind } from '../chess/specialMoves';
@@ -538,7 +539,7 @@ export function usePuzzleSession({
             isDailySession,
             dailyKeyRef.current,
           );
-          const next: PlayerProfile = { ...prev, puzzleStats: nextStats };
+          const next: PlayerProfile = { ...noteToday(prev, 'puzzles'), puzzleStats: nextStats };
           saveProfile(next).catch(() => {});
           return next;
         });

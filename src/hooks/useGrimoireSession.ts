@@ -13,6 +13,8 @@ import {
   recordGrimoireLearned,
   recordGrimoireMastered,
 } from '../chess/grimoire';
+import { recordLine } from '../chess/repertoire';
+import { noteToday } from '../chess/todayRecord';
 import { buildLastMoveVisual, getSpecialMoveSfxKind } from '../chess/specialMoves';
 import type {
   GrimoireStage,
@@ -80,6 +82,8 @@ export function useGrimoireSession({
   const [lastFeedback, setLastFeedback] = useState<GrimoireFeedback>('idle');
   const [lastOpponentNote, setLastOpponentNote] = useState<GrimoireOpponentNote | null>(null);
   const [movesSan, setMovesSan] = useState<string[]>([]);
+  /** Wrong tries at the current move. After two the move is shown, so nobody gets stuck. */
+  const [stepWrongs, setStepWrongs] = useState(0);
 
   const autoPlayOpponentIfNeeded = useCallback(
     (trap: TrapSpell, nextIdx: number, sessionId: number, delayMs = 460) => {
@@ -165,6 +169,7 @@ export function useGrimoireSession({
       setStepIndex(0);
       setStatus('playing');
       setWrongAttemptCount(0);
+      setStepWrongs(0);
       setLastFeedback('idle');
       setLastOpponentNote(null);
       setMovesSan([]);
@@ -236,6 +241,7 @@ export function useGrimoireSession({
       if (!matches) {
         audioEngine.playBlunder();
         setWrongAttemptCount((c) => c + 1);
+        setStepWrongs((c) => c + 1);
         setLastFeedback('wrong');
         return;
       }
@@ -260,6 +266,7 @@ export function useGrimoireSession({
       setFen(fenAfter);
       setMovesSan((prev) => [...prev, executed.san]);
       setStepIndex(nextStepIdx);
+      setStepWrongs(0);
       setLastFeedback('correct');
       setLastMoveVisual(
         buildLastMoveVisual(
@@ -293,9 +300,10 @@ export function useGrimoireSession({
         audioEngine.playBrilliant();
         if (stage === 'learn') {
           setStatus('learn_complete');
+          if (activeTrap.line) return;
           setProfile((prev) => {
             const nextProgress = recordGrimoireLearned(prev.grimoireProgress, activeTrap.id);
-            const next: PlayerProfile = { ...prev, grimoireProgress: nextProgress };
+            const next: PlayerProfile = { ...noteToday(prev, 'lessons'), grimoireProgress: nextProgress };
             saveProfile(next).catch(() => {});
             return next;
           });
@@ -303,12 +311,9 @@ export function useGrimoireSession({
           setStatus('mastered');
           const flawless = wrongAttemptCount === 0;
           setProfile((prev) => {
-            const nextProgress = recordGrimoireMastered(
-              prev.grimoireProgress,
-              activeTrap.id,
-              flawless,
-            );
-            const next: PlayerProfile = { ...prev, grimoireProgress: nextProgress };
+            const next: PlayerProfile = activeTrap.line
+              ? recordLine(prev, activeTrap.id, flawless)
+              : { ...noteToday(prev, 'lessons'), grimoireProgress: recordGrimoireMastered(prev.grimoireProgress, activeTrap.id, flawless) };
             saveProfile(next).catch(() => {});
             return next;
           });
@@ -353,8 +358,8 @@ export function useGrimoireSession({
     if (!activeTrap || status !== 'playing' || isOpponentMoving) {
       return { guide: null, arrow: null };
     }
-    return computeGrimoireCoachGuide(activeTrap, stage, stepIndex);
-  }, [activeTrap, status, isOpponentMoving, stage, stepIndex]);
+    return computeGrimoireCoachGuide(activeTrap, stepWrongs >= 2 ? 'learn' : stage, stepIndex);
+  }, [activeTrap, status, isOpponentMoving, stage, stepIndex, stepWrongs]);
 
   return {
     activeTrap,
@@ -364,6 +369,7 @@ export function useGrimoireSession({
     isOpponentMoving,
     wrongAttemptCount,
     lastFeedback,
+    isMoveShown: stage === 'cast' && stepWrongs >= 2,
     lastOpponentNote,
     movesSan,
     currentStep,

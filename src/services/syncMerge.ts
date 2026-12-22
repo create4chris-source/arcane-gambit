@@ -1,6 +1,7 @@
 import { MISSED_LIMIT, START_PUZZLE_RATING } from '../chess/puzzles';
 import type { MatchSummary, PlayerProfile } from '../chess/types';
 import { isKnown, mergePlans } from '../chess/spacing';
+import { mergeToday } from '../chess/todayRecord';
 import { mergeStandings, normalizeStanding } from './leaderboard';
 
 const HISTORY_LIMIT = 40;
@@ -123,6 +124,8 @@ function mergeTwo(base: PhoneSave, other: PhoneSave, joining: boolean): PhoneSav
       grandPrixTrophies: Math.max(a.grandPrixTrophies, b.grandPrixTrophies),
       practicedMistakes: union(a.practicedMistakes, b.practicedMistakes),
       reviewPlan: mergePlans(a.reviewPlan, b.reviewPlan),
+      today: mergeToday(a.today, b.today),
+      rulesRead: Boolean(a.rulesRead || b.rulesRead),
     },
   };
 }

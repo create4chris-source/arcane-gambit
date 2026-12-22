@@ -20,6 +20,8 @@ interface GrimoireResultCardProps {
   masteredCount: number;
   totalTraps: number;
   hasNextTrap: boolean;
+  /** For a line of the opening trainer: days until it comes back, and how the opening stands. */
+  line: { comesBack: number | null; learned: number; total: number; next: 'due' | 'new' | null } | null;
   onStartCastLive: () => void;
   onNextTrap: () => void;
   onReplay: () => void;
@@ -34,6 +36,7 @@ export const GrimoireResultCard: React.FC<GrimoireResultCardProps> = ({
   masteredCount,
   totalTraps,
   hasNextTrap,
+  line,
   onStartCastLive,
   onNextTrap,
   onReplay,
@@ -72,7 +75,7 @@ export const GrimoireResultCard: React.FC<GrimoireResultCardProps> = ({
         </div>
 
         {/* Mastered Gold Seal Stamp */}
-        {isMastered && (
+        {isMastered && !trap.line && (
           <div
             data-testid="grimoire-mastered-stamp"
             className="inline-flex items-center gap-1.5 px-3 py-1 mb-2.5 rounded-lg bg-[#D4AF37]/18 border border-[#D4AF37]/70 text-[#F5DC87] text-[13px] font-bold shadow-[0_0_18px_rgba(212,175,55,0.28)]"
@@ -83,24 +86,38 @@ export const GrimoireResultCard: React.FC<GrimoireResultCardProps> = ({
         )}
 
         <h2 className="font-display text-[18px] font-bold text-[#F4EFE6]">
-          {isMastered ? trap.finisherLabel : 'You know the moves'}
+          {!isMastered ? 'You know the moves' : line ? (isFlawless ? 'Line learned' : 'You got there') : trap.finisherLabel}
         </h2>
-        <p className="text-[13px] text-[#9AA3B5] mt-1">{trap.title}</p>
+        <p className="text-[13px] text-[#9AA3B5] mt-1">
+          {trap.title}
+          {trap.line && `, line ${trap.line.index + 1} of ${trap.line.total}`}
+        </p>
 
         <p className="text-[13px] text-[#D7DCE8] leading-relaxed mt-3 mb-4">
           {isMastered
-            ? isFlawless
-              ? 'From memory, without one wrong move.'
-              : 'You played the whole line with no hints.'
+            ? trap.line
+              ? trap.line.verdict
+              : isFlawless
+                ? 'From memory, without one wrong move.'
+                : 'You played the whole line with no hints.'
             : 'Now play it again from memory with every hint turned off.'}
         </p>
+        {isMastered && line && line.comesBack !== null && (
+          <p data-testid="line-comes-back" className="-mt-2 mb-4 text-[13px] font-medium text-[#9AA3B5]">
+            {line.comesBack === 0
+              ? 'You know this line now. It will not come back.'
+              : line.comesBack === 1
+                ? 'It comes back tomorrow, to see if it stuck.'
+                : `It comes back in ${line.comesBack} days, to see if it stuck.`}
+          </p>
+        )}
 
         {trap.caution && (
           <p
             data-testid="grimoire-caution"
             className="my-3 rounded-xl bg-[#0B0D14] border border-white/[0.08] px-3 py-2.5 text-left text-[13px] leading-snug text-[#D7DCE8]"
           >
-            <strong className="text-[#E8C967]">Good to know: </strong>
+            <strong className="text-[#E8C967]">{trap.line ? 'After this:' : 'Good to know:'}</strong>{' '}
             {trap.caution}
           </p>
         )}
@@ -114,15 +131,15 @@ export const GrimoireResultCard: React.FC<GrimoireResultCardProps> = ({
             <div className="text-[15px] font-semibold text-[#F4EFE6] tabular-nums">
               {isMastered
                 ? isFlawless
-                  ? 'Flawless'
-                  : `${wrongAttemptCount} retry${wrongAttemptCount === 1 ? '' : 's'}`
+                  ? 'No mistakes'
+                  : `${wrongAttemptCount} wrong ${wrongAttemptCount === 1 ? 'try' : 'tries'}`
                 : `${trap.moveCount} moves`}
             </div>
           </div>
           <div className="rounded-xl bg-[#0B0D14] border border-white/[0.08] px-3 py-2">
-            <div className="text-[12px] text-[#9AA3B5]">Lessons mastered</div>
+            <div className="text-[12px] text-[#9AA3B5]">{line ? 'Lines learned' : 'Lessons mastered'}</div>
             <div className="text-[15px] font-semibold text-[#D4AF37] tabular-nums">
-              {masteredCount} / {totalTraps}
+              {line ? `${line.learned} / ${line.total}` : `${masteredCount} / ${totalTraps}`}
             </div>
           </div>
         </div>
@@ -147,7 +164,7 @@ export const GrimoireResultCard: React.FC<GrimoireResultCardProps> = ({
                 data-testid="grimoire-next-trap-btn"
                 className="ui-press w-full min-h-[46px] px-4 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#B89027] text-[#0B0D14] font-semibold text-[15px] flex items-center justify-center gap-2 cursor-pointer"
               >
-                <span>Next Lesson</span>
+                <span>{!line ? 'Next lesson' : line.next === 'due' ? 'Next line to repeat' : 'Learn the next line'}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             )
@@ -169,7 +186,7 @@ export const GrimoireResultCard: React.FC<GrimoireResultCardProps> = ({
             className="ui-press w-full min-h-[44px] px-4 rounded-xl bg-transparent hover:bg-white/[0.05] border border-white/[0.08] text-[#9AA3B5] hover:text-[#F4EFE6] text-[13px] font-medium flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <ScrollText className="w-4 h-4 text-[#D4AF37]" />
-            <span>All {totalTraps} Lessons</span>
+            <span>{line ? 'Back to openings' : `All ${totalTraps} lessons`}</span>
           </button>
         </div>
       </div>

@@ -513,6 +513,7 @@ function makeTestProfile(): PlayerProfile {
       timeControl: 'none',
       liveTimeControl: '10+0',
       vibration: true,
+      safetyCheck: true,
     },
     puzzleStats: {
       currentStreak: 0,
@@ -534,6 +535,8 @@ function makeTestProfile(): PlayerProfile {
     grandPrixTrophies: 0,
     practicedMistakes: [],
     reviewPlan: {},
+    today: { date: '', mistakes: 0, puzzles: 0, lessons: 0, games: 0 },
+    rulesRead: false,
   };
 }
 

@@ -1,8 +1,10 @@
+import type { TrapSpell } from '../../chess/types';
+
 /** The five home screens and the sections inside each one. */
 export const HOME_PLACES = {
-  play: { label: 'Play', about: 'Bots, Tower, Tournament', segments: { bots: 'Bots', tower: 'Tower', tournament: 'Tournament', practice: 'Practice' } },
+  play: { label: 'Play', about: 'Today, bots, Tower', segments: { today: 'Today', bots: 'Bots', tower: 'Tower', tournament: 'Tournament', practice: 'Practice' } },
   puzzles: { label: 'Puzzles', about: 'Daily, Rush, themes', segments: { solve: 'Solve', rush: 'Rush', themes: 'Themes', mistakes: 'Mistakes', weekly: 'Weekly' } },
-  learn: { label: 'Learn', about: 'Openings, attacks, endgames', segments: { openings: 'Openings', attacks: 'Attacks', endgames: 'Endgames', vision: 'Vision' } },
+  learn: { label: 'Learn', about: 'Basics, openings, endgames', segments: { basics: 'Basics', openings: 'Openings', traps: 'Traps', attacks: 'Attacks', endgames: 'Endgames', vision: 'Vision' } },
   friends: { label: 'Friends', about: 'Live, WhatsApp, same phone', segments: { live: 'Live', whatsapp: 'WhatsApp', phone: 'Same phone' } },
   you: { label: 'You', about: 'Progress, games, settings', segments: { progress: 'Progress', games: 'Games', look: 'Look', settings: 'Settings' } },
 } as const;
@@ -29,3 +31,7 @@ export function goTo(place: HomePlace, tab: HomeTab, segment?: HomeSegment): Hom
   const known = segment && segment in HOME_PLACES[tab].segments;
   return { tab, segments: known ? { ...place.segments, [tab]: segment } : place.segments };
 }
+
+/** Where a lesson is listed. */
+export const lessonHome = (lesson: TrapSpell | null): HomeSegment =>
+  lesson?.line ? 'openings' : lesson?.section === 'attack' ? 'attacks' : 'traps';

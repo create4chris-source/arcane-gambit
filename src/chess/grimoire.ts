@@ -959,7 +959,7 @@ export function getTrapSpellById(id: TrapSpellId | string): TrapSpell {
   return TRAP_GRIMOIRE_SPELLS.find((t) => t.id === id) ?? TRAP_GRIMOIRE_SPELLS[0];
 }
 
-export function getNextTrapSpell(currentId: TrapSpellId): TrapSpell | null {
+export function getNextTrapSpell(currentId: TrapSpell['id']): TrapSpell | null {
   const idx = TRAP_GRIMOIRE_SPELLS.findIndex((t) => t.id === currentId);
   if (idx < 0 || idx >= TRAP_GRIMOIRE_SPELLS.length - 1) return null;
   return TRAP_GRIMOIRE_SPELLS[idx + 1];
@@ -983,7 +983,7 @@ export function normalizeGrimoireProgress(raw?: GrimoireProgress | null): Grimoi
 
 export function recordGrimoireLearned(
   progress: GrimoireProgress,
-  trapId: TrapSpellId,
+  trapId: TrapSpell['id'],
 ): GrimoireProgress {
   const existing = progress[trapId];
   return {
@@ -999,7 +999,7 @@ export function recordGrimoireLearned(
 
 export function recordGrimoireMastered(
   progress: GrimoireProgress,
-  trapId: TrapSpellId,
+  trapId: TrapSpell['id'],
   flawless: boolean,
 ): GrimoireProgress {
   const existing = progress[trapId];
@@ -1057,8 +1057,8 @@ export function computeGrimoireCoachGuide(
   const to = step.uci.slice(2, 4) as Square;
 
   const squares: DojoOverlaySquare[] = [
-    { square: from, tone: 'gold', label: 'Move' },
-    { square: to, tone: 'emerald', label: 'Target' },
+    { square: from, tone: 'gold' },
+    { square: to, tone: 'emerald' },
   ];
   if (step.baitSquare && step.baitSquare !== from && step.baitSquare !== to) {
     squares.push({ square: step.baitSquare, tone: 'amber', label: trap.section === 'attack' ? 'Key' : 'Bait' });

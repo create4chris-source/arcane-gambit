@@ -1,6 +1,6 @@
-import React, { lazy, Suspense, useState } from 'react';
+import React, { useState } from 'react';
 import type { Color } from 'chess.js';
-import { Check, GraduationCap, Lock, RotateCcw, Trophy } from 'lucide-react';
+import { CalendarCheck, Check, GraduationCap, Lock, RotateCcw, Trophy } from 'lucide-react';
 import stage from '../../art/stage.webp';
 import { BOT_TIERS, getBotById, isMatchBot, MATCH_MAX, MATCH_MIN, matchBotId } from '../../chess/bots';
 import {
@@ -14,10 +14,9 @@ import { getPieceFinish, getTowerFloor, TOWER_FLOORS } from '../../chess/tower';
 import { MiniBoard } from '../MiniBoard';
 import { TimeControlPicker } from '../TimeControlPicker';
 import { botArt, WizardAvatar } from '../WizardAvatar';
+import { TodayPanel, useTodayPlan } from './TodayPanel';
 import type { HomeProps } from './types';
 import { Choice, FIELD_CLASS, List, Page, PlayButton, QUIET_BUTTON, Row, Section, Switch } from './ui';
-
-const HowToPlaySheet = lazy(() => import('../HowToPlaySheet').then((m) => ({ default: m.HowToPlaySheet })));
 
 const LEVELS = ['Beginner', 'Casual', 'Club player', 'Strong', 'Expert', 'Grandmaster'];
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -74,10 +73,36 @@ const Unfinished: React.FC<HomeProps> = ({ savedGame, onResumeGame, savedLiveFri
   );
 };
 
+/** A line on the main page that leads to the day's plan, gone once it is finished. */
+const TodayRow: React.FC<HomeProps> = (props) => {
+  const { profile, onGo } = props;
+  const tasks = useTodayPlan(props);
+  const done = tasks.filter((t) => t.done).length;
+  if (done === tasks.length) return null;
+  const isNew = profile.gamesPlayed === 0 && profile.puzzleStats.totalSolved === 0;
+  return (
+    <List>
+      <Row
+        onClick={() => (isNew ? onGo('learn', 'basics') : onGo('play', 'today'))}
+        testId={isNew ? 'start-here' : 'today-row'}
+        lead={
+          isNew ? (
+            <GraduationCap className="w-5 h-5 text-[#D4AF37]" aria-hidden="true" />
+          ) : (
+            <CalendarCheck className="w-5 h-5 text-[#D4AF37]" aria-hidden="true" />
+          )
+        }
+        title={isNew ? 'New to chess? Start here' : 'Your plan for today'}
+        detail={isNew ? 'From the rules to your first win, step by step' : tasks.find((t) => !t.done)?.title}
+        trail={isNew ? undefined : `${done} of ${tasks.length}`}
+      />
+    </List>
+  );
+};
+
 const Bots: React.FC<HomeProps> = (props) => {
   const { profile, botId, onSelectBot, playerColor, onSelectColor, onStartGame, onUpdatePrefs } = props;
   const [side, setSide] = useState<Side>(playerColor);
-  const [howTo, setHowTo] = useState(false);
   const bot = getBotById(botId);
   const { preferences } = profile;
   const isMatch = isMatchBot(botId);
@@ -93,17 +118,7 @@ const Bots: React.FC<HomeProps> = (props) => {
     >
       <Unfinished {...props} />
 
-      {profile.gamesPlayed === 0 && (
-        <List>
-          <Row
-            onClick={() => setHowTo(true)}
-            testId="how-to-play"
-            lead={<GraduationCap className="w-5 h-5 text-[#D4AF37]" aria-hidden="true" />}
-            title="New to chess?"
-            detail="Learn how the pieces move first"
-          />
-        </List>
-      )}
+      <TodayRow {...props} />
 
       <div>
         <div className="relative h-[196px] sm:h-[300px] short:h-[170px] rounded-3xl overflow-hidden bg-[#0B0D14]" data-testid="bot-stage">
@@ -181,6 +196,14 @@ const Bots: React.FC<HomeProps> = (props) => {
       <Section title="Help during the game" note="A game counts for your rating as long as you do not use suggestions or Rewind.">
         <List>
           <Switch
+            title="Warn me before I lose a piece"
+            detail="Asks before a careless move"
+            locked={preferences.timeControl !== 'none' ? 'Only in games without a clock' : undefined}
+            on={preferences.safetyCheck}
+            onChange={(safetyCheck) => onUpdatePrefs({ safetyCheck })}
+            testId="toggle-safety"
+          />
+          <Switch
             title="Suggest moves"
             detail="Shows a good move with an arrow on your turn"
             on={preferences.moveSuggestions}
@@ -196,19 +219,6 @@ const Bots: React.FC<HomeProps> = (props) => {
           />
         </List>
       </Section>
-
-      {howTo && (
-        <Suspense fallback={null}>
-          <HowToPlaySheet
-            open
-            onClose={() => setHowTo(false)}
-            onPlay={() => {
-              setHowTo(false);
-              onSelectBot(BOT_TIERS[0].id);
-            }}
-          />
-        </Suspense>
-      )}
     </Page>
   );
 };
@@ -479,6 +489,8 @@ const Practice: React.FC<HomeProps> = ({ profile, botId, playerColor, onStartGam
 
 export const PlayTab: React.FC<HomeProps> = (props) => {
   switch (props.place.segments.play) {
+    case 'today':
+      return <TodayPanel {...props} />;
     case 'tower':
       return <Tower {...props} />;
     case 'tournament':

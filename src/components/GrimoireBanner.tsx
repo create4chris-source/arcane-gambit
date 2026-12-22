@@ -23,6 +23,8 @@ interface GrimoireBannerProps {
   totalMoves: number;
   isOpponentMoving: boolean;
   lastFeedback: GrimoireFeedback;
+  /** The move was missed twice, so the arrow is showing. */
+  isMoveShown: boolean;
   currentStep: TrapStep | null;
   lastOpponentNote: GrimoireOpponentNote | null;
   muted: boolean;
@@ -39,6 +41,7 @@ export const GrimoireBanner: React.FC<GrimoireBannerProps> = ({
   totalMoves,
   isOpponentMoving,
   lastFeedback,
+  isMoveShown,
   currentStep,
   lastOpponentNote,
   muted,
@@ -77,11 +80,21 @@ export const GrimoireBanner: React.FC<GrimoireBannerProps> = ({
               </span>
             </div>
             <div className="flex items-center gap-2 text-[12px] text-[#9AA3B5] whitespace-nowrap">
+              {trap.line && (
+                <>
+                  <span className="tabular-nums">Line {trap.line.index + 1} of {trap.line.total}</span>
+                  <span className="text-white/20">•</span>
+                </>
+              )}
               <span className="tabular-nums">
                 Step <strong className="text-[#F4EFE6]">{completedMoves}</strong>/{totalMoves}
               </span>
-              <span className="text-white/20">•</span>
-              <span>Play {trap.playsAs === 'w' ? 'White' : 'Black'}</span>
+              {!trap.line && (
+                <>
+                  <span className="text-white/20">•</span>
+                  <span>Play {trap.playsAs === 'w' ? 'White' : 'Black'}</span>
+                </>
+              )}
               {isOpponentMoving && (
                 <>
                   <span className="text-white/20">•</span>
@@ -163,7 +176,7 @@ export const GrimoireBanner: React.FC<GrimoireBannerProps> = ({
                 {lastOpponentNote && (
                   <p className="text-[12px] text-[#9AA3B5]">
                     <span className="text-[#E8C967] font-semibold">
-                      Opponent played {lastOpponentNote.san}:
+                      They played {lastOpponentNote.san}.
                     </span>{' '}
                     {lastOpponentNote.explanation}
                   </p>
@@ -198,15 +211,23 @@ export const GrimoireBanner: React.FC<GrimoireBannerProps> = ({
             <>
               <AlertTriangle className="w-4 h-4 text-[#FFA94D] shrink-0" />
               <p className="min-w-0 flex-1">
-                That isn&apos;t the lesson move. Try to remember what came next.
+                {isMoveShown
+                  ? `This is the move. ${currentStep?.explanation ?? ''}`
+                  : trap.line
+                    ? 'Not the move here. Try once more, then it is shown.'
+                    : 'That is not the lesson move. Try to remember what came next.'}
               </p>
             </>
           ) : (
             <>
               <Flame className="w-4 h-4 text-[#D4AF37] shrink-0" />
               <p className="min-w-0 flex-1">
-                <strong className="text-[#E8C967]">Cast It Live:</strong> Hints off. Execute the
-                full line from memory to earn your mastery stamp.
+                <strong className="text-[#E8C967]">From memory.</strong>{' '}
+                {isMoveShown
+                  ? currentStep?.explanation
+                  : lastOpponentNote && trap.line
+                    ? `They played ${lastOpponentNote.san}. ${lastOpponentNote.explanation}`
+                    : 'Hints are off. Play the whole line.'}
               </p>
             </>
           )}

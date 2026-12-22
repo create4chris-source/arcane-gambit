@@ -13,6 +13,14 @@ export const HelpSwitches: React.FC<HelpSwitchesProps> = ({ preferences, onUpdat
   <div className="space-y-2">
     <List>
       <Switch
+        title="Warn me before I lose a piece"
+        detail="Asks before a careless move. Bots only, without a clock"
+        locked={locks.board}
+        on={preferences.safetyCheck}
+        onChange={(safetyCheck) => onUpdatePrefs({ safetyCheck })}
+        testId="settings-safety"
+      />
+      <Switch
         title="Suggest moves"
         detail="An arrow shows a good move on your turn. Bots and free board only"
         locked={locks.suggestions}

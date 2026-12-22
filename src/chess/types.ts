@@ -394,6 +394,8 @@ export interface UserPreferences {
   boardColor: BoardColorId;
   /** Shows the engine's move before you play. Only ever used against bots and on the free board. */
   moveSuggestions: boolean;
+  /** Ask before a move that gives a piece away, in games against bots without a clock. */
+  safetyCheck: boolean;
   timeControl: TimeControlId;
   liveTimeControl: TimeControlId;
   /** Short buzzes on moves, on phones that have them. */
@@ -617,7 +619,7 @@ export interface TrapStep {
 }
 
 export interface TrapSpell {
-  id: TrapSpellId;
+  id: TrapSpellId | `line:${string}`;
   order: number;
   title: string;
   openingFamily: string;
@@ -631,6 +633,8 @@ export interface TrapSpell {
   startFen?: string;
   /** How sound the idea is and what to do when the opponent does not fall for it. */
   caution?: string;
+  /** Set when this is one line of the opening trainer. It is kept in the review plan, not with the lessons. */
+  line?: { openingId: string; index: number; total: number; verdict: string };
 }
 
 export interface GrimoireTrapRecord {
@@ -665,6 +669,10 @@ export interface PlayerProfile {
   practicedMistakes: string[];
   /** Mistakes, missed puzzles and opening lines that come back after a while. */
   reviewPlan: ReviewPlan;
+  /** What was done today, for the day's plan. */
+  today: import('./todayRecord').TodayRecord;
+  /** The rules were read to the end. */
+  rulesRead: boolean;
   /** Most squares found in one round of board vision. */
   visionBest: number;
   board: BoardStanding;

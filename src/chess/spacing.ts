@@ -1,3 +1,4 @@
+import { noteToday } from './todayRecord';
 import type { PlayerProfile, ReviewItem, ReviewPlan } from './types';
 import { getLocalDateKey, MISSED_LIMIT } from './puzzles';
 
@@ -59,15 +60,17 @@ export function passPuzzle(profile: PlayerProfile, id: string, today?: string): 
   const { missedIds } = profile.puzzleStats;
   if (!missedIds.includes(id)) return profile;
   const reviewPlan = review(profile.reviewPlan, id, true, today);
-  if (!isKnown(reviewPlan[id])) return { ...profile, reviewPlan };
-  return { ...profile, reviewPlan, puzzleStats: { ...profile.puzzleStats, missedIds: missedIds.filter((m) => m !== id) } };
+  if (reviewPlan === profile.reviewPlan) return profile;
+  const counted = { ...noteToday(profile, 'mistakes', today), reviewPlan };
+  if (!isKnown(reviewPlan[id])) return counted;
+  return { ...counted, puzzleStats: { ...profile.puzzleStats, missedIds: missedIds.filter((m) => m !== id) } };
 }
 
 /** One of the player's own mistakes was put right. With a slip on the way it is back tomorrow. */
 export function passMistake(profile: PlayerProfile, id: string, clean: boolean, today = getLocalDateKey()): PlayerProfile {
   const start = clean ? profile.reviewPlan : review(profile.reviewPlan, id, false, today);
   return {
-    ...profile,
+    ...noteToday(profile, 'mistakes', today),
     practicedMistakes: [...profile.practicedMistakes.filter((m) => m !== id), id].slice(-400),
     reviewPlan: review(start, id, true, today),
   };

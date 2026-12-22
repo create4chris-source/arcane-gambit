@@ -22,6 +22,7 @@ import { normalizeGrandPrixState } from '../chess/grandPrix';
 import { START_PUZZLE_RATING } from '../chess/puzzles';
 import { EMPTY_RUSH_BESTS } from '../chess/rush';
 import { normalizePlan } from '../chess/spacing';
+import { EMPTY_TODAY, normalizeToday } from '../chess/todayRecord';
 import { EMPTY_STANDING, normalizeStanding } from './leaderboard';
 import { isBoardColorId } from './themes';
 
@@ -44,6 +45,7 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   guidedPlayMode: 'off',
   boardColor: 'theme',
   moveSuggestions: false,
+  safetyCheck: true,
   timeControl: 'none',
   liveTimeControl: '10+0',
   vibration: true,
@@ -83,6 +85,8 @@ export const DEFAULT_PROFILE: PlayerProfile = {
   grandPrixTrophies: 0,
   practicedMistakes: [],
   reviewPlan: {},
+  today: EMPTY_TODAY,
+  rulesRead: false,
   visionBest: 0,
   board: EMPTY_STANDING,
 };
@@ -294,6 +298,8 @@ export async function loadProfile(): Promise<PlayerProfile> {
     grimoireProgress: normalizeGrimoireProgress(stored.grimoireProgress),
     practicedMistakes: Array.isArray(stored.practicedMistakes) ? stored.practicedMistakes : [],
     reviewPlan: normalizePlan(stored.reviewPlan),
+    today: normalizeToday(stored.today),
+    rulesRead: stored.rulesRead === true,
     board: normalizeStanding(stored.board),
     grandPrix: normalizeGrandPrixState(stored.grandPrix),
     grandPrixTrophies:

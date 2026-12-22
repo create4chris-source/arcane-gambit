@@ -1,5 +1,7 @@
 import React, { lazy } from 'react';
+import { buildLineLesson, getOpeningProgress } from '../chess/repertoire';
 import { comesBackIn } from '../chess/spacing';
+import { lessonHome } from './home/places';
 import type { Color, PieceSymbol, Square } from 'chess.js';
 import type { DnaTargetAction } from '../chess/dna';
 import { getNextDojoDrill, getTotalDojoStars, MAX_DOJO_STARS } from '../chess/dojo';
@@ -126,6 +128,7 @@ export const AppModalSheets: React.FC<AppModalSheetsProps> = ({
   const { activeTrap } = grimoire;
   const nextDrill = activeDrill ? getNextDojoDrill(activeDrill.id) : null;
   const nextLesson = activeTrap ? getNextTrapSpell(activeTrap.id) : null;
+  const opening = activeTrap?.line ? getOpeningProgress(activeTrap.line.openingId, profile.reviewPlan, puzzle.todayKey) : null;
 
   return (
     <>
@@ -181,11 +184,25 @@ export const AppModalSheets: React.FC<AppModalSheetsProps> = ({
         wrongAttemptCount={grimoire.wrongAttemptCount}
         masteredCount={getMasteredTrapCount(profile.grimoireProgress)}
         totalTraps={TOTAL_GRIMOIRE_SPELLS}
-        hasNextTrap={Boolean(nextLesson)}
+        hasNextTrap={activeTrap?.line ? Boolean(opening?.next) : Boolean(nextLesson)}
+        line={
+          opening && activeTrap
+            ? {
+                comesBack: comesBackIn(profile.reviewPlan[activeTrap.id], puzzle.todayKey),
+                learned: opening.learned,
+                total: opening.total,
+                next: opening.next && (opening.next.stage === 'cast' ? 'due' : 'new'),
+              }
+            : null
+        }
         onStartCastLive={() => grimoire.switchStage('cast')}
-        onNextTrap={() => nextLesson && onLaunchLesson(nextLesson, 'learn')}
+        onNextTrap={() => {
+          const line = activeTrap?.line && opening?.next && buildLineLesson(activeTrap.line.openingId, opening.next.index);
+          if (line) onLaunchLesson(line, opening.next!.stage);
+          else if (nextLesson) onLaunchLesson(nextLesson, 'learn');
+        }}
         onReplay={grimoire.resetTrap}
-        onOpenGrimoireMenu={() => onGoHome('learn', activeTrap?.section === 'attack' ? 'attacks' : 'openings')}
+        onOpenGrimoireMenu={() => onGoHome('learn', lessonHome(activeTrap))}
       />
 
       <PromotionModal

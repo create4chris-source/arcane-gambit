@@ -91,11 +91,14 @@ const SQUARES = [8, 7, 6, 5, 4, 3, 2, 1].flatMap((rank) =>
 );
 
 /** The rules, one small board at a time, for someone who has never played. */
-export const HowToPlaySheet: React.FC<{ open: boolean; onClose: () => void; onPlay: () => void }> = ({
-  open,
-  onClose,
-  onPlay,
-}) => {
+export const HowToPlaySheet: React.FC<{
+  open: boolean;
+  onClose: () => void;
+  /** Called from the button on the last board. */
+  onPlay: () => void;
+  onRead?: () => void;
+  playLabel?: string;
+}> = ({ open, onClose, onPlay, onRead, playLabel = 'Start playing' }) => {
   const [index, setIndex] = useState(0);
   const [played, setPlayed] = useState<{ fen: string; to: Square; mate: boolean } | null>(null);
   const lesson = LESSONS[index];
@@ -106,6 +109,7 @@ export const HowToPlaySheet: React.FC<{ open: boolean; onClose: () => void; onPl
   const shown = played ? new Chess(played.fen) : chess;
 
   const go = (next: number) => {
+    if (next === LESSONS.length - 1) onRead?.();
     setIndex(next);
     setPlayed(null);
   };
@@ -140,7 +144,7 @@ export const HowToPlaySheet: React.FC<{ open: boolean; onClose: () => void; onPl
             onClick={() => (isLast ? onPlay() : go(index + 1))}
             className={`${button} bg-[#D4AF37] text-[#0B0D14]`}
           >
-            {isLast ? 'Start playing' : 'Next'}
+            {isLast ? playLabel : 'Next'}
           </button>
         </div>
       }

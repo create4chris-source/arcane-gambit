@@ -33,6 +33,15 @@ const TABS: Record<HomeTab, React.ComponentType<HomeProps>> = {
   you: YouTab,
 };
 
+/** Keeps the open section in view when the row is wider than the screen. */
+const showSegment = (button: HTMLButtonElement | null) => {
+  const row = button?.closest('[role=tablist]');
+  if (!button || !row || row.scrollWidth <= row.clientWidth) return;
+  const { left, width } = button.getBoundingClientRect();
+  const box = row.getBoundingClientRect();
+  row.scrollLeft += left + width / 2 - (box.left + box.width / 2);
+};
+
 export const HomeScreen: React.FC<HomeProps> = (props) => {
   const { place, onGo, profile, dailySolvedToday, dailyPuzzle, isLiveFriendWaiting } = props;
   const { tab } = place;
@@ -131,7 +140,7 @@ export const HomeScreen: React.FC<HomeProps> = (props) => {
         <div
           role="tablist"
           aria-label={HOME_PLACES[tab].label}
-          className="shrink-0 px-2 lg:px-8 lg:pt-4 border-b border-white/[0.08]"
+          className="shrink-0 px-2 lg:px-8 lg:pt-4 border-b border-white/[0.08] overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           <div className="mx-auto w-full max-w-3xl flex lg:gap-3">
             {segments.map(([id, label]) => (
@@ -140,6 +149,7 @@ export const HomeScreen: React.FC<HomeProps> = (props) => {
                 type="button"
                 role="tab"
                 aria-selected={id === segment}
+                ref={id === segment ? showSegment : undefined}
                 onClick={() => onGo(tab, id)}
                 data-testid={`segment-${id}`}
                 className={`relative flex-auto lg:flex-none min-h-[46px] px-2 max-[350px]:px-1.5 lg:px-3 text-[14px] max-[350px]:text-[13px] sm:text-[15px] font-semibold whitespace-nowrap cursor-pointer transition-colors duration-150 ${

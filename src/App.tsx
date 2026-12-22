@@ -44,9 +44,12 @@ import type {
 } from './chess/types';
 import { describeMove } from './chess/describe';
 import { collectMistakes, getDueMistakes } from './chess/mistakes';
+import { describeRisk, findMoveRisk } from './chess/safety';
+import { noteToday } from './chess/todayRecord';
 import { rebuildLiveBoard } from './live/board';
 import { AppModalSheets } from './components/AppModalSheets';
 import { BoardKeyboard } from './components/BoardKeyboard';
+import { SafetyPrompt, type SafetyWarning } from './components/SafetyPrompt';
 import { ConfirmDialog, type ConfirmRequest } from './components/ConfirmDialog';
 import { GameClocks } from './components/GameClocks';
 import { LiveGameBar, LiveJoinSheet, LiveRematchBar, LiveSearchDialog, LiveWaitingCard } from './components/LivePanels';
@@ -75,7 +78,7 @@ import { PuzzleBottomDock } from './components/PuzzleBottomDock';
 import { getCustomStart } from './chess/startPositions';
 import { ChallengeSheet } from './components/ChallengeSheet';
 import { HomeScreen } from './components/home/HomeScreen';
-import { goTo, START_PLACE, type HomePlace, type HomeSegment, type HomeTab } from './components/home/places';
+import { goTo, lessonHome, START_PLACE, type HomePlace, type HomeSegment, type HomeTab } from './components/home/places';
 import { useMediaQuery } from './hooks/useMediaQuery';
 import { MoveStrip } from './components/MoveStrip';
 import { RushHud } from './components/RushPanels';
@@ -112,6 +115,22 @@ import {
 // Three.js is the largest part of the app, so it loads separately from the interface
 const loadScene3D = () => import('./components/ChessScene3D');
 const ChessScene3D = lazy(() => loadScene3D().then((m) => ({ default: m.ChessScene3D })));
+
+/**
+ * Asks the engine whether a move that looks careless really is, so a sound sacrifice is never questioned.
+ * When it takes too long the first impression stands.
+ */
+async function confirmRisk(fen: string, uci: string, played: EvaluatedMove[]): Promise<boolean> {
+  const isNormalGame = (played[0]?.fenBefore ?? fen) === DEFAULT_POSITION;
+  const after = new Chess(fen);
+  after.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+  const patience = new Promise<boolean>((resolve) => setTimeout(() => resolve(true), 900));
+  const verdict = engineClient
+    .evaluateMove(fen, uci, after.fen(), isNormalGame ? [...played.map((m) => m.uci), uci] : [], true)
+    .then((grade) => grade.cpLoss >= 130)
+    .catch(() => true);
+  return Promise.race([verdict, patience]);
+}
 
 export default function App() {
   // Core chess instance managed via ref + synced fen string for React renders
@@ -206,6 +225,9 @@ export default function App() {
   const [showBestMoveArrow, setShowBestMoveArrow] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirmRequest, setConfirmRequest] = useState<ConfirmRequest | null>(null);
+  const [safetyWarning, setSafetyWarning] = useState<(SafetyWarning & { arrow: { from: Square; to: Square } | null }) | null>(null);
+  /** Whether a move that gives a piece away is asked about first. Read when a move is made. */
+  const safetyOnRef = useRef(false);
   const profileRef = useRef(profile);
   profileRef.current = profile;
   const [dnaDrawerOpen, setDnaDrawerOpen] = useState(false);
@@ -306,6 +328,7 @@ export default function App() {
         botIdOverride?: string;
         playerColorOverride?: Color;
         isRemote?: boolean;
+        isConfirmed?: boolean;
       },
     ) => Promise<void>
   >(async () => {});
@@ -595,6 +618,8 @@ export default function App() {
       if (cancelled) return;
       setProfile(loadedProfile);
       setBotId(suggestBotId(loadedProfile.elo, loadedProfile.gamesPlayed));
+      // Someone new finds the basics first when they open Learn
+      if (loadedProfile.gamesPlayed === 0) setHomePlace((prev) => ({ ...prev, segments: { ...prev.segments, learn: 'basics' } }));
       setProfileLoaded(true);
       // Asks the browser not to clear saved progress when the phone runs low on space
       navigator.storage?.persist?.().catch(() => {});
@@ -757,6 +782,7 @@ export default function App() {
       return null;
     }
 
+    if (safetyWarning) return safetyWarning.arrow;
     if (suggestionsOn && suggestion?.fen === fen) return suggestion;
 
     if (
@@ -783,6 +809,7 @@ export default function App() {
     puzzle.isPuzzleReplying,
     puzzle.puzzleStepIndex,
     showBestMoveArrow,
+    safetyWarning,
     engineHelpSealed,
     coachMove,
     suggestionsOn,
@@ -1132,7 +1159,7 @@ export default function App() {
         }
 
         const updatedProfile: PlayerProfile = {
-          ...profile,
+          ...noteToday(profile, 'games'),
           elo: eloAfter,
           eloHistory: [
             ...profile.eloHistory.slice(-29),
@@ -1165,9 +1192,13 @@ export default function App() {
           brilliantMoves: localBrilliant,
         });
         const updatedProfile: PlayerProfile = {
-          ...profile,
+          ...noteToday(profile, 'games'),
           rivals: nextRivals,
         };
+        setProfile(updatedProfile);
+        await saveProfile(updatedProfile);
+      } else if (mode !== 'analysis' && finalMoves.length > 0) {
+        const updatedProfile = noteToday(profile, 'games');
         setProfile(updatedProfile);
         await saveProfile(updatedProfile);
       }
@@ -1521,10 +1552,30 @@ export default function App() {
         playerColorOverride?: Color;
         /** The friend's move in a live game, already accepted */
         isRemote?: boolean;
+        /** The player has seen the warning about this move. */
+        isConfirmed?: boolean;
       },
     ) => {
       const chess = chessRef.current;
       const fenBefore = chess.fen();
+
+      if (safetyOnRef.current && !options?.isConfirmed && !options?.isPremove && !options?.isRemote) {
+        const risk = findMoveRisk(fenBefore, from, to, promotion);
+        if (risk) {
+          const session = gameSessionIdRef.current;
+          const isReal = await confirmRisk(fenBefore, from + to + (promotion ?? ''), movesRef.current);
+          if (gameSessionIdRef.current !== session || chessRef.current.fen() !== fenBefore) return;
+          if (isReal) {
+            setPendingPromotion(null);
+            setSafetyWarning({
+              ...describeRisk(risk, chess.turn()),
+              arrow: risk.kind === 'loss' ? { from: risk.from, to: risk.square } : null,
+              onPlay: () => void executePlayerMoveRef.current(from, to, promotion, { ...options, isConfirmed: true }),
+            });
+            return;
+          }
+        }
+      }
 
       // The live game has the final say on whether it is my turn and I still have time
       if ((options?.modeOverride ?? mode) === 'live' && !options?.isRemote) {
@@ -1804,6 +1855,16 @@ export default function App() {
     ],
   );
   executePlayerMoveRef.current = executePlayerMove;
+  // A clock leaves no time for questions, and touch-move means the piece has to move anyway
+  safetyOnRef.current =
+    profile.preferences.safetyCheck &&
+    (mode === 'bot' || mode === 'tower') &&
+    !engineHelpSealed &&
+    !clock.hasClock &&
+    tower.towerClockMs === null &&
+    !profile.preferences.touchMoveIronman;
+  // The question belongs to one position
+  useEffect(() => setSafetyWarning(null), [fen, screen]);
 
   // Optional Wizard Voice Command (Web Speech API, gracefully hidden on unsupported browsers)
   const voiceCanAcceptMove =
@@ -2444,6 +2505,15 @@ export default function App() {
     });
   };
 
+  const handleRulesRead = () => {
+    if (profileRef.current.rulesRead) return;
+    setProfile((prev) => {
+      const next: PlayerProfile = { ...prev, rulesRead: true };
+      saveProfile(next).catch(() => {});
+      return next;
+    });
+  };
+
   // The phone's Back button closes what is on top, then leaves the game, and only then the app
   useBackLayer(screen !== 'title', () => {
     if (screen === 'playing' && mode === 'live' && liveSnapshot?.phase === 'playing') {
@@ -2621,6 +2691,7 @@ export default function App() {
               totalMoves={grimoire.playerProgress.totalPlayerMoves}
               isOpponentMoving={grimoire.isOpponentMoving}
               lastFeedback={grimoire.lastFeedback}
+              isMoveShown={grimoire.isMoveShown}
               currentStep={grimoire.currentStep}
               lastOpponentNote={grimoire.lastOpponentNote}
               muted={profile.preferences.muted}
@@ -3143,7 +3214,7 @@ export default function App() {
                     viewMode: profile.preferences.viewMode === '3d' ? '2d' : '3d',
                   });
                 }}
-                onOpenGrimoireLibrary={() => openHome('learn', grimoire.activeTrap?.section === 'attack' ? 'attacks' : 'openings')}
+                onOpenGrimoireLibrary={() => openHome('learn', lessonHome(grimoire.activeTrap))}
                 onResetCamera={() => {
                   audioEngine.playUiClick();
                   setResetCameraNonce((n) => n + 1);
@@ -3225,7 +3296,7 @@ export default function App() {
             movesSan={grimoire.movesSan}
             onSwitchStage={grimoire.switchStage}
             onLaunchTrap={grimoire.launchTrap}
-            onOpenGrimoireLibrary={() => openHome('learn', grimoire.activeTrap?.section === 'attack' ? 'attacks' : 'openings')}
+            onOpenGrimoireLibrary={() => openHome('learn', lessonHome(grimoire.activeTrap))}
           />
         )}
 
@@ -3273,10 +3344,10 @@ export default function App() {
           }}
           playerColor={playerColor}
           onSelectColor={setPlayerColor}
-          onStartGame={(nextMode, color, startFen) =>
+          onStartGame={(nextMode, color, startFen, against) =>
             startOverSaved(() => {
               activeGrandPrixRoundRef.current = null;
-              launchers.handleSwitchGameMode(nextMode, botId, color, startFen);
+              launchers.handleSwitchGameMode(nextMode, against ?? botId, color, startFen);
             })
           }
           towerFloor={tower.towerFloor}
@@ -3303,6 +3374,7 @@ export default function App() {
           onOpenDrill={dojo.launchDojoDrill}
           onOpenLesson={grimoire.launchTrap}
           onVisionScore={handleVisionScore}
+          onRulesRead={handleRulesRead}
           playerName={rivalry.playerName}
           onChangePlayerName={rivalry.handleChangePlayerName}
           friendName={rivalry.friendName}
@@ -3413,6 +3485,14 @@ export default function App() {
         onAccept={(rushMode, challenge) => puzzle.launchRush(rushMode, challenge)}
       />
       <ConfirmDialog request={confirmRequest} onClose={() => setConfirmRequest(null)} />
+      <SafetyPrompt
+        warning={safetyWarning}
+        onClose={() => setSafetyWarning(null)}
+        onTurnOff={() => {
+          setSafetyWarning(null);
+          updatePrefs({ safetyCheck: false });
+        }}
+      />
     </div>
   );
 }

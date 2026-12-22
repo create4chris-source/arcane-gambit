@@ -14,6 +14,7 @@ import {
   findDojoSlip,
   recordDojoCompletion,
 } from '../chess/dojo';
+import { noteToday } from '../chess/todayRecord';
 import { engineClient } from '../chess/engineClient';
 import { buildLastMoveVisual, getSpecialMoveSfxKind } from '../chess/specialMoves';
 import type {
@@ -108,7 +109,7 @@ export function useDojoSession({
 
       setProfile((prev) => {
         const nextDojo = recordDojoCompletion(prev.dojoProgress, drill.id, stars, movesUsed);
-        const next: PlayerProfile = { ...prev, dojoProgress: nextDojo };
+        const next: PlayerProfile = { ...noteToday(prev, 'lessons'), dojoProgress: nextDojo };
         saveProfile(next).catch(() => {});
         return next;
       });

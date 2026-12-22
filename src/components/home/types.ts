@@ -34,7 +34,7 @@ export interface HomeProps {
   onSelectBot: (id: string) => void;
   playerColor: Color;
   onSelectColor: (color: Color) => void;
-  onStartGame: (mode: GameMode, color: Color, startFen?: string | null) => void;
+  onStartGame: (mode: GameMode, color: Color, startFen?: string | null, against?: string) => void;
   towerFloor: number;
   onSelectTowerFloor: (floor: number) => void;
   onStartTower: (floor: number, trial: boolean) => void;
@@ -60,6 +60,7 @@ export interface HomeProps {
   onOpenDrill: (drill: EndgameDrill) => void;
   onOpenLesson: (lesson: TrapSpell, stage: GrimoireStage) => void;
   onVisionScore: (score: number) => void;
+  onRulesRead: () => void;
 
   playerName: string;
   onChangePlayerName: (name: string) => void;

@@ -1,15 +1,15 @@
-import React, { lazy, Suspense, useState } from 'react';
-import { Check, GraduationCap, Star } from 'lucide-react';
+import React, { useState } from 'react';
+import { Check, Star } from 'lucide-react';
 import { Chess, type Color } from 'chess.js';
 import { ENDGAME_DOJO_DRILLS, getTotalDojoStars, MAX_DOJO_STARS } from '../../chess/dojo';
 import { getMasteredTrapCount, TOTAL_GRIMOIRE_SPELLS, TRAP_GRIMOIRE_SPELLS } from '../../chess/grimoire';
 import type { GrimoireSection, TrapSpell } from '../../chess/types';
 import { MiniBoard } from '../MiniBoard';
+import { BasicsPanel } from './BasicsPanel';
+import { OpeningsPanel } from './OpeningsPanel';
 import type { HomeProps } from './types';
 import { Choice, List, Page, PlayButton, Row, Section } from './ui';
 import { VisionTrainer } from './VisionTrainer';
-
-const HowToPlaySheet = lazy(() => import('../HowToPlaySheet').then((m) => ({ default: m.HowToPlaySheet })));
 
 const pictures = new Map<string, string>();
 /** The position the lesson ends in, which is what people recognise it by. */
@@ -27,7 +27,6 @@ function lessonPicture(lesson: TrapSpell): string {
 type Filter = 'all' | Color;
 const Lessons: React.FC<HomeProps & { section: GrimoireSection }> = ({ section, profile, onOpenLesson, onGo }) => {
   const [filter, setFilter] = useState<Filter>('all');
-  const [howTo, setHowTo] = useState(false);
   const { theme, boardColor } = profile.preferences;
   const all = TRAP_GRIMOIRE_SPELLS.filter((t) => t.section === section);
   const progress = profile.grimoireProgress;
@@ -44,19 +43,8 @@ const Lessons: React.FC<HomeProps & { section: GrimoireSection }> = ({ section, 
         )
       }
     >
-      {section === 'opening' && (
-        <List>
-          <Row
-            onClick={() => setHowTo(true)}
-            testId="how-to-play"
-            lead={<GraduationCap className="w-5 h-5 text-[#D4AF37]" aria-hidden="true" />}
-            title="How the pieces move"
-            detail="The rules in a few minutes"
-          />
-        </List>
-      )}
       <Section
-        title={section === 'opening' ? 'Openings and traps' : 'Ways to attack the king'}
+        title={section === 'opening' ? 'Opening traps' : 'Ways to attack the king'}
         note="First you are shown each move and why. Then you play it from memory."
         aside={`${all.filter((t) => progress[t.id]?.mastered).length} of ${all.length}`}
       >
@@ -99,23 +87,11 @@ const Lessons: React.FC<HomeProps & { section: GrimoireSection }> = ({ section, 
       </Section>
       {section === 'attack' && (
         <p className="text-[13px] text-[#9AA3B5]">
-          {getMasteredTrapCount(progress)} of {TOTAL_GRIMOIRE_SPELLS} lessons mastered, openings included.{' '}
-          <button type="button" onClick={() => onGo('learn', 'openings')} className="min-h-[44px] font-semibold text-[#F0D27A] cursor-pointer">
-            See openings
+          {getMasteredTrapCount(progress)} of {TOTAL_GRIMOIRE_SPELLS} lessons mastered, opening traps included.{' '}
+          <button type="button" onClick={() => onGo('learn', 'traps')} className="min-h-[44px] font-semibold text-[#F0D27A] cursor-pointer">
+            See the traps
           </button>
         </p>
-      )}
-      {howTo && (
-        <Suspense fallback={null}>
-          <HowToPlaySheet
-            open
-            onClose={() => setHowTo(false)}
-            onPlay={() => {
-              setHowTo(false);
-              onGo('play', 'bots');
-            }}
-          />
-        </Suspense>
       )}
     </Page>
   );
@@ -188,6 +164,10 @@ const Endgames: React.FC<HomeProps> = ({ profile, onOpenDrill }) => {
 
 export const LearnTab: React.FC<HomeProps> = (props) => {
   switch (props.place.segments.learn) {
+    case 'basics':
+      return <BasicsPanel {...props} />;
+    case 'traps':
+      return <Lessons key="opening" {...props} section="opening" />;
     case 'attacks':
       return <Lessons key="attack" {...props} section="attack" />;
     case 'endgames':
@@ -195,6 +175,6 @@ export const LearnTab: React.FC<HomeProps> = (props) => {
     case 'vision':
       return <VisionTrainer {...props} />;
     default:
-      return <Lessons key="opening" {...props} section="opening" />;
+      return <OpeningsPanel {...props} />;
   }
 };
