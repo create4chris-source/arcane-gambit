@@ -7,3 +7,6 @@ coverage/
 .env*
 !.env.example
 dev-dist/
+test-results/
+playwright-report/
+.phone-check/

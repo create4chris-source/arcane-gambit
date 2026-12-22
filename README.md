@@ -63,6 +63,13 @@ To run the tests, which use Node's built-in test runner:
 npm test
 ```
 
+To play the built app in a phone-sized browser:
+
+```bash
+npx playwright install chromium   # once
+npm run build && npm run test:e2e
+```
+
 To pit two bots against each other and check their strength:
 
 ```bash
