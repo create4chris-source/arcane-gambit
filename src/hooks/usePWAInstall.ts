@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { registerSW } from 'virtual:pwa-register';
+import { watchOfflineReady } from '../services/pwaUpdate';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -24,22 +24,7 @@ export function usePWAInstall() {
     const ua = window.navigator.userAgent.toLowerCase();
     setIsIOS(/iphone|ipad|ipod/.test(ua));
 
-    // Register Service Worker for 100% offline precaching
-    try {
-      registerSW({
-        immediate: true,
-        onOfflineReady() {
-          setOfflineReady(true);
-        },
-        onRegisteredSW(_swUrl, reg) {
-          if (reg && (reg.active || reg.installing || reg.waiting)) {
-            setOfflineReady(true);
-          }
-        },
-      });
-    } catch {
-      // Fallback if SW unsupported in sandbox
-    }
+    const stopWatching = watchOfflineReady(() => setOfflineReady(true));
 
     if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
       setOfflineReady(true);
@@ -62,6 +47,7 @@ export function usePWAInstall() {
     window.addEventListener('offline', onOffline);
 
     return () => {
+      stopWatching();
       window.removeEventListener('beforeinstallprompt', onBeforeInstall);
       window.removeEventListener('appinstalled', onAppInstalled);
       window.removeEventListener('online', onOnline);

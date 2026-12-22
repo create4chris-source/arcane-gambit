@@ -158,6 +158,13 @@ const TRAVEL: Record<
 
 /** Slow devices skip ahead rather than fall behind the on-screen text and sound. */
 const MAX_FRAME_SECONDS = 0.2;
+/** Ambient motion (title orbit, glowing pieces) draws at about 30fps to spare phone GPUs. */
+const AMBIENT_FRAME_MS = 31;
+const FULL_RATE_HOLD_MS = 250;
+/** Resolution steps down when most frames in a window arrive late. */
+const PACE_WINDOW_FRAMES = 40;
+const PACE_SLOW_AMBIENT_MS = 45;
+const PACE_SLOW_ACTIVE_MS = 26;
 
 /** The mating move is stretched to this many simulated seconds, then slowed further. */
 const MATE_APPROACH_DURATION = 0.5;
@@ -397,7 +404,8 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.12;
-    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+    let pixelRatio = isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+    renderer.setPixelRatio(pixelRatio);
     renderer.shadowMap.enabled = !isSoftwareGl;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -3147,6 +3155,10 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
     let loopActive = false;
     let lastTickMs = performance.now();
     let titleOrbitAngle = 0.42;
+    let ambientOnly = false;
+    let fullRateUntil = 0;
+    let paceFrames = 0;
+    let paceSlowFrames = 0;
     let lastBadgeEmit = 0;
 
     function afterDraw(cb: () => void) {
@@ -3218,6 +3230,7 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
 
     function stepSimulation(rawDt: number): boolean {
       let keepAnimating = false;
+      let ambient = false;
 
       // Time Dilation: 0.35x Slow-Motion Checkmate Finisher (1.4s) or 280ms capture Hit-Stop
       let simDt = rawDt;
@@ -3270,7 +3283,7 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
           const wave = Math.sin(nowSec * currentFinishBundle.pulseSpeed) * currentFinishBundle.pulseAmplitude;
           whiteBodyMat.emissiveIntensity = Math.max(0.15, currentFinishBundle.whiteEmissiveIntensity + wave * 0.6);
           blackBodyMat.emissiveIntensity = Math.max(0.25, currentFinishBundle.blackEmissiveIntensity + wave);
-          keepAnimating = true;
+          ambient = true;
         }
       }
 
@@ -3278,7 +3291,7 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
       if (stateRef.current.isTitleMode && !isSoftwareGl && !prefersReducedMotion) {
         titleOrbitAngle += rawDt * 0.085;
         applyTitleCamera(titleOrbitAngle);
-        keepAnimating = true;
+        ambient = true;
       }
 
       // Piece-specific & special-move animations
@@ -3841,11 +3854,31 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
       }
 
       updateBadgeProjection();
-      return keepAnimating;
+      ambientOnly = ambient && !keepAnimating;
+      return keepAnimating || ambient;
+    }
+
+    // Lowers the drawing resolution on devices that cannot keep up
+    function trackPace(gapMs: number, slowMs: number) {
+      if (isSoftwareGl || pixelRatio <= 1 || gapMs > 1000) return;
+      paceFrames++;
+      if (gapMs > slowMs) paceSlowFrames++;
+      if (paceFrames < PACE_WINDOW_FRAMES) return;
+      if (paceSlowFrames > PACE_WINDOW_FRAMES / 2) {
+        pixelRatio = Math.max(1, pixelRatio * 0.8);
+        renderer.setPixelRatio(pixelRatio);
+      }
+      paceFrames = 0;
+      paceSlowFrames = 0;
     }
 
     function requestRender() {
-      if (disposed || loopActive) return;
+      if (disposed) return;
+      if (loopActive) {
+        // Camera drags must stay smooth; the title orbit also lands here but stays at the ambient rate
+        if (!stateRef.current.isTitleMode) fullRateUntil = performance.now() + FULL_RATE_HOLD_MS;
+        return;
+      }
       if (renderBusy) {
         renderDirty = true;
         return;
@@ -3875,6 +3908,12 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
     function tickLoop() {
       if (disposed) return;
       const now = performance.now();
+      const throttled = ambientOnly && now >= fullRateUntil;
+      if (throttled && now - lastTickMs < AMBIENT_FRAME_MS) {
+        frameId = requestAnimationFrame(tickLoop);
+        return;
+      }
+      trackPace(now - lastTickMs, throttled ? PACE_SLOW_AMBIENT_MS : PACE_SLOW_ACTIVE_MS);
       const dt = Math.min((now - lastTickMs) / 1000, MAX_FRAME_SECONDS);
       lastTickMs = now;
       const keepGoing = stepSimulation(dt);
