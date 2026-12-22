@@ -64,6 +64,29 @@ export const OPENING_BOOK_LINES: OpeningEntry[] = [
   { name: 'English Opening: Symmetrical', moves: ['c2c4', 'c7c5', 'b1c3', 'b8c6', 'g2g3', 'g7g6'] },
   { name: 'Réti Opening', moves: ['g1f3', 'd7d5', 'c2c4', 'e7e6', 'g2g3', 'g8f6'] },
   { name: "Bird's Opening", moves: ['f2f4', 'd7d5', 'g1f3', 'g8f6', 'e2e3', 'g7g6'] },
+
+  // Names shown as soon as the defining move is played
+  { name: "Petrov's Defense", moves: ['e2e4', 'e7e5', 'g1f3', 'g8f6'] },
+  { name: 'Philidor Defense', moves: ['e2e4', 'e7e5', 'g1f3', 'd7d6'] },
+  { name: 'Scotch Game', moves: ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'd2d4'] },
+  { name: 'Four Knights Game', moves: ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'b1c3', 'g8f6'] },
+  { name: 'Italian Game: Two Knights Defense', moves: ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'g8f6'] },
+  { name: 'Italian Game: Giuoco Piano', moves: ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'f8c5'] },
+  { name: 'Vienna Game', moves: ['e2e4', 'e7e5', 'b1c3'] },
+  { name: "King's Gambit", moves: ['e2e4', 'e7e5', 'f2f4'] },
+  { name: 'French Defense', moves: ['e2e4', 'e7e6'] },
+  { name: 'Caro-Kann Defense', moves: ['e2e4', 'c7c6'] },
+  { name: 'Scandinavian Defense', moves: ['e2e4', 'd7d5'] },
+  { name: 'Pirc Defense', moves: ['e2e4', 'd7d6'] },
+  { name: "Alekhine's Defense", moves: ['e2e4', 'g8f6'] },
+  { name: "Queen's Gambit Declined", moves: ['d2d4', 'd7d5', 'c2c4', 'e7e6'] },
+  { name: "Queen's Gambit Accepted", moves: ['d2d4', 'd7d5', 'c2c4', 'd5c4'] },
+  { name: 'Slav Defense', moves: ['d2d4', 'd7d5', 'c2c4', 'c7c6'] },
+  { name: 'London System', moves: ['d2d4', 'd7d5', 'c1f4'] },
+  { name: 'Dutch Defense', moves: ['d2d4', 'f7f5'] },
+  { name: 'English Opening', moves: ['c2c4'] },
+  { name: 'Réti Opening', moves: ['g1f3'] },
+  { name: "Bird's Opening", moves: ['f2f4'] },
 ];
 
 interface BookNode {

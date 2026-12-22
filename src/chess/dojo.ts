@@ -8,23 +8,24 @@ import type {
   EndgameDrill,
   RuleOfSquareBounds,
 } from './types';
+import { EXTRA_ENDGAME_DRILLS } from './endgameLessons';
 
 const FILES = 'abcdefgh';
 
-export const ENDGAME_DOJO_DRILLS: EndgameDrill[] = [
+const ALL_DRILLS: EndgameDrill[] = [
   {
     id: 'dojo-kq-mate',
     order: 1,
     title: 'King & Queen Checkmate',
-    subtitle: 'Force checkmate in 10 moves or fewer without stalemating.',
+    subtitle: 'Force checkmate in 14 moves or fewer without stalemating.',
     category: 'Checkmate',
     difficulty: 'Fundamentals',
     fen: '8/8/8/4k3/8/8/3Q4/4K3 w - - 0 1',
     playerColor: 'w',
     objective: 'checkmate',
-    objectiveLabel: 'Mate in ≤ 10',
-    maxMoves: 10,
-    starThresholds: [7, 9, 10],
+    objectiveLabel: 'Mate in ≤ 14',
+    maxMoves: 14,
+    starThresholds: [9, 11, 14],
     openingTip:
       'Keep your Queen a knight-jump from the enemy King to shrink its cage, then march your King in for mate.',
   },
@@ -38,9 +39,9 @@ export const ENDGAME_DOJO_DRILLS: EndgameDrill[] = [
     fen: '8/8/4k3/8/8/8/1R6/4K3 w - - 0 1',
     playerColor: 'w',
     objective: 'checkmate',
-    objectiveLabel: 'Mate in ≤ 16',
-    maxMoves: 16,
-    starThresholds: [11, 14, 16],
+    objectiveLabel: 'Mate in ≤ 24',
+    maxMoves: 24,
+    starThresholds: [17, 20, 24],
     openingTip:
       'Use your Rook to slice the board in half, then step your King into opposition before delivering a rank check.',
   },
@@ -51,14 +52,14 @@ export const ENDGAME_DOJO_DRILLS: EndgameDrill[] = [
     subtitle: 'Lead with your King, seize direct opposition, and escort the pawn home.',
     category: 'Pawn Endgame',
     difficulty: 'Fundamentals',
-    fen: '4k3/8/8/8/4P3/4K3/8/8 w - - 0 1',
+    fen: '4k3/8/8/8/8/3K4/4P3/8 w - - 0 1',
     playerColor: 'w',
     objective: 'promote_safely',
     objectiveLabel: 'Promote Safely',
-    maxMoves: 16,
-    starThresholds: [9, 12, 16],
+    maxMoves: 22,
+    starThresholds: [13, 17, 22],
     openingTip:
-      'Lead with your King ahead of the e-pawn to seize key squares and direct opposition before pushing.',
+      'Leave the pawn at home and walk your King in front of it. Pushing to e4 now throws the win away.',
   },
   {
     id: 'dojo-rule-of-square',
@@ -80,17 +81,17 @@ export const ENDGAME_DOJO_DRILLS: EndgameDrill[] = [
     id: 'dojo-lucena',
     order: 5,
     title: 'Lucena Position — The Bridge',
-    subtitle: 'Cut off the King, lift your Rook to the 4th rank, and build the winning bridge.',
+    subtitle: 'Push the King one file away, lift your Rook to the 4th rank, and build the bridge.',
     category: 'Rook Endgame',
     difficulty: 'Master',
-    fen: '3K4/3P1k2/8/8/8/8/r7/4R3 w - - 0 1',
+    fen: '3K4/3P1k2/8/8/8/8/2r5/4R3 w - - 0 1',
     playerColor: 'w',
     objective: 'promote_safely',
     objectiveLabel: 'Build Bridge & Promote',
     maxMoves: 16,
-    starThresholds: [8, 12, 16],
+    starThresholds: [11, 13, 16],
     openingTip:
-      'Lift your Rook to the 4th rank (Re4!) first so it can later step onto d4 to shield your King from vertical checks.',
+      'Check with Rf1+ first to push the King away. After Kg7, play Rf4! so the Rook can later step in on d4 and block the checks.',
   },
   {
     id: 'dojo-philidor',
@@ -113,14 +114,14 @@ export const ENDGAME_DOJO_DRILLS: EndgameDrill[] = [
     order: 7,
     title: 'Zugzwang Trap',
     subtitle: 'Force the enemy King into Zugzwang so every legal move abandons its pawn.',
-    category: 'Tactical Trap',
+    category: 'Pawn Endgame',
     difficulty: 'Intermediate',
     fen: '8/3k4/3p4/1K1P4/8/8/8/8 w - - 0 1',
     playerColor: 'w',
     objective: 'win_pawn_or_promote',
     objectiveLabel: 'Win the d6 Pawn',
     maxMoves: 12,
-    starThresholds: [4, 7, 12],
+    starThresholds: [5, 8, 12],
     openingTip:
       'Step your King toward b6 and c6/c7 to strip away every waiting move until Black must abandon the d6 pawn.',
   },
@@ -134,13 +135,33 @@ export const ENDGAME_DOJO_DRILLS: EndgameDrill[] = [
     fen: '8/8/8/4k3/8/8/2BB4/4K3 w - - 0 1',
     playerColor: 'w',
     objective: 'checkmate',
-    objectiveLabel: 'Mate in ≤ 26',
-    maxMoves: 26,
-    starThresholds: [16, 21, 26],
+    objectiveLabel: 'Mate in ≤ 30',
+    maxMoves: 30,
+    starThresholds: [20, 25, 30],
     openingTip:
       'Place your Bishops side-by-side to form an impassable diagonal wall, then bring your King up to herd the enemy King into a corner.',
   },
+  ...EXTRA_ENDGAME_DRILLS,
 ];
+
+const CATEGORY_ORDER: EndgameDrill['category'][] = [
+  'Checkmate',
+  'Pawn Endgame',
+  'Rook Endgame',
+  'Queen Endgame',
+  'Bishop Endgame',
+];
+const DIFFICULTY_ORDER: EndgameDrill['difficulty'][] = ['Fundamentals', 'Intermediate', 'Master'];
+
+/** Every drill, grouped by category and easiest first, numbered in the order it is shown. */
+export const ENDGAME_DOJO_DRILLS: EndgameDrill[] = [...ALL_DRILLS]
+  .sort(
+    (a, b) =>
+      CATEGORY_ORDER.indexOf(a.category) - CATEGORY_ORDER.indexOf(b.category) ||
+      DIFFICULTY_ORDER.indexOf(a.difficulty) - DIFFICULTY_ORDER.indexOf(b.difficulty) ||
+      a.order - b.order,
+  )
+  .map((drill, i) => ({ ...drill, order: i + 1 }));
 
 export const MAX_DOJO_STARS = ENDGAME_DOJO_DRILLS.length * 3;
 
@@ -330,7 +351,7 @@ function dedupeSquares(list: DojoOverlaySquare[]): DojoOverlaySquare[] {
 
 /**
  * Dynamically calculates illuminated Coach Overlay key squares and a crisp
- * 1-sentence tactical tip tailored to the live position in each of the 8 drills.
+ * 1-sentence tactical tip tailored to the live position in each drill.
  */
 export function computeDojoCoachGuide(
   drill: EndgameDrill,
@@ -356,6 +377,15 @@ export function computeDojoCoachGuide(
 
   const mk = sqToCoords(myKingSq);
   const ek = sqToCoords(enemyKingSq);
+
+  if (drill.coach) {
+    const { squares: keySquares, tip } = drill.coach(chess, playerMovesPlayed);
+    return {
+      squares: dedupeSquares(keySquares),
+      ruleOfSquare: null,
+      tip: playerMovesPlayed === 0 ? drill.openingTip : tip,
+    };
+  }
 
   switch (drill.id) {
     case 'dojo-kq-mate': {
@@ -504,11 +534,16 @@ export function computeDojoCoachGuide(
       const rookSq = findPieces(chess, pColor, 'r')[0];
       const pawnSq = findPieces(chess, pColor, 'p')[0];
       const rookOn4th = rookSq ? sqToCoords(rookSq).rank === 3 : false;
+      const kingPushedAway = ek.file >= 6;
 
       // Key Lucena squares: promotion square d8, 4th-rank bridge e4 & d4, King shelter c7/c6/d5
       squares.push({ square: 'd8', tone: 'gold', label: 'Queen' });
       if (!rookOn4th) {
-        squares.push({ square: 'e4', tone: 'cyan', label: 'Bridge' });
+        squares.push(
+          kingPushedAway
+            ? { square: 'f4', tone: 'cyan', label: 'Bridge' }
+            : { square: 'f1', tone: 'cyan', label: 'Check' },
+        );
         squares.push({ square: 'd4', tone: 'emerald' });
       } else {
         squares.push({ square: 'd4', tone: 'cyan', label: 'Shield' });
@@ -525,14 +560,14 @@ export function computeDojoCoachGuide(
         tip = drill.openingTip;
       } else if (!pawnSq) {
         tip = 'Promotion achieved — clean conversion!';
-      } else if (!rookOn4th && mk.rank === 7) {
-        tip = 'First lift your Rook to the 4th rank (e4) before stepping your King out — that prepares the bridge!';
-      } else if (rookOn4th && mk.rank >= 6) {
-        tip = 'Bridge ready on the 4th rank! Zigzag your King out via c7–d6–c6–d5 while keeping the d8 square free.';
-      } else if (rookOn4th && mk.rank <= 5) {
-        tip = 'When Black checks along the d-file or c-file, slide your Rook to d4 to block and seal promotion!';
+      } else if (!rookOn4th && mk.rank === 7 && kingPushedAway) {
+        tip = 'The King is cut off. Lift your Rook to f4 before your own King steps out.';
+      } else if (rookOn4th && mk.rank === 7) {
+        tip = 'The bridge is ready. Step out with Ke7 and walk toward d6 while Black gives checks.';
+      } else if (rookOn4th) {
+        tip = 'Walk down toward the 5th rank, always next to the pawn. When a check comes on the d-file, block it with Rd4.';
       } else {
-        tip = 'Keep Black’s King cut off and shepherd your King out of the d8 square so the pawn can queen.';
+        tip = 'Your King must leave d8 so the pawn can queen. Check Black’s King away from the e-file first.';
       }
       return { squares: dedupeSquares(squares), ruleOfSquare: null, tip };
     }
@@ -624,7 +659,23 @@ export function computeDojoCoachGuide(
       }
       return { squares: dedupeSquares(squares), ruleOfSquare: null, tip };
     }
+
+    default:
+      return { squares: [], ruleOfSquare: null, tip: drill.openingTip };
   }
+}
+
+/**
+ * Tells the player when a move gave away the result the drill asks for.
+ * `evalCp` is the engine score from White's side with the player to move.
+ */
+export function findDojoSlip(drill: EndgameDrill, evalCp: number): string | null {
+  const own = drill.playerColor === 'w' ? evalCp : -evalCp;
+  if (drill.objective === 'hold_draw') {
+    return own < -400 ? 'That move loses against best play. Undo it and look for the drawing move.' : null;
+  }
+  if (own < -400) return 'That move turns the game around, and you are now losing. Undo and look again.';
+  return own < 150 ? 'That move lets the win slip. With best play this is now a draw. Undo and look again.' : null;
 }
 
 export interface DojoEvaluationResult {
@@ -671,7 +722,9 @@ export function evaluateDojoState(
     if (drill.objective === 'hold_draw') {
       return {
         status: 'won',
-        reason: 'Textbook Philidor draw achieved!',
+        reason: chess.isStalemate()
+          ? 'Stalemate! You saved half a point.'
+          : 'Draw secured. That is exactly the result you wanted.',
         stars: 3,
       };
     }
@@ -679,7 +732,7 @@ export function evaluateDojoState(
       status: 'failed',
       reason: chess.isStalemate()
         ? 'Stalemate! Leave the enemy King a legal square until the mating blow.'
-        : 'Position ended in a draw — reset and convert the win!',
+        : 'The game ended in a draw. Reset and look for the win.',
     };
   }
 
@@ -736,36 +789,68 @@ export function evaluateDojoState(
     const enemyQueens = findPieces(chess, eColor, 'q');
     const myRooks = findPieces(chess, pColor, 'r');
 
-    // Won the extra pawn cleanly while keeping own Rook!
-    if (enemyPawns.length === 0 && enemyQueens.length === 0 && myRooks.length > 0 && chess.turn() === pColor) {
+    // The pawn that could win the game is gone, and no Rook is left unanswered
+    const enemyRooks = findPieces(chess, eColor, 'r');
+    if (
+      enemyPawns.length === 0 &&
+      enemyQueens.length === 0 &&
+      enemyRooks.length <= myRooks.length &&
+      chess.turn() === pColor
+    ) {
       return {
         status: 'won',
-        reason: 'Extra pawn eliminated — drawn Rook endgame secured!',
+        reason: 'The last dangerous pawn is gone. The draw is safe.',
         stars: 3,
       };
     }
 
-    // Failed if White promoted safely and Black has no counter-check draw
-    if (enemyQueens.length > 0 && chess.turn() === pColor && !chess.inCheck()) {
+    // Failed if the opponent got a new Queen and no Queen of our own is there or about to appear
+    const startQueens = findPieces(new Chess(drill.fen), eColor, 'q').length;
+    const ownQueenComing =
+      findPieces(chess, pColor, 'q').length > 0 ||
+      chess.moves({ verbose: true }).some((m) => m.promotion === 'q');
+    if (enemyQueens.length > startQueens && chess.turn() === pColor && !ownQueenComing) {
       return {
         status: 'failed',
-        reason: 'White promoted the pawn — guard the 6th rank early, then switch to back-rank checks!',
+        reason: 'The pawn promoted. Undo or reset and look for the move that stops it earlier.',
       };
     }
 
-    // Survived full 12-move Philidor gauntlet!
+    // Survived the full move count
     if (playerMovesPlayed >= drill.maxMoves && chess.turn() === pColor) {
-      const whitePawnRank = enemyPawns[0] ? sqToCoords(enemyPawns[0]).rank : 0;
-      const stars: 1 | 2 | 3 =
-        myRooks.length > 0 && whitePawnRank <= 5
-          ? 3
-          : myRooks.length > 0
-            ? 2
-            : 1;
       return {
         status: 'won',
-        reason: `Fortress held for ${playerMovesPlayed} moves against the Grandmaster!`,
-        stars,
+        reason: `You held for ${playerMovesPlayed} moves against the Grandmaster!`,
+        stars: 3,
+      };
+    }
+  }
+
+  if (drill.objective === 'win_piece' && chess.turn() === pColor) {
+    const enemyPieces = (['q', 'r', 'b', 'n'] as const).flatMap((t) => findPieces(chess, eColor, t));
+    const myMajors = [...findPieces(chess, pColor, 'q'), ...findPieces(chess, pColor, 'r')];
+    if (myMajors.length === 0) {
+      return { status: 'failed', reason: 'You lost your last heavy piece. Reset and try again.' };
+    }
+    if (enemyPieces.length === 0) {
+      return {
+        status: 'won',
+        reason: `Rook won in ${playerMovesPlayed} moves. The rest is easy.`,
+        stars: calcStarsByMoves(drill, playerMovesPlayed),
+      };
+    }
+  }
+
+  if (drill.objective === 'stop_pawn' && chess.turn() === pColor) {
+    if (findPieces(chess, pColor, 'q').length === 0) {
+      return { status: 'failed', reason: 'Your Queen is gone, and the win went with it. Reset and try again.' };
+    }
+    const enemyLeft = findPieces(chess, eColor).length;
+    if (enemyLeft === 1) {
+      return {
+        status: 'won',
+        reason: `Pawn stopped in ${playerMovesPlayed} moves. Queen against bare King is a win.`,
+        stars: calcStarsByMoves(drill, playerMovesPlayed),
       };
     }
   }

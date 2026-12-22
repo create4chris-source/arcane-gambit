@@ -1,5 +1,6 @@
 import { shouldAwardIronmanLaurel } from '../chess/competitiveRules';
 import type { MatchSummary } from '../chess/types';
+import { getResultTitle } from '../chess/review';
 
 function drawRoundedRect(
   ctx: CanvasRenderingContext2D,
@@ -189,11 +190,7 @@ export function renderWhatsAppBattleCardCanvas(
 
   // Result Headline
   const headline =
-    summary.result === 'win'
-      ? 'VICTORY'
-      : summary.result === 'draw'
-        ? 'DRAWN DUEL'
-        : 'DEFEAT';
+    summary.result === 'draw' ? 'DRAWN DUEL' : getResultTitle(summary).toUpperCase();
   ctx.fillStyle =
     summary.result === 'win' ? '#F4EFE6' : summary.result === 'draw' ? '#D6DBE6' : '#FCA5A5';
   ctx.font = '700 80px "Cinzel", Georgia, serif';

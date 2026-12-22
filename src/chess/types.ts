@@ -1,4 +1,4 @@
-import type { Color, PieceSymbol, Square } from 'chess.js';
+import type { Chess, Color, PieceSymbol, Square } from 'chess.js';
 
 export type GameMode = 'bot' | 'tower' | 'whatsapp_rivalry' | 'pass_and_play' | 'analysis';
 
@@ -425,13 +425,29 @@ export type DojoDrillId =
   | 'dojo-lucena'
   | 'dojo-philidor'
   | 'dojo-zugzwang'
-  | 'dojo-two-bishops';
+  | 'dojo-two-bishops'
+  | 'dojo-ladder'
+  | 'dojo-bishop-knight'
+  | 'dojo-opposition-defense'
+  | 'dojo-rook-pawn'
+  | 'dojo-breakthrough'
+  | 'dojo-triangulation'
+  | 'dojo-outside-passer'
+  | 'dojo-reti'
+  | 'dojo-rook-skewer'
+  | 'dojo-vancura'
+  | 'dojo-queen-vs-pawn'
+  | 'dojo-queen-stalemate'
+  | 'dojo-queen-vs-rook'
+  | 'dojo-wrong-bishop';
 
 export type DojoObjective =
   | 'checkmate'
   | 'promote_safely'
   | 'hold_draw'
-  | 'win_pawn_or_promote';
+  | 'win_pawn_or_promote'
+  | 'win_piece'
+  | 'stop_pawn';
 
 export interface DojoDrillRecord {
   stars: 1 | 2 | 3;
@@ -470,7 +486,7 @@ export interface EndgameDrill {
   order: number;
   title: string;
   subtitle: string;
-  category: 'Checkmate' | 'Pawn Endgame' | 'Rook Endgame' | 'Tactical Trap';
+  category: 'Checkmate' | 'Pawn Endgame' | 'Rook Endgame' | 'Queen Endgame' | 'Bishop Endgame';
   difficulty: 'Fundamentals' | 'Intermediate' | 'Master';
   fen: string;
   playerColor: Color;
@@ -479,6 +495,8 @@ export interface EndgameDrill {
   maxMoves: number;
   starThresholds: [number, number, number]; // [3-star max moves, 2-star max moves, 1-star max moves]
   openingTip: string;
+  /** Position-aware squares and tip, for drills that keep their coaching with their data. */
+  coach?: (chess: Chess, playerMovesPlayed: number) => { squares: DojoOverlaySquare[]; tip: string };
 }
 
 export type TrapSpellId =
@@ -489,7 +507,36 @@ export type TrapSpellId =
   | 'englund-gambit-trap'
   | 'halosar-trap'
   | 'stafford-gambit'
-  | 'noahs-ark-trap';
+  | 'noahs-ark-trap'
+  | LessonSpellId;
+
+export type LessonSpellId =
+  | 'stop-fried-liver'
+  | 'petrov-copycat'
+  | 'damiano-punish'
+  | 'fishing-pole'
+  | 'mortimer-trap'
+  | 'vienna-gambit'
+  | 'siberian-trap'
+  | 'caro-smothered'
+  | 'tennison-gambit'
+  | 'qga-punish'
+  | 'elephant-trap'
+  | 'lasker-trap'
+  | 'kieninger-trap'
+  | 'back-rank-deflection'
+  | 'smothered-mate'
+  | 'anastasia-mate'
+  | 'arabian-mate'
+  | 'boden-mate'
+  | 'opera-mate'
+  | 'greek-gift'
+  | 'royal-fork'
+  | 'windmill'
+  | 'double-bishop-sacrifice';
+
+/** Openings start from move one. Attacks start from a middlegame position. */
+export type GrimoireSection = 'opening' | 'attack';
 
 export type GrimoireStage = 'learn' | 'cast';
 
@@ -511,6 +558,11 @@ export interface TrapSpell {
   hook: string;
   finisherLabel: string; // e.g. "Forced Checkmate", "Bishop Trapped", "Queen Fork"
   steps: TrapStep[];
+  section: GrimoireSection;
+  /** Start position for lessons that do not begin at move one. */
+  startFen?: string;
+  /** How sound the idea is and what to do when the opponent does not fall for it. */
+  caution?: string;
 }
 
 export interface GrimoireTrapRecord {

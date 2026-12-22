@@ -159,7 +159,7 @@ export function useGrimoireSession({
       }
       const sid = ++gameSessionIdRef.current;
 
-      const chess = new Chess();
+      const chess = new Chess(trap.startFen);
       chessRef.current = chess;
 
       setActiveTrap(trap);

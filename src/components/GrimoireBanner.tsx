@@ -147,7 +147,7 @@ export const GrimoireBanner: React.FC<GrimoireBannerProps> = ({
               <AlertTriangle className="w-4 h-4 text-[#FFA94D] shrink-0 mt-0.5" />
               <div className="min-w-0 flex-1">
                 <div className="font-semibold text-[#FFD9AA]">
-                  Not that square — follow the glowing spell guide!
+                  Not that move. Follow the arrow.
                 </div>
                 {currentStep && (
                   <p className="text-[12px] text-[#FFE8CC]/90 mt-0.5">
@@ -175,7 +175,7 @@ export const GrimoireBanner: React.FC<GrimoireBannerProps> = ({
                   </div>
                 ) : (
                   <div className="text-[12px] text-[#D4AF37] font-medium">
-                    Watching opponent take the bait…
+                    Opponent is replying…
                   </div>
                 )}
               </div>
@@ -198,7 +198,7 @@ export const GrimoireBanner: React.FC<GrimoireBannerProps> = ({
             <>
               <AlertTriangle className="w-4 h-4 text-[#FFA94D] shrink-0" />
               <p className="min-w-0 flex-1">
-                Spell fizzled — that wasn&apos;t the trap line. Try the exact move from memory!
+                That isn&apos;t the lesson move. Try to remember what came next.
               </p>
             </>
           ) : (
@@ -206,7 +206,7 @@ export const GrimoireBanner: React.FC<GrimoireBannerProps> = ({
               <Flame className="w-4 h-4 text-[#D4AF37] shrink-0" />
               <p className="min-w-0 flex-1">
                 <strong className="text-[#E8C967]">Cast It Live:</strong> Hints off. Execute the
-                full trap from memory to earn your mastery stamp.
+                full line from memory to earn your mastery stamp.
               </p>
             </>
           )}

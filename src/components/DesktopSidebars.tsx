@@ -11,7 +11,7 @@ import {
   ScrollText,
   Star,
 } from 'lucide-react';
-import { getNextDojoDrill, getTotalDojoStars, MAX_DOJO_STARS } from '../chess/dojo';
+import { ENDGAME_DOJO_DRILLS, getNextDojoDrill, getTotalDojoStars, MAX_DOJO_STARS } from '../chess/dojo';
 import {
   getMasteredTrapCount,
   getNextTrapSpell,
@@ -302,7 +302,7 @@ export const DojoChronicleSidebar: React.FC<DojoChronicleSidebarProps> = ({
           className="ui-press w-full min-h-[44px] px-3 rounded-xl bg-[#0F131E] hover:bg-[#192033] border border-white/10 text-[#A9B1C2] hover:text-[#F3EFE6] text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer"
         >
           <GraduationCap className="w-3.5 h-3.5 text-[#E8C967]" />
-          <span>All 8 Endgame Drills</span>
+          <span>All {ENDGAME_DOJO_DRILLS.length} Endgame Drills</span>
         </button>
       </div>
     </aside>
@@ -446,7 +446,7 @@ export const GrimoireChronicleSidebar: React.FC<GrimoireChronicleSidebarProps> =
           className="ui-press w-full min-h-[44px] px-3 rounded-xl bg-[#0F131E] hover:bg-[#192033] border border-white/[0.08] text-[#9AA3B5] hover:text-[#F4EFE6] text-[12px] font-medium flex items-center justify-center gap-1.5 cursor-pointer"
         >
           <ScrollText className="w-3.5 h-3.5 text-[#D4AF37]" />
-          <span>All 8 Trap Spells</span>
+          <span>All {TOTAL_GRIMOIRE_SPELLS} Lessons</span>
         </button>
       </div>
     </aside>

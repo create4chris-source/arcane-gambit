@@ -660,9 +660,9 @@ test('Wizard DNA assigns distinct archetypes based on dominant axis', () => {
   assert.equal(reaperReport.archetype.title, 'Endgame Reaper');
 });
 
-test('Endgame Dojo has 8 valid FIDE drills with live Coach Overlay squares and tactical tips', () => {
-  assert.equal(ENDGAME_DOJO_DRILLS.length, 8);
-  assert.equal(MAX_DOJO_STARS, 24);
+test('Endgame Dojo has 22 valid FIDE drills with live Coach Overlay squares and tactical tips', () => {
+  assert.equal(ENDGAME_DOJO_DRILLS.length, 22);
+  assert.equal(MAX_DOJO_STARS, 66);
 
   for (const drill of ENDGAME_DOJO_DRILLS) {
     const chess = new Chess(drill.fen);
@@ -716,9 +716,9 @@ test('Endgame Dojo star mastery, evaluation rules, and IndexedDB progress persis
   assert.equal(res3.status, 'won');
   assert.equal(res3.stars, 3);
 
-  // Deliver checkmate in 8 moves -> 2 Gold Stars; 10 moves -> 1 Gold Star
-  assert.equal(evaluateDojoState(kqDrill, mateBoard, 8).stars, 2);
-  assert.equal(evaluateDojoState(kqDrill, mateBoard, 10).stars, 1);
+  // Deliver checkmate in 11 moves -> 2 Gold Stars; 14 moves -> 1 Gold Star
+  assert.equal(evaluateDojoState(kqDrill, mateBoard, 11).stars, 2);
+  assert.equal(evaluateDojoState(kqDrill, mateBoard, 14).stars, 1);
 
   // Stalemate fails a winning drill
   const staleBoard = new Chess('7k/5Q2/6K1/8/8/8/8/8 b - - 0 1');
@@ -726,7 +726,7 @@ test('Endgame Dojo star mastery, evaluation rules, and IndexedDB progress persis
 
   // Exceeding move limit fails the drill
   const activeBoard = new Chess(kqDrill.fen);
-  assert.equal(evaluateDojoState(kqDrill, activeBoard, 10).status, 'failed');
+  assert.equal(evaluateDojoState(kqDrill, activeBoard, 14).status, 'failed');
 
   // Philidor Defense awards 3 stars on draw or eliminating White's extra pawn
   const philidorDrill = getDojoDrillById('dojo-philidor');

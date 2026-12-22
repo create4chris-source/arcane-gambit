@@ -47,6 +47,7 @@ import type {
   ProfileBorderId,
   ThemeId,
 } from '../chess/types';
+import { getResultTitle } from '../chess/review';
 import { getRivalAverageAccuracy } from '../chess/rivalry';
 import { THEME_LIST } from '../services/themes';
 import { BottomSheet } from './BottomSheet';
@@ -1102,7 +1103,7 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
                                   : 'text-[#F0C15C]'
                             }`}
                           >
-                            {m.result === 'win' ? 'Victory' : m.result === 'loss' ? 'Defeat' : 'Draw'}
+                            {getResultTitle(m)}
                           </span>
                           <span className="text-[#F3EFE6] font-medium truncate">
                             vs {m.botName}

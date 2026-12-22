@@ -1,5 +1,5 @@
 import type { Color } from 'chess.js';
-import type { EvaluatedMove, MoveClassification } from './types';
+import type { EvaluatedMove, MatchSummary, MoveClassification } from './types';
 
 export interface TurningPoint {
   ply: number;
@@ -139,4 +139,13 @@ export function evalToWhitePercent(cp: number, mateIn: number | null): number {
   // Logistic mapping clamped smoothly between 4% and 96%
   const sigmoid = 1 / (1 + Math.exp(-cp / 320));
   return Math.max(4, Math.min(96, sigmoid * 100));
+}
+
+/** Headline for a finished game. Two people on one phone get a winner, not a "Defeat". */
+export function getResultTitle(summary: Pick<MatchSummary, 'mode' | 'result'>): string {
+  if (summary.result === 'draw') return 'Draw';
+  if (summary.mode === 'pass_and_play' || summary.mode === 'analysis') {
+    return summary.result === 'win' ? 'White wins' : 'Black wins';
+  }
+  return summary.result === 'win' ? 'Victory' : 'Defeat';
 }

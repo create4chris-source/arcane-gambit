@@ -6,6 +6,7 @@ import {
   EyeOff,
   GraduationCap,
   Grid2x2,
+  Lightbulb,
   RotateCcw,
   Undo2,
 } from 'lucide-react';
@@ -15,6 +16,9 @@ interface DojoBottomDockProps {
   viewMode: ViewMode;
   coachOverlayEnabled: boolean;
   canUndo: boolean;
+  canHint: boolean;
+  isHintLoading: boolean;
+  onHint: () => void;
   onToggleCoachOverlay: () => void;
   onUndo: () => void;
   onResetDrill: () => void;
@@ -27,6 +31,9 @@ export const DojoBottomDock: React.FC<DojoBottomDockProps> = ({
   viewMode,
   coachOverlayEnabled,
   canUndo,
+  canHint,
+  isHintLoading,
+  onHint,
   onToggleCoachOverlay,
   onUndo,
   onResetDrill,
@@ -56,6 +63,23 @@ export const DojoBottomDock: React.FC<DojoBottomDockProps> = ({
           <EyeOff className="w-[18px] h-[18px]" />
         )}
         <span className="text-[12px] font-medium leading-none">Coach</span>
+      </button>
+
+      {/* Best move as an arrow */}
+      <button
+        type="button"
+        onClick={onHint}
+        disabled={!canHint}
+        data-testid="dojo-hint"
+        aria-label="Show the best move"
+        className={`ui-press flex-1 flex flex-col items-center justify-center gap-1 min-h-[52px] min-w-[44px] rounded-xl ${
+          canHint
+            ? 'text-[#F4EFE6] hover:bg-[#1B2133] cursor-pointer'
+            : 'text-[#9AA3B5]/40 cursor-not-allowed'
+        }`}
+      >
+        <Lightbulb className={`w-[18px] h-[18px] ${isHintLoading ? 'animate-pulse text-[#D4AF37]' : ''}`} />
+        <span className="text-[12px] font-medium leading-none">Hint</span>
       </button>
 
       {/* Undo Turn */}
@@ -97,7 +121,7 @@ export const DojoBottomDock: React.FC<DojoBottomDockProps> = ({
         <span className="text-[12px] font-semibold leading-none">{viewMode === '3d' ? '2D' : '3D'}</span>
       </button>
 
-      {/* Browse All 8 Drills */}
+      {/* Browse All Drills */}
       <button
         type="button"
         onClick={onOpenDojoLibrary}

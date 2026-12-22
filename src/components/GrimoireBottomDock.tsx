@@ -83,7 +83,7 @@ export const GrimoireBottomDock: React.FC<GrimoireBottomDockProps> = ({
           </span>
         </button>
 
-        {/* Browse All 8 Traps */}
+        {/* Browse All Lessons */}
         <button
           type="button"
           onClick={onOpenGrimoireLibrary}

@@ -25,7 +25,7 @@ import {
   type MoveClassification,
   type PieceFinishId,
 } from '../chess/types';
-import { computeReviewAnalytics } from '../chess/review';
+import { computeReviewAnalytics, getResultTitle } from '../chess/review';
 import { useAnimatedPresence } from '../hooks/useAnimatedPresence';
 import { shareOrDownloadBattleCard } from '../services/battleCardExport';
 
@@ -151,11 +151,7 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
           />
           <div>
             <h2 className="font-display text-base font-bold text-[#F3EFE6]">
-              {activeSummary.result === 'win'
-                ? 'Victory'
-                : activeSummary.result === 'loss'
-                  ? 'Defeat'
-                  : 'Draw'}
+              {getResultTitle(activeSummary)}
             </h2>
             <p className="text-xs text-[#A9B1C2]">
               {activeSummary.resultReason}

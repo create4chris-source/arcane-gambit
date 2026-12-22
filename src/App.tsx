@@ -354,7 +354,7 @@ export default function App() {
 
   const [trainingLibraryTab, setTrainingLibraryTab] = useState<TrainingLibraryTab>('puzzles');
 
-  // Modular Offline Endgame Dojo Session hook (8 interactive 3D drills vs Grandmaster Web Worker)
+  // Modular Offline Endgame Dojo Session hook (drills played out against Stockfish)
   const dojo = useDojoSession({
     chessRef,
     gameSessionIdRef,
@@ -375,7 +375,7 @@ export default function App() {
     onMoveCommitted: detectAndTriggerMotif,
   });
 
-  // Modular Offline Trap Grimoire Session hook (8 classic opening traps, 2 stages: Learn & Cast Live)
+  // Modular Offline Trap Grimoire Session hook (opening and attack lessons, 2 stages: Learn & Cast Live)
   const grimoire = useGrimoireSession({
     chessRef,
     gameSessionIdRef,
@@ -595,6 +595,9 @@ export default function App() {
     if (screen === 'grimoire') {
       return grimoire.grimoireArrow;
     }
+    if (screen === 'dojo') {
+      return dojo.dojoHint;
+    }
     if (screen === 'puzzle') {
       if (
         puzzle.puzzleHintLevel >= 2 &&
@@ -624,6 +627,7 @@ export default function App() {
     highlightReel.isPlaying,
     screen,
     grimoire.grimoireArrow,
+    dojo.dojoHint,
     puzzle.puzzleHintLevel,
     puzzle.activePuzzle,
     puzzle.puzzleFeedback,
@@ -2056,6 +2060,7 @@ export default function App() {
               isThinking={dojo.isDojoThinking}
               coachOverlayEnabled={dojo.coachOverlayEnabled}
               guide={dojo.dojoGuide}
+              slip={dojo.dojoSlip}
               muted={profile.preferences.muted}
               onToggleCoachOverlay={dojo.toggleCoachOverlay}
               onToggleMute={() => updatePrefs({ muted: !profile.preferences.muted })}
@@ -2477,6 +2482,9 @@ export default function App() {
                 viewMode={profile.preferences.viewMode}
                 coachOverlayEnabled={dojo.coachOverlayEnabled}
                 canUndo={dojo.canUndoDojo}
+                canHint={!dojo.isDojoThinking && !dojo.isHintLoading && dojo.dojoStatus === 'playing'}
+                isHintLoading={dojo.isHintLoading}
+                onHint={dojo.requestDojoHint}
                 onToggleCoachOverlay={dojo.toggleCoachOverlay}
                 onUndo={dojo.undoDojoTurn}
                 onResetDrill={dojo.resetDojoDrill}

@@ -10,9 +10,12 @@ import {
   recordGrimoireMastered,
   TRAP_GRIMOIRE_SPELLS,
 } from './grimoire';
+import { identifyOpening } from './openings';
+import { getResultTitle } from './review';
 
-test('All 8 Trap Grimoire spells execute 100% legally from start position and reach authentic tactical finales', () => {
-  assert.equal(TRAP_GRIMOIRE_SPELLS.length, 8);
+test('All Trap Grimoire spells execute 100% legally from start position and reach authentic tactical finales', () => {
+  assert.equal(TRAP_GRIMOIRE_SPELLS.length, 31);
+  assert.equal(new Set(TRAP_GRIMOIRE_SPELLS.map((t) => t.id)).size, 31);
 
   const checkmateIds = new Set([
     'legals-mate-trap',
@@ -20,11 +23,23 @@ test('All 8 Trap Grimoire spells execute 100% legally from start position and re
     'englund-gambit-trap',
     'halosar-trap',
     'stafford-gambit',
+    'damiano-punish',
+    'fishing-pole',
+    'siberian-trap',
+    'caro-smothered',
+    'kieninger-trap',
+    'back-rank-deflection',
+    'smothered-mate',
+    'anastasia-mate',
+    'arabian-mate',
+    'boden-mate',
+    'opera-mate',
+    'greek-gift',
   ]);
 
   for (const trap of TRAP_GRIMOIRE_SPELLS) {
-    const chess = new Chess();
-    assert.ok(trap.steps.length >= 10, `${trap.id} should have full opening sequence`);
+    const chess = new Chess(trap.startFen);
+    assert.ok(trap.steps.length >= (trap.section === 'opening' ? 10 : 3), `${trap.id} should have full opening sequence`);
     assert.ok(trap.hook.length >= 20, `${trap.id} should have a punchy 1-line hook`);
 
     for (let i = 0; i < trap.steps.length; i++) {
@@ -111,4 +126,19 @@ test('Grimoire progress tracking records Learned and GRIMOIRE MASTERED stamps cl
   const count = getTrapPlayerProgress(TRAP_GRIMOIRE_SPELLS[0], 4);
   assert.equal(count.completedPlayerMoves, 2);
   assert.equal(count.totalPlayerMoves, 7);
+});
+
+test('Openings are named by their defining move, and shared-phone games name the winner', () => {
+  const nameAfter = (...sans: string[]) => {
+    const chess = new Chess();
+    const uci = sans.map((san) => chess.move(san).lan);
+    return identifyOpening(chess.fen(), uci);
+  };
+  assert.equal(nameAfter('e4', 'e6'), 'French Defense');
+  assert.equal(nameAfter('e4', 'c6'), 'Caro-Kann Defense');
+  assert.equal(nameAfter('d4', 'd5', 'c4', 'e6'), "Queen's Gambit Declined");
+  assert.equal(nameAfter('e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Nf6', 'Ng5'), 'Italian Game: Two Knights Defense');
+
+  assert.equal(getResultTitle({ mode: 'pass_and_play', result: 'loss' }), 'Black wins');
+  assert.equal(getResultTitle({ mode: 'bot', result: 'loss' }), 'Defeat');
 });

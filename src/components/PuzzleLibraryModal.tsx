@@ -30,6 +30,7 @@ import type {
   DojoProgress,
   EndgameDrill,
   GrimoireProgress,
+  GrimoireSection,
   GrimoireStage,
   TacticalPuzzle,
   TrapSpell,
@@ -57,6 +58,16 @@ interface PuzzleLibraryModalProps {
   onSelectDojoDrill: (drill: EndgameDrill) => void;
   onSelectTrapSpell: (trap: TrapSpell, stage?: GrimoireStage) => void;
 }
+
+const DRILLS_BY_CATEGORY = [...new Set(ENDGAME_DOJO_DRILLS.map((d) => d.category))].map((category) => ({
+  category,
+  drills: ENDGAME_DOJO_DRILLS.filter((d) => d.category === category),
+}));
+
+const GRIMOIRE_SECTIONS: { id: GrimoireSection; name: string }[] = [
+  { id: 'opening', name: 'Openings' },
+  { id: 'attack', name: 'Middlegame attacks' },
+];
 
 type DifficultyFilter = 'all' | PuzzleDifficulty;
 const FILTER_ORDER: DifficultyFilter[] = ['all', 'easy', 'medium', 'hard'];
@@ -116,6 +127,7 @@ export const PuzzleLibraryModal: React.FC<PuzzleLibraryModalProps> = ({
     })).filter((entry) => filter === 'all' || entry.difficulty.level === filter);
   }, [filter]);
 
+  const [grimoireSection, setGrimoireSection] = useState<GrimoireSection>('opening');
   const dailyDifficulty = getPuzzleDifficulty(dailyPuzzle.rating);
   const activeFilterIdx = Math.max(0, FILTER_ORDER.indexOf(filter));
   const activeTabIdx = Math.max(0, TRAINING_TAB_ORDER.indexOf(activeTab));
@@ -298,7 +310,7 @@ export const PuzzleLibraryModal: React.FC<PuzzleLibraryModalProps> = ({
               <span>Grandmaster Endgame Dojo</span>
             </div>
             <p className="text-[12px] text-[#9AA3B5] mt-0.5 leading-snug">
-              8 interactive 3D drills vs offline Grandmaster AI with live Coach Overlay &amp; star mastery.
+              Play each ending out against Stockfish. You get told the moment a move lets the result slip.
             </p>
           </div>
           <div className="shrink-0 text-right">
@@ -311,15 +323,16 @@ export const PuzzleLibraryModal: React.FC<PuzzleLibraryModalProps> = ({
           </div>
         </div>
       ) : (
-        /* Trap Grimoire Mastery Summary Banner */
+        <>
+          {/* Lesson progress and section switch */}
         <div className="p-3 rounded-xl bg-gradient-to-r from-[#1A1610] via-[#171A26] to-[#141824] border border-[#D4AF37]/40 flex items-center justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 text-[12px] font-semibold tracking-wider text-[#E8C967] uppercase">
               <ScrollText className="w-3.5 h-3.5 text-[#D4AF37]" />
-              <span>Opening Trap Grimoire</span>
+              <span>Openings &amp; Attacks</span>
             </div>
             <p className="text-[12px] text-[#9AA3B5] mt-0.5 leading-snug">
-              Learn the bait step-by-step, then Cast It Live from memory with hints off.
+              Learn each line move by move, then Cast It Live from memory with hints off.
             </p>
           </div>
           <div className="shrink-0 text-right">
@@ -329,6 +342,28 @@ export const PuzzleLibraryModal: React.FC<PuzzleLibraryModalProps> = ({
             <div className="text-[12px] text-[#9AA3B5]">mastered</div>
           </div>
         </div>
+          <div className="grid grid-cols-2 gap-2" role="group" aria-label="Lesson section">
+            {GRIMOIRE_SECTIONS.map(({ id, name }) => {
+              const lessons = TRAP_GRIMOIRE_SPELLS.filter((s) => s.section === id);
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={grimoireSection === id}
+                  data-testid={`grimoire-section-${id}`}
+                  onClick={() => setGrimoireSection(id)}
+                  className={`ui-press min-h-[44px] px-2 rounded-xl border text-[13px] font-semibold cursor-pointer ${
+                    grimoireSection === id
+                      ? 'bg-[#D4AF37]/16 border-[#D4AF37]/55 text-[#F5DC87]'
+                      : 'bg-[#0F131E] border-white/[0.08] text-[#9AA3B5]'
+                  }`}
+                >
+                  {name} <span className="tabular-nums opacity-80">{lessons.length}</span>
+                </button>
+              );
+            })}
+          </div>
+        </>
       )}
     </div>
   );
@@ -352,7 +387,7 @@ export const PuzzleLibraryModal: React.FC<PuzzleLibraryModalProps> = ({
           </span>
         ) : activeTab === 'grimoire' ? (
           <span className="tabular-nums">
-            {masteredTrapCount}/{TOTAL_GRIMOIRE_SPELLS} Mastered · 8 Classic Opening Traps
+            {masteredTrapCount}/{TOTAL_GRIMOIRE_SPELLS} Mastered · Openings &amp; Attacks
           </span>
         ) : (
           <span className="tabular-nums">
@@ -418,7 +453,10 @@ export const PuzzleLibraryModal: React.FC<PuzzleLibraryModalProps> = ({
         </div>
       ) : activeTab === 'dojo' ? (
         <div className="space-y-2" data-testid="dojo-drill-list">
-          {ENDGAME_DOJO_DRILLS.map((drill) => {
+          {DRILLS_BY_CATEGORY.map(({ category, drills }) => (
+            <section key={category} className="space-y-2">
+              <h3 className="pt-2 text-[12px] font-semibold text-[#E8C967]">{category}</h3>
+              {drills.map((drill) => {
             const record = dojoProgress[drill.id];
             const stars = record?.stars ?? 0;
             const isCurrent = drill.id === activeDojoId;
@@ -493,12 +531,14 @@ export const PuzzleLibraryModal: React.FC<PuzzleLibraryModalProps> = ({
                 </div>
               </button>
             );
-          })}
+              })}
+            </section>
+          ))}
         </div>
       ) : (
-        /* Trap Grimoire: 8 Sleek Dark-Gold Spell Cards */
+        /* Lesson cards for the chosen section */
         <div className="space-y-3" data-testid="grimoire-spell-list">
-          {TRAP_GRIMOIRE_SPELLS.map((trap) => {
+          {TRAP_GRIMOIRE_SPELLS.filter((trap) => trap.section === grimoireSection).map((trap) => {
             const record = grimoireProgress[trap.id];
             const isMastered = Boolean(record?.mastered);
             const isLearned = Boolean(record?.learned);

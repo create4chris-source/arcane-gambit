@@ -26,7 +26,7 @@ interface WhatsAppTurnBannerProps {
 /**
  * Compact serverless WhatsApp Rivalry Turn Banner.
  * Prompts Move 1 / Reply Move when it's your turn, and displays the burnished gold
- * "Send Turn on WhatsApp" button (Web Share API with wa.me & Copy Link fallback)
+ * "Send on WhatsApp" button (Web Share API with wa.me & Copy Link fallback)
  * right after you commit your move.
  */
 export const WhatsAppTurnBanner: React.FC<WhatsAppTurnBannerProps> = ({
@@ -194,7 +194,7 @@ export const WhatsAppTurnBanner: React.FC<WhatsAppTurnBannerProps> = ({
               className="ui-press min-h-[44px] px-3.5 rounded-xl bg-[#D4AF37] hover:bg-[#E5C158] text-[#0B0D14] text-[13px] font-bold inline-flex items-center justify-center gap-1.5 shadow-[0_6px_18px_rgba(212,175,55,0.28)] cursor-pointer whitespace-nowrap"
             >
               <Send className="w-3.5 h-3.5 shrink-0" />
-              <span>{shareFeedback ?? 'Send Turn on WhatsApp'}</span>
+              <span>{shareFeedback ?? 'Send on WhatsApp'}</span>
             </button>
           ) : (
             <a
@@ -205,7 +205,7 @@ export const WhatsAppTurnBanner: React.FC<WhatsAppTurnBannerProps> = ({
               className="ui-press min-h-[44px] px-3.5 rounded-xl bg-[#D4AF37] hover:bg-[#E5C158] text-[#0B0D14] text-[13px] font-bold inline-flex items-center justify-center gap-1.5 shadow-[0_6px_18px_rgba(212,175,55,0.28)] cursor-pointer whitespace-nowrap"
             >
               <Send className="w-3.5 h-3.5 shrink-0" />
-              <span>Send Turn on WhatsApp</span>
+              <span>Send on WhatsApp</span>
             </a>
           )}
         </div>

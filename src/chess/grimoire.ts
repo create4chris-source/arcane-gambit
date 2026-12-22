@@ -1,4 +1,5 @@
 import type { Square } from 'chess.js';
+import { buildLessonSpells } from './tacticLessons';
 import type {
   DojoCoachGuide,
   DojoOverlaySquare,
@@ -8,7 +9,7 @@ import type {
   TrapSpellId,
 } from './types';
 
-export const TRAP_GRIMOIRE_SPELLS: TrapSpell[] = [
+const CLASSIC_TRAPS: Omit<TrapSpell, 'section' | 'caution'>[] = [
   {
     id: 'scholars-mate-crush',
     order: 1,
@@ -70,7 +71,7 @@ export const TRAP_GRIMOIRE_SPELLS: TrapSpell[] = [
         uci: 'g8f6',
         color: 'b',
         headline: 'Block the f-file with Nf6',
-        explanation: 'Develop with tempo—your Knight shuts down f7 forever and prepares Nd4.',
+        explanation: 'Your Knight blocks the f-file, so the mate threat on f7 is gone. It also prepares Nd4.',
       },
       {
         uci: 'f3b3',
@@ -167,7 +168,7 @@ export const TRAP_GRIMOIRE_SPELLS: TrapSpell[] = [
         uci: 'f3g5',
         color: 'w',
         headline: 'Strike with Ng5!',
-        explanation: 'Double up on f7 right away. Black’s only solid defense is d5 followed by Na5—most players fall for Nxd5?!',
+        explanation: 'Attack f7 twice. Black’s main defence is d5 followed by Na5, but many players take on d5 with the Knight instead.',
         baitSquare: 'f7',
       },
       {
@@ -205,8 +206,8 @@ export const TRAP_GRIMOIRE_SPELLS: TrapSpell[] = [
       {
         uci: 'd1f3',
         color: 'w',
-        headline: 'Pin and check with Qf3+!',
-        explanation: 'Check the exposed King while pinning the d5 Knight—only Ke6 keeps the Knight guarded.',
+        headline: 'Check and hit d5 with Qf3+!',
+        explanation: 'Your Queen checks the King and joins the attack on d5. Only Ke6 keeps the Knight protected.',
         baitSquare: 'd5',
       },
       {
@@ -219,7 +220,7 @@ export const TRAP_GRIMOIRE_SPELLS: TrapSpell[] = [
         uci: 'b1c3',
         color: 'w',
         headline: 'Pile on with Nc3!',
-        explanation: 'Three attackers crash onto the pinned d5 Knight while Black’s King is stranded on e6—crushing attack!',
+        explanation: 'Bishop, Queen and Knight all attack the pinned d5 Knight. Black’s King is stuck on e6 and you have a dangerous attack for the piece.',
         baitSquare: 'd5',
       },
     ],
@@ -393,7 +394,7 @@ export const TRAP_GRIMOIRE_SPELLS: TrapSpell[] = [
         uci: 'g5g2',
         color: 'b',
         headline: 'Crash in with Qxg2!',
-        explanation: 'Threaten Qxh1# and attack the h1 Rook. White has to save the Rook with Rf1.',
+        explanation: 'You attack the h1 Rook and threaten Qxe4+. White saves the Rook with Rf1.',
         baitSquare: 'h1',
       },
       {
@@ -406,7 +407,7 @@ export const TRAP_GRIMOIRE_SPELLS: TrapSpell[] = [
         uci: 'g2e4',
         color: 'b',
         headline: 'Deliver Qxe4+!',
-        explanation: 'Blocking with Qe2 loses the Queen to Nxc2+, so White instinctively blocks with Be2.',
+        explanation: 'Blocking with Qe2 loses the Queen to your d4 Knight, so White blocks with Be2.',
         baitSquare: 'e2',
       },
       {
@@ -593,7 +594,7 @@ export const TRAP_GRIMOIRE_SPELLS: TrapSpell[] = [
         uci: 'f2f3',
         color: 'w',
         headline: 'Offer the second pawn: f3!',
-        explanation: 'Sacrifice a pawn to supercharge your Queen and d-file Rook.',
+        explanation: 'Give a second pawn to open the f-file and bring your Queen out.',
       },
       {
         uci: 'e4f3',
@@ -713,7 +714,7 @@ export const TRAP_GRIMOIRE_SPELLS: TrapSpell[] = [
         uci: 'e5c6',
         color: 'w',
         headline: 'White trades Nxc6',
-        explanation: 'Always recapture toward the center with the d-pawn!',
+        explanation: 'Recapture with the d-pawn. It opens the d-file and frees your c8 Bishop.',
       },
       {
         uci: 'd7c6',
@@ -832,7 +833,7 @@ export const TRAP_GRIMOIRE_SPELLS: TrapSpell[] = [
         uci: 'd7d6',
         color: 'b',
         headline: 'Prepare the ambush with d6',
-        explanation: 'Unpin your c6 Knight while disguising the b5–c5 pawn avalanche.',
+        explanation: 'Support e5 and prepare b5 followed by c5. From here the pawns can chase the Bishop.',
       },
       {
         uci: 'd2d4',
@@ -890,7 +891,7 @@ export const TRAP_GRIMOIRE_SPELLS: TrapSpell[] = [
         uci: 'd4d5',
         color: 'w',
         headline: 'White counter-attacks f7 and a8 with Qd5',
-        explanation: 'Stay calm! Be6 defends f7, protects a8, AND hits White’s Queen all at once.',
+        explanation: 'Stay calm. Be6 covers f7 and attacks the Queen, and your own Queen already guards a8.',
       },
       {
         uci: 'c8e6',
@@ -920,11 +921,36 @@ export const TRAP_GRIMOIRE_SPELLS: TrapSpell[] = [
         uci: 'c5c4',
         color: 'b',
         headline: 'Close the Ark with c4!!',
-        explanation: 'Noah’s Ark Trap complete! White’s b3 Bishop is completely entombed and won for free!',
+        explanation: 'The b3 Bishop has no way out. White gets one pawn for it at most.',
         baitSquare: 'b3',
       },
     ],
   },
+];
+
+/** What each classic trap is really worth, and what to do when the opponent sees it coming. */
+const CLASSIC_CAUTIONS: Record<string, string> = {
+  'scholars-mate-crush':
+    'The trap needs 5.Qb3. If White plays the calmer 5.Ne2, the game is about level and you are the one with easy development.',
+  'fried-liver-attack':
+    'Nxf7 gives White a strong attack, not a forced win. A prepared opponent plays 5...Na5 instead of 5...Nxd5. Then check with Bb5+ and play on.',
+  'legals-mate-trap':
+    'If Black takes your Knight with 5...dxe5, play Qxg4 and you are a pawn up. Do not try this when Black has a Knight on c6, because it can take on e5 and guard g4.',
+  'blackburne-shilling-gambit':
+    'White simply plays 4.Nxd4 exd4 and stands better. Use it in fast games against players who grab pawns.',
+  'englund-gambit-trap':
+    'The gambit itself is unsound. If White answers 6...Qxb2 with 7.Nc3 instead of 7.Bc3, you are in real trouble.',
+  'halosar-trap':
+    'Black avoids it with 7...Qg4 or 8...c6. The gambit costs you a pawn or two, so you need to keep attacking.',
+  'stafford-gambit':
+    'Objectively White is clearly better after 6.Be2. The gambit lives on tricks, so it works best in blitz.',
+  'noahs-ark-trap':
+    'White avoids it by not recapturing with the Queen on move 8. The rest of the line is sound for Black, so you lose nothing by trying.',
+};
+
+export const TRAP_GRIMOIRE_SPELLS: TrapSpell[] = [
+  ...CLASSIC_TRAPS.map((trap): TrapSpell => ({ ...trap, section: 'opening', caution: CLASSIC_CAUTIONS[trap.id] })),
+  ...buildLessonSpells(CLASSIC_TRAPS.length + 1),
 ];
 
 export const TOTAL_GRIMOIRE_SPELLS = TRAP_GRIMOIRE_SPELLS.length;
@@ -1035,7 +1061,7 @@ export function computeGrimoireCoachGuide(
     { square: to, tone: 'emerald', label: 'Target' },
   ];
   if (step.baitSquare && step.baitSquare !== from && step.baitSquare !== to) {
-    squares.push({ square: step.baitSquare, tone: 'amber', label: 'Bait' });
+    squares.push({ square: step.baitSquare, tone: 'amber', label: trap.section === 'attack' ? 'Key' : 'Bait' });
   }
 
   return {

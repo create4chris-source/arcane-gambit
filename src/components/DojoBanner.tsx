@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  AlertTriangle,
   ArrowLeft,
   Eye,
   EyeOff,
@@ -19,6 +20,8 @@ interface DojoBannerProps {
   isThinking: boolean;
   coachOverlayEnabled: boolean;
   guide: DojoCoachGuide | null;
+  /** Set when the last move gave away the drill's result. */
+  slip: string | null;
   muted: boolean;
   onToggleCoachOverlay: () => void;
   onToggleMute: () => void;
@@ -32,6 +35,7 @@ export const DojoBanner: React.FC<DojoBannerProps> = ({
   isThinking,
   coachOverlayEnabled,
   guide,
+  slip,
   muted,
   onToggleCoachOverlay,
   onToggleMute,
@@ -138,8 +142,20 @@ export const DojoBanner: React.FC<DojoBannerProps> = ({
         </div>
       </div>
 
+      {/* The last move gave the result away. Shown even with the coach off. */}
+      {slip && status === 'playing' && (
+        <div
+          role="status"
+          data-testid="dojo-slip"
+          className="w-full max-w-2xl mx-auto flex items-center gap-2 rounded-2xl px-3.5 py-2.5 border text-[13px] leading-snug bg-[#2A1B10] border-[#E58F2A]/50 text-[#FFD9AA]"
+        >
+          <AlertTriangle className="w-4 h-4 shrink-0 text-[#FFA94D]" />
+          <p className="min-w-0 flex-1">{slip}</p>
+        </div>
+      )}
+
       {/* Live 1-Sentence Tactical Tip Bar (shown whenever Coach Overlay is enabled) */}
-      {coachOverlayEnabled && guide && status === 'playing' && (
+      {coachOverlayEnabled && guide && !slip && status === 'playing' && (
         <div
           data-testid="dojo-coach-tip"
           className={`w-full max-w-2xl mx-auto flex items-center gap-2 rounded-2xl px-3.5 py-2.5 border text-[13px] leading-snug ${

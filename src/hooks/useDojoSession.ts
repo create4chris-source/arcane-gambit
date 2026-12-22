@@ -11,6 +11,7 @@ import { Chess, type Color, type Move, type PieceSymbol, type Square } from 'che
 import {
   computeDojoCoachGuide,
   evaluateDojoState,
+  findDojoSlip,
   recordDojoCompletion,
 } from '../chess/dojo';
 import { engineClient } from '../chess/engineClient';
@@ -83,6 +84,11 @@ export function useDojoSession({
   const [dojoEarnedStars, setDojoEarnedStars] = useState<1 | 2 | 3 | null>(null);
   const [isDojoThinking, setIsDojoThinking] = useState<boolean>(false);
 
+  const [dojoSlip, setDojoSlip] = useState<string | null>(null);
+  const [dojoHint, setDojoHint] = useState<{ from: Square; to: Square } | null>(null);
+  const [isHintLoading, setIsHintLoading] = useState<boolean>(false);
+  const hintUsedRef = useRef(false);
+
   const historyStackRef = useRef<DojoSnapshot[]>([]);
 
   // Live dynamic Coach Overlay guide (illuminated squares + Rule of the Square + 1-sentence tip)
@@ -92,10 +98,13 @@ export function useDojoSession({
   }, [activeDrill, dojoFen, dojoPlayerMoves]);
 
   const recordVictory = useCallback(
-    (drill: EndgameDrill, stars: 1 | 2 | 3, movesUsed: number, reason: string) => {
+    (drill: EndgameDrill, earned: 1 | 2 | 3, movesUsed: number, reason: string) => {
+      const stars: 1 | 2 | 3 = hintUsedRef.current && earned === 3 ? 2 : earned;
       setDojoStatus('won');
       setDojoEarnedStars(stars);
-      setDojoResultReason(reason);
+      setDojoResultReason(stars < earned ? `${reason} Solve it without a hint for the third star.` : reason);
+      setDojoSlip(null);
+      setDojoHint(null);
       setIsDojoThinking(false);
       audioEngine.playBrilliant();
 
@@ -129,6 +138,10 @@ export function useDojoSession({
       setDojoResultReason('');
       setDojoEarnedStars(null);
       setIsDojoThinking(false);
+      setDojoSlip(null);
+      setDojoHint(null);
+      setIsHintLoading(false);
+      hintUsedRef.current = false;
 
       setFen(chess.fen());
       setOrientation(drill.playerColor);
@@ -187,6 +200,9 @@ export function useDojoSession({
     setDojoStatus('playing');
     setDojoResultReason('');
     setDojoEarnedStars(null);
+    setDojoSlip(null);
+    setDojoHint(null);
+    setIsHintLoading(false);
     setSelectedSquare(null);
     setPendingPromotion(null);
     setLastMoveVisual(null);
@@ -200,6 +216,25 @@ export function useDojoSession({
     setPendingPromotion,
     setSelectedSquare,
   ]);
+
+  /** Shows the engine's move as an arrow. A drill solved with a hint earns two stars at most. */
+  const requestDojoHint = useCallback(async () => {
+    if (!activeDrill || isDojoThinking || isHintLoading || dojoStatus !== 'playing') return;
+    audioEngine.playUiClick();
+    const sid = gameSessionIdRef.current;
+    const fen = chessRef.current.fen();
+    setIsHintLoading(true);
+    try {
+      const { bestMoveUci } = await engineClient.evaluatePosition(fen);
+      if (gameSessionIdRef.current !== sid || chessRef.current.fen() !== fen || !bestMoveUci) return;
+      hintUsedRef.current = true;
+      setDojoHint({ from: bestMoveUci.slice(0, 2) as Square, to: bestMoveUci.slice(2, 4) as Square });
+    } catch {
+      // No engine, no hint. The drill itself still works.
+    } finally {
+      if (gameSessionIdRef.current === sid) setIsHintLoading(false);
+    }
+  }, [activeDrill, chessRef, dojoStatus, gameSessionIdRef, isDojoThinking, isHintLoading]);
 
   const executeDojoPlayerMove = useCallback(
     async (from: Square, to: Square, promotion?: PieceSymbol) => {
@@ -222,6 +257,9 @@ export function useDojoSession({
       if (!executed) return;
 
       historyStackRef.current.push(snapBefore);
+
+      setDojoSlip(null);
+      setDojoHint(null);
 
       const sid = gameSessionIdRef.current;
       const nextPlayerMoves = dojoPlayerMoves + 1;
@@ -356,6 +394,12 @@ export function useDojoSession({
           audioEngine.playBlunder();
           setDojoStatus('failed');
           setDojoResultReason(evalAfterReply.reason ?? 'Try again!');
+        } else {
+          const fenNow = chessRef.current.fen();
+          const verdict = await engineClient.evaluatePosition(fenNow);
+          if (gameSessionIdRef.current === sid && chessRef.current.fen() === fenNow) {
+            setDojoSlip(verdict.depth >= 10 ? findDojoSlip(activeDrill, verdict.evalCp) : null);
+          }
         }
       } catch {
         if (gameSessionIdRef.current === sid) {
@@ -391,6 +435,10 @@ export function useDojoSession({
     dojoResultReason,
     dojoEarnedStars,
     isDojoThinking,
+    dojoSlip,
+    dojoHint,
+    isHintLoading,
+    requestDojoHint,
     canUndoDojo: historyStackRef.current.length > 0 && !isDojoThinking,
     launchDojoDrill,
     resetDojoDrill,
