@@ -302,6 +302,14 @@ const Settings: React.FC<HomeProps> = ({ profile, onUpdatePrefs, sync }) => {
         <div className="space-y-3">
           <UpdateCheckButton />
           <PWAInstallBanner />
+          <a
+            href={`${import.meta.env.BASE_URL}privacy.html`}
+            target="_blank"
+            rel="noopener"
+            className="inline-flex items-center min-h-[44px] text-[14px] text-[#C8CFDC] underline underline-offset-4 decoration-white/25 hover:text-[#F4EFE6]"
+          >
+            Privacy
+          </a>
         </div>
       </Section>
     </Page>

@@ -60,6 +60,20 @@ export default defineConfig(() => {
           start_url: base,
           scope: base,
           categories: ['games', 'board', 'strategy'],
+          lang: 'en',
+          // Shown by Android before it installs the app
+          screenshots: [
+            ['today', 'A short plan for each day'],
+            ['game', 'Play bots on a 3D or flat board'],
+            ['coach', 'A coach comments on every move'],
+            ['opening', 'Learn openings and remember them'],
+          ].map(([file, label]) => ({
+            src: `${base}screenshots/${file}.webp`,
+            sizes: '540x960',
+            type: 'image/webp',
+            form_factor: 'narrow' as const,
+            label,
+          })),
           icons: [
             {
               src: `${base}pwa-192x192.png`,
@@ -92,7 +106,7 @@ export default defineConfig(() => {
           importScripts: ['sw-update.js'],
           globPatterns: ['**/*.{js,css,html,ico,png,webp,svg,woff,woff2}'],
           // Stockfish is most of the download; keeping it out lets updates install on slow networks
-          globIgnores: ['engine/**', 'sw-update.js', 'assets/aistudio/**'],
+          globIgnores: ['engine/**', 'sw-update.js', 'assets/aistudio/**', 'screenshots/**'],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           runtimeCaching: [
             {

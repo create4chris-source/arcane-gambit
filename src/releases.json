@@ -1,5 +1,21 @@
 [
   {
+    "version": "2.2.0",
+    "title": "A daily plan, an opening trainer and six languages",
+    "changes": [
+      "A plan for each day under Play, Today: about fifteen minutes, picked from what you need most.",
+      "Opening trainer: learn 16 openings from the replies people really play, then repeat them from memory on the days you are about to forget.",
+      "Your mistakes come back after 1, 3, 7 and 21 days until you know them.",
+      "A warning before you give a piece away to a bot. You can turn it off in Settings.",
+      "Three bots that play like people do on Lichess. They need a connection the first time (1.3 MB each).",
+      "New to chess? Ten steps take you from the rules to your first win.",
+      "Two players, one phone: lay it flat and each side’s pieces, name and clock face their own player.",
+      "Español, Português, Français, Bahasa Indonesia and हिन्दी. Choose under You, Settings.",
+      "Miss one day a week and your daily puzzle streak stays alive.",
+      "With the phone sideways, the Menu button is back on screen."
+    ]
+  },
+  {
     "version": "2.1.0",
     "title": "Weekly lists and challenges",
     "changes": [

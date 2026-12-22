@@ -12,6 +12,11 @@ A wizard-themed chess game you can play in 3D or 2D, in the browser or installed
 - **Live games with a friend.** Create an invite and send the link. No account. Play at the same time, or without a clock over several days, with an alert when it's your move. Engine help is switched off for both of you until the game ends.
 - **Find an opponent.** Get matched with a stranger for a 10-minute game. No names, no chat.
 - **Clocks** from 1 to 30 minutes, with or without added seconds, for bot games, pass-and-play and live games.
+- **A plan for each day.** About fifteen minutes, picked from what the player needs most: an old mistake, a few puzzles, an opening line, a game.
+- **Opening trainer.** 16 openings, with the replies people play most in 243,000 Lichess games. A line is shown once, then played from memory and repeated just before it would be forgotten.
+- **Bots that play like people.** Three [Maia](https://maiachess.com) networks, trained on Lichess games, make the moves and mistakes a person would.
+- **A warning before you give a piece away** to a bot. It can be turned off.
+- **Six languages:** English, Spanish, Portuguese, French, Indonesian and Hindi. Most lessons are still in English.
 - **2,400 puzzles** from the built-in set and the open Lichess database, picked for your puzzle rating or by theme, plus a puzzle of the day.
 - **Puzzle Rush** for 3 minutes, 5 minutes or until three mistakes. Send a friend a link with the same puzzles and compare scores.
 - **Weekly lists** of the best Rush scores and puzzle ratings. Optional, and the only part of puzzles that needs a connection.
@@ -19,15 +24,15 @@ A wizard-themed chess game you can play in 3D or 2D, in the browser or installed
 - **Move suggestions** you can turn on against bots. They are never available against another person.
 - **Special starts:** shuffled pieces, a pawn battle, a queen or rook ahead, or any position you paste.
 - **Statistics and achievements:** rating graph, accuracy, results by colour and opening.
-- **Practise your own mistakes.** Positions where you slipped come back as puzzles, and any good move solves them.
-- **Game modes:** a Tower climb, a tournament against five bots, opening, attack and endgame lessons, pass-and-play, and a turn-by-turn mode you can play with a friend over WhatsApp.
+- **Practise your own mistakes.** Positions where you slipped come back as puzzles after 1, 3, 7 and 21 days, and any good move solves them.
+- **Game modes:** a Tower climb, a tournament against five bots, opening, attack and endgame lessons, two players on one phone (with each side's pieces facing their player if you like), and a turn-by-turn mode you can play with a friend over WhatsApp.
 - **Post-game review** with a highlight reel and shareable cards.
 - **Review games from other apps.** Paste a PGN from Chess.com or Lichess and get the same review, free and with no daily limit.
 - **Lite graphics** for older phones: a flat board that never loads the 3D code.
 - **The same progress on all your phones,** through a private link instead of an account.
 - **Backup and restore.** Save your progress to a file and load it on another device.
 - **Update notes in the app.** You see what is new and choose when to restart.
-- **A beginner guide** with a small practice board for each piece and rule.
+- **A path for beginners:** ten steps from the rules, with a small practice board for each, to a first win.
 - **Voice commands** to make moves by speaking.
 - **Keyboard and screen reader support** on both boards, with moves read out as they are played.
 - **Works offline,** apart from live games. It's a Progressive Web App you can install, and it saves your progress on the device. No account, no ads.
@@ -83,6 +88,14 @@ There is no game server. Both phones connect to a few public [Nostr](https://nos
 
 The game needs no API keys.
 
+### Languages
+
+The components are written in plain English. `src/i18n/jsx-runtime.ts` sits between React and the page and looks each text up in the language file, so nothing changes for English. To see what a file is missing:
+
+```bash
+npx tsx scripts/extract-text.ts missing
+```
+
 ## Project structure
 
 ```
@@ -90,6 +103,7 @@ src/
   chess/       engine, bots, evaluation, game modes, puzzles (with tests)
   components/  React UI: boards, docks, modals, overlays
   live/        live games: relays, direct connection, lobby, alerts, rules between two phones (with tests)
+  i18n/        languages: one file each, matched to the English text on screen (with tests)
   hooks/       mode sessions, clocks, voice commands, PWA install
   services/    audio, storage, themes, share-card export
   three/       3D piece geometry, materials, textures
@@ -104,5 +118,7 @@ I built Arcane Gambit to learn how to build and ship a full app from start to fi
 [MIT](LICENSE) © 2026 Christian Ekong
 
 The files in `public/engine/` are an unmodified build of [Stockfish.js](https://github.com/nmrugg/stockfish.js), licensed under the GNU GPL v3. See `public/engine/README.md`.
+
+The networks in `public/maia/` come from the [Maia project](https://github.com/CSSLab/maia-chess) and are licensed under the GNU GPL v3. See `public/maia/README.md`.
 
 Most puzzles come from the [Lichess puzzle database](https://database.lichess.org/#puzzles), which is in the public domain (CC0).

@@ -25,13 +25,17 @@ const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 type Side = Color | 'random';
 const pickSide = (side: Side): Color => (side === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : side);
 
-const Dot: React.FC<{ fill: string }> = ({ fill }) => (
-  <span aria-hidden="true" className="w-3 h-3 rounded-full ring-1 ring-white/40 shrink-0" style={{ background: fill }} />
+/** A component, so that its text is looked up when it is shown and not before the language has loaded. */
+const SideLabel: React.FC<{ fill: string; text: string }> = ({ fill, text }) => (
+  <>
+    <span aria-hidden="true" className="w-3 h-3 rounded-full ring-1 ring-white/40 shrink-0" style={{ background: fill }} />
+    {text}
+  </>
 );
 export const SIDE_OPTIONS = [
-  { id: 'w', name: 'Play White', label: <><Dot fill="#F4EFE6" />White</> },
-  { id: 'random', name: 'Random side', label: <><Dot fill="linear-gradient(90deg,#F4EFE6 50%,#0B0D14 50%)" />Random</> },
-  { id: 'b', name: 'Play Black', label: <><Dot fill="#0B0D14" />Black</> },
+  { id: 'w', name: 'Play White', label: <SideLabel fill="#F4EFE6" text="White" /> },
+  { id: 'random', name: 'Random side', label: <SideLabel fill="linear-gradient(90deg,#F4EFE6 50%,#0B0D14 50%)" text="Random" /> },
+  { id: 'b', name: 'Play Black', label: <SideLabel fill="#0B0D14" text="Black" /> },
 ] as const;
 
 /** Games that are still going, shown above everything else. */
