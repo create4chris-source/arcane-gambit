@@ -1,5 +1,20 @@
 [
   {
+    "version": "2.0.0",
+    "title": "A new home for everything",
+    "changes": [
+      "Five clear tabs: Play, Puzzles, Learn, Friends and You. Each one has its own sections",
+      "Puzzle Rush: 3 minutes, 5 minutes or Survival, with your best scores",
+      "2,400 puzzles picked for your level, with a puzzle rating and 10+ themes to practise",
+      "16 board colours, in 2D and 3D",
+      "A new checkmate finale, and new effects for brilliant, great and excellent moves",
+      "No hints, suggestions or move grades when you play a friend. Against bots you can turn suggestions on",
+      "Start from shuffled pieces, a pawn battle or your own position",
+      "Look back at earlier moves during a game, drag pieces on the 2D board, and more clock choices",
+      "Your statistics, openings and 16 achievements in one place"
+    ]
+  },
+  {
     "version": "1.6.1",
     "title": "Alerts on more networks",
     "changes": [

@@ -52,7 +52,7 @@ export const GrimoireResultCard: React.FC<GrimoireResultCardProps> = ({
       }`}
       role="dialog"
       aria-modal="true"
-      aria-label={isMastered ? 'Trap Grimoire Mastered' : 'Trap Spell Learned'}
+      aria-label={isMastered ? 'Lesson mastered' : 'Lesson learned'}
       data-testid="grimoire-result-card"
     >
       <div
@@ -71,27 +71,27 @@ export const GrimoireResultCard: React.FC<GrimoireResultCardProps> = ({
           {isMastered ? <Award className="w-6 h-6" /> : <BookOpen className="w-6 h-6" />}
         </div>
 
-        {/* GRIMOIRE MASTERED Gold Seal Stamp */}
+        {/* Mastered Gold Seal Stamp */}
         {isMastered && (
           <div
             data-testid="grimoire-mastered-stamp"
-            className="inline-flex items-center gap-1.5 px-3 py-1 mb-2.5 rounded-lg bg-[#D4AF37]/18 border border-[#D4AF37]/70 text-[#F5DC87] font-display text-[12px] font-bold tracking-[0.16em] uppercase shadow-[0_0_18px_rgba(212,175,55,0.28)]"
+            className="inline-flex items-center gap-1.5 px-3 py-1 mb-2.5 rounded-lg bg-[#D4AF37]/18 border border-[#D4AF37]/70 text-[#F5DC87] text-[13px] font-bold shadow-[0_0_18px_rgba(212,175,55,0.28)]"
           >
             <Sparkles className="w-3.5 h-3.5 text-[#D4AF37]" />
-            <span>GRIMOIRE MASTERED</span>
+            <span>Mastered</span>
           </div>
         )}
 
         <h2 className="font-display text-[18px] font-bold text-[#F4EFE6]">
-          {isMastered ? trap.finisherLabel : 'Spell Learned!'}
+          {isMastered ? trap.finisherLabel : 'You know the moves'}
         </h2>
         <p className="text-[13px] text-[#9AA3B5] mt-1">{trap.title}</p>
 
         <p className="text-[13px] text-[#D7DCE8] leading-relaxed mt-3 mb-4">
           {isMastered
             ? isFlawless
-              ? 'Flawless execution from memory with zero missteps! Your mastery stamp is sealed in the Grimoire.'
-              : 'You played the whole line with no hints. Your mastery stamp is sealed in the Grimoire.'
+              ? 'From memory, without one wrong move.'
+              : 'You played the whole line with no hints.'
             : 'Now play it again from memory with every hint turned off.'}
         </p>
 
@@ -109,7 +109,7 @@ export const GrimoireResultCard: React.FC<GrimoireResultCardProps> = ({
         <div className="grid grid-cols-2 gap-2 mb-4 text-left">
           <div className="rounded-xl bg-[#0B0D14] border border-white/[0.08] px-3 py-2">
             <div className="text-[12px] text-[#9AA3B5]">
-              {isMastered ? 'Accuracy' : 'Trap Length'}
+              {isMastered ? 'Accuracy' : 'Length'}
             </div>
             <div className="text-[15px] font-semibold text-[#F4EFE6] tabular-nums">
               {isMastered
@@ -120,7 +120,7 @@ export const GrimoireResultCard: React.FC<GrimoireResultCardProps> = ({
             </div>
           </div>
           <div className="rounded-xl bg-[#0B0D14] border border-white/[0.08] px-3 py-2">
-            <div className="text-[12px] text-[#9AA3B5]">Grimoire</div>
+            <div className="text-[12px] text-[#9AA3B5]">Lessons mastered</div>
             <div className="text-[15px] font-semibold text-[#D4AF37] tabular-nums">
               {masteredCount} / {totalTraps}
             </div>
@@ -137,7 +137,7 @@ export const GrimoireResultCard: React.FC<GrimoireResultCardProps> = ({
               className="ui-press w-full min-h-[46px] px-4 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#B89027] text-[#0B0D14] font-semibold text-[15px] flex items-center justify-center gap-2 cursor-pointer"
             >
               <Flame className="w-4 h-4" />
-              <span>Cast It Live</span>
+              <span>Play it from memory</span>
             </button>
           ) : (
             hasNextTrap && (
@@ -159,7 +159,7 @@ export const GrimoireResultCard: React.FC<GrimoireResultCardProps> = ({
             className="ui-press w-full min-h-[44px] px-4 rounded-xl bg-[#1B2133] hover:bg-[#242C44] border border-white/[0.08] text-[#F4EFE6] text-[14px] font-medium flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <RotateCcw className="w-4 h-4" />
-            <span>{isMastered ? 'Cast Again' : 'Replay Walkthrough'}</span>
+            <span>{isMastered ? 'Play it again' : 'Show me again'}</span>
           </button>
 
           <button

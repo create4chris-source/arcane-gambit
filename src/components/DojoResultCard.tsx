@@ -100,7 +100,7 @@ export const DojoResultCard: React.FC<DojoResultCardProps> = ({
             </div>
           </div>
           <div className="rounded-xl bg-[#0C0F1A] border border-white/8 px-3 py-2">
-            <div className="text-[10px] uppercase tracking-wider text-[#768096]">Dojo Mastery</div>
+            <div className="text-[12px] text-[#9AA3B5]">All endgames</div>
             <div className="font-mono-chess text-sm font-semibold text-[#E8C967] tabular-nums">
               {totalStars} / {maxStars} ★
             </div>

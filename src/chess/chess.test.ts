@@ -466,7 +466,7 @@ test('Special move visual & audio helpers handle Castling, Promotion, En Passant
   assert.equal(mateVis.defeatedKingSquare, 'e1');
   assert.equal(getSpecialMoveSfxKind(mateVis), 'checkmate');
   assert.ok(getGameEndDelayMs(true, false, false) >= 1400);
-  assert.ok(getGameEndDelayMs(true, false, true) <= 400);
+  assert.ok(getGameEndDelayMs(true, false, true) < getGameEndDelayMs(true, false, false));
 
   // 5. Stalemate & Draw ("Twilight Mist")
   const exactStale = new Chess('7k/5Q2/5K2/8/8/8/8/8 w - - 0 1');

@@ -104,7 +104,7 @@ const Bots: React.FC<HomeProps> = (props) => {
       )}
 
       <div>
-        <div className="relative h-[196px] sm:h-[300px] rounded-3xl overflow-hidden bg-[#0B0D14]" data-testid="bot-stage">
+        <div className="relative h-[196px] sm:h-[300px] short:h-[170px] rounded-3xl overflow-hidden bg-[#0B0D14]" data-testid="bot-stage">
           <img src={stage} alt="" className="absolute inset-0 w-full h-full object-cover object-[50%_72%]" />
           <img
             key={bot.id}

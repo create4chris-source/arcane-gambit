@@ -16,9 +16,11 @@ import { LookPanel } from './LookPanel';
 import type { HomeProps } from './types';
 import { Bar, Empty, List, NameField, Page, Row, Section, Switch } from './ui';
 
+const gameCount = (n: number) => `${n} ${n === 1 ? 'game' : 'games'}`;
+
 /** The rating over the last thirty games. */
 const RatingLine: React.FC<{ points: number[] }> = ({ points }) => {
-  if (points.length < 2) return null;
+  if (points.length < 3) return null;
   const low = Math.min(...points);
   const high = Math.max(...points);
   const span = Math.max(40, high - low);
@@ -52,7 +54,7 @@ const RatingLine: React.FC<{ points: number[] }> = ({ points }) => {
           <span>{low}</span>
         </div>
       </div>
-      <figcaption className="mt-1 text-[12px] text-[#9AA3B5]">Last {points.length} rated games</figcaption>
+      <figcaption className="mt-1 text-[12px] text-[#9AA3B5]">Last {points.length} games</figcaption>
     </figure>
   );
 };
@@ -86,8 +88,8 @@ const Progress: React.FC<HomeProps> = ({ profile, matchHistory, playerName, onCh
       <Section title="How you play" note={stats.games === 0 ? 'Finish a game to see your numbers.' : undefined}>
         <List>
           <Row title="Average accuracy" trail={stats.accuracy === null ? 'None yet' : `${stats.accuracy}%`} />
-          <Row title="Score with White" detail={`${stats.asWhite.games} games`} trail={percent(stats.asWhite)} />
-          <Row title="Score with Black" detail={`${stats.asBlack.games} games`} trail={percent(stats.asBlack)} />
+          <Row title="Score with White" detail={gameCount(stats.asWhite.games)} trail={percent(stats.asWhite)} />
+          <Row title="Score with Black" detail={gameCount(stats.asBlack.games)} trail={percent(stats.asBlack)} />
           <Row
             onClick={onOpenDna}
             testId="open-dna"
@@ -106,7 +108,7 @@ const Progress: React.FC<HomeProps> = ({ profile, matchHistory, playerName, onCh
                 key={o.name}
                 title={o.name}
                 detail={`${o.wins} won, ${o.draws} drawn, ${o.losses} lost`}
-                trail={`${o.games} ${o.games === 1 ? 'game' : 'games'}`}
+                trail={gameCount(o.games)}
               />
             ))}
           </List>
@@ -213,7 +215,7 @@ const Games: React.FC<HomeProps> = ({ matchHistory, onOpenReview, onImported }) 
                     <span className={RESULT_COLORS[m.result]}>{getResultTitle(m)}</span> against {m.botName}
                   </span>
                   <span className="mt-0.5 block text-[13px] tabular-nums text-[#9AA3B5] truncate">
-                    {m.playerColor === 'w' ? m.whiteAccuracy : m.blackAccuracy}% accuracy, {Math.ceil(m.totalPlies / 2)} moves
+                    {m.playerColor === 'w' ? m.whiteAccuracy : m.blackAccuracy}% accuracy, {Math.ceil(m.totalPlies / 2)} {m.totalPlies > 2 ? 'moves' : 'move'}
                     {m.openingName ? `, ${m.openingName}` : ''}
                   </span>
                 </button>

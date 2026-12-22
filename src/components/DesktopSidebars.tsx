@@ -62,7 +62,7 @@ export const PuzzleChronicleSidebar: React.FC<PuzzleChronicleSidebarProps> = ({
       <div className="flex items-center justify-between pb-3 border-b border-white/8">
         <div>
           <h2 className="font-display text-sm font-semibold text-[#F3EFE6]">
-            Tactical Chronicle
+            Puzzle
           </h2>
           <p className="text-xs text-[#A9B1C2] truncate max-w-[180px]">
             {isDailySession ? 'Daily Challenge' : 'Bonus Practice'}
@@ -151,7 +151,7 @@ export const PuzzleChronicleSidebar: React.FC<PuzzleChronicleSidebarProps> = ({
           className="ui-press w-full min-h-[44px] px-3 rounded-xl bg-[#0F131E] hover:bg-[#192033] border border-white/10 text-[#A9B1C2] hover:text-[#F3EFE6] text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer"
         >
           <Library className="w-3.5 h-3.5 text-[#7CEAE4]" />
-          <span>Browse Puzzles &amp; Dojo</span>
+          <span>All puzzles</span>
         </button>
       </div>
     </aside>
@@ -388,13 +388,13 @@ export const GrimoireChronicleSidebar: React.FC<GrimoireChronicleSidebarProps> =
             }`}
           >
             <Flame className="w-3.5 h-3.5" />
-            <span>Cast Live</span>
+            <span>From memory</span>
           </button>
         </div>
       </div>
 
       <div className="flex-1 overflow-y-auto py-3">
-        <div className="text-[12px] font-semibold text-[#9AA3B5] mb-2">Spell Sequence</div>
+        <div className="text-[12px] font-semibold text-[#9AA3B5] mb-2">Moves</div>
         {movesSan.length === 0 ? (
           <p className="text-[12px] text-[#9AA3B5] py-3">
             {isLearn
@@ -468,10 +468,10 @@ export const MatchChronicleSidebar: React.FC<MatchChronicleSidebarProps> = ({
     <div className="flex items-center justify-between pb-3 border-b border-white/8">
       <div>
         <h2 className="font-display text-sm font-semibold text-[#F3EFE6]">
-          Match Chronicle
+          Moves
         </h2>
         <p className="text-xs text-[#A9B1C2] truncate max-w-[180px]">
-          {openingName || 'Opening Phase'}
+          {openingName || 'Opening'}
         </p>
       </div>
       <span className="font-mono-chess text-xs text-[#D4AF37]">Elo {elo}</span>

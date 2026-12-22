@@ -59,7 +59,7 @@ export const GrimoireBanner: React.FC<GrimoireBannerProps> = ({
           <button
             type="button"
             onClick={onBackToTitle}
-            aria-label="Back to Title"
+            aria-label="Back to home"
             className="ui-press min-w-[44px] min-h-[44px] rounded-xl bg-[#1B2133] border border-white/[0.08] text-[#9AA3B5] hover:text-[#F4EFE6] flex items-center justify-center shrink-0 cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -72,11 +72,11 @@ export const GrimoireBanner: React.FC<GrimoireBannerProps> = ({
               ) : (
                 <Flame className="w-4 h-4 text-[#D4AF37] shrink-0" />
               )}
-              <span className="font-display text-[14px] sm:text-[15px] font-bold text-[#F4EFE6] truncate">
+              <span className="text-[15px] font-semibold text-[#F4EFE6] truncate">
                 {trap.title}
               </span>
             </div>
-            <div className="flex items-center gap-2 text-[12px] text-[#9AA3B5]">
+            <div className="flex items-center gap-2 text-[12px] text-[#9AA3B5] whitespace-nowrap">
               <span className="tabular-nums">
                 Step <strong className="text-[#F4EFE6]">{completedMoves}</strong>/{totalMoves}
               </span>
@@ -98,7 +98,7 @@ export const GrimoireBanner: React.FC<GrimoireBannerProps> = ({
             type="button"
             onClick={() => onSwitchStage(isLearn ? 'cast' : 'learn')}
             data-testid="grimoire-stage-toggle"
-            className={`ui-press min-h-[44px] px-3 rounded-xl border text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+            className={`ui-press min-h-[44px] px-3 rounded-xl border hidden sm:flex text-[12px] font-semibold items-center gap-1.5 cursor-pointer whitespace-nowrap ${
               isLearn
                 ? 'bg-[#D4AF37]/15 border-[#D4AF37]/45 text-[#E8C967]'
                 : 'bg-[#2A1D12] border-[#D4AF37]/55 text-[#F5DC87]'
@@ -112,7 +112,7 @@ export const GrimoireBanner: React.FC<GrimoireBannerProps> = ({
             ) : (
               <>
                 <Flame className="w-3.5 h-3.5 shrink-0" />
-                <span>Cast Live</span>
+                <span>From memory</span>
               </>
             )}
           </button>

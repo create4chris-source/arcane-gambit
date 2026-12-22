@@ -42,7 +42,7 @@ export const DojoBottomDock: React.FC<DojoBottomDockProps> = ({
   onResetCamera,
 }) => (
   <nav
-    aria-label="Endgame Dojo Controls"
+    aria-label="Endgame controls"
     className="relative z-20 w-full max-w-xl mx-auto px-3 pb-[max(0.25rem,env(safe-area-inset-bottom))] flex items-center justify-center gap-2"
   >
     <div className="flex-1 flex items-center justify-between gap-1 bg-[#141824] border border-white/[0.08] rounded-2xl p-1 shadow-[0_12px_32px_rgba(0,0,0,0.55)]">

@@ -119,7 +119,7 @@ const ARCHETYPES_BY_AXIS: Record<DnaAxisId, WizardArchetype> = {
 const UNCHARTED_ARCHETYPE: WizardArchetype = {
   id: 'uncharted_initiate',
   title: 'Uncharted Initiate',
-  subtitle: 'Complete a match to awaken your offline 5-axis Wizard’s DNA.',
+  subtitle: 'Finish a game to see your strengths here.',
   dominantAxis: null,
   accentHex: '#D4AF37',
 };

@@ -11,9 +11,15 @@ A wizard-themed chess game you can play in 3D or 2D, in the browser or installed
 - **A coach that talks in plain English.** It grades every move with Stockfish as you play it, from Brilliant to Blunder, says why, warns you about tactical threats and flags critical positions.
 - **Live games with a friend.** Create an invite and send the link. No account. Play at the same time, or without a clock over several days, with an alert when it's your move. Engine help is switched off for both of you until the game ends.
 - **Find an opponent.** Get matched with a stranger for a 10-minute game. No names, no chat.
-- **Clocks** from 3 to 30 minutes for bot games, pass-and-play and live games.
+- **Clocks** from 1 to 30 minutes, with or without added seconds, for bot games, pass-and-play and live games.
+- **2,400 puzzles** from the built-in set and the open Lichess database, picked for your puzzle rating or by theme, plus a puzzle of the day.
+- **Puzzle Rush** for 3 minutes, 5 minutes or until three mistakes.
+- **16 board colours** in 2D and 3D.
+- **Move suggestions** you can turn on against bots. They are never available against another person.
+- **Special starts:** shuffled pieces, a pawn battle, a queen or rook ahead, or any position you paste.
+- **Statistics and achievements:** rating graph, accuracy, results by colour and opening.
 - **Practise your own mistakes.** Positions where you slipped come back as puzzles, and any good move solves them.
-- **Game modes:** a Tower climb, a Grand Prix, an Endgame Dojo, daily and practice puzzles, pass-and-play, and a turn-by-turn mode you can play with a friend over WhatsApp.
+- **Game modes:** a Tower climb, a tournament against five bots, opening, attack and endgame lessons, pass-and-play, and a turn-by-turn mode you can play with a friend over WhatsApp.
 - **Post-game review** with a highlight reel and shareable cards.
 - **Review games from other apps.** Paste a PGN from Chess.com or Lichess and get the same review, free and with no daily limit.
 - **Lite graphics** for older phones: a flat board that never loads the 3D code.

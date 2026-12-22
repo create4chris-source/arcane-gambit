@@ -64,7 +64,7 @@ export const DojoBanner: React.FC<DojoBannerProps> = ({
           <button
             type="button"
             onClick={onBackToTitle}
-            aria-label="Back to Title"
+            aria-label="Back to home"
             className="ui-press min-w-[44px] min-h-[44px] rounded-xl bg-[#1B2133] border border-white/[0.08] text-[#9AA3B5] hover:text-[#F4EFE6] flex items-center justify-center shrink-0 cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -73,7 +73,7 @@ export const DojoBanner: React.FC<DojoBannerProps> = ({
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
               <GraduationCap className="w-4 h-4 text-[#D4AF37] shrink-0" />
-              <span className="font-display text-[14px] sm:text-[15px] font-bold text-[#F4EFE6] truncate">
+              <span className="text-[15px] font-semibold text-[#F4EFE6] truncate">
                 {drill.title}
               </span>
               <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-lg bg-[#D4AF37]/15 border border-[#D4AF37]/30 text-[12px] tabular-nums font-semibold text-[#D4AF37] whitespace-nowrap">
@@ -100,7 +100,7 @@ export const DojoBanner: React.FC<DojoBannerProps> = ({
               {isThinking && (
                 <>
                   <span className="text-white/20">•</span>
-                  <span className="text-[#34D399] font-medium">GM thinking…</span>
+                  <span className="text-[#34D399] font-medium">Thinking…</span>
                 </>
               )}
             </div>

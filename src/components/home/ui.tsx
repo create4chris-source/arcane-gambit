@@ -15,7 +15,7 @@ export const Page: React.FC<{ children: React.ReactNode; action?: React.ReactNod
       <div className="mx-auto w-full max-w-3xl space-y-6">{children}</div>
     </div>
     {action && (
-      <div className="shrink-0 px-4 lg:px-8 py-2.5 border-t border-white/[0.07] bg-[#0B0D14]">
+      <div className="shrink-0 px-4 lg:px-8 py-2.5 short:py-1.5 border-t border-white/[0.07] bg-[#0B0D14]">
         <div className="mx-auto w-full max-w-3xl">{action}</div>
       </div>
     )}

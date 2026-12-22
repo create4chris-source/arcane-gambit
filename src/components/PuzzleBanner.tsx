@@ -70,12 +70,12 @@ export const PuzzleBanner: React.FC<PuzzleBannerProps> = ({
           <button
             type="button"
             onClick={onBackToTitle}
-            aria-label="Return to Title Screen"
+            aria-label="Back to home"
             data-testid="puzzle-back-title"
             className="ui-press min-w-[44px] min-h-[44px] px-2.5 flex items-center justify-center gap-1.5 rounded-xl bg-[#141824] border border-white/[0.08] text-[#9AA3B5] hover:text-[#F4EFE6] hover:bg-[#1B2133] cursor-pointer shrink-0"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span className="hidden sm:inline short:hidden text-[13px] font-medium">Lobby</span>
+            <span className="hidden sm:inline short:hidden text-[13px] font-medium">Home</span>
           </button>
 
           <div className="min-w-0 leading-tight">

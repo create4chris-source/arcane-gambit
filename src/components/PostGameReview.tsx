@@ -160,7 +160,7 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
             <p className="text-xs text-[#A9B1C2]">
               {activeSummary.resultReason}
               {activeSummary.unrated && (
-                <span className="text-[#9AA3B5]">&nbsp;(unrated: help used)</span>
+                <span className="text-[#9AA3B5]">&nbsp;(unrated)</span>
               )}
               {activeSummary.eloDelta !== 0 && (
                 <span

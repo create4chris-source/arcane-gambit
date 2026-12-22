@@ -76,7 +76,7 @@ export const PuzzleBottomDock: React.FC<PuzzleBottomDockProps> = ({
             <Box className="w-[18px] h-[18px]" />
           )}
           <span className="whitespace-nowrap leading-none">
-            {viewMode === '3d' ? '2D View' : '3D View'}
+            {viewMode === '3d' ? '2D' : '3D'}
           </span>
         </button>
 
@@ -89,7 +89,7 @@ export const PuzzleBottomDock: React.FC<PuzzleBottomDockProps> = ({
           className="ui-press flex flex-col items-center justify-center gap-1 min-h-[52px] min-w-[44px] rounded-xl text-[12px] font-medium text-[#F4EFE6] hover:bg-[#1B2133] cursor-pointer"
         >
           <Library className="w-[18px] h-[18px]" />
-          <span className="whitespace-nowrap leading-none">Pack</span>
+          <span className="whitespace-nowrap leading-none">Puzzles</span>
         </button>
       </div>
 

@@ -33,11 +33,11 @@ export const GrimoireBottomDock: React.FC<GrimoireBottomDockProps> = ({
 
   return (
     <nav
-      aria-label="Trap Grimoire Controls"
+      aria-label="Lesson controls"
       className="relative z-20 w-full max-w-xl mx-auto px-3 pb-[max(0.25rem,env(safe-area-inset-bottom))] flex items-center justify-center gap-2"
     >
       <div className="flex-1 flex items-center justify-between gap-1 bg-[#141824] border border-white/[0.08] rounded-2xl p-1 shadow-[0_12px_32px_rgba(0,0,0,0.55)]">
-        {/* Switch Stage (Learn <-> Cast Live) */}
+        {/* Switch Stage (Learn <-> From memory) */}
         <button
           type="button"
           onClick={() => onSwitchStage(isLearn ? 'cast' : 'learn')}
@@ -53,7 +53,7 @@ export const GrimoireBottomDock: React.FC<GrimoireBottomDockProps> = ({
             <BookOpen className="w-[18px] h-[18px] text-[#E8C967]" />
           )}
           <span className="text-[12px] font-medium leading-none">
-            {isLearn ? 'Cast Live' : 'Learn'}
+            {isLearn ? 'From memory' : 'Learn'}
           </span>
         </button>
 
@@ -91,7 +91,7 @@ export const GrimoireBottomDock: React.FC<GrimoireBottomDockProps> = ({
           className="ui-press flex-1 flex flex-col items-center justify-center gap-1 min-h-[52px] min-w-[44px] rounded-xl text-[#F4EFE6] hover:bg-[#1B2133] cursor-pointer"
         >
           <ScrollText className="w-[18px] h-[18px] text-[#D4AF37]" />
-          <span className="text-[12px] font-medium leading-none">Grimoire</span>
+          <span className="text-[12px] font-medium leading-none">Lessons</span>
         </button>
       </div>
 
@@ -104,7 +104,7 @@ export const GrimoireBottomDock: React.FC<GrimoireBottomDockProps> = ({
           className="ui-press flex flex-col items-center justify-center gap-1 min-w-[54px] min-h-[60px] rounded-2xl bg-[#141824] border border-white/[0.08] shadow-[0_12px_32px_rgba(0,0,0,0.55)] text-[#9AA3B5] hover:text-[#D4AF37] hover:bg-[#1B2133] shrink-0 cursor-pointer"
         >
           <Compass className="w-[18px] h-[18px]" />
-          <span className="text-[12px] font-medium leading-none">Cam</span>
+          <span className="text-[12px] font-medium leading-none">Camera</span>
         </button>
       )}
     </nav>

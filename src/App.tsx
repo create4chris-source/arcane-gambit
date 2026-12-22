@@ -206,6 +206,13 @@ export default function App() {
   const profileRef = useRef(profile);
   profileRef.current = profile;
   const [dnaDrawerOpen, setDnaDrawerOpen] = useState(false);
+  // The home needs no 3D, so the engine is fetched once the page is up and quiet
+  const wants3D = profile.preferences.viewMode === '3d';
+  useEffect(() => {
+    if (!profileLoaded || !wants3D) return;
+    const timer = window.setTimeout(() => void loadScene3D().catch(() => {}), 2500);
+    return () => window.clearTimeout(timer);
+  }, [profileLoaded, wants3D]);
   const isNarrow = useMediaQuery('(max-width: 639px) and (orientation: portrait)');
   const [homePlace, setHomePlace] = useState<HomePlace>(START_PLACE);
   const goHomeTab = useCallback((tab: HomeTab, segment?: HomeSegment) => {
@@ -642,7 +649,9 @@ export default function App() {
     return computeFogOfWarVisibility(displayedFen, playerColor);
   }, [tower.trialEnablesFogOfWar, screen, reviewSummary, displayedFen, playerColor]);
   // Nothing on screen may point at an enemy piece that is still hidden in the mist
+  const isRushing = screen === 'puzzle' && Boolean(puzzle.rush);
   const threats = useMemo(() => {
+    if (isRushing) return { ...allThreats, hangingSquares: [], attackedValuableSquares: [] };
     if (!fogState) return allThreats;
     const seen = (sq: Square) => fogState.visibleSquares.has(sq);
     return {
@@ -654,7 +663,7 @@ export default function App() {
           ? allThreats.checkedKingSquare
           : null,
     };
-  }, [allThreats, fogState]);
+  }, [allThreats, fogState, isRushing]);
   const shownMotif =
     fogState &&
     activeTacticalMotif &&
@@ -2758,7 +2767,11 @@ export default function App() {
               }`}
             >
               {!profileLoaded || screen === 'title' ? null : profile.preferences.viewMode === '3d' || highlightReel.isPlaying ? (
-                <Suspense fallback={null}>
+                <Suspense
+                  fallback={
+                    <div className="absolute inset-0 grid place-items-center text-[15px] text-[#9AA3B5]">Setting up the board…</div>
+                  }
+                >
                   <ChessScene3D
                     isTitleMode={false}
                     fen={displayedFen}

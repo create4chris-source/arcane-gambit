@@ -162,7 +162,7 @@ export function getGameEndDelayMs(
   isDraw: boolean,
   reducedMotion: boolean,
 ): number {
-  if (reducedMotion) return 320;
+  if (reducedMotion) return isCheckmate ? 1600 : 320; // the still CHECKMATE title needs time to be read
   if (isCheckmate) return CHECKMATE_CINEMATIC_MS;
   if (isDraw) return 820;
   return 550;

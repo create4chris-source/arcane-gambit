@@ -281,9 +281,9 @@ export const WizardDnaDrawer: React.FC<WizardDnaDrawerProps> = ({
     <BottomSheet
       open={open}
       onClose={onClose}
-      ariaLabel="Wizard's DNA Player Profile"
+      ariaLabel="Strengths and weak spots"
       testId="wizard-dna-drawer"
-      title="Wizard’s DNA"
+      title="Strengths and weak spots"
       subtitle={
         <span className="font-mono-chess tabular-nums">
           {profile.displayName || 'You'} · {profile.elo} Elo · {profile.wins}W–{profile.draws}D–{profile.losses}L
