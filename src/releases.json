@@ -1,5 +1,18 @@
 [
   {
+    "version": "2.1.0",
+    "title": "Weekly lists and challenges",
+    "changes": [
+      "Weekly lists for Puzzle Rush and puzzle rating. Pick a nickname to join. Everything else still works offline.",
+      "Send a friend the same Rush puzzles after a run and see who solves more.",
+      "Set a bot to any level from 250 to 2500.",
+      "Puzzles you got wrong wait under Mistakes until you solve them cleanly, and last week’s daily puzzles are open to play.",
+      "Game review shows the board while you step through the moves on a phone.",
+      "The bot answers your first move within a couple of seconds, even while the engine is still downloading.",
+      "Moves give a short buzz. You can turn it off in Settings."
+    ]
+  },
+  {
     "version": "2.0.0",
     "title": "A new home for everything",
     "changes": [

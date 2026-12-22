@@ -2,7 +2,7 @@ import React, { lazy, Suspense, useState } from 'react';
 import type { Color } from 'chess.js';
 import { Check, GraduationCap, Lock, RotateCcw, Trophy } from 'lucide-react';
 import stage from '../../art/stage.webp';
-import { BOT_TIERS, getBotById } from '../../chess/bots';
+import { BOT_TIERS, getBotById, isMatchBot, MATCH_MAX, MATCH_MIN, matchBotId } from '../../chess/bots';
 import {
   computeGrandPrixStandings,
   formatGrandPrixPoints,
@@ -13,7 +13,7 @@ import { buildStartFen, findPositionProblem, START_CHOICES, type StartId } from 
 import { getPieceFinish, getTowerFloor, TOWER_FLOORS } from '../../chess/tower';
 import { MiniBoard } from '../MiniBoard';
 import { TimeControlPicker } from '../TimeControlPicker';
-import { BOT_ART, WizardAvatar } from '../WizardAvatar';
+import { botArt, WizardAvatar } from '../WizardAvatar';
 import type { HomeProps } from './types';
 import { Choice, FIELD_CLASS, List, Page, PlayButton, QUIET_BUTTON, Row, Section, Switch } from './ui';
 
@@ -80,12 +80,14 @@ const Bots: React.FC<HomeProps> = (props) => {
   const [howTo, setHowTo] = useState(false);
   const bot = getBotById(botId);
   const { preferences } = profile;
+  const isMatch = isMatchBot(botId);
+  const level = isMatch ? bot.elo : getBotById(matchBotId(profile.elo)).elo;
   const beaten = profile.unlockedBadges.includes(bot.id);
   return (
     <Page
       action={
         <PlayButton onClick={() => onStartGame('bot', pickSide(side))} testId="play-bot">
-          Play {bot.name}
+          Play {isMatch ? `at level ${bot.elo}` : bot.name}
         </PlayButton>
       }
     >
@@ -107,8 +109,8 @@ const Bots: React.FC<HomeProps> = (props) => {
         <div className="relative h-[196px] sm:h-[300px] short:h-[170px] rounded-3xl overflow-hidden bg-[#0B0D14]" data-testid="bot-stage">
           <img src={stage} alt="" className="absolute inset-0 w-full h-full object-cover object-[50%_72%]" />
           <img
-            key={bot.id}
-            src={BOT_ART[bot.id]}
+            key={botArt(bot.id)}
+            src={botArt(bot.id)}
             alt=""
             className="bot-arrive absolute left-[4%] sm:left-[14%] bottom-[7%] h-[88%] drop-shadow-[0_14px_10px_rgba(0,0,0,0.65)]"
           />
@@ -137,10 +139,27 @@ const Bots: React.FC<HomeProps> = (props) => {
                 b.id === bot.id ? 'bg-[#2A3249] ring-2 ring-[#D4AF37]' : 'bg-[#141824] hover:bg-[#1B2133]'
               }`}
             >
-              <img src={BOT_ART[b.id]} alt="" className="h-11 sm:h-14 w-full object-contain" />
+              <img src={botArt(b.id)} alt="" className="h-11 sm:h-14 w-full object-contain" />
               <span className="mt-0.5 text-[12px] font-semibold tabular-nums text-[#C8CFDC]">{b.elo}</span>
             </button>
           ))}
+        </div>
+        <div className={`mt-2.5 rounded-xl px-3.5 pt-2.5 pb-1 ${isMatch ? 'bg-[#2A3249] ring-2 ring-[#D4AF37]' : 'bg-[#141824]'}`}>
+          <label htmlFor="bot-level" className="flex items-baseline justify-between text-[14px] font-semibold text-[#F4EFE6]">
+            Or set the exact level <span className="text-[16px] tabular-nums">{level}</span>
+          </label>
+          <input
+            id="bot-level"
+            type="range"
+            min={MATCH_MIN}
+            max={MATCH_MAX}
+            step={50}
+            value={level}
+            onChange={(e) => onSelectBot(matchBotId(Number(e.target.value)))}
+            onClick={() => !isMatch && onSelectBot(matchBotId(level))}
+            data-testid="bot-level"
+            className="w-full h-11 accent-[#D4AF37] cursor-pointer"
+          />
         </div>
         <p className="mt-3 text-[14px] leading-relaxed text-[#C8CFDC] text-pretty">{bot.description}</p>
       </div>

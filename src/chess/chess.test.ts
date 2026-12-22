@@ -1,3 +1,4 @@
+import { EMPTY_STANDING } from '../services/leaderboard';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Chess } from 'chess.js';
@@ -485,6 +486,7 @@ function makeTestProfile(): PlayerProfile {
   return {
     displayName: 'Test Wizard',
     visionBest: 0,
+    board: EMPTY_STANDING,
     elo: 1320,
     eloHistory: [],
     unlockedBadges: [],
@@ -510,6 +512,7 @@ function makeTestProfile(): PlayerProfile {
       guidedPlayMode: 'off',
       timeControl: 'none',
       liveTimeControl: '10+0',
+      vibration: true,
     },
     puzzleStats: {
       currentStreak: 0,
@@ -520,6 +523,7 @@ function makeTestProfile(): PlayerProfile {
       rating: 900,
       rated: 0,
       rushBest: { three: 0, five: 0, survival: 0 },
+      missedIds: [],
     },
     towerProgress: { ...DEFAULT_TOWER_PROGRESS },
     rivals: [],

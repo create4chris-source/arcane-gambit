@@ -1,4 +1,6 @@
-# Netlify only runs the alert relay. The game itself is published by GitHub Pages and Vercel.
+# Netlify only runs the alert relay and the weekly lists. The game itself is published by GitHub Pages and Vercel.
+# It is published by hand. Copy this file, netlify/, api/push.ts and src/services/boardRules.ts to an empty
+# folder, move netlify/package.json to its top, run npm install there and deploy.
 [build]
   command = ""
   publish = "netlify/public"

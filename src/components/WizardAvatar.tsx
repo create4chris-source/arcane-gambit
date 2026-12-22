@@ -5,9 +5,14 @@ import master from '../art/master.webp';
 import novice from '../art/novice.webp';
 import scholar from '../art/scholar.webp';
 import tactician from '../art/tactician.webp';
+import { BOT_TIERS, getBotById } from '../chess/bots';
 
 /** Every bot is a chess piece, rendered from the game's own 3D set. */
-export const BOT_ART: Record<string, string> = { novice, tactician, scholar, enchanter, master, archmage };
+const ART: Record<string, string> = { novice, tactician, scholar, enchanter, master, archmage };
+
+/** A bot with a level of its own borrows the look of the nearest named one. */
+const lookOf = (botId: string) => BOT_TIERS[getBotById(botId).tier - 1].id;
+export const botArt = (botId: string): string => ART[lookOf(botId)];
 
 const TINTS: Record<string, string> = {
   novice: '#22301F',
@@ -28,9 +33,9 @@ export const WizardAvatar: React.FC<WizardAvatarProps> = ({ botId, size = 40, cl
   <span
     aria-hidden="true"
     className={`block shrink-0 overflow-hidden rounded-xl ${className}`}
-    style={{ width: size, height: size, background: TINTS[botId] ?? TINTS.scholar }}
+    style={{ width: size, height: size, background: TINTS[lookOf(botId)] }}
   >
-    <img src={BOT_ART[botId] ?? scholar} alt="" className="w-full h-full object-contain p-[6%]" />
+    <img src={botArt(botId)} alt="" className="w-full h-full object-contain p-[6%]" />
   </span>
 );
 

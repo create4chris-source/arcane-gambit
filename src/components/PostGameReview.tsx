@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   ChevronLeft,
@@ -9,6 +9,7 @@ import {
   Check,
   Crown,
   Film,
+  Play,
   RotateCcw,
   Send,
   Share2,
@@ -78,6 +79,21 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
   onPlayAgain,
   onCloseReview,
 }) => {
+  /** On a phone: the sheet is folded down to the move controls. */
+  const [onBoard, setOnBoard] = useState(false);
+  useEffect(() => setOnBoard(false), [summary?.id]);
+  const folded = onBoard && Boolean(summary) && !hidden;
+  const foldedRef = useRef<HTMLDivElement>(null);
+  // The board moves up to sit above the folded sheet
+  useEffect(() => {
+    const height = folded ? foldedRef.current?.offsetHeight : 0;
+    if (!height) return;
+    const stage = document.querySelector('[data-board-stage]');
+    const below = stage ? window.innerHeight - stage.getBoundingClientRect().bottom : 0;
+    const { style } = document.documentElement;
+    style.setProperty('--review-sheet', `${Math.max(0, height - below)}px`);
+    return () => void style.removeProperty('--review-sheet');
+  }, [folded]);
   const [copiedPgn, setCopiedPgn] = useState(false);
   const [cardShareState, setCardShareState] = useState<'idle' | 'working' | 'done'>('idle');
   const { mounted, shown } = useAnimatedPresence(Boolean(summary) && !hidden, 340);
@@ -133,16 +149,113 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
     setCardShareState('idle');
   };
 
+  /** Any step through the game puts the board in view, which the full report covers on a phone. */
+  const step = (ply: number) => {
+    onSetReplayPly(ply);
+    setOnBoard(true);
+  };
+  const controls = (
+    <>
+          <input
+            type="range"
+            min={0}
+            max={totalPlies}
+            value={replayPly}
+            onChange={(e) => step(Number(e.target.value))}
+            aria-label="Replay move scrubber"
+            className="w-full accent-[#D4AF37] cursor-pointer"
+          />
+
+          <div className="grid grid-cols-4 gap-1.5">
+            <button
+              type="button"
+              onClick={() => step(0)}
+              disabled={replayPly === 0}
+              aria-label="First move"
+              className="ui-press min-h-[44px] flex items-center justify-center rounded-lg bg-[#1A1F2E] hover:bg-[#232A3E] text-[#F3EFE6] disabled:opacity-40 cursor-pointer"
+            >
+              <ChevronsLeft className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => step(Math.max(0, replayPly - 1))}
+              disabled={replayPly === 0}
+              aria-label="Previous move"
+              className="ui-press min-h-[44px] flex items-center justify-center rounded-lg bg-[#1A1F2E] hover:bg-[#232A3E] text-[#F3EFE6] disabled:opacity-40 cursor-pointer"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => step(Math.min(totalPlies, replayPly + 1))}
+              disabled={replayPly >= totalPlies}
+              aria-label="Next move"
+              className="ui-press min-h-[44px] flex items-center justify-center rounded-lg bg-[#1A1F2E] hover:bg-[#232A3E] text-[#F3EFE6] disabled:opacity-40 cursor-pointer"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => step(totalPlies)}
+              disabled={replayPly >= totalPlies}
+              aria-label="Final move"
+              className="ui-press min-h-[44px] flex items-center justify-center rounded-lg bg-[#1A1F2E] hover:bg-[#232A3E] text-[#F3EFE6] disabled:opacity-40 cursor-pointer"
+            >
+              <ChevronsRight className="w-4 h-4" />
+            </button>
+          </div>
+    </>
+  );
+  const moveNote = activeMove && (
+    <div className="text-[13px]">
+              <div className="flex items-center gap-2">
+                <span
+                  className="inline-flex items-center justify-center w-5 h-5 rounded-full font-mono-chess text-[10px] font-bold"
+                  style={{
+                    backgroundColor: CLASSIFICATION_META[activeMove.classification].bgColor,
+                    color: CLASSIFICATION_META[activeMove.classification].textColor,
+                  }}
+                >
+                  {CLASSIFICATION_META[activeMove.classification].symbol}
+                </span>
+                <span className="font-mono-chess font-semibold text-[#F3EFE6]">
+                  {Math.ceil(activeMove.ply / 2)}.{activeMove.color === 'b' ? '..' : ''} {activeMove.san}
+                </span>
+                <span
+                  className="font-medium"
+                  style={{ color: CLASSIFICATION_META[activeMove.classification].color }}
+                >
+                  {CLASSIFICATION_META[activeMove.classification].label}
+                </span>
+              </div>
+              <p className="mt-1 text-[#A9B1C2] leading-relaxed">{activeMove.explanation}</p>
+            </div>
+  );
+
   return (
     <div
       data-state={shown ? 'open' : 'closed'}
-      className="ui-review-sheet fixed inset-x-0 bottom-0 sm:inset-auto sm:right-4 sm:top-4 sm:bottom-4 z-40 w-full sm:w-[400px] max-h-[72vh] sm:max-h-none flex flex-col rounded-t-3xl sm:rounded-2xl bg-[#141824] border border-[#D4AF37]/30 shadow-2xl overflow-hidden"
+      className={`ui-review-sheet fixed inset-x-0 bottom-0 sm:inset-auto sm:right-4 sm:top-4 sm:bottom-4 z-40 w-full sm:w-[400px] max-h-[72vh] sm:max-h-none flex flex-col rounded-t-3xl sm:rounded-2xl bg-[#141824] border border-[#D4AF37]/30 shadow-2xl overflow-hidden ${onBoard ? 'short:right-auto short:left-[max(0.5rem,env(safe-area-inset-left))] short:top-2 short:bottom-auto short:w-[248px]' : ''}`}
       role="dialog"
       aria-label="Post-Game Review and Replay"
       data-testid="post-game-review"
     >
+      {onBoard && (
+        <div ref={foldedRef} className="roomy:hidden px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] space-y-2" data-testid="review-on-board">
+          <div className="h-[64px] overflow-y-auto">{moveNote || <p className="text-[13px] text-[#A9B1C2]">The starting position. Tap the right arrow for the first move.</p>}</div>
+          {controls}
+          <button
+            type="button"
+            onClick={() => setOnBoard(false)}
+            data-testid="review-report"
+            className="ui-press w-full min-h-[44px] rounded-xl text-[14px] font-semibold text-[#F0D27A] cursor-pointer"
+          >
+            Back to the report
+          </button>
+        </div>
+      )}
       {/* Header Banner */}
-      <div className="flex items-center justify-between px-4 py-3.5 bg-[#0F131E] border-b border-white/10">
+      <div className={`flex items-center justify-between px-4 py-3.5 bg-[#0F131E] border-b border-white/10 ${onBoard ? 'fold:hidden' : ''}`}>
         <div className="flex items-center gap-2.5">
           <Trophy
             className={`w-5 h-5 ${
@@ -186,7 +299,7 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
       </div>
 
       {/* Scrollable Review Content */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+      <div className={`flex-1 overflow-y-auto p-4 space-y-4 ${onBoard ? 'fold:hidden' : ''}`}>
         {/* Arcane Grand Prix Round / Champion Banner */}
         {activeSummary.grandPrixRound && (
           <div
@@ -208,13 +321,13 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
               <div className="min-w-0 flex-1">
                 <div className="text-[13px] font-display font-bold text-[#F7DF84] tracking-wide truncate">
                   {activeSummary.grandPrixWonTournament
-                    ? `GRAND PRIX CHAMPION · TROPHY #${Math.max(1, activeSummary.grandPrixTrophiesTotal ?? grandPrixTrophies)}`
-                    : `GRAND PRIX ROUND ${activeSummary.grandPrixRound} RECORDED`}
+                    ? `You won the tournament. Trophy number ${Math.max(1, activeSummary.grandPrixTrophiesTotal ?? grandPrixTrophies)}`
+                    : `Round ${activeSummary.grandPrixRound} of the tournament is done`}
                 </div>
                 <div className="text-[12px] text-[#CBD3E1] tabular-nums">
                   {activeSummary.grandPrixWonTournament
-                    ? '1st Place! Commemorative Banner unlocked on Battle Cards.'
-                    : `Live Tournament Standing: #${activeSummary.grandPrixRank ?? 1} of 6 · Other boards simulated`}
+                    ? 'Your battle cards now carry the champion’s banner.'
+                    : `You are number ${activeSummary.grandPrixRank ?? 1} of 6`}
                 </div>
               </div>
             </div>
@@ -227,7 +340,7 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
                 className="ui-press w-full min-h-[44px] px-3.5 rounded-xl bg-[#D4AF37] hover:bg-[#E8C967] text-[#0B0D14] font-bold text-[13px] flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Trophy className="w-4 h-4" />
-                <span>View Grand Prix Standings</span>
+                <span>See the table</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             )}
@@ -322,7 +435,7 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
                           ? `${CAMPAIGN_COMPLETION_BADGE_NAME} Badge Earned`
                           : 'Archmage Profile Border Unlocked'}
                       </div>
-                      <div className="text-[11px] text-[#D6DBE6]/90 truncate">
+                      <div className="text-[12px] text-[#D6DBE6]/90 truncate">
                         {activeSummary.newlyUnlockedProfileBorder
                           ? 'Exclusive Archmage profile border unlocked & equipped'
                           : 'One-time Tower Campaign mastery honor recorded'}
@@ -342,7 +455,7 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
                         <div className="text-xs font-semibold text-[#F3EFE6] truncate">
                           Unlocked: {rewardSpec.name}
                         </div>
-                        <div className="text-[11px] text-[#A9B1C2] truncate">
+                        <div className="text-[12px] text-[#A9B1C2] truncate">
                           {rewardSpec.subtitle}
                         </div>
                       </div>
@@ -398,7 +511,7 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
                 <div className="text-xs font-semibold text-[#F3EFE6] truncate">
                   Share Final Move with {receiverName}
                 </div>
-                <div className="text-[11px] text-[#A9B1C2] truncate">
+                <div className="text-[12px] text-[#A9B1C2] truncate">
                   Rivalry scoreboard updated locally
                 </div>
               </div>
@@ -437,13 +550,13 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
         {/* Accuracy Percentage Cards */}
         <div className="grid grid-cols-2 gap-2.5">
           <div className="p-3 rounded-xl bg-[#0F131E] border border-white/8 text-center">
-            <div className="text-[11px] text-[#A9B1C2]">White Accuracy</div>
+            <div className="text-[12px] text-[#A9B1C2]">White’s accuracy</div>
             <div className="mt-1 font-mono-chess text-2xl font-bold text-[#F3EFE6]">
               {analytics.whiteAccuracy}%
             </div>
           </div>
           <div className="p-3 rounded-xl bg-[#0F131E] border border-white/8 text-center">
-            <div className="text-[11px] text-[#A9B1C2]">Black Accuracy</div>
+            <div className="text-[12px] text-[#A9B1C2]">Black’s accuracy</div>
             <div className="mt-1 font-mono-chess text-2xl font-bold text-[#F3EFE6]">
               {analytics.blackAccuracy}%
             </div>
@@ -453,60 +566,23 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
         {/* Replay Scrubber (high-frequency board stepping remains instant / zero artificial delay) */}
         <div className="p-3 rounded-xl bg-[#0F131E] border border-white/8 space-y-2.5">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-semibold text-[#F3EFE6]">Step-by-Step Replay</span>
+            <span className="font-semibold text-[#F3EFE6]">Move by move</span>
             <span className="font-mono-chess text-[#D4AF37]">
               Move {replayPly} / {totalPlies}
             </span>
           </div>
 
-          <input
-            type="range"
-            min={0}
-            max={totalPlies}
-            value={replayPly}
-            onChange={(e) => onSetReplayPly(Number(e.target.value))}
-            aria-label="Replay move scrubber"
-            className="w-full accent-[#D4AF37] cursor-pointer"
-          />
-
-          <div className="grid grid-cols-4 gap-1.5">
+          <div className="fold:hidden space-y-2.5">{controls}</div>
+          {totalPlies > 0 && (
             <button
               type="button"
-              onClick={() => onSetReplayPly(0)}
-              disabled={replayPly === 0}
-              aria-label="First move"
-              className="ui-press min-h-[44px] flex items-center justify-center rounded-lg bg-[#1A1F2E] hover:bg-[#232A3E] text-[#F3EFE6] disabled:opacity-40 cursor-pointer"
+              onClick={() => step(0)}
+              data-testid="review-moves"
+              className="ui-press roomy:hidden w-full min-h-[48px] px-4 rounded-xl bg-[#2A3249] hover:bg-[#343C52] text-[#F4EFE6] text-[15px] font-semibold flex items-center justify-center gap-2 cursor-pointer"
             >
-              <ChevronsLeft className="w-4 h-4" />
+              <Play className="w-4 h-4 text-[#F0D27A]" aria-hidden="true" /> Go through the moves
             </button>
-            <button
-              type="button"
-              onClick={() => onSetReplayPly(Math.max(0, replayPly - 1))}
-              disabled={replayPly === 0}
-              aria-label="Previous move"
-              className="ui-press min-h-[44px] flex items-center justify-center rounded-lg bg-[#1A1F2E] hover:bg-[#232A3E] text-[#F3EFE6] disabled:opacity-40 cursor-pointer"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => onSetReplayPly(Math.min(totalPlies, replayPly + 1))}
-              disabled={replayPly >= totalPlies}
-              aria-label="Next move"
-              className="ui-press min-h-[44px] flex items-center justify-center rounded-lg bg-[#1A1F2E] hover:bg-[#232A3E] text-[#F3EFE6] disabled:opacity-40 cursor-pointer"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => onSetReplayPly(totalPlies)}
-              disabled={replayPly >= totalPlies}
-              aria-label="Final move"
-              className="ui-press min-h-[44px] flex items-center justify-center rounded-lg bg-[#1A1F2E] hover:bg-[#232A3E] text-[#F3EFE6] disabled:opacity-40 cursor-pointer"
-            >
-              <ChevronsRight className="w-4 h-4" />
-            </button>
-          </div>
+          )}
 
           {onWatchHighlightReel && totalPlies > 0 && highlightCount > 0 && (
             <button
@@ -517,7 +593,7 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
             >
               <span className="inline-flex items-center gap-2 min-w-0">
                 <Film className="w-4 h-4 text-[#D4AF37] shrink-0" />
-                <span className="truncate">Watch Highlight Reel</span>
+                <span className="truncate">Watch the highlights</span>
               </span>
               <span className="text-[12px] text-[#D4AF37] tabular-nums whitespace-nowrap shrink-0">
                 {highlightCount} {highlightCount === 1 ? 'moment' : 'moments'}
@@ -537,37 +613,13 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
             </button>
           )}
 
-          {activeMove && (
-            <div className="pt-2 border-t border-white/8 text-xs">
-              <div className="flex items-center gap-2">
-                <span
-                  className="inline-flex items-center justify-center w-5 h-5 rounded-full font-mono-chess text-[10px] font-bold"
-                  style={{
-                    backgroundColor: CLASSIFICATION_META[activeMove.classification].bgColor,
-                    color: CLASSIFICATION_META[activeMove.classification].textColor,
-                  }}
-                >
-                  {CLASSIFICATION_META[activeMove.classification].symbol}
-                </span>
-                <span className="font-mono-chess font-semibold text-[#F3EFE6]">
-                  {Math.ceil(activeMove.ply / 2)}.{activeMove.color === 'b' ? '..' : ''} {activeMove.san}
-                </span>
-                <span
-                  className="font-medium"
-                  style={{ color: CLASSIFICATION_META[activeMove.classification].color }}
-                >
-                  {CLASSIFICATION_META[activeMove.classification].label}
-                </span>
-              </div>
-              <p className="mt-1 text-[#A9B1C2] leading-relaxed">{activeMove.explanation}</p>
-            </div>
-          )}
+          <div className="fold:hidden">{moveNote}</div>
         </div>
 
-        {/* Move Classification Breakdown Chart (GPU scaleX bars — zero width animation) */}
+        {/* How good the moves were Chart (GPU scaleX bars — zero width animation) */}
         <div>
           <h3 className="text-xs font-semibold text-[#A9B1C2] mb-2">
-            Move Classification Breakdown
+            How good the moves were
           </h3>
           <div className="space-y-1.5">
             {CLASS_ORDER.map((cls) => {
@@ -588,7 +640,7 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
                       }}
                     />
                   </div>
-                  <div className="col-span-4 flex items-center justify-center gap-1 text-[11px] whitespace-nowrap">
+                  <div className="col-span-4 flex items-center justify-center gap-1 text-[12px] whitespace-nowrap">
                     <span className="font-mono-chess font-bold" style={{ color: meta.color }}>
                       {meta.symbol}
                     </span>
@@ -612,11 +664,11 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
           </div>
         </div>
 
-        {/* Key Turning Points */}
+        {/* Moments that decided it */}
         {analytics.turningPoints.length > 0 && (
           <div>
             <h3 className="text-xs font-semibold text-[#A9B1C2] mb-2">
-              Key Turning Points
+              Moments that decided it
             </h3>
             <div className="space-y-1.5">
               {analytics.turningPoints.map((tp) => {
@@ -625,7 +677,7 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
                   <button
                     key={tp.ply}
                     type="button"
-                    onClick={() => onSetReplayPly(tp.ply)}
+                    onClick={() => step(tp.ply)}
                     className={`ui-press w-full text-left p-2.5 rounded-xl border cursor-pointer ${
                       replayPly === tp.ply
                         ? 'bg-[#1D2436] border-[#D4AF37]/50'
@@ -640,7 +692,7 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
                         {meta.label} ({meta.symbol})
                       </span>
                     </div>
-                    <p className="text-[11px] text-[#A9B1C2] mt-0.5 line-clamp-2">
+                    <p className="text-[12px] text-[#A9B1C2] mt-0.5 line-clamp-2">
                       {tp.explanation}
                     </p>
                   </button>
@@ -652,7 +704,7 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
       </div>
 
       {/* Footer CTAs */}
-      <div className="p-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] bg-[#0F131E] border-t border-white/10 flex items-center gap-2">
+      <div className={`p-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] bg-[#0F131E] border-t border-white/10 flex items-center gap-2 ${onBoard ? 'fold:hidden' : ''}`}>
         <button
           type="button"
           onClick={handleShareBattleCard}
@@ -705,7 +757,7 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
             className="ui-press flex-1 min-h-[48px] px-4 rounded-xl bg-[#D4AF37] hover:bg-[#E8C967] text-[#0B0D14] font-semibold text-sm flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
             <RotateCcw className="w-4 h-4" />
-            <span>Play Again</span>
+            <span>Play again</span>
           </button>
         )}
       </div>

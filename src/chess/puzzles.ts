@@ -543,6 +543,20 @@ export function getActiveStreak(stats: PuzzleStats, todayKey: string = getLocalD
   return 0;
 }
 
+export const MISSED_LIMIT = 200;
+
+/** A miss puts a puzzle on the list to try again. Only a clean solve takes it off. */
+export function noteMissed(stats: PuzzleStats, puzzleId: string): PuzzleStats {
+  return { ...stats, missedIds: [...stats.missedIds.filter((id) => id !== puzzleId), puzzleId].slice(-MISSED_LIMIT) };
+}
+
+/** Missed puzzles, the longest waiting first. */
+export function getMissedPuzzles(stats: PuzzleStats): TacticalPuzzle[] {
+  if (stats.missedIds.length === 0) return [];
+  const byId = new Map(CURATED_PUZZLES.map((p) => [p.id, p]));
+  return stats.missedIds.flatMap((id) => byId.get(id) ?? []);
+}
+
 export interface PracticeFilter {
   /** Only this kind of puzzle. */
   motif?: string;

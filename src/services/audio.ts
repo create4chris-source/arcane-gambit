@@ -1,5 +1,6 @@
 import type { PieceSymbol } from 'chess.js';
 import type { MoveClassification } from '../chess/types';
+import { buzz } from './haptics';
 
 /**
  * 100% Procedural Web Audio API Sound Engine (Zero external MP3s, 100% offline).
@@ -413,6 +414,7 @@ class ArcaneAudioEngine {
 
   /** Deep ominous warning bass pulse for Blunder (??) */
   playBlunder() {
+    buzz('wrong');
     const ctx = this.getContext();
     if (!ctx) return;
     const now = ctx.currentTime;
@@ -530,6 +532,7 @@ class ArcaneAudioEngine {
       | 'slide',
     piece?: PieceSymbol,
   ) {
+    buzz(kind === 'checkmate' ? 'mate' : kind === 'check' ? 'check' : kind === 'capture' || kind === 'en_passant' ? 'capture' : 'move');
     switch (kind) {
       case 'checkmate':
         this.playCheckmate();

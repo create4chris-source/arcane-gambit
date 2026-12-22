@@ -9,6 +9,8 @@ interface EvalBarProps {
   visible: boolean;
   /** Lies flat above the board, for narrow screens. */
   horizontal?: boolean;
+  /** The king is already mated, so there is nothing left to count down. */
+  isMate?: boolean;
 }
 
 export const EvalBar: React.FC<EvalBarProps> = ({
@@ -17,11 +19,12 @@ export const EvalBar: React.FC<EvalBarProps> = ({
   orientation,
   visible,
   horizontal = false,
+  isMate = false,
 }) => {
   if (!visible) return null;
 
   const whitePct = evalToWhitePercent(evalCp, mateIn);
-  const label = formatEvalLabel(evalCp, mateIn);
+  const label = isMate ? (horizontal ? 'Mate' : '#') : formatEvalLabel(evalCp, mateIn);
   const whiteAdvantage = mateIn !== null ? mateIn > 0 : evalCp >= 0;
 
   // When viewing from White's side, White occupies the bottom portion (scaleY = whitePct / 100)

@@ -396,6 +396,8 @@ export interface UserPreferences {
   moveSuggestions: boolean;
   timeControl: TimeControlId;
   liveTimeControl: TimeControlId;
+  /** Short buzzes on moves, on phones that have them. */
+  vibration: boolean;
 }
 
 export interface TowerProgress {
@@ -416,6 +418,23 @@ export interface PuzzleStats {
   /** Puzzles that moved the rating. */
   rated: number;
   rushBest: RushBests;
+  /** Puzzles got wrong and not yet solved cleanly, newest last. */
+  missedIds: string[];
+}
+
+/** The player's place on the weekly boards. */
+export interface BoardStanding {
+  /** Public nickname, or null while not taking part. */
+  name: string | null;
+  /** Proves to the server that later scores come from the same player. Never shown. */
+  secret: string | null;
+  /** When the player last joined, renamed or left. */
+  changedAt: number;
+  /** The Monday these scores belong to. */
+  week: string;
+  best: RushBests;
+  /** Rated puzzles this week. */
+  rated: number;
 }
 
 export interface TacticalPuzzle {
@@ -634,6 +653,7 @@ export interface PlayerProfile {
   practicedMistakes: string[];
   /** Most squares found in one round of board vision. */
   visionBest: number;
+  board: BoardStanding;
 }
 
 export interface WorkerBestMoveRequest {

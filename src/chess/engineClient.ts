@@ -21,6 +21,8 @@ const STOCKFISH_URL = `${import.meta.env?.BASE_URL ?? '/'}engine/stockfish-19-li
 const STOCKFISH_BOOT_TIMEOUT_MS = 20000;
 /** Longer than any normal answer. Past this the engine is stuck and gets restarted. */
 const STOCKFISH_ANSWER_TIMEOUT_S = 25;
+/** A game does not wait longer than this for the first download. The built-in engine answers until it is done. */
+const PATIENCE_MS = 1000;
 /** After Stockfish fails to load, for example offline, it is tried again this much later. */
 const STOCKFISH_RETRY_MS = 30000;
 
@@ -66,6 +68,8 @@ async function bootStockfish(): Promise<Analyst | null> {
  */
 class ChessEngineClient {
   private analyst: Promise<Analyst | null> | null = null;
+  private isReady = false;
+  private hasWaited = false;
 
   /** Starts loading Stockfish early so the first move does not wait for it. */
   warmUp(): void {
@@ -82,12 +86,22 @@ class ChessEngineClient {
     const booting = bootStockfish();
     this.analyst = booting;
     void booting.then((analyst) => {
+      this.isReady = Boolean(analyst);
       if (analyst) return;
       setTimeout(() => {
         if (this.analyst === booting) this.analyst = null;
       }, STOCKFISH_RETRY_MS);
     });
     return booting;
+  }
+
+  /** Waits a moment the first time only, so one slow download is not paid for on every move. */
+  private async isStillLoading(): Promise<boolean> {
+    const booting = this.getAnalyst().then(() => false);
+    if (this.isReady) return false;
+    const patience = this.hasWaited ? 0 : PATIENCE_MS;
+    this.hasWaited = true;
+    return Promise.race([booting, new Promise<boolean>((resolve) => setTimeout(() => resolve(true), patience))]);
   }
 
   private async withStockfish<T>(
@@ -196,6 +210,7 @@ class ChessEngineClient {
   }
 
   async getBotMove(fen: string, botId: string, historyUci?: string[]) {
+    if (await this.isStillLoading()) return this.fallbackBotMove(fen, botId);
     return this.withStockfish(
       (analyst) => analyst.botMove(fen, botId, historyUci),
       () => this.fallbackBotMove(fen, botId),
@@ -218,7 +233,10 @@ class ChessEngineClient {
     moveUci: string,
     fenAfter: string,
     moveHistoryUci: string[],
+    /** Someone is waiting to go on with a game. */
+    inPlay = false,
   ): Promise<MoveEvaluationOutput> {
+    if (inPlay && (await this.isStillLoading())) return this.fallbackEvaluateMove(fenBefore, moveUci, fenAfter, moveHistoryUci);
     return this.withStockfish(
       (analyst) => analyst.evaluateMove(fenBefore, moveUci, fenAfter, moveHistoryUci),
       () => this.fallbackEvaluateMove(fenBefore, moveUci, fenAfter, moveHistoryUci),

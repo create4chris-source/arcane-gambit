@@ -123,6 +123,48 @@ export function suggestBotId(elo: number, gamesPlayed: number): string {
   return BOT_TIERS.reduce((best, bot) => (Math.abs(bot.elo - elo) < Math.abs(best.elo - elo) ? bot : best)).id;
 }
 
+export const MATCH_MIN = 250;
+export const MATCH_MAX = 2500;
+export const matchBotId = (elo: number): string =>
+  `match-${Math.round(Math.max(MATCH_MIN, Math.min(MATCH_MAX, elo)) / 50) * 50}`;
+export const isMatchBot = (id: string): boolean => id.startsWith('match-');
+
+/** How the settings of a bot of exactly this strength lie between those of the named bots. */
+const LADDER = [
+  { elo: 250, depth: 1, candidates: 24, temperatureCp: 430, blunderChance: 0.42, noiseCp: 320 },
+  ...BOT_TIERS.slice(0, 5).map((b) => ({ elo: b.elo, blunderChance: b.blunderChance, noiseCp: b.noiseCp, ...b.engine.human! })),
+  { elo: 2500, depth: 9, candidates: 4, temperatureCp: 34, blunderChance: 0, noiseCp: 0 },
+];
+
+function createMatchBot(elo: number): BotTier {
+  const above = Math.max(1, LADDER.findIndex((step) => step.elo >= elo));
+  const [low, high] = [LADDER[above - 1], LADDER[above]];
+  const part = (elo - low.elo) / (high.elo - low.elo);
+  const between = (key: 'depth' | 'candidates' | 'blunderChance' | 'noiseCp') => low[key] + (high[key] - low[key]) * part;
+  const nearest = BOT_TIERS.reduce((best, bot) => (Math.abs(bot.elo - elo) < Math.abs(best.elo - elo) ? bot : best));
+  return {
+    ...nearest,
+    id: `match-${elo}`,
+    name: 'Sparring partner',
+    title: 'Sparring partner',
+    elo,
+    eloLabel: `~${elo} Elo`,
+    blunderChance: between('blunderChance'),
+    noiseCp: between('noiseCp'),
+    engine: {
+      moveTimeMs: nearest.engine.moveTimeMs,
+      human: {
+        depth: Math.round(between('depth')),
+        candidates: Math.round(between('candidates')),
+        // Strength follows the ratio between temperatures, not the difference
+        temperatureCp: low.temperatureCp * (high.temperatureCp / low.temperatureCp) ** part,
+      },
+    },
+    description: 'Plays at exactly the level you set. A partner close to your own rating gives the most useful games.',
+  };
+}
+
 export function getBotById(id: string | null | undefined): BotTier {
+  if (id && isMatchBot(id)) return createMatchBot(Number(matchBotId(Number(id.slice(6)) || 1000).slice(6)));
   return BOT_TIERS.find((b) => b.id === id) ?? BOT_TIERS[2];
 }

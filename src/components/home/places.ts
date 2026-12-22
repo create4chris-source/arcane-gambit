@@ -1,7 +1,7 @@
 /** The five home screens and the sections inside each one. */
 export const HOME_PLACES = {
   play: { label: 'Play', about: 'Bots, Tower, Tournament', segments: { bots: 'Bots', tower: 'Tower', tournament: 'Tournament', practice: 'Practice' } },
-  puzzles: { label: 'Puzzles', about: 'Daily, Rush, themes', segments: { solve: 'Solve', rush: 'Rush', themes: 'Themes', mistakes: 'Mistakes' } },
+  puzzles: { label: 'Puzzles', about: 'Daily, Rush, themes', segments: { solve: 'Solve', rush: 'Rush', themes: 'Themes', mistakes: 'Mistakes', weekly: 'Weekly' } },
   learn: { label: 'Learn', about: 'Openings, attacks, endgames', segments: { openings: 'Openings', attacks: 'Attacks', endgames: 'Endgames', vision: 'Vision' } },
   friends: { label: 'Friends', about: 'Live, WhatsApp, same phone', segments: { live: 'Live', whatsapp: 'WhatsApp', phone: 'Same phone' } },
   you: { label: 'You', about: 'Progress, games, settings', segments: { progress: 'Progress', games: 'Games', look: 'Look', settings: 'Settings' } },

@@ -21,6 +21,7 @@ import { normalizeGrimoireProgress } from '../chess/grimoire';
 import { normalizeGrandPrixState } from '../chess/grandPrix';
 import { START_PUZZLE_RATING } from '../chess/puzzles';
 import { EMPTY_RUSH_BESTS } from '../chess/rush';
+import { EMPTY_STANDING, normalizeStanding } from './leaderboard';
 import { isBoardColorId } from './themes';
 
 const DB_NAME = 'arcane_gambit_offline_db';
@@ -44,6 +45,7 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   moveSuggestions: false,
   timeControl: 'none',
   liveTimeControl: '10+0',
+  vibration: true,
 };
 
 export const DEFAULT_PUZZLE_STATS: PuzzleStats = {
@@ -55,6 +57,7 @@ export const DEFAULT_PUZZLE_STATS: PuzzleStats = {
   rating: START_PUZZLE_RATING,
   rated: 0,
   rushBest: EMPTY_RUSH_BESTS,
+  missedIds: [],
 };
 
 export const DEFAULT_PROFILE: PlayerProfile = {
@@ -78,6 +81,7 @@ export const DEFAULT_PROFILE: PlayerProfile = {
   grandPrixTrophies: 0,
   practicedMistakes: [],
   visionBest: 0,
+  board: EMPTY_STANDING,
 };
 
 let dbPromise: Promise<IDBDatabase | null> | null = null;
@@ -278,12 +282,14 @@ export async function loadProfile(): Promise<PlayerProfile> {
         ? stored.puzzleStats.solvedIds
         : [],
       rushBest: { ...EMPTY_RUSH_BESTS, ...(stored.puzzleStats?.rushBest ?? {}) },
+      missedIds: Array.isArray(stored.puzzleStats?.missedIds) ? stored.puzzleStats.missedIds : [],
     },
     towerProgress: normalizedTower,
     rivals: normalizeRivals(stored.rivals),
     dojoProgress: normalizeDojoProgress(stored.dojoProgress),
     grimoireProgress: normalizeGrimoireProgress(stored.grimoireProgress),
     practicedMistakes: Array.isArray(stored.practicedMistakes) ? stored.practicedMistakes : [],
+    board: normalizeStanding(stored.board),
     grandPrix: normalizeGrandPrixState(stored.grandPrix),
     grandPrixTrophies:
       typeof stored.grandPrixTrophies === 'number' && stored.grandPrixTrophies >= 0

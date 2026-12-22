@@ -1,3 +1,4 @@
+import { createSeed, seededNumber } from './challenge';
 import { CURATED_PUZZLES } from './puzzles';
 import type { RushBests, RushMode, TacticalPuzzle } from './types';
 
@@ -27,9 +28,20 @@ export interface RushRun {
   finished: boolean;
   /** Best score before this run started. */
   previousBest: number;
+  /** Decides which puzzles come up, so a friend can get the same ones. */
+  seed: string;
+  /** The friend whose challenge this is. */
+  rival: { name: string; score: number } | null;
+  /** False when these puzzles were seen before, so the score is only for fun. */
+  counts: boolean;
 }
 
-export function startRush(mode: RushMode, previousBest: number, now = Date.now()): RushRun {
+export function startRush(
+  mode: RushMode,
+  previousBest: number,
+  now = Date.now(),
+  { seed = createSeed(), rival = null, counts = true }: Partial<Pick<RushRun, 'seed' | 'rival' | 'counts'>> = {},
+): RushRun {
   const { seconds } = RUSH_MODES.find((m) => m.id === mode)!;
   return {
     mode,
@@ -39,6 +51,9 @@ export function startRush(mode: RushMode, previousBest: number, now = Date.now()
     results: [],
     finished: false,
     previousBest,
+    seed,
+    rival,
+    counts,
   };
 }
 
@@ -55,6 +70,12 @@ export function recordRushResult(run: RushRun, puzzle: TacticalPuzzle, solved: b
     finished: strikes >= RUSH_STRIKES,
   };
 }
+
+/** The puzzle this run shows next. */
+export const nextRushPuzzle = (run: RushRun): TacticalPuzzle =>
+  pickRushPuzzle(run.results.length, new Set(run.results.map((r) => r.puzzle.id)), CURATED_PUZZLES, () =>
+    seededNumber(`${run.seed}:${run.results.length}`),
+  );
 
 /** Starts gently and gets harder with each puzzle. */
 export function pickRushPuzzle(

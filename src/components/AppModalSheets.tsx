@@ -12,6 +12,7 @@ import type {
   TrapSpell,
   UserPreferences,
 } from '../chess/types';
+import type { Leaderboard } from '../hooks/useLeaderboard';
 import type { useDojoSession } from '../hooks/useDojoSession';
 import type { useGrimoireSession } from '../hooks/useGrimoireSession';
 import type { AppScreenState, usePuzzleSession } from '../hooks/usePuzzleSession';
@@ -45,6 +46,7 @@ export interface AppModalSheetsProps {
   rewindSealed: boolean;
   radarSealed: boolean;
   mistakesLeft: number;
+  board: Leaderboard;
   reviewMistakes: number;
   pendingPromotion: { from: Square; to: Square } | null;
   menuOpen: boolean;
@@ -89,6 +91,7 @@ export const AppModalSheets: React.FC<AppModalSheetsProps> = ({
   rewindSealed,
   radarSealed,
   mistakesLeft,
+  board,
   reviewMistakes,
   pendingPromotion,
   menuOpen,
@@ -137,6 +140,7 @@ export const AppModalSheets: React.FC<AppModalSheetsProps> = ({
         mistakesLeft={mistakesLeft}
         onNext={() => {
           if (activePuzzle?.mistake && mistakesLeft > 0) onPractiseMistakes();
+          else if (puzzle.retrying && profile.puzzleStats.missedIds.length > 0) void puzzle.launchMissed();
           else void puzzle.launchPractice(puzzle.isDailySession ? null : puzzle.practiceMotif);
         }}
         onReplay={() => activePuzzle && puzzle.launchPuzzle(activePuzzle, puzzle.isDailySession)}
@@ -148,6 +152,9 @@ export const AppModalSheets: React.FC<AppModalSheetsProps> = ({
         onAgain={() => rush && void puzzle.launchRush(rush.mode)}
         onReview={(missed) => puzzle.launchPuzzle(missed, false)}
         onHome={() => onGoHome('puzzles', 'rush')}
+        onOpenBoard={() => onGoHome('puzzles', 'weekly')}
+        board={board}
+        playerName={playerName}
       />
 
       <DojoResultCard

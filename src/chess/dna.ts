@@ -218,10 +218,10 @@ function buildPrescription(
     const starterPuzzle = pickTargetedPuzzle(TACTICS_PUZZLE_POOL, solvedIds);
     return {
       weakestAxis: 'tactics',
-      weakestLabel: 'Calibration Needed',
+      weakestLabel: 'Not known yet',
       weakestScore: 50,
-      diagnosis: 'Finish your first rated match or warm up with a curated tactical puzzle to profile your playstyle.',
-      ctaLabel: `Warm Up: ${starterPuzzle.title}`,
+      diagnosis: 'Finish a game, or start with a puzzle, and this page will show what you are good at.',
+      ctaLabel: 'Start with a puzzle',
       action: {
         type: 'puzzle',
         puzzleId: starterPuzzle.id,
@@ -239,8 +239,8 @@ function buildPrescription(
         weakestAxis,
         weakestLabel: metric.label,
         weakestScore: metric.score,
-        diagnosis: `Early-game slip: your moves 1–10 average ${metric.score}% accuracy before the middlegame begins.`,
-        ctaLabel: 'Practice Opening vs Guild Scholar',
+        diagnosis: `Your first ten moves are ${metric.score}% accurate on average, which is your lowest score.`,
+        ctaLabel: 'Practise openings against Seraphina',
         action: {
           type: 'bot_match',
           botId: 'scholar',
@@ -255,8 +255,8 @@ function buildPrescription(
         weakestAxis,
         weakestLabel: metric.label,
         weakestScore: metric.score,
-        diagnosis: `Missed sharp tactics: only ${metric.score}% of your moves land Best, Great, or Brilliant precision.`,
-        ctaLabel: `Drill ${puz.motif} Puzzle`,
+        diagnosis: `You miss tactics. ${metric.score}% of your moves were the best on the board.`,
+        ctaLabel: `Solve a puzzle: ${puz.motif}`,
         action: {
           type: 'puzzle',
           puzzleId: puz.id,
@@ -269,14 +269,14 @@ function buildPrescription(
     case 'endgame': {
       const puz = pickTargetedPuzzle(ENDGAME_PUZZLE_POOL, solvedIds);
       const diagnosis = metric.hasDirectSample
-        ? `Late-game fatigue: your accuracy past move 30 dips to ${metric.score}% when every tempo counts.`
-        : `Untested deep endgames: sharpen conversion past move 30 with crisp rook & pawn drills.`;
+        ? `After move 30 your accuracy drops to ${metric.score}%.`
+        : `Few of your games have reached an endgame yet, so practise some before you need them.`;
       return {
         weakestAxis,
         weakestLabel: metric.label,
         weakestScore: metric.score,
         diagnosis,
-        ctaLabel: `Drill Endgame: ${puz.title}`,
+        ctaLabel: `Practise an ending: ${puz.title}`,
         action: {
           type: 'puzzle',
           puzzleId: puz.id,
@@ -291,8 +291,8 @@ function buildPrescription(
         weakestAxis,
         weakestLabel: metric.label,
         weakestScore: metric.score,
-        diagnosis: `One-move oversights: ${blunderRatePct.toFixed(1)}% of your moves are blunders — train blunder checks with Rewind on.`,
-        ctaLabel: 'Play Defense Drill (Rewind On)',
+        diagnosis: `${blunderRatePct.toFixed(1)}% of your moves are blunders. Play with Rewind on and check each move before you make it.`,
+        ctaLabel: 'Play a careful game with Rewind on',
         action: {
           type: 'bot_match',
           botId: 'tactician',
@@ -307,8 +307,8 @@ function buildPrescription(
         weakestAxis,
         weakestLabel: metric.label,
         weakestScore: metric.score,
-        diagnosis: `Passive initiative (${metric.score}/100): you rarely force checks or forward attacks against rival kings.`,
-        ctaLabel: `Launch Attack Puzzle: ${puz.title}`,
+        diagnosis: `You rarely give check or attack the enemy king, so opponents get easy games.`,
+        ctaLabel: `Solve an attacking puzzle: ${puz.title}`,
         action: {
           type: 'puzzle',
           puzzleId: puz.id,
@@ -336,7 +336,7 @@ export function computeWizardDna(
     const neutralAxes: DnaAxisMetric[] = [
       {
         id: 'opening',
-        label: 'Opening Precision',
+        label: 'Opening',
         shortLabel: 'Opening',
         score: 50,
         sampleCount: 0,
@@ -345,7 +345,7 @@ export function computeWizardDna(
       },
       {
         id: 'tactics',
-        label: 'Tactical Vision',
+        label: 'Tactics',
         shortLabel: 'Tactics',
         score: 50,
         sampleCount: 0,
@@ -354,7 +354,7 @@ export function computeWizardDna(
       },
       {
         id: 'endgame',
-        label: 'Endgame Mastery',
+        label: 'Endgame',
         shortLabel: 'Endgame',
         score: 50,
         sampleCount: 0,
@@ -363,8 +363,8 @@ export function computeWizardDna(
       },
       {
         id: 'blunderResistance',
-        label: 'Blunder Resistance',
-        shortLabel: 'Fortress',
+        label: 'Safety',
+        shortLabel: 'Safety',
         score: 50,
         sampleCount: 0,
         hasDirectSample: false,
@@ -372,8 +372,8 @@ export function computeWizardDna(
       },
       {
         id: 'aggression',
-        label: 'Aggression Index',
-        shortLabel: 'Aggression',
+        label: 'Attack',
+        shortLabel: 'Attack',
         score: 50,
         sampleCount: 0,
         hasDirectSample: false,
@@ -483,7 +483,7 @@ export function computeWizardDna(
   const axes: DnaAxisMetric[] = [
     {
       id: 'opening',
-      label: 'Opening Precision',
+      label: 'Opening',
       shortLabel: 'Opening',
       score: openingScore,
       sampleCount: openingMoves.length,
@@ -495,7 +495,7 @@ export function computeWizardDna(
     },
     {
       id: 'tactics',
-      label: 'Tactical Vision',
+      label: 'Tactics',
       shortLabel: 'Tactics',
       score: tacticsScore,
       sampleCount: totalMoves,
@@ -507,7 +507,7 @@ export function computeWizardDna(
     },
     {
       id: 'endgame',
-      label: 'Endgame Mastery',
+      label: 'Endgame',
       shortLabel: 'Endgame',
       score: endgameScore,
       sampleCount: endgameMoves.length,
@@ -518,8 +518,8 @@ export function computeWizardDna(
     },
     {
       id: 'blunderResistance',
-      label: 'Blunder Resistance',
-      shortLabel: 'Fortress',
+      label: 'Safety',
+      shortLabel: 'Safety',
       score: blunderResistanceScore,
       sampleCount: totalMoves,
       hasDirectSample: true,
@@ -530,8 +530,8 @@ export function computeWizardDna(
     },
     {
       id: 'aggression',
-      label: 'Aggression Index',
-      shortLabel: 'Aggression',
+      label: 'Attack',
+      shortLabel: 'Attack',
       score: aggressionScore,
       sampleCount: totalMoves,
       hasDirectSample: true,

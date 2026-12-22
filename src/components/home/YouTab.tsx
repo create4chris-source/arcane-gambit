@@ -9,6 +9,7 @@ import type { MatchSummary } from '../../chess/types';
 import { BackupPanel } from '../BackupPanel';
 import { ImportGamePanel } from '../ImportGamePanel';
 import { PWAInstallBanner } from '../PWAInstallBanner';
+import { canVibrate } from '../../services/haptics';
 import { SyncPanel } from '../SyncPanel';
 import { UpdateCheckButton } from '../UpdateCheckButton';
 import { HelpSwitches } from './HelpSwitches';
@@ -243,6 +244,15 @@ const Settings: React.FC<HomeProps> = ({ profile, onUpdatePrefs, sync }) => {
       <Section title="Sound and moves">
         <List>
           <Switch title="Sound" on={!preferences.muted} onChange={(on) => onUpdatePrefs({ muted: !on })} testId="settings-sound" />
+          {canVibrate() && (
+            <Switch
+              title="Vibration"
+              detail="A short buzz for moves, checks and mistakes"
+              on={preferences.vibration}
+              onChange={(vibration) => onUpdatePrefs({ vibration })}
+              testId="settings-vibration"
+            />
+          )}
           <Switch
             title="Premoves"
             detail="Choose your next move while the bot is thinking"

@@ -1,5 +1,6 @@
-import { START_PUZZLE_RATING } from '../chess/puzzles';
+import { MISSED_LIMIT, START_PUZZLE_RATING } from '../chess/puzzles';
 import type { MatchSummary, PlayerProfile } from '../chess/types';
+import { mergeStandings, normalizeStanding } from './leaderboard';
 
 const HISTORY_LIMIT = 40;
 
@@ -37,6 +38,14 @@ function best<T>(a: Record<string, T>, b: Record<string, T>, score: (value: T) =
     if (!(key in merged) || score(value) > score(merged[key])) merged[key] = value;
   }
   return merged;
+}
+
+/** The phone used last knows best which missed puzzles have been fixed since. */
+function mergeMissed(a: PhoneSave, b: PhoneSave): string[] {
+  const [recent, older] = b.savedAt > a.savedAt ? [b, a] : [a, b];
+  const solved = new Set(recent.profile.puzzleStats.solvedIds);
+  const extra = (older.profile.puzzleStats.missedIds ?? []).filter((id) => !solved.has(id));
+  return union(extra, recent.profile.puzzleStats.missedIds ?? []).slice(-MISSED_LIMIT);
 }
 
 function mergeTwo(base: PhoneSave, other: PhoneSave, joining: boolean): PhoneSave {
@@ -87,12 +96,14 @@ function mergeTwo(base: PhoneSave, other: PhoneSave, joining: boolean): PhoneSav
         ...((b.puzzleStats.rated ?? 0) > (a.puzzleStats.rated ?? 0)
           ? { rating: b.puzzleStats.rating, rated: b.puzzleStats.rated }
           : { rating: a.puzzleStats.rating ?? START_PUZZLE_RATING, rated: a.puzzleStats.rated ?? 0 }),
+        missedIds: mergeMissed(base, other),
         rushBest: {
           three: Math.max(a.puzzleStats.rushBest?.three ?? 0, b.puzzleStats.rushBest?.three ?? 0),
           five: Math.max(a.puzzleStats.rushBest?.five ?? 0, b.puzzleStats.rushBest?.five ?? 0),
           survival: Math.max(a.puzzleStats.rushBest?.survival ?? 0, b.puzzleStats.rushBest?.survival ?? 0),
         },
       },
+      board: mergeStandings(normalizeStanding(a.board), normalizeStanding(b.board)),
       visionBest: Math.max(a.visionBest ?? 0, b.visionBest ?? 0),
       towerProgress: {
         highestUnlockedFloor: Math.max(a.towerProgress.highestUnlockedFloor, b.towerProgress.highestUnlockedFloor),

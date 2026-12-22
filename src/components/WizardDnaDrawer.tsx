@@ -90,11 +90,11 @@ const TacticalRadarSvg: React.FC<RadarChartProps> = ({
 
   return (
     <svg
-      viewBox="0 0 320 282"
+      viewBox="-22 0 364 282"
       role="img"
       aria-label={`5-Axis Tactical Radar Chart: ${axes.map((a) => `${a.shortLabel} ${a.score}`).join(', ')}`}
       data-testid="wizard-dna-radar-svg"
-      className="w-full max-w-[310px] mx-auto block select-none overflow-visible"
+      className="w-full max-w-[350px] mx-auto block select-none overflow-visible"
     >
       <defs>
         <radialGradient id="wizard-dna-fill" cx="50%" cy="50%" r="60%">
@@ -191,18 +191,17 @@ const TacticalRadarSvg: React.FC<RadarChartProps> = ({
               y={ly}
               textAnchor={anchor}
               fill="#D6DBE6"
-              fontSize="10.5"
+              fontSize="13"
               fontWeight="600"
-              letterSpacing="0.04em"
             >
-              {axis.shortLabel.toUpperCase()}
+              {axis.shortLabel}
             </text>
             <text
               x={lx}
               y={ly + 14}
               textAnchor={anchor}
               fill={isWeakest ? '#F0C15C' : '#E8C967'}
-              fontSize="12"
+              fontSize="14"
               fontWeight="700"
               className="font-mono-chess tabular-nums"
             >
@@ -257,12 +256,12 @@ export const WizardDnaDrawer: React.FC<WizardDnaDrawerProps> = ({
       onClick={handleShareCard}
       disabled={shareState === 'working'}
       data-testid="share-dna-card-btn"
-      className="ui-press w-full min-h-[48px] px-4 rounded-xl bg-gradient-to-b from-[#E8C967] to-[#C8A12E] hover:brightness-105 text-[#0B0D14] font-semibold text-sm flex items-center justify-center gap-2 shadow-[0_8px_24px_rgba(212,175,55,0.28)] cursor-pointer disabled:opacity-70"
+      className="ui-press w-full min-h-[48px] px-4 rounded-xl bg-[#D4AF37] hover:bg-[#E5C158] text-[#0B0D14] font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70"
     >
       {shareState === 'shared' || shareState === 'downloaded' ? (
         <>
           <Check className="w-4 h-4 shrink-0" />
-          <span>{shareState === 'shared' ? 'Chess DNA Shared!' : 'DNA Card Saved (PNG)'}</span>
+          <span>{shareState === 'shared' ? 'Shared' : 'Picture saved'}</span>
         </>
       ) : (
         <>
@@ -271,7 +270,7 @@ export const WizardDnaDrawer: React.FC<WizardDnaDrawerProps> = ({
           ) : (
             <Download className="w-4 h-4 shrink-0" />
           )}
-          <span>{shareState === 'working' ? 'Rendering Card…' : 'Share My Chess DNA'}</span>
+          <span>{shareState === 'working' ? 'Making the picture…' : 'Share as a picture'}</span>
         </>
       )}
     </button>
@@ -283,7 +282,7 @@ export const WizardDnaDrawer: React.FC<WizardDnaDrawerProps> = ({
       onClose={onClose}
       ariaLabel="Strengths and weak spots"
       testId="wizard-dna-drawer"
-      title="Strengths and weak spots"
+      title="Your strengths"
       subtitle={
         <span className="font-mono-chess tabular-nums">
           {profile.displayName || 'You'} · {profile.elo} Elo · {profile.wins}W–{profile.draws}D–{profile.losses}L
@@ -308,10 +307,10 @@ export const WizardDnaDrawer: React.FC<WizardDnaDrawerProps> = ({
         {/* Dynamic Playstyle Archetype Header */}
         <section className="text-center space-y-1">
           <p
-            className="text-[11px] font-semibold uppercase tracking-[0.18em]"
+            className="text-[13px] font-semibold"
             style={{ color: report.archetype.accentHex }}
           >
-            {report.isProvisional ? 'Provisional Archetype' : 'Playstyle Archetype'}
+            {report.isProvisional ? 'Your style so far' : 'Your style'}
           </p>
           <h3
             data-testid="dna-archetype-title"
@@ -322,10 +321,10 @@ export const WizardDnaDrawer: React.FC<WizardDnaDrawerProps> = ({
           <p className="text-xs text-[#A9B1C2] max-w-sm mx-auto leading-relaxed">
             {report.archetype.subtitle}
           </p>
-          <p className="pt-1 font-mono-chess tabular-nums text-[11px] text-[#7D879E]">
+          <p className="pt-1 font-mono-chess tabular-nums text-[12px] text-[#9AA3B5]">
             {report.hasData
-              ? `${report.matchesAnalyzed} ${report.matchesAnalyzed === 1 ? 'match' : 'matches'} · ${report.playerMovesAnalyzed} moves · ${report.overallAccuracy}% avg accuracy`
-              : 'Offline profile · calculated locally from your match history'}
+              ? `${report.matchesAnalyzed} ${report.matchesAnalyzed === 1 ? 'match' : 'matches'} · ${report.playerMovesAnalyzed} moves · ${report.overallAccuracy}% accuracy`
+              : 'Worked out on your phone from the games you play'}
           </p>
         </section>
 
@@ -342,9 +341,9 @@ export const WizardDnaDrawer: React.FC<WizardDnaDrawerProps> = ({
         {/* #1 Weakness Diagnosis + 1-Tap Targeted Practice Jump */}
         <section className="pt-4 border-t border-white/8 space-y-3">
           <div className="space-y-1">
-            <div className="flex items-center justify-between gap-2 text-[11px] uppercase tracking-[0.14em]">
+            <div className="flex items-center justify-between gap-2 text-[13px]">
               <span className="font-semibold text-[#F0C15C]">
-                {report.hasData ? '#1 Recurring Weakness' : 'Start Calibration'}
+                {report.hasData ? 'Work on this first' : 'Start here'}
               </span>
               {report.hasData && (
                 <span className="font-mono-chess tabular-nums text-[#A9B1C2]">
@@ -381,14 +380,14 @@ export const WizardDnaDrawer: React.FC<WizardDnaDrawerProps> = ({
           </button>
         </section>
 
-        {/* 5-Axis Breakdown Rows (hairline-divided, zero pill clutter) */}
+        {/* 5-In detail Rows (hairline-divided, zero pill clutter) */}
         <section className="pt-4 border-t border-white/8">
           <div className="flex items-center justify-between mb-2">
-            <h4 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#8A94AA]">
-              Axis Breakdown
+            <h4 className="text-[14px] font-semibold text-[#F3EFE6]">
+              In detail
             </h4>
-            <span className="font-mono-chess tabular-nums text-[11px] text-[#7D879E]">
-              {report.brilliantCount} !! · {report.greatCount} ! · {report.blunderCount} ??
+            <span className="font-mono-chess tabular-nums text-[12px] text-[#9AA3B5]">
+              {report.brilliantCount} brilliant, {report.greatCount} great, {report.blunderCount} blunders
             </span>
           </div>
 
@@ -408,13 +407,13 @@ export const WizardDnaDrawer: React.FC<WizardDnaDrawerProps> = ({
                     <span className="text-xs font-medium text-[#F3EFE6] truncate">
                       {axis.label}
                       {isStrongest && (
-                        <span className="ml-2 text-[10px] font-semibold uppercase tracking-wider text-[#E8C967]">
-                          Peak
+                        <span className="ml-2 text-[12px] font-semibold text-[#E8C967]">
+                          Your best
                         </span>
                       )}
                       {isWeakest && (
-                        <span className="ml-2 text-[10px] font-semibold uppercase tracking-wider text-[#F0C15C]">
-                          Focus
+                        <span className="ml-2 text-[12px] font-semibold text-[#F0C15C]">
+                          Work on this
                         </span>
                       )}
                     </span>
@@ -433,7 +432,7 @@ export const WizardDnaDrawer: React.FC<WizardDnaDrawerProps> = ({
                     />
                   </div>
 
-                  <p className="text-[11px] text-[#8A94AA] truncate">{axis.detail}</p>
+                  <p className="text-[12px] text-[#9AA3B5]">{axis.detail}</p>
                 </div>
               );
             })}

@@ -1,9 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import type { Color } from 'chess.js';
-import { Trophy, X } from 'lucide-react';
+import { ListOrdered, Send, Trophy, X } from 'lucide-react';
+import { challengeHash, challengeText, packSize } from '../chess/challenge';
 import { RUSH_MODES, RUSH_STRIKES, type RushRun } from '../chess/rush';
 import type { TacticalPuzzle } from '../chess/types';
 import { useAnimatedPresence } from '../hooks/useAnimatedPresence';
+import type { Leaderboard } from '../hooks/useLeaderboard';
+import { shareMessage, type ShareOutcome } from '../services/share';
 
 function useSecondsLeft(endsAt: number | null, stopped: boolean): number | null {
   const [left, setLeft] = useState(() => (endsAt === null ? null : Math.max(0, endsAt - Date.now())));
@@ -69,18 +72,52 @@ export const RushHud: React.FC<{ run: RushRun; playerColor: Color; onQuit: () =>
   );
 };
 
+const RESULT_BUTTON =
+  'ui-press mt-2 w-full min-h-[48px] px-4 rounded-xl bg-[#1B2133] hover:bg-[#232B42] text-[15px] font-semibold text-[#F4EFE6] flex items-center justify-center gap-2 cursor-pointer';
+
 interface RushResultCardProps {
   run: RushRun | null;
   onAgain: () => void;
   onReview: (puzzle: TacticalPuzzle) => void;
   onHome: () => void;
+  onOpenBoard: () => void;
+  board: Leaderboard;
+  playerName: string;
 }
 
-export const RushResultCard: React.FC<RushResultCardProps> = ({ run, onAgain, onReview, onHome }) => {
+/** Where the score stands this week, once the server has it. */
+function weekLine(run: RushRun, board: Leaderboard): string {
+  if (!board.joined) return 'Put your scores on the weekly list';
+  const rows = board.boards?.boards[run.mode] ?? [];
+  const place = rows.findIndex((row) => row.id === board.myId);
+  if (place >= 0 && rows[place].score >= run.score) {
+    return rows[place].score === run.score ? `Number ${place + 1} on this week’s list` : `Your ${rows[place].score} is number ${place + 1} this week`;
+  }
+  if (board.status === 'loading') return 'Checking this week’s list…';
+  return 'Saved for this week’s list';
+}
+
+const SHARED: Record<ShareOutcome, string | null> = {
+  shared: 'Sent',
+  copied: 'Message copied. Paste it to your friend.',
+  cancelled: null,
+  failed: 'Could not share from this browser',
+};
+
+export const RushResultCard: React.FC<RushResultCardProps> = ({ run, onAgain, onReview, onHome, onOpenBoard, board, playerName }) => {
   const open = Boolean(run?.finished);
   const { mounted, shown } = useAnimatedPresence(open, 260);
+  const [shareNote, setShareNote] = useState<string | null>(null);
+  useEffect(() => setShareNote(null), [run?.seed]);
   if (!mounted || !run) return null;
-  const record = run.score > run.previousBest;
+  const record = run.counts && run.score > run.previousBest;
+  const { rival } = run;
+  const lead = rival ? run.score - rival.score : 0;
+  const sendChallenge = async () => {
+    const hash = challengeHash({ mode: run.mode, seed: run.seed, pack: packSize(), score: run.score, name: playerName === 'You' ? '' : playerName });
+    const url = `${window.location.origin}${window.location.pathname}${hash}`;
+    setShareNote(SHARED[await shareMessage(challengeText(run.mode, run.score, rival), url)]);
+  };
   const missed = run.results.filter((r) => !r.solved);
   const hardest = Math.max(0, ...run.results.filter((r) => r.solved).map((r) => r.puzzle.rating));
   return (
@@ -90,6 +127,13 @@ export const RushResultCard: React.FC<RushResultCardProps> = ({ run, onAgain, on
         data-state={shown ? 'open' : 'closed'}
         className="ui-sheet relative w-full sm:max-w-md max-h-[92dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-[#141824] px-5 pt-7 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-center"
       >
+        {rival && (
+          <p className="mb-2 text-[20px] font-bold leading-snug text-[#F4EFE6]" data-testid="rush-duel">
+            {lead > 0 ? 'You beat ' : lead < 0 ? 'Not this time. ' : 'Level with '}
+            <bdi>{rival.name}</bdi>
+            {lead < 0 && ' stays ahead'}, {run.score} to {rival.score}
+          </p>
+        )}
         {record && (
           <p className="mb-1 flex items-center justify-center gap-1.5 text-[15px] font-semibold text-[#F0D27A]">
             <Trophy className="w-4 h-4" aria-hidden="true" /> New personal best
@@ -99,7 +143,7 @@ export const RushResultCard: React.FC<RushResultCardProps> = ({ run, onAgain, on
           {run.score}
         </div>
         <p className="mt-2 text-[15px] text-[#C8CFDC]">
-          {RUSH_MODES.find((m) => m.id === run.mode)?.name}, best {Math.max(run.score, run.previousBest)}
+          {RUSH_MODES.find((m) => m.id === run.mode)?.name}, best {run.counts ? Math.max(run.score, run.previousBest) : run.previousBest}
           {hardest > 0 && `. Hardest solved: ${hardest}`}
         </p>
         <div className="mt-5 flex flex-wrap justify-center gap-1.5" role="img" aria-label={`${run.score} solved and ${missed.length} missed`}>
@@ -130,8 +174,25 @@ export const RushResultCard: React.FC<RushResultCardProps> = ({ run, onAgain, on
           data-testid="rush-again"
           className="ui-press mt-6 w-full min-h-[52px] rounded-2xl bg-[#D4AF37] hover:bg-[#E5C158] text-[#0B0D14] text-[16px] font-bold cursor-pointer"
         >
-          Go again
+          {rival ? 'Play new puzzles' : 'Go again'}
         </button>
+        {run.score > 0 && (
+          <button type="button" onClick={() => void sendChallenge()} data-testid="rush-challenge" className={RESULT_BUTTON}>
+            <Send className="w-4 h-4 text-[#F0D27A]" aria-hidden="true" />
+            {rival ? 'Send your score back' : 'Challenge a friend'}
+          </button>
+        )}
+        {shareNote && (
+          <p role="status" className="mt-1.5 text-[13px] text-[#C8CFDC]">
+            {shareNote}
+          </p>
+        )}
+        {run.counts && run.score > 0 && (
+          <button type="button" onClick={onOpenBoard} data-testid="rush-weekly" className={RESULT_BUTTON}>
+            <ListOrdered className="w-4 h-4 text-[#F0D27A]" aria-hidden="true" />
+            {weekLine(run, board)}
+          </button>
+        )}
         <button type="button" onClick={onHome} className="ui-press mt-2 w-full min-h-[48px] rounded-xl text-[15px] font-semibold text-[#C8CFDC] hover:text-[#F4EFE6] cursor-pointer">
           Back to puzzles
         </button>

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react';
 import { Chess, DEFAULT_POSITION, type Color, type Move, type PieceSymbol, type Square } from 'chess.js';
 import { Crosshair, Shield, Sparkles, Zap } from 'lucide-react';
-import { getBotById, suggestBotId } from './chess/bots';
+import { getBotById, isMatchBot, suggestBotId } from './chess/bots';
 import {
   isPremoveSupportedMode,
   resolvePremoveTap,
@@ -73,6 +73,7 @@ import { OpponentStrip } from './components/OpponentStrip';
 import { PuzzleBanner } from './components/PuzzleBanner';
 import { PuzzleBottomDock } from './components/PuzzleBottomDock';
 import { getCustomStart } from './chess/startPositions';
+import { ChallengeSheet } from './components/ChallengeSheet';
 import { HomeScreen } from './components/home/HomeScreen';
 import { goTo, START_PLACE, type HomePlace, type HomeSegment, type HomeTab } from './components/home/places';
 import { useMediaQuery } from './hooks/useMediaQuery';
@@ -88,12 +89,14 @@ import { useHighlightReel } from './hooks/useHighlightReel';
 import { useSync } from './hooks/useSync';
 import { useLiveGame } from './hooks/useLiveGame';
 import { useModeLaunchers } from './hooks/useModeLaunchers';
+import { useLeaderboard } from './hooks/useLeaderboard';
 import { usePuzzleSession, type AppScreenState } from './hooks/usePuzzleSession';
 import { useTowerMode } from './hooks/useTowerMode';
 import { useScreenAwake } from './hooks/useScreenAwake';
 import { useVoiceCommand } from './hooks/useVoiceCommand';
 import { useWhatsAppRivalry } from './hooks/useWhatsAppRivalry';
 import { audioEngine } from './services/audio';
+import { setVibration } from './services/haptics';
 import { useBackLayer } from './services/backButton';
 import {
   clearActiveGame,
@@ -402,6 +405,9 @@ export default function App() {
     setScreen,
     onMoveCommitted: detectAndTriggerMotif,
   });
+
+  const board = useLeaderboard(profile, setProfile, profileLoaded && (screen === 'title' || Boolean(puzzle.rush?.finished)));
+  useEffect(() => setVibration(profile.preferences.vibration), [profile.preferences.vibration]);
 
   // The player's own mistakes from finished and imported games, as positions to solve
   const mistakes = useMemo(() => collectMistakes(matchHistory), [matchHistory]);
@@ -1079,7 +1085,7 @@ export default function App() {
         }
 
         let nextBadges =
-          result === 'win' && !profile.unlockedBadges.includes(activeBot.id)
+          result === 'win' && !isMatchBot(activeBot.id) && !profile.unlockedBadges.includes(activeBot.id)
             ? [...profile.unlockedBadges, activeBot.id]
             : profile.unlockedBadges;
 
@@ -1651,7 +1657,7 @@ export default function App() {
       setIsEvaluating(true);
       let evaluatedList = provisionalList;
       try {
-        const evalRes = await engineClient.evaluateMove(fenBefore, moveUci, fenAfter, uciHistory);
+        const evalRes = await engineClient.evaluateMove(fenBefore, moveUci, fenAfter, uciHistory, true);
         if (gameSessionIdRef.current !== sessionId) return;
 
         const enriched: EvaluatedMove = {
@@ -2564,7 +2570,7 @@ export default function App() {
         <div className="game-column relative flex-1 min-w-0 min-h-0 flex flex-col short:flex-row">
           {/* Top Compact HUD Bar: Match Coach vs Puzzle Banner vs Endgame Dojo Banner */}
           {screen === 'puzzle' && puzzle.rush ? (
-            <RushHud run={puzzle.rush} playerColor={puzzle.puzzlePlayerColor} onQuit={() => handleReturnToTitle(true)} />
+            <RushHud run={puzzle.rush} playerColor={puzzle.puzzlePlayerColor} onQuit={() => puzzle.stopRush() || handleReturnToTitle(true)} />
           ) : screen === 'puzzle' && puzzle.activePuzzle ? (
             <PuzzleBanner
               puzzle={puzzle.activePuzzle}
@@ -2739,7 +2745,8 @@ export default function App() {
 
           {/* Board Stage (edge-to-edge full bleed on Title Screen & Highlight Reel, clean framed stage in Match/Puzzle) */}
           <div
-            className={`relative flex-1 min-h-0 flex items-stretch ${isNarrow ? 'flex-col' : ''} ${
+            data-board-stage
+            className={`relative flex-1 min-h-0 flex items-stretch max-sm:mb-[var(--review-sheet,0px)] ${isNarrow ? 'flex-col' : ''} ${
               screen === 'title' || highlightReel.isPlaying
                 ? 'p-0'
                 : 'gap-1 sm:gap-2 px-0.5 sm:px-3 py-1'
@@ -2757,6 +2764,7 @@ export default function App() {
                       orientation={orientation}
                       visible={effectiveShowEvalBar}
                       horizontal={isNarrow}
+                      isMate={Boolean(latestMove?.isCheckmate)}
                     />
                 </div>
               )}
@@ -3284,6 +3292,8 @@ export default function App() {
           onStartRush={(rushMode) => void puzzle.launchRush(rushMode)}
           mistakes={openMistakes}
           onPractiseMistakes={() => handlePractiseMistakes(openMistakes)}
+          onRetryMissed={() => void puzzle.launchMissed()}
+          board={board}
           onOpenDrill={dojo.launchDojoDrill}
           onOpenLesson={grimoire.launchTrap}
           onVisionScore={handleVisionScore}
@@ -3335,6 +3345,7 @@ export default function App() {
         rewindSealed={tower.trialDisablesRewind}
         radarSealed={tower.trialSealsRadarAndEval}
         mistakesLeft={openMistakes.length}
+        board={board}
         reviewMistakes={reviewMistakes.length}
         pendingPromotion={pendingPromotion}
         menuOpen={menuOpen}
@@ -3390,6 +3401,10 @@ export default function App() {
           await live.join(name || 'You');
         }}
         onDismiss={live.dismissInvite}
+      />
+      <ChallengeSheet
+        ready={profileLoaded && screen === 'title'}
+        onAccept={(rushMode, challenge) => puzzle.launchRush(rushMode, challenge)}
       />
       <ConfirmDialog request={confirmRequest} onClose={() => setConfirmRequest(null)} />
     </div>

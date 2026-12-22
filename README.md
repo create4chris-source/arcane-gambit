@@ -13,7 +13,8 @@ A wizard-themed chess game you can play in 3D or 2D, in the browser or installed
 - **Find an opponent.** Get matched with a stranger for a 10-minute game. No names, no chat.
 - **Clocks** from 1 to 30 minutes, with or without added seconds, for bot games, pass-and-play and live games.
 - **2,400 puzzles** from the built-in set and the open Lichess database, picked for your puzzle rating or by theme, plus a puzzle of the day.
-- **Puzzle Rush** for 3 minutes, 5 minutes or until three mistakes.
+- **Puzzle Rush** for 3 minutes, 5 minutes or until three mistakes. Send a friend a link with the same puzzles and compare scores.
+- **Weekly lists** of the best Rush scores and puzzle ratings. Optional, and the only part of puzzles that needs a connection.
 - **16 board colours** in 2D and 3D.
 - **Move suggestions** you can turn on against bots. They are never available against another person.
 - **Special starts:** shuffled pieces, a pawn battle, a queen or rook ahead, or any position you paste.
@@ -77,6 +78,7 @@ There is no game server. Both phones connect to a few public [Nostr](https://nos
 - **Friends** also get a direct phone-to-phone connection when their networks allow one, so a game survives losing every relay. It shows each phone's internet address to the other, so it is never used with strangers.
 - **Strangers** meet in a shared lobby room. The key for their game comes from a key exchange, so nobody else in the lobby can read or join it.
 - **Alerts** go through the phone maker's push service. Web pages may not call it, so `api/push.ts` passes the signed request on. It runs on Netlify, with Vercel as a backup. It stores nothing.
+- **Weekly lists** are kept by `netlify/board.ts` on the same Netlify site. A player is a nickname, a score and a scrambled form of a secret made on the phone. Scores are counted on the phone, so the server can turn away impossible ones but cannot prove the rest were earned. Weeks older than the last one are deleted.
 - **Phone sync** leaves encrypted copies on the same kind of relays. Each phone writes its own copy and merges the others.
 
 The game needs no API keys.

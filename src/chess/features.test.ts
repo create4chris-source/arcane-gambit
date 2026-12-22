@@ -3,10 +3,13 @@ import assert from 'node:assert/strict';
 import { Chess } from 'chess.js';
 import { goTo, HOME_PLACES, HOME_TABS, START_PLACE } from '../components/home/places';
 import { BOARD_COLORS, getBoardTheme } from '../services/themes';
+import { getBotById, MATCH_MAX, MATCH_MIN, matchBotId } from './bots';
+import { challengeHash, packSize, readChallenge } from './challenge';
+import { DEFAULT_PUZZLE_STATS } from '../services/storage';
 import { canSuggestMoves, isFriendMode } from './help';
 import { getGameStats } from './progress';
-import { CURATED_PUZZLES, getThemeProgress, loadPuzzlePack, nextPuzzleRating, pickNextPracticePuzzle } from './puzzles';
-import { pickRushPuzzle, recordRushResult, startRush } from './rush';
+import { CURATED_PUZZLES, getMissedPuzzles, getThemeProgress, loadPuzzlePack, nextPuzzleRating, noteMissed, pickNextPracticePuzzle } from './puzzles';
+import { nextRushPuzzle, pickRushPuzzle, recordRushResult, startRush } from './rush';
 import { buildStartFen, findPositionProblem, getCustomStart, shuffledBackRow, START_CHOICES } from './startPositions';
 import type { GameMode, MatchSummary } from './types';
 
@@ -129,4 +132,50 @@ test('The home remembers the section last used in each tab', () => {
   assert.equal(place.segments.puzzles, 'rush');
   assert.equal(goTo(place, 'learn', 'rush').segments.learn, 'openings', 'a section of another tab is ignored');
   for (const tab of HOME_TABS) assert.ok(START_PLACE.segments[tab] in HOME_PLACES[tab].segments);
+});
+
+test('A challenge link brings back the same puzzles', async () => {
+  await loadPuzzlePack();
+  const play = (seed?: string) => {
+    let run = startRush('three', 0, 0, { seed });
+    const seen: string[] = [];
+    for (let i = 0; i < 25; i++) {
+      const puzzle = nextRushPuzzle(run);
+      seen.push(puzzle.id);
+      run = recordRushResult(run, puzzle, true, 1);
+    }
+    return { run, seen };
+  };
+  const mine = play();
+  const link = challengeHash({ mode: 'three', seed: mine.run.seed, pack: packSize(), score: 25, name: 'Ọmọ <b>' });
+  const read = readChallenge(link)!;
+  assert.deepEqual(read, { mode: 'three', seed: mine.run.seed, pack: packSize(), score: 25, name: 'Ọmọ b' });
+  assert.deepEqual(play(read.seed).seen, mine.seen);
+  assert.notDeepEqual(play().seen, mine.seen, 'a new run gets new puzzles');
+  assert.equal(readChallenge('#rush=ten.abcdefgh.x.5.'), null);
+  assert.equal(readChallenge(challengeHash({ ...read, name: '' }))!.name, 'Your friend');
+});
+
+test('Missed puzzles wait in order and can be cleared', async () => {
+  await loadPuzzlePack();
+  const [a, b] = CURATED_PUZZLES;
+  let stats = noteMissed(noteMissed(DEFAULT_PUZZLE_STATS, a.id), b.id);
+  assert.deepEqual(getMissedPuzzles(stats).map((p) => p.id), [a.id, b.id]);
+  stats = noteMissed(stats, a.id);
+  assert.deepEqual(getMissedPuzzles(stats).map((p) => p.id), [b.id, a.id], 'missing it again sends it to the back');
+});
+
+test('A sparring partner can be set to any level', () => {
+  let softest = Infinity;
+  for (let elo = MATCH_MIN; elo <= MATCH_MAX; elo += 50) {
+    const bot = getBotById(matchBotId(elo));
+    assert.equal(bot.elo, elo);
+    assert.ok(bot.engine.human!.temperatureCp <= softest, `${elo} should be at least as careful as the level below`);
+    assert.ok(bot.engine.human!.depth >= 1 && bot.engine.human!.candidates >= 3);
+    softest = bot.engine.human!.temperatureCp;
+  }
+  assert.equal(getBotById(matchBotId(1351)).elo, 1350);
+  assert.equal(getBotById('match-99999').elo, MATCH_MAX);
+  assert.equal(getBotById('match-oops').elo, 1000);
+  assert.equal(getBotById(matchBotId(900)).engine.human!.temperatureCp, getBotById('tactician').engine.human!.temperatureCp);
 });

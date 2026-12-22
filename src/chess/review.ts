@@ -62,7 +62,8 @@ export function computeReviewAnalytics(moves: EvaluatedMove[]): ReviewAnalytics 
       m.classification === 'blunder' ||
       m.classification === 'mistake' ||
       m.isCheckmate ||
-      swing >= 180;
+      // A big change after a good move only means the other side had already gone wrong
+      (swing >= 180 && m.classification === 'inaccuracy');
 
     if (isNotable) {
       candidates.push({
@@ -97,7 +98,7 @@ export function computeReviewAnalytics(moves: EvaluatedMove[]): ReviewAnalytics 
     blackAccuracy: bN > 0 ? Math.round(bSum / bN) : 100,
     whiteCounts,
     blackCounts,
-    turningPoints: candidates.slice(0, 5),
+    turningPoints: candidates.slice(0, 5).sort((a, b) => a.ply - b.ply),
   };
 }
 

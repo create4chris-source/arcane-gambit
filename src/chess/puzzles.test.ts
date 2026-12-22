@@ -111,6 +111,7 @@ test('Daily streak increments on consecutive days, stays idempotent same day, an
     rating: 900,
     rated: 0,
     rushBest: { three: 0, five: 0, survival: 0 },
+    missedIds: [],
   };
 
   // Day 1 solve

@@ -16,6 +16,17 @@
     @slot;
   }
 }
+/* A phone held either way: the game review folds down under or beside the board. */
+@custom-variant fold {
+  @media (max-width: 639px), (orientation: landscape) and (max-height: 500px) {
+    @slot;
+  }
+}
+@custom-variant roomy {
+  @media (min-width: 640px) and (min-height: 501px), (min-width: 640px) and (orientation: portrait) {
+    @slot;
+  }
+}
 
 @media (orientation: landscape) and (max-height: 500px) {
   .game-column > header {

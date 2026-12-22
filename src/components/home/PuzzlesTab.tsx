@@ -1,19 +1,62 @@
 import React, { useState } from 'react';
-import { Check, Flame, Search } from 'lucide-react';
+import { Check, Flame, RotateCcw, Search, Trophy } from 'lucide-react';
 import {
   createPuzzleStartPosition,
+  getDailyPuzzleForDate,
+  getLocalDateKey,
+  getMissedPuzzles,
   getPuzzlePlayerColor,
   getThemeProgress,
   LICHESS_MOTIF_NOTES,
 } from '../../chess/puzzles';
 import { RUSH_MODES } from '../../chess/rush';
 import type { RushMode, TacticalPuzzle } from '../../chess/types';
+import { BoardPanel } from './BoardPanel';
 import { MiniBoard } from '../MiniBoard';
 import type { HomeProps } from './types';
 import { Bar, Empty, List, Page, PlayButton, QUIET_BUTTON, Row, Section } from './ui';
 
 const startFen = (puzzle: TacticalPuzzle) => createPuzzleStartPosition(puzzle).chess.fen();
 const sideName = (puzzle: TacticalPuzzle) => (getPuzzlePlayerColor(puzzle) === 'w' ? 'White' : 'Black');
+
+const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+/** The daily puzzles of the last six days. Solving one late does not mend a streak. */
+const PastDays: React.FC<Pick<HomeProps, 'profile' | 'onOpenPuzzle'>> = ({ profile, onOpenPuzzle }) => {
+  const days = Array.from({ length: 6 }, (_, i) => {
+    const date = new Date();
+    date.setHours(12, 0, 0, 0);
+    date.setDate(date.getDate() - 6 + i);
+    return { date, puzzle: getDailyPuzzleForDate(getLocalDateKey(date)) };
+  });
+  return (
+    <Section title="Earlier this week">
+      <ul className="grid grid-cols-6 gap-1.5">
+        {days.map(({ date, puzzle }) => {
+          const solved = profile.puzzleStats.solvedIds.includes(puzzle.id);
+          return (
+            <li key={date.getTime()}>
+              <button
+                type="button"
+                onClick={() => onOpenPuzzle(puzzle, false)}
+                aria-label={`${date.toLocaleDateString('en-GB', { weekday: 'long' })}’s puzzle, ${solved ? 'solved' : 'not solved'}`}
+                data-testid="past-daily"
+                className="ui-press w-full min-h-[60px] rounded-xl bg-[#141824] hover:bg-[#1B2133] flex flex-col items-center justify-center gap-1 cursor-pointer"
+              >
+                <span className="text-[13px] font-semibold text-[#C8CFDC]">{DAY_NAMES[date.getDay()]}</span>
+                {solved ? (
+                  <Check className="w-4 h-4 text-[#8CE8C2]" aria-hidden="true" />
+                ) : (
+                  <span className="text-[12px] tabular-nums leading-4 text-[#9AA3B5]">{puzzle.rating}</span>
+                )}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </Section>
+  );
+};
 
 const Solve: React.FC<HomeProps> = ({ profile, dailyPuzzle, dailySolvedToday, activeStreak, onOpenPuzzle, onPractise }) => {
   const { theme, boardColor } = profile.preferences;
@@ -72,11 +115,12 @@ const Solve: React.FC<HomeProps> = ({ profile, dailyPuzzle, dailySolvedToday, ac
           </div>
         ))}
       </dl>
+      {dailyPuzzle && <PastDays profile={profile} onOpenPuzzle={onOpenPuzzle} />}
     </Page>
   );
 };
 
-const Rush: React.FC<HomeProps> = ({ profile, onStartRush }) => {
+const Rush: React.FC<HomeProps> = ({ profile, onStartRush, onGo }) => {
   const [mode, setMode] = useState<RushMode>('three');
   const best = profile.puzzleStats.rushBest;
   const chosen = RUSH_MODES.find((m) => m.id === mode)!;
@@ -111,6 +155,16 @@ const Rush: React.FC<HomeProps> = ({ profile, onStartRush }) => {
           ))}
         </List>
       </Section>
+      <List>
+        <Row
+          onClick={() => onGo('puzzles', 'weekly')}
+          testId="open-weekly"
+          lead={<Trophy className="w-5 h-5 text-[#D4AF37]" aria-hidden="true" />}
+          title="This week’s best scores"
+          detail="See how you compare with other players"
+        />
+      </List>
+      <p className="text-[13px] leading-snug text-[#9AA3B5]">After a run you can send a friend the same puzzles and compare scores.</p>
     </Page>
   );
 };
@@ -153,9 +207,48 @@ const Themes: React.FC<HomeProps> = ({ profile, onPractise, dailyPuzzle }) => {
   );
 };
 
-const Mistakes: React.FC<HomeProps> = ({ profile, mistakes, onPractiseMistakes, matchHistory, onGo }) => {
+const Mistakes: React.FC<HomeProps> = ({ profile, mistakes, onPractiseMistakes, onRetryMissed, matchHistory, onGo, dailyPuzzle }) => {
   const { theme, boardColor } = profile.preferences;
   const first = mistakes[0];
+  // Puzzles from the full set can only be listed once it has loaded
+  const missedPuzzles = dailyPuzzle ? getMissedPuzzles(profile.puzzleStats) : [];
+  const missed = missedPuzzles.length;
+  const retry = missed > 0 && (
+    <Section title="Puzzles you got wrong" note="Solve one without a slip or a hint and it leaves the list.">
+      <List>
+        <Row
+          onClick={onRetryMissed}
+          testId="retry-missed"
+          lead={<RotateCcw className="w-5 h-5 text-[#D4AF37]" aria-hidden="true" />}
+          title={`Try ${missed === 1 ? 'it' : `all ${missed}`} again`}
+          detail="The one waiting longest comes first"
+        />
+      </List>
+    </Section>
+  );
+  if (!first && retry) {
+    return (
+      <Page
+        action={
+          <PlayButton onClick={onRetryMissed} testId="retry-missed-main">
+            Try {missed === 1 ? 'the puzzle' : `${missed} puzzles`} again
+          </PlayButton>
+        }
+      >
+        <Section title="Puzzles you got wrong" note="Solve one without a slip or a hint and it leaves the list." aside={`${missed} left`}>
+          <button
+            type="button"
+            onClick={onRetryMissed}
+            aria-label="Try the first one again"
+            className="ui-press mx-auto block w-full max-w-[340px] rounded-2xl overflow-hidden cursor-pointer"
+          >
+            <MiniBoard fen={startFen(missedPuzzles[0])} orientation={getPuzzlePlayerColor(missedPuzzles[0])} theme={theme} boardColor={boardColor} />
+          </button>
+        </Section>
+        <p className="text-[13px] leading-snug text-[#9AA3B5]">Big slips from your own games are added here too, after you play or import one.</p>
+      </Page>
+    );
+  }
   if (!first) {
     const played = matchHistory.length > 0;
     return (
@@ -198,6 +291,7 @@ const Mistakes: React.FC<HomeProps> = ({ profile, mistakes, onPractiseMistakes, 
           <MiniBoard fen={startFen(first)} orientation={getPuzzlePlayerColor(first)} theme={theme} boardColor={boardColor} />
         </button>
       </Section>
+      {retry}
     </Page>
   );
 };
@@ -208,6 +302,8 @@ export const PuzzlesTab: React.FC<HomeProps> = (props) => {
       return <Rush {...props} />;
     case 'themes':
       return <Themes {...props} />;
+    case 'weekly':
+      return <BoardPanel {...props} />;
     case 'mistakes':
       return <Mistakes {...props} />;
     default:

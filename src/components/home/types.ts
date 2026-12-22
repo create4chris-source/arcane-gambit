@@ -1,4 +1,5 @@
 import type { Color } from 'chess.js';
+import type { Leaderboard } from '../../hooks/useLeaderboard';
 import type { SyncControls } from '../../hooks/useSync';
 import type {
   EndgameDrill,
@@ -48,6 +49,8 @@ export interface HomeProps {
   onStartRush: (mode: RushMode) => void;
   mistakes: TacticalPuzzle[];
   onPractiseMistakes: () => void;
+  onRetryMissed: () => void;
+  board: Leaderboard;
 
   onOpenDrill: (drill: EndgameDrill) => void;
   onOpenLesson: (lesson: TrapSpell, stage: GrimoireStage) => void;

@@ -142,7 +142,7 @@ export const HomeScreen: React.FC<HomeProps> = (props) => {
                 aria-selected={id === segment}
                 onClick={() => onGo(tab, id)}
                 data-testid={`segment-${id}`}
-                className={`relative flex-auto lg:flex-none min-h-[46px] px-2 lg:px-3 text-[14px] sm:text-[15px] font-semibold whitespace-nowrap cursor-pointer transition-colors duration-150 ${
+                className={`relative flex-auto lg:flex-none min-h-[46px] px-2 max-[350px]:px-1.5 lg:px-3 text-[14px] max-[350px]:text-[13px] sm:text-[15px] font-semibold whitespace-nowrap cursor-pointer transition-colors duration-150 ${
                   id === segment ? 'text-[#F4EFE6]' : 'text-[#9AA3B5] hover:text-[#F4EFE6]'
                 }`}
               >

@@ -7,13 +7,16 @@ import {
   getDailyPuzzleForDate,
   getLocalDateKey,
   isPuzzlePackReady,
+  getMissedPuzzles,
   loadPuzzlePack,
   nextPuzzleRating,
+  noteMissed,
   pickNextPracticePuzzle,
   recordPuzzleSolve,
   validatePuzzleMove,
 } from '../chess/puzzles';
-import { pickRushPuzzle, recordRushResult, startRush, type RushRun } from '../chess/rush';
+import { hasPlayedSeed, markSeedPlayed, packSize, type RushChallenge } from '../chess/challenge';
+import { nextRushPuzzle, recordRushResult, startRush, type RushRun } from '../chess/rush';
 import { buildLastMoveVisual, getSpecialMoveSfxKind } from '../chess/specialMoves';
 import type {
   LastMoveVisual,
@@ -25,6 +28,7 @@ import type {
 import type { PuzzleFeedbackStatus } from '../components/PuzzleBanner';
 import { engineClient } from '../chess/engineClient';
 import { audioEngine } from '../services/audio';
+import { noteRated, noteRush } from '../services/leaderboard';
 import { saveProfile } from '../services/storage';
 
 export type AppScreenState = 'title' | 'playing' | 'gameover' | 'puzzle' | 'dojo' | 'grimoire';
@@ -115,6 +119,8 @@ export function usePuzzleSession({
   const [puzzleMovesSan, setPuzzleMovesSan] = useState<string[]>([]);
   /** The kind of puzzle being practised, or null for a mix at the player's level. */
   const [practiceMotif, setPracticeMotif] = useState<string | null>(null);
+  /** True while going back over puzzles that went wrong. */
+  const [retrying, setRetrying] = useState(false);
   const [rush, setRush] = useState<RushRun | null>(null);
   const rushRef = useRef<RushRun | null>(null);
   rushRef.current = rush;
@@ -138,6 +144,7 @@ export function usePuzzleSession({
       gameSessionIdRef.current++;
       const counts = !puzzle.mistake && !rushRef.current && !profileRef.current.puzzleStats.solvedIds.includes(puzzle.id);
       ratingStateRef.current = counts ? 'open' : 'settled';
+      missedRef.current = false;
       setRatingChange(0);
       const { chess, playerColor: pColor, setupFrom, setupTo } = createPuzzleStartPosition(puzzle);
       chessRef.current = chess;
@@ -200,6 +207,7 @@ export function usePuzzleSession({
       audioEngine.playUiClick();
       rushRef.current = null;
       setRush(null);
+      setRetrying(false);
       openPuzzle(puzzle, isDaily);
     },
     [openPuzzle],
@@ -214,6 +222,7 @@ export function usePuzzleSession({
       if (gameSessionIdRef.current !== sid) return;
       rushRef.current = null;
       setRush(null);
+      setRetrying(false);
       setPracticeMotif(motif);
       const { solvedIds, rating } = profileRef.current.puzzleStats;
       openPuzzle(pickNextPracticePuzzle(solvedIds, activePuzzleRef.current?.id, { motif: motif ?? undefined, rating }), false);
@@ -221,9 +230,47 @@ export function usePuzzleSession({
     [gameSessionIdRef, openPuzzle],
   );
 
+  const updateProfile = useCallback(
+    (change: (prev: PlayerProfile) => PlayerProfile) =>
+      setProfile((prev) => {
+        const next = change(prev);
+        saveProfile(next).catch(() => {});
+        return next;
+      }),
+    [setProfile],
+  );
+
+  /** Whether the open puzzle has gone wrong yet, for the list of puzzles to try again. */
+  const missedRef = useRef(false);
+  /** Opens the longest waiting puzzle that went wrong. */
+  const launchMissed = useCallback(async () => {
+    audioEngine.playUiClick();
+    const sid = gameSessionIdRef.current;
+    await loadPuzzlePack().catch(() => {});
+    if (gameSessionIdRef.current !== sid) return;
+    const missed = getMissedPuzzles(profileRef.current.puzzleStats);
+    const next = missed.find((p) => p.id !== activePuzzleRef.current?.id) ?? missed[0];
+    if (!next) return;
+    rushRef.current = null;
+    setRush(null);
+    setRetrying(true);
+    openPuzzle(next, false);
+  }, [gameSessionIdRef, openPuzzle]);
+
   const settleRating = useCallback(
     (won: boolean) => {
       const puzzle = activePuzzleRef.current;
+      if (puzzle && !puzzle.mistake) {
+        if (!won && !missedRef.current) {
+          missedRef.current = true;
+          updateProfile((prev) => ({ ...prev, puzzleStats: noteMissed(prev.puzzleStats, puzzle.id) }));
+        } else if (won && !missedRef.current && profileRef.current.puzzleStats.missedIds.includes(puzzle.id)) {
+          updateProfile((prev) => ({
+            ...prev,
+            puzzleStats: { ...prev.puzzleStats, missedIds: prev.puzzleStats.missedIds.filter((id) => id !== puzzle.id) },
+          }));
+        }
+      }
       if (ratingStateRef.current === 'settled' || !puzzle) return;
       ratingStateRef.current = 'settled';
       const { rating, rated } = profileRef.current.puzzleStats;
@@ -233,12 +280,13 @@ export function usePuzzleSession({
         const next: PlayerProfile = {
           ...prev,
           puzzleStats: { ...prev.puzzleStats, rating: updated, rated: rated + 1 },
+          board: noteRated(prev.board),
         };
         saveProfile(next).catch(() => {});
         return next;
       });
     },
-    [setProfile],
+    [setProfile, updateProfile],
   );
 
   const finishRush = useCallback(
@@ -247,38 +295,62 @@ export function usePuzzleSession({
       rushRef.current = { ...run, finished: true };
       setRush(rushRef.current);
       setIsPuzzleReplying(false);
-      if (run.score > run.previousBest) {
-        setProfile((prev) => {
-          const rushBest = { ...prev.puzzleStats.rushBest, [run.mode]: run.score };
-          const next: PlayerProfile = { ...prev, puzzleStats: { ...prev.puzzleStats, rushBest } };
-          saveProfile(next).catch(() => {});
-          return next;
+      const missed = run.results.filter((r) => !r.solved).map((r) => r.puzzle.id);
+      if ((run.counts && run.score > 0) || missed.length > 0) {
+        updateProfile((prev) => {
+          const { rushBest } = prev.puzzleStats;
+          const stats = missed.reduce(noteMissed, prev.puzzleStats);
+          if (!run.counts) return { ...prev, puzzleStats: stats };
+          return {
+            ...prev,
+            puzzleStats: { ...stats, rushBest: { ...rushBest, [run.mode]: Math.max(rushBest[run.mode], run.score) } },
+            board: noteRush(prev.board, run.mode, run.score),
+          };
         });
       }
     },
-    [gameSessionIdRef, setProfile],
+    [gameSessionIdRef, updateProfile],
   );
 
   const openNextRushPuzzle = useCallback(
     (run: RushRun) => {
-      openPuzzle(pickRushPuzzle(run.results.length, new Set(run.results.map((r) => r.puzzle.id))), false);
+      openPuzzle(nextRushPuzzle(run), false);
     },
     [openPuzzle],
   );
 
   const launchRush = useCallback(
-    async (mode: RushMode) => {
+    async (mode: RushMode, challenge: RushChallenge | null = null): Promise<'started' | 'offline' | 'update'> => {
       audioEngine.playUiClick();
       const sid = gameSessionIdRef.current;
-      await loadPuzzlePack().catch(() => {});
-      if (gameSessionIdRef.current !== sid) return;
-      const run = startRush(mode, profileRef.current.puzzleStats.rushBest[mode]);
+      const loaded = await loadPuzzlePack().then(
+        () => true,
+        () => false,
+      );
+      if (challenge && !loaded) return 'offline';
+      if (challenge && challenge.pack !== packSize()) return 'update';
+      if (gameSessionIdRef.current !== sid) return 'started';
+      const run = startRush(mode, profileRef.current.puzzleStats.rushBest[mode], Date.now(), {
+        seed: challenge?.seed,
+        rival: challenge && { name: challenge.name, score: challenge.score },
+        counts: !challenge || !hasPlayedSeed(challenge.seed),
+      });
+      markSeedPlayed(run.seed);
       rushRef.current = run;
       setRush(run);
       openNextRushPuzzle(run);
+      return 'started';
     },
     [gameSessionIdRef, openNextRushPuzzle],
   );
+
+  /** Ends a run early. Anything solved still counts. True if there is a result to show. */
+  const stopRush = useCallback((): boolean => {
+    const run = rushRef.current;
+    if (!run || run.finished || run.score === 0) return false;
+    finishRush(run);
+    return true;
+  }, [finishRush]);
 
   const endRush = useCallback(() => {
     rushRef.current = null;
@@ -611,6 +683,9 @@ export function usePuzzleSession({
     launchPuzzle,
     launchPractice,
     launchRush,
+    launchMissed,
+    retrying,
+    stopRush,
     endRush,
     executePuzzleAttempt,
     handlePuzzleHint,
