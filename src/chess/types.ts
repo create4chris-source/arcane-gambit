@@ -1,3 +1,4 @@
+import type { HumanLevel } from './maia/pick';
 import type { Chess, Color, PieceSymbol, Square } from 'chess.js';
 import type { ClockTimes, TimeControlId } from './clock';
 
@@ -214,6 +215,8 @@ export interface BotTier {
   useQuiescence: boolean;
   useOpeningBook: boolean;
   blunderChance: number;
+  /** Plays with a network trained on people of this rating. The engine settings are for when it is not on the phone yet. */
+  maia?: HumanLevel;
   /** How this tier plays when Stockfish is available. */
   engine: BotEngineProfile;
   noiseCp: number;

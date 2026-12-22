@@ -1,7 +1,10 @@
+import { Chess } from 'chess.js';
 import { detectCriticalPosition, evaluatePlayedMove, findBotMove, searchPosition, type MoveEvaluationOutput } from './engine';
 import { detectTacticalMotif } from './motifs';
 import { Analyst } from './analyst';
-import { UciEngine } from './uciEngine';
+import { getBotById } from './bots';
+import { askMaia } from './maia/client';
+import { MATE_CP, UciEngine } from './uciEngine';
 import type { CriticalPositionHint, TacticalMotif, WorkerRequest, WorkerResponse } from './types';
 
 type PendingEntry = {
@@ -210,11 +213,31 @@ class ChessEngineClient {
   }
 
   async getBotMove(fen: string, botId: string, historyUci?: string[]) {
+    const { maia } = getBotById(botId);
+    if (maia) {
+      const uci = await askMaia(maia, fen, historyUci ?? []);
+      const move = uci && (await this.describeBotMove(fen, uci));
+      if (move) return move;
+    }
     if (await this.isStillLoading()) return this.fallbackBotMove(fen, botId);
     return this.withStockfish(
       (analyst) => analyst.botMove(fen, botId, historyUci),
       () => this.fallbackBotMove(fen, botId),
     );
+  }
+
+  /** A move chosen elsewhere, with the score the board shows after it. */
+  private async describeBotMove(fen: string, uci: string) {
+    const chess = new Chess(fen);
+    const { san } = chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+    const after = chess.isGameOver()
+      ? chess.isCheckmate()
+        ? { evalCp: chess.turn() === 'b' ? MATE_CP : -MATE_CP, mateIn: chess.turn() === 'b' ? 1 : -1, depth: 0 }
+        : { evalCp: 0, mateIn: null, depth: 0 }
+      : await this.evaluatePosition(chess.fen()).catch(() => null);
+    if (!after) return null;
+    const { evalCp, mateIn, depth } = after;
+    return { uci, san, evalCp, mateIn, depth, isBook: false, openingName: null };
   }
 
   private async fallbackBotMove(fen: string, botId: string) {

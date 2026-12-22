@@ -1,3 +1,4 @@
+import type { HumanLevel } from './maia/pick';
 import type { BotTier } from './types';
 
 export const BOT_TIERS: BotTier[] = [
@@ -164,7 +165,40 @@ function createMatchBot(elo: number): BotTier {
   };
 }
 
+/**
+ * Bots that play the moves people play. Their ratings are not those of the people the networks learned from:
+ * they come from matches against the bots above (scripts/bot-match.ts).
+ */
+const HUMAN_BOTS: { maia: HumanLevel; elo: number; name: string; description: string }[] = [
+  {
+    maia: 1100,
+    elo: 1250,
+    name: 'Casual player',
+    description: 'Plays the way casual players do on Lichess: natural moves, familiar openings and the mistakes real people make.',
+  },
+  {
+    maia: 1500,
+    elo: 1500,
+    name: 'Regular player',
+    description: 'Learned from the games of players who know their openings and see simple tactics, but still slip under pressure.',
+  },
+  {
+    maia: 1900,
+    elo: 1750,
+    name: 'Club player',
+    description: 'Learned from strong amateur games. Rarely gives a piece away, so you have to win with a plan.',
+  },
+];
+
+export const HUMAN_TIERS: BotTier[] = HUMAN_BOTS.map((bot) => ({
+  ...createMatchBot(bot.elo),
+  ...bot,
+  id: `human-${bot.maia}`,
+  title: bot.name,
+}));
+export const isHumanBot = (id: string): boolean => HUMAN_TIERS.some((bot) => bot.id === id);
+
 export function getBotById(id: string | null | undefined): BotTier {
   if (id && isMatchBot(id)) return createMatchBot(Number(matchBotId(Number(id.slice(6)) || 1000).slice(6)));
-  return BOT_TIERS.find((b) => b.id === id) ?? BOT_TIERS[2];
+  return BOT_TIERS.find((b) => b.id === id) ?? HUMAN_TIERS.find((b) => b.id === id) ?? BOT_TIERS[2];
 }

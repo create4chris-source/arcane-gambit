@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import type { Color } from 'chess.js';
 import { CalendarCheck, Check, GraduationCap, Lock, RotateCcw, Trophy } from 'lucide-react';
 import stage from '../../art/stage.webp';
-import { BOT_TIERS, getBotById, isMatchBot, MATCH_MAX, MATCH_MIN, matchBotId } from '../../chess/bots';
+import { prepareMaia } from '../../chess/maia/client';
+import { BOT_TIERS, getBotById, HUMAN_TIERS, isHumanBot, isMatchBot, MATCH_MAX, MATCH_MIN, matchBotId } from '../../chess/bots';
 import {
   computeGrandPrixStandings,
   formatGrandPrixPoints,
@@ -112,7 +113,7 @@ const Bots: React.FC<HomeProps> = (props) => {
     <Page
       action={
         <PlayButton onClick={() => onStartGame('bot', pickSide(side))} testId="play-bot">
-          Play {isMatch ? `at level ${bot.elo}` : bot.name}
+          Play {isMatch ? `at level ${bot.elo}` : isHumanBot(bot.id) ? `the ${bot.name.toLowerCase()}` : bot.name}
         </PlayButton>
       }
     >
@@ -132,7 +133,7 @@ const Bots: React.FC<HomeProps> = (props) => {
           <div className="absolute inset-y-0 right-0 w-[50%] sm:w-[48%] pr-3 flex flex-col justify-center [text-shadow:0_1px_8px_#0B0D14,0_0_2px_#0B0D14]">
             <h1 className="font-display text-[20px] sm:text-[24px] font-bold leading-tight text-[#F4EFE6] text-balance">{bot.name}</h1>
             <p className="mt-1 text-[14px] font-semibold tabular-nums text-[#F0D27A]">
-              {LEVELS[bot.tier - 1]}, about {bot.elo}
+              {isHumanBot(bot.id) ? 'Human style' : LEVELS[bot.tier - 1]}, about {bot.elo}
             </p>
             {beaten && (
               <p className="mt-1.5 text-[13px] font-medium text-[#8CE8C2] flex items-center gap-1">
@@ -176,7 +177,34 @@ const Bots: React.FC<HomeProps> = (props) => {
             className="w-full h-11 accent-[#D4AF37] cursor-pointer"
           />
         </div>
-        <p className="mt-3 text-[14px] leading-relaxed text-[#C8CFDC] text-pretty">{bot.description}</p>
+        <div className="mt-2.5 rounded-xl bg-[#141824] px-3.5 pt-2.5 pb-3">
+          <h2 className="text-[14px] font-semibold text-[#F4EFE6]">Or one that plays like a person</h2>
+          <div role="group" aria-label="Bots that play like people" className="mt-2 grid grid-cols-3 gap-1.5">
+            {HUMAN_TIERS.map((b) => (
+              <button
+                key={b.id}
+                type="button"
+                aria-pressed={b.id === bot.id}
+                aria-label={`${b.name}, about ${b.elo}`}
+                data-testid={`bot-${b.id}`}
+                onClick={() => {
+                  onSelectBot(b.id);
+                  prepareMaia(b.maia!);
+                }}
+                className={`ui-press min-h-[52px] px-1 rounded-lg flex flex-col items-center justify-center cursor-pointer ${
+                  b.id === bot.id ? 'bg-[#2A3249] ring-2 ring-[#D4AF37]' : 'bg-[#1B2133] hover:bg-[#232B42]'
+                }`}
+              >
+                <span className="text-[13px] font-semibold leading-tight text-[#F4EFE6]">{b.name.split(' ')[0]}</span>
+                <span className="mt-0.5 text-[12px] tabular-nums text-[#C8CFDC]">{b.elo}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+        <p className="mt-3 text-[14px] leading-relaxed text-[#C8CFDC] text-pretty">
+          {bot.description}
+          {bot.maia && ' Needs a connection the first time (1.3 MB), then works offline.'}
+        </p>
       </div>
 
       <div className="space-y-3">

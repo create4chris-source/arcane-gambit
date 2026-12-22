@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react';
 import { Chess, DEFAULT_POSITION, type Color, type Move, type PieceSymbol, type Square } from 'chess.js';
 import { Crosshair, Shield, Sparkles, Zap } from 'lucide-react';
-import { getBotById, isMatchBot, suggestBotId } from './chess/bots';
+import { getBotById, isHumanBot, isMatchBot, suggestBotId } from './chess/bots';
 import {
   isPremoveSupportedMode,
   resolvePremoveTap,
@@ -1112,7 +1112,7 @@ export default function App() {
         }
 
         let nextBadges =
-          result === 'win' && !isMatchBot(activeBot.id) && !profile.unlockedBadges.includes(activeBot.id)
+          result === 'win' && !isMatchBot(activeBot.id) && !isHumanBot(activeBot.id) && !profile.unlockedBadges.includes(activeBot.id)
             ? [...profile.unlockedBadges, activeBot.id]
             : profile.unlockedBadges;
 
