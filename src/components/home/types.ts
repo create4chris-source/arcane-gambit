@@ -47,8 +47,13 @@ export interface HomeProps {
   onOpenPuzzle: (puzzle: TacticalPuzzle, isDaily: boolean) => void;
   onPractise: (motif: string | null) => void;
   onStartRush: (mode: RushMode) => void;
+  /** The player's own mistakes that are due now, and how many come back on a later day. */
   mistakes: TacticalPuzzle[];
+  laterMistakes: number;
+  todayKey: string;
   onPractiseMistakes: () => void;
+  /** Puzzles that went wrong, split the same way. */
+  missedPuzzles: { due: TacticalPuzzle[]; later: number };
   onRetryMissed: () => void;
   board: Leaderboard;
 

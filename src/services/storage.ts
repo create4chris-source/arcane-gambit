@@ -21,6 +21,7 @@ import { normalizeGrimoireProgress } from '../chess/grimoire';
 import { normalizeGrandPrixState } from '../chess/grandPrix';
 import { START_PUZZLE_RATING } from '../chess/puzzles';
 import { EMPTY_RUSH_BESTS } from '../chess/rush';
+import { normalizePlan } from '../chess/spacing';
 import { EMPTY_STANDING, normalizeStanding } from './leaderboard';
 import { isBoardColorId } from './themes';
 
@@ -58,6 +59,7 @@ export const DEFAULT_PUZZLE_STATS: PuzzleStats = {
   rated: 0,
   rushBest: EMPTY_RUSH_BESTS,
   missedIds: [],
+  restDay: null,
 };
 
 export const DEFAULT_PROFILE: PlayerProfile = {
@@ -80,6 +82,7 @@ export const DEFAULT_PROFILE: PlayerProfile = {
   grandPrix: null,
   grandPrixTrophies: 0,
   practicedMistakes: [],
+  reviewPlan: {},
   visionBest: 0,
   board: EMPTY_STANDING,
 };
@@ -227,6 +230,7 @@ export async function loadProfile(): Promise<PlayerProfile> {
       rivals: [],
       dojoProgress: {},
       practicedMistakes: [],
+      reviewPlan: {},
     };
   }
   const normalizedTower = normalizeTowerProgress(stored.towerProgress);
@@ -289,6 +293,7 @@ export async function loadProfile(): Promise<PlayerProfile> {
     dojoProgress: normalizeDojoProgress(stored.dojoProgress),
     grimoireProgress: normalizeGrimoireProgress(stored.grimoireProgress),
     practicedMistakes: Array.isArray(stored.practicedMistakes) ? stored.practicedMistakes : [],
+    reviewPlan: normalizePlan(stored.reviewPlan),
     board: normalizeStanding(stored.board),
     grandPrix: normalizeGrandPrixState(stored.grandPrix),
     grandPrixTrophies:

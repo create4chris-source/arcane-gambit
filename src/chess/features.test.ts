@@ -5,10 +5,11 @@ import { goTo, HOME_PLACES, HOME_TABS, START_PLACE } from '../components/home/pl
 import { BOARD_COLORS, getBoardTheme } from '../services/themes';
 import { getBotById, MATCH_MAX, MATCH_MIN, matchBotId } from './bots';
 import { challengeHash, packSize, readChallenge } from './challenge';
-import { DEFAULT_PUZZLE_STATS } from '../services/storage';
+import { DEFAULT_PROFILE } from '../services/storage';
+import { missPuzzle } from './spacing';
 import { canSuggestMoves, isFriendMode } from './help';
 import { getGameStats } from './progress';
-import { CURATED_PUZZLES, getMissedPuzzles, getThemeProgress, loadPuzzlePack, nextPuzzleRating, noteMissed, pickNextPracticePuzzle } from './puzzles';
+import { CURATED_PUZZLES, getMissedPuzzles, getThemeProgress, loadPuzzlePack, nextPuzzleRating, pickNextPracticePuzzle } from './puzzles';
 import { nextRushPuzzle, pickRushPuzzle, recordRushResult, startRush } from './rush';
 import { buildStartFen, findPositionProblem, getCustomStart, shuffledBackRow, START_CHOICES } from './startPositions';
 import type { GameMode, MatchSummary } from './types';
@@ -159,10 +160,10 @@ test('A challenge link brings back the same puzzles', async () => {
 test('Missed puzzles wait in order and can be cleared', async () => {
   await loadPuzzlePack();
   const [a, b] = CURATED_PUZZLES;
-  let stats = noteMissed(noteMissed(DEFAULT_PUZZLE_STATS, a.id), b.id);
-  assert.deepEqual(getMissedPuzzles(stats).map((p) => p.id), [a.id, b.id]);
-  stats = noteMissed(stats, a.id);
-  assert.deepEqual(getMissedPuzzles(stats).map((p) => p.id), [b.id, a.id], 'missing it again sends it to the back');
+  let profile = missPuzzle(missPuzzle(DEFAULT_PROFILE, a.id), b.id);
+  assert.deepEqual(getMissedPuzzles(profile.puzzleStats).map((p) => p.id), [a.id, b.id]);
+  profile = missPuzzle(profile, a.id);
+  assert.deepEqual(getMissedPuzzles(profile.puzzleStats).map((p) => p.id), [b.id, a.id], 'missing it again sends it to the back');
 });
 
 test('A sparring partner can be set to any level', () => {

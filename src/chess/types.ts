@@ -418,9 +418,21 @@ export interface PuzzleStats {
   /** Puzzles that moved the rating. */
   rated: number;
   rushBest: RushBests;
-  /** Puzzles got wrong and not yet solved cleanly, newest last. */
+  /** Puzzles got wrong and not yet known, newest last. */
   missedIds: string[];
+  /** The last day that was missed without breaking the streak. */
+  restDay: string | null;
 }
+
+/** When something the player got wrong comes back. */
+export interface ReviewItem {
+  /** Clean answers in a row. */
+  step: number;
+  /** Local YYYY-MM-DD, or empty once it is known. */
+  due: string;
+  at: number;
+}
+export type ReviewPlan = Record<string, ReviewItem>;
 
 /** The player's place on the weekly boards. */
 export interface BoardStanding {
@@ -651,6 +663,8 @@ export interface PlayerProfile {
   grandPrixTrophies: number;
   /** Mistakes from the player's own games that they have since solved. */
   practicedMistakes: string[];
+  /** Mistakes, missed puzzles and opening lines that come back after a while. */
+  reviewPlan: ReviewPlan;
   /** Most squares found in one round of board vision. */
   visionBest: number;
   board: BoardStanding;

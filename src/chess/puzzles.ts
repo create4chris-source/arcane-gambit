@@ -519,38 +519,42 @@ export function recordPuzzleSolve(
     };
   }
 
-  const yesterdayKey = getPreviousDateKey(todayKey);
-  const nextStreak = prev.lastSolvedDailyDate === yesterdayKey ? prev.currentStreak + 1 : 1;
-  const bestStreak = Math.max(prev.bestStreak, nextStreak);
+  const held = getActiveStreak(prev, todayKey);
+  const nextStreak = held + 1;
+  const missedDay = getPreviousDateKey(todayKey);
 
   return {
     ...prev,
     currentStreak: nextStreak,
-    bestStreak,
+    bestStreak: Math.max(prev.bestStreak, nextStreak),
     lastSolvedDailyDate: todayKey,
+    restDay: held > 0 && prev.lastSolvedDailyDate !== missedDay ? missedDay : prev.restDay,
     solvedIds,
     totalSolved,
   };
 }
 
-/**
- * Computes active display streak (returns 0 if user missed yesterday AND hasn't solved today).
- */
+/** One missed day does not break a streak, as long as the day missed before it is at least a week back. */
 export function getActiveStreak(stats: PuzzleStats, todayKey: string = getLocalDateKey()): number {
-  if (!stats.lastSolvedDailyDate) return 0;
-  if (stats.lastSolvedDailyDate === todayKey) return stats.currentStreak;
-  if (stats.lastSolvedDailyDate === getPreviousDateKey(todayKey)) return stats.currentStreak;
-  return 0;
+  const last = stats.lastSolvedDailyDate;
+  if (!last) return 0;
+  const yesterday = getPreviousDateKey(todayKey);
+  if (last === todayKey || last === yesterday) return stats.currentStreak;
+  if (last !== getPreviousDateKey(yesterday)) return 0;
+  let weekBefore = yesterday;
+  for (let i = 0; i < 7; i++) weekBefore = getPreviousDateKey(weekBefore);
+  return !stats.restDay || stats.restDay <= weekBefore ? stats.currentStreak : 0;
 }
+
+/** True when yesterday was missed and solving today's puzzle still saves the streak. */
+export const isStreakAtRisk = (stats: PuzzleStats, todayKey: string): boolean =>
+  getActiveStreak(stats, todayKey) > 0 &&
+  stats.lastSolvedDailyDate !== todayKey &&
+  stats.lastSolvedDailyDate !== getPreviousDateKey(todayKey);
 
 export const MISSED_LIMIT = 200;
 
-/** A miss puts a puzzle on the list to try again. Only a clean solve takes it off. */
-export function noteMissed(stats: PuzzleStats, puzzleId: string): PuzzleStats {
-  return { ...stats, missedIds: [...stats.missedIds.filter((id) => id !== puzzleId), puzzleId].slice(-MISSED_LIMIT) };
-}
-
-/** Missed puzzles, the longest waiting first. */
+/** Missed puzzles, the longest waiting first. Whether they are due is up to the review plan. */
 export function getMissedPuzzles(stats: PuzzleStats): TacticalPuzzle[] {
   if (stats.missedIds.length === 0) return [];
   const byId = new Map(CURATED_PUZZLES.map((p) => [p.id, p]));

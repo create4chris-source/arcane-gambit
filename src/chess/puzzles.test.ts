@@ -101,7 +101,7 @@ test('Puzzle move validator handles exact moves, wrong moves, and alternate chec
   assert.equal(altCheck.isAlternateMate, true);
 });
 
-test('Daily streak increments on consecutive days, stays idempotent same day, and resets after missed day', () => {
+test('Daily streak increments on consecutive days, stays idempotent same day, and resets after two missed days', () => {
   const initial: PuzzleStats = {
     currentStreak: 0,
     bestStreak: 0,
@@ -112,6 +112,7 @@ test('Daily streak increments on consecutive days, stays idempotent same day, an
     rated: 0,
     rushBest: { three: 0, five: 0, survival: 0 },
     missedIds: [],
+    restDay: null,
   };
 
   // Day 1 solve
@@ -136,8 +137,9 @@ test('Daily streak increments on consecutive days, stays idempotent same day, an
   assert.equal(s2.bestStreak, 2);
 
   // Skipping a day resets active display streak to 0 and next solve restarts at 1 while preserving bestStreak
-  assert.equal(getActiveStreak(s2, '2026-11-26'), 0);
-  const sReset = recordPuzzleSolve(s2, 'puz-05-twin-rook-battery', true, '2026-11-26');
+  assert.equal(getActiveStreak(s2, '2026-11-26'), 2, 'one missed day is forgiven');
+  assert.equal(getActiveStreak(s2, '2026-11-27'), 0);
+  const sReset = recordPuzzleSolve(s2, 'puz-05-twin-rook-battery', true, '2026-11-27');
   assert.equal(sReset.currentStreak, 1);
   assert.equal(sReset.bestStreak, 2);
 

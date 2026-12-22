@@ -1,4 +1,5 @@
 import React, { lazy } from 'react';
+import { comesBackIn } from '../chess/spacing';
 import type { Color, PieceSymbol, Square } from 'chess.js';
 import type { DnaTargetAction } from '../chess/dna';
 import { getNextDojoDrill, getTotalDojoStars, MAX_DOJO_STARS } from '../chess/dojo';
@@ -138,9 +139,10 @@ export const AppModalSheets: React.FC<AppModalSheetsProps> = ({
         rating={profile.puzzleStats.rating}
         ratingChange={puzzle.ratingChange}
         mistakesLeft={mistakesLeft}
+        comesBack={activePuzzle ? comesBackIn(profile.reviewPlan[activePuzzle.id], puzzle.todayKey) : null}
         onNext={() => {
           if (activePuzzle?.mistake && mistakesLeft > 0) onPractiseMistakes();
-          else if (puzzle.retrying && profile.puzzleStats.missedIds.length > 0) void puzzle.launchMissed();
+          else if (puzzle.retrying && puzzle.missedPuzzles.due.length > 0) void puzzle.launchMissed();
           else void puzzle.launchPractice(puzzle.isDailySession ? null : puzzle.practiceMotif);
         }}
         onReplay={() => activePuzzle && puzzle.launchPuzzle(activePuzzle, puzzle.isDailySession)}

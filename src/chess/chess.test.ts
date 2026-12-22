@@ -524,6 +524,7 @@ function makeTestProfile(): PlayerProfile {
       rated: 0,
       rushBest: { three: 0, five: 0, survival: 0 },
       missedIds: [],
+      restDay: null,
     },
     towerProgress: { ...DEFAULT_TOWER_PROGRESS },
     rivals: [],
@@ -532,6 +533,7 @@ function makeTestProfile(): PlayerProfile {
     grandPrix: null,
     grandPrixTrophies: 0,
     practicedMistakes: [],
+    reviewPlan: {},
   };
 }
 

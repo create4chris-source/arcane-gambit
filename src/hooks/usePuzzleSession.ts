@@ -10,11 +10,11 @@ import {
   getMissedPuzzles,
   loadPuzzlePack,
   nextPuzzleRating,
-  noteMissed,
   pickNextPracticePuzzle,
   recordPuzzleSolve,
   validatePuzzleMove,
 } from '../chess/puzzles';
+import { missPuzzle, passMistake, passPuzzle, splitDue } from '../chess/spacing';
 import { hasPlayedSeed, markSeedPlayed, packSize, type RushChallenge } from '../chess/challenge';
 import { nextRushPuzzle, recordRushResult, startRush, type RushRun } from '../chess/rush';
 import { buildLastMoveVisual, getSpecialMoveSfxKind } from '../chess/specialMoves';
@@ -136,6 +136,12 @@ export function usePuzzleSession({
     [profile.puzzleStats, todayKey],
   );
 
+  /** Puzzles that went wrong and are due again. They can only be listed once the full set has loaded. */
+  const missedPuzzles = useMemo(
+    () => splitDue(packSettled ? getMissedPuzzles(profile.puzzleStats) : [], profile.reviewPlan, todayKey),
+    [packSettled, profile.puzzleStats, profile.reviewPlan, todayKey],
+  );
+
   const openPuzzle = useCallback(
     (puzzle: TacticalPuzzle, isDaily: boolean) => {
       if (document.activeElement instanceof HTMLElement) {
@@ -248,7 +254,7 @@ export function usePuzzleSession({
     const sid = gameSessionIdRef.current;
     await loadPuzzlePack().catch(() => {});
     if (gameSessionIdRef.current !== sid) return;
-    const missed = getMissedPuzzles(profileRef.current.puzzleStats);
+    const missed = splitDue(getMissedPuzzles(profileRef.current.puzzleStats), profileRef.current.reviewPlan, getLocalDateKey()).due;
     const next = missed.find((p) => p.id !== activePuzzleRef.current?.id) ?? missed[0];
     if (!next) return;
     rushRef.current = null;
@@ -260,17 +266,9 @@ export function usePuzzleSession({
   const settleRating = useCallback(
     (won: boolean) => {
       const puzzle = activePuzzleRef.current;
-      if (puzzle && !puzzle.mistake) {
-        if (!won && !missedRef.current) {
-          missedRef.current = true;
-          updateProfile((prev) => ({ ...prev, puzzleStats: noteMissed(prev.puzzleStats, puzzle.id) }));
-        } else if (won && !missedRef.current && profileRef.current.puzzleStats.missedIds.includes(puzzle.id)) {
-          updateProfile((prev) => ({
-            ...prev,
-            puzzleStats: { ...prev.puzzleStats, missedIds: prev.puzzleStats.missedIds.filter((id) => id !== puzzle.id) },
-          }));
-        }
-      }
+      const slipped = missedRef.current;
+      if (!won) missedRef.current = true;
+      if (puzzle && !puzzle.mistake && !slipped) updateProfile((prev) => (won ? passPuzzle : missPuzzle)(prev, puzzle.id));
       if (ratingStateRef.current === 'settled' || !puzzle) return;
       ratingStateRef.current = 'settled';
       const { rating, rated } = profileRef.current.puzzleStats;
@@ -298,12 +296,12 @@ export function usePuzzleSession({
       const missed = run.results.filter((r) => !r.solved).map((r) => r.puzzle.id);
       if ((run.counts && run.score > 0) || missed.length > 0) {
         updateProfile((prev) => {
-          const { rushBest } = prev.puzzleStats;
-          const stats = missed.reduce(noteMissed, prev.puzzleStats);
-          if (!run.counts) return { ...prev, puzzleStats: stats };
+          const noted = missed.reduce((profile, id) => missPuzzle(profile, id), prev);
+          if (!run.counts) return noted;
+          const { rushBest } = noted.puzzleStats;
           return {
-            ...prev,
-            puzzleStats: { ...stats, rushBest: { ...rushBest, [run.mode]: Math.max(rushBest[run.mode], run.score) } },
+            ...noted,
+            puzzleStats: { ...noted.puzzleStats, rushBest: { ...rushBest, [run.mode]: Math.max(rushBest[run.mode], run.score) } },
             board: noteRush(prev.board, run.mode, run.score),
           };
         });
@@ -409,6 +407,7 @@ export function usePuzzleSession({
       const sid = gameSessionIdRef.current;
       const reject = (note: string) => {
         audioEngine.playBlunder();
+        missedRef.current = true;
         setPuzzleWrongCount((c) => c + 1);
         setPuzzleFeedback('wrong');
         setPuzzleFeedbackNote(note);
@@ -524,15 +523,12 @@ export function usePuzzleSession({
           advanceRush(true);
           return;
         }
+        const clean = !missedRef.current;
         settleRating(true);
         setProfile((prev) => {
           if (mistake) {
             // These are extra practice, so they stay out of the puzzle count and streak
-            const practicedMistakes = [
-              ...prev.practicedMistakes.filter((id) => id !== activePuzzle.id),
-              activePuzzle.id,
-            ].slice(-400);
-            const fixed: PlayerProfile = { ...prev, practicedMistakes };
+            const fixed = passMistake(prev, activePuzzle.id, clean);
             saveProfile(fixed).catch(() => {});
             return fixed;
           }
@@ -684,6 +680,7 @@ export function usePuzzleSession({
     launchPractice,
     launchRush,
     launchMissed,
+    missedPuzzles,
     retrying,
     stopRush,
     endRush,

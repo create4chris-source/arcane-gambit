@@ -1,5 +1,6 @@
 import type { Color } from 'chess.js';
-import type { MatchSummary, TacticalPuzzle } from './types';
+import { splitDue } from './spacing';
+import type { MatchSummary, ReviewPlan, TacticalPuzzle } from './types';
 
 const MAX_MISTAKES = 60;
 /** Below this the game was lost whatever was played, so the position teaches little. */
@@ -42,7 +43,14 @@ export function collectMistakes(history: MatchSummary[]): TacticalPuzzle[] {
   return [...found.values()];
 }
 
-export const getOpenMistakes = (mistakes: TacticalPuzzle[], fixedIds: string[]): TacticalPuzzle[] => {
+/** Mistakes to work on now: the ones never fixed, and fixed ones that have come back. */
+export function getDueMistakes(
+  mistakes: TacticalPuzzle[],
+  fixedIds: string[],
+  plan: ReviewPlan,
+  today: string,
+): { due: TacticalPuzzle[]; later: number } {
   const fixed = new Set(fixedIds);
-  return mistakes.filter((m) => !fixed.has(m.id));
-};
+  // Mistakes fixed before there was a plan stay fixed
+  return splitDue(mistakes.filter((m) => !fixed.has(m.id) || plan[m.id]), plan, today);
+}

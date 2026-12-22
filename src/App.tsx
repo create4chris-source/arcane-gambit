@@ -43,7 +43,7 @@ import type {
   TacticalMotif,
 } from './chess/types';
 import { describeMove } from './chess/describe';
-import { collectMistakes, getOpenMistakes } from './chess/mistakes';
+import { collectMistakes, getDueMistakes } from './chess/mistakes';
 import { rebuildLiveBoard } from './live/board';
 import { AppModalSheets } from './components/AppModalSheets';
 import { BoardKeyboard } from './components/BoardKeyboard';
@@ -411,9 +411,9 @@ export default function App() {
 
   // The player's own mistakes from finished and imported games, as positions to solve
   const mistakes = useMemo(() => collectMistakes(matchHistory), [matchHistory]);
-  const openMistakes = useMemo(
-    () => getOpenMistakes(mistakes, profile.practicedMistakes),
-    [mistakes, profile.practicedMistakes],
+  const { due: openMistakes, later: laterMistakes } = useMemo(
+    () => getDueMistakes(mistakes, profile.practicedMistakes, profile.reviewPlan, puzzle.todayKey),
+    [mistakes, profile.practicedMistakes, profile.reviewPlan, puzzle.todayKey],
   );
 
   const live = useLiveGame();
@@ -2237,8 +2237,11 @@ export default function App() {
   }, [liveOnScreen, live.leave, mode]);
 
   const reviewMistakes = useMemo(
-    () => (reviewSummary ? getOpenMistakes(collectMistakes([reviewSummary]), profile.practicedMistakes) : []),
-    [reviewSummary, profile.practicedMistakes],
+    () =>
+      reviewSummary
+        ? getDueMistakes(collectMistakes([reviewSummary]), profile.practicedMistakes, profile.reviewPlan, puzzle.todayKey).due
+        : [],
+    [reviewSummary, profile.practicedMistakes, profile.reviewPlan, puzzle.todayKey],
   );
   const handlePractiseMistakes = (list: typeof mistakes) => {
     const activeId = puzzle.activePuzzle?.id;
@@ -3291,6 +3294,9 @@ export default function App() {
           onPractise={(motif) => void puzzle.launchPractice(motif)}
           onStartRush={(rushMode) => void puzzle.launchRush(rushMode)}
           mistakes={openMistakes}
+          laterMistakes={laterMistakes}
+          missedPuzzles={puzzle.missedPuzzles}
+          todayKey={puzzle.todayKey}
           onPractiseMistakes={() => handlePractiseMistakes(openMistakes)}
           onRetryMissed={() => void puzzle.launchMissed()}
           board={board}

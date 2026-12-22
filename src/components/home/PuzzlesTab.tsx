@@ -4,9 +4,9 @@ import {
   createPuzzleStartPosition,
   getDailyPuzzleForDate,
   getLocalDateKey,
-  getMissedPuzzles,
   getPuzzlePlayerColor,
   getThemeProgress,
+  isStreakAtRisk,
   LICHESS_MOTIF_NOTES,
 } from '../../chess/puzzles';
 import { RUSH_MODES } from '../../chess/rush';
@@ -58,7 +58,7 @@ const PastDays: React.FC<Pick<HomeProps, 'profile' | 'onOpenPuzzle'>> = ({ profi
   );
 };
 
-const Solve: React.FC<HomeProps> = ({ profile, dailyPuzzle, dailySolvedToday, activeStreak, onOpenPuzzle, onPractise }) => {
+const Solve: React.FC<HomeProps> = ({ profile, dailyPuzzle, dailySolvedToday, activeStreak, todayKey, onOpenPuzzle, onPractise }) => {
   const { theme, boardColor } = profile.preferences;
   const { rating, rated, solvedIds, bestStreak } = profile.puzzleStats;
   return (
@@ -71,10 +71,16 @@ const Solve: React.FC<HomeProps> = ({ profile, dailyPuzzle, dailySolvedToday, ac
     >
       <Section
         title={dailySolvedToday ? 'Today’s puzzle is solved' : 'Puzzle of the day'}
-        note={dailyPuzzle ? `${sideName(dailyPuzzle)} to move and win. Rated ${dailyPuzzle.rating}.` : 'Getting it ready…'}
+        note={
+          !dailyPuzzle
+            ? 'Getting it ready…'
+            : isStreakAtRisk(profile.puzzleStats, todayKey)
+              ? 'You missed yesterday, but your streak is safe. One day off a week is fine. Solve this one to keep it.'
+              : `${sideName(dailyPuzzle)} to move and win. Rated ${dailyPuzzle.rating}.`
+        }
         aside={
           activeStreak > 0 ? (
-            <span className="flex items-center gap-1 font-semibold text-[#F0D27A]">
+            <span data-testid="streak" className="flex items-center gap-1 font-semibold text-[#F0D27A]">
               <Flame className="w-4 h-4" aria-hidden="true" /> {activeStreak} {activeStreak === 1 ? 'day' : 'days'}
             </span>
           ) : undefined
@@ -207,64 +213,38 @@ const Themes: React.FC<HomeProps> = ({ profile, onPractise, dailyPuzzle }) => {
   );
 };
 
-const Mistakes: React.FC<HomeProps> = ({ profile, mistakes, onPractiseMistakes, onRetryMissed, matchHistory, onGo, dailyPuzzle }) => {
+const Mistakes: React.FC<HomeProps> = (props) => {
+  const { profile, mistakes, laterMistakes, onPractiseMistakes, missedPuzzles, onRetryMissed, matchHistory, onGo } = props;
   const { theme, boardColor } = profile.preferences;
-  const first = mistakes[0];
-  // Puzzles from the full set can only be listed once it has loaded
-  const missedPuzzles = dailyPuzzle ? getMissedPuzzles(profile.puzzleStats) : [];
-  const missed = missedPuzzles.length;
-  const retry = missed > 0 && (
-    <Section title="Puzzles you got wrong" note="Solve one without a slip or a hint and it leaves the list.">
-      <List>
-        <Row
-          onClick={onRetryMissed}
-          testId="retry-missed"
-          lead={<RotateCcw className="w-5 h-5 text-[#D4AF37]" aria-hidden="true" />}
-          title={`Try ${missed === 1 ? 'it' : `all ${missed}`} again`}
-          detail="The one waiting longest comes first"
-        />
-      </List>
-    </Section>
+  const missed = missedPuzzles.due.length;
+  const later = laterMistakes + missedPuzzles.later;
+  const comingBack = later > 0 && (
+    <p data-testid="coming-back" className="text-[13px] leading-snug text-[#9AA3B5]">
+      {later} {later === 1 ? 'position' : 'positions'} you fixed will come back later. Each clean solve puts one off for longer: 1 day, then 3, 7 and 21.
+    </p>
   );
-  if (!first && retry) {
-    return (
-      <Page
-        action={
-          <PlayButton onClick={onRetryMissed} testId="retry-missed-main">
-            Try {missed === 1 ? 'the puzzle' : `${missed} puzzles`} again
-          </PlayButton>
-        }
-      >
-        <Section title="Puzzles you got wrong" note="Solve one without a slip or a hint and it leaves the list." aside={`${missed} left`}>
-          <button
-            type="button"
-            onClick={onRetryMissed}
-            aria-label="Try the first one again"
-            className="ui-press mx-auto block w-full max-w-[340px] rounded-2xl overflow-hidden cursor-pointer"
-          >
-            <MiniBoard fen={startFen(missedPuzzles[0])} orientation={getPuzzlePlayerColor(missedPuzzles[0])} theme={theme} boardColor={boardColor} />
-          </button>
-        </Section>
-        <p className="text-[13px] leading-snug text-[#9AA3B5]">Big slips from your own games are added here too, after you play or import one.</p>
-      </Page>
-    );
-  }
+  // The player's own games come first, then the puzzles
+  const [first, onStart, title, note, count] = mistakes.length
+    ? ([mistakes[0], onPractiseMistakes, 'Positions from your own games', 'You went wrong here. Find a better move.', mistakes.length] as const)
+    : ([missedPuzzles.due[0], onRetryMissed, 'Puzzles you got wrong', 'Solve them without a slip or a hint.', missed] as const);
   if (!first) {
     const played = matchHistory.length > 0;
     return (
       <Page>
         <Empty
-          icon={played ? Check : Search}
-          title={played ? 'No mistakes left to fix' : 'Your own mistakes appear here'}
+          icon={played || later > 0 ? Check : Search}
+          title={later > 0 ? 'Nothing to fix today' : played ? 'No mistakes left to fix' : 'Your own mistakes appear here'}
           action={
             <button type="button" onClick={() => onGo(played ? 'play' : 'you', played ? 'bots' : 'games')} className={QUIET_BUTTON}>
               {played ? 'Play another game' : 'Import a game'}
             </button>
           }
         >
-          {played
-            ? 'Play or import another game and any big slips in it will turn into puzzles.'
-            : 'After a game, every big slip becomes a puzzle where you find the better move. You can also import games from chess.com or Lichess.'}
+          {later > 0
+            ? `${later} ${later === 1 ? 'position' : 'positions'} you fixed will come back over the next days, so you remember them.`
+            : played
+              ? 'Play or import another game and any big slips in it will turn into puzzles.'
+              : 'After a game, every big slip becomes a puzzle where you find the better move. You can also import games from chess.com or Lichess.'}
         </Empty>
       </Page>
     );
@@ -272,26 +252,36 @@ const Mistakes: React.FC<HomeProps> = ({ profile, mistakes, onPractiseMistakes, 
   return (
     <Page
       action={
-        <PlayButton onClick={onPractiseMistakes} testId="practise-mistakes">
-          Fix {mistakes.length === 1 ? 'this mistake' : `${mistakes.length} mistakes`}
+        <PlayButton onClick={onStart} testId={mistakes.length ? 'practise-mistakes' : 'retry-missed-main'}>
+          {mistakes.length ? (count === 1 ? 'Fix this mistake' : `Fix ${count} mistakes`) : count === 1 ? 'Try the puzzle again' : `Try ${count} puzzles again`}
         </PlayButton>
       }
     >
-      <Section
-        title="Positions from your own games"
-        note="You went wrong here. Find a better move and the position leaves the list."
-        aside={`${mistakes.length} left`}
-      >
+      <Section title={title} note={note} aside={`${count} today`}>
         <button
           type="button"
-          onClick={onPractiseMistakes}
-          aria-label="Fix the first mistake"
+          onClick={onStart}
+          aria-label={mistakes.length ? 'Fix the first mistake' : 'Try the first one again'}
           className="ui-press mx-auto block w-full max-w-[340px] rounded-2xl overflow-hidden cursor-pointer"
         >
           <MiniBoard fen={startFen(first)} orientation={getPuzzlePlayerColor(first)} theme={theme} boardColor={boardColor} />
         </button>
       </Section>
-      {retry}
+      {mistakes.length > 0 && missed > 0 && (
+        <List>
+          <Row
+            onClick={onRetryMissed}
+            testId="retry-missed"
+            lead={<RotateCcw className="w-5 h-5 text-[#D4AF37]" aria-hidden="true" />}
+            title={missed === 1 ? '1 puzzle you got wrong' : `${missed} puzzles you got wrong`}
+            detail="Try again without a slip or a hint"
+          />
+        </List>
+      )}
+      {comingBack}
+      {mistakes.length === 0 && (
+        <p className="text-[13px] leading-snug text-[#9AA3B5]">Big slips from your own games are added here too, after you play or import one.</p>
+      )}
     </Page>
   );
 };

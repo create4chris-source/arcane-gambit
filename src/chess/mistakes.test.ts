@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { rebuildLiveBoard } from '../live/board';
 import { describeMove, stepSquare } from './describe';
-import { collectMistakes, getOpenMistakes } from './mistakes';
+import { collectMistakes, getDueMistakes } from './mistakes';
 import { createPuzzleStartPosition } from './puzzles';
 import type { MatchSummary } from './types';
 
@@ -47,7 +47,7 @@ test('repeated, ungraded and hopeless positions are left out, and fixed ones are
   lost.moves[2].evalBeforeCp = -900;
   assert.equal(collectMistakes([lost]).length, 0);
   const all = collectMistakes([game('a')]);
-  assert.equal(getOpenMistakes(all, [all[0].id]).length, 0);
+  assert.equal(getDueMistakes(all, [all[0].id], {}, '2026-01-10').due.length, 0);
 });
 
 test('moves are described in words', () => {

@@ -1,5 +1,6 @@
 import { MISSED_LIMIT, START_PUZZLE_RATING } from '../chess/puzzles';
 import type { MatchSummary, PlayerProfile } from '../chess/types';
+import { isKnown, mergePlans } from '../chess/spacing';
 import { mergeStandings, normalizeStanding } from './leaderboard';
 
 const HISTORY_LIMIT = 40;
@@ -44,8 +45,11 @@ function best<T>(a: Record<string, T>, b: Record<string, T>, score: (value: T) =
 function mergeMissed(a: PhoneSave, b: PhoneSave): string[] {
   const [recent, older] = b.savedAt > a.savedAt ? [b, a] : [a, b];
   const solved = new Set(recent.profile.puzzleStats.solvedIds);
-  const extra = (older.profile.puzzleStats.missedIds ?? []).filter((id) => !solved.has(id));
-  return union(extra, recent.profile.puzzleStats.missedIds ?? []).slice(-MISSED_LIMIT);
+  const plan = mergePlans(a.profile.reviewPlan, b.profile.reviewPlan);
+  const extra = (older.profile.puzzleStats.missedIds ?? []).filter((id) => plan[id] || !solved.has(id));
+  return union(extra, recent.profile.puzzleStats.missedIds ?? [])
+    .filter((id) => !isKnown(plan[id]))
+    .slice(-MISSED_LIMIT);
 }
 
 function mergeTwo(base: PhoneSave, other: PhoneSave, joining: boolean): PhoneSave {
@@ -97,6 +101,7 @@ function mergeTwo(base: PhoneSave, other: PhoneSave, joining: boolean): PhoneSav
           ? { rating: b.puzzleStats.rating, rated: b.puzzleStats.rated }
           : { rating: a.puzzleStats.rating ?? START_PUZZLE_RATING, rated: a.puzzleStats.rated ?? 0 }),
         missedIds: mergeMissed(base, other),
+        restDay: recentPuzzler.puzzleStats.restDay ?? null,
         rushBest: {
           three: Math.max(a.puzzleStats.rushBest?.three ?? 0, b.puzzleStats.rushBest?.three ?? 0),
           five: Math.max(a.puzzleStats.rushBest?.five ?? 0, b.puzzleStats.rushBest?.five ?? 0),
@@ -117,6 +122,7 @@ function mergeTwo(base: PhoneSave, other: PhoneSave, joining: boolean): PhoneSav
       grimoireProgress: best(a.grimoireProgress, b.grimoireProgress, (r) => Number(r.learned) + Number(r.mastered) * 2 + Number(Boolean(r.flawless)) * 4),
       grandPrixTrophies: Math.max(a.grandPrixTrophies, b.grandPrixTrophies),
       practicedMistakes: union(a.practicedMistakes, b.practicedMistakes),
+      reviewPlan: mergePlans(a.reviewPlan, b.reviewPlan),
     },
   };
 }

@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { ArrowRight, Flame } from 'lucide-react';
+import { ArrowRight, CalendarClock, Flame } from 'lucide-react';
 import type { TacticalPuzzle } from '../chess/types';
 import { useAnimatedPresence } from '../hooks/useAnimatedPresence';
 
@@ -14,6 +14,8 @@ interface PuzzleSolvedCardProps {
   /** How far this puzzle moved the rating, 0 when it was not rated. */
   ratingChange: number;
   mistakesLeft: number;
+  /** Days until this one comes back, 0 when it is known for good, null when it does not. */
+  comesBack: number | null;
   onNext: () => void;
   onReplay: () => void;
   onHome: () => void;
@@ -32,6 +34,7 @@ export const PuzzleSolvedCard: React.FC<PuzzleSolvedCardProps> = ({
   rating,
   ratingChange,
   mistakesLeft,
+  comesBack,
   onNext,
   onReplay,
   onHome,
@@ -87,6 +90,16 @@ export const PuzzleSolvedCard: React.FC<PuzzleSolvedCardProps> = ({
         </div>
 
         <p className="mt-3 text-[14px] leading-relaxed text-[#D7DCE8]">{solved.explanation}</p>
+        {comesBack !== null && (
+          <p data-testid="comes-back" className="mt-2 flex items-center gap-1.5 text-[13px] font-medium text-[#9AA3B5]">
+            <CalendarClock className="w-4 h-4 shrink-0" aria-hidden="true" />
+            {comesBack === 0
+              ? 'You know this one now. It will not come back.'
+              : comesBack === 1
+                ? 'It comes back tomorrow, to see if it stuck.'
+                : `It comes back in ${comesBack} days, to see if it stuck.`}
+          </p>
+        )}
 
         <button
           type="button"
