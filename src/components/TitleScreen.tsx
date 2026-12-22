@@ -62,6 +62,9 @@ interface TitleScreenProps {
   liveError: string | null;
   savedLiveFriend: string | null;
   onStartLive: () => Promise<void>;
+  onFindOpponent: () => void;
+  /** The friend in the unfinished live game has moved. */
+  isLiveFriendWaiting: boolean;
   onRejoinLive: () => void;
   mistakesLeft: number;
   onPractiseMistakes: () => void;
@@ -119,6 +122,8 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   liveError,
   savedLiveFriend,
   onStartLive,
+  onFindOpponent,
+  isLiveFriendWaiting,
   onRejoinLive,
   mistakesLeft,
   onPractiseMistakes,
@@ -555,6 +560,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
       timeControl={liveTimeControl}
       onChangeTimeControl={onChangeLiveTimeControl}
       onCreate={onStartLive}
+      onFindOpponent={onFindOpponent}
       error={liveError}
       testId={`${variant}-live`}
     />
@@ -570,7 +576,9 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
       >
         <span aria-hidden="true" className="w-2 h-2 rounded-full bg-[#34D399] shrink-0" />
         <span className="truncate">
-          {savedLiveFriend ? `Go back to your live game with ${savedLiveFriend}` : 'Go back to your live invite'}
+          {isLiveFriendWaiting
+            ? `${savedLiveFriend || 'Your friend'} is waiting. Go back`
+            : savedLiveFriend ? `Go back to your live game with ${savedLiveFriend}` : 'Go back to your live invite'}
         </span>
       </button>
     );

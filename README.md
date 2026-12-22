@@ -9,13 +9,15 @@ A wizard-themed chess game you can play in 3D or 2D, in the browser or installed
 - **3D and 2D boards.** The 3D board is built with Three.js, with procedural textures and several piece finishes.
 - **Six bot opponents from about 450 to 2500+ Elo.** Each has its own name and playing style, from Pip the Apprentice to Aurelius the Eternal. They play with Stockfish, which runs in a Web Worker so the board stays smooth while the bot thinks.
 - **A coach that talks in plain English.** It grades every move with Stockfish as you play it, from Brilliant to Blunder, says why, warns you about tactical threats and flags critical positions.
-- **Live games with a friend.** Create an invite, send the link, and play at the same time. No account. Engine help is switched off for both of you until the game ends.
+- **Live games with a friend.** Create an invite and send the link. No account. Play at the same time, or without a clock over several days, with an alert when it's your move. Engine help is switched off for both of you until the game ends.
+- **Find an opponent.** Get matched with a stranger for a 10-minute game. No names, no chat.
 - **Clocks** from 3 to 30 minutes for bot games, pass-and-play and live games.
 - **Practise your own mistakes.** Positions where you slipped come back as puzzles, and any good move solves them.
 - **Game modes:** a Tower climb, a Grand Prix, an Endgame Dojo, daily and practice puzzles, pass-and-play, and a turn-by-turn mode you can play with a friend over WhatsApp.
 - **Post-game review** with a highlight reel and shareable cards.
 - **Review games from other apps.** Paste a PGN from Chess.com or Lichess and get the same review, free and with no daily limit.
 - **Lite graphics** for older phones: a flat board that never loads the 3D code.
+- **The same progress on all your phones,** through a private link instead of an account.
 - **Backup and restore.** Save your progress to a file and load it on another device.
 - **Update notes in the app.** You see what is new and choose when to restart.
 - **A beginner guide** with a small practice board for each piece and rule.
@@ -64,7 +66,12 @@ npx tsx scripts/calibrateBots.ts fit results.jsonl
 
 ### How live games connect
 
-There is no game server. Both phones connect to a few public [Nostr](https://nostr.com) relays, which pass messages along without storing them. Messages are encrypted with a key that exists only in the invite link. Every message carries the whole game, so lost messages and dropped connections repair themselves. The relays are run by volunteers; `npx tsx scripts/check-relays.ts` shows which ones are working.
+There is no game server. Both phones connect to a few public [Nostr](https://nostr.com) relays, which pass messages along. In games without a clock, the relays also keep each player's latest message for up to ten days, so a friend can pick it up later. Messages are encrypted with a key that exists only in the invite link. Every message carries the whole game, so lost messages and dropped connections repair themselves. The relays are run by volunteers; `npx tsx scripts/check-relays.ts` shows which ones are working.
+
+- **Friends** also get a direct phone-to-phone connection when their networks allow one, so a game survives losing every relay. It shows each phone's internet address to the other, so it is never used with strangers.
+- **Strangers** meet in a shared lobby room. The key for their game comes from a key exchange, so nobody else in the lobby can read or join it.
+- **Alerts** go through the phone maker's push service. Web pages may not call it, so `api/push.ts` on Vercel passes the signed request on. It stores nothing.
+- **Phone sync** leaves encrypted copies on the same kind of relays. Each phone writes its own copy and merges the others.
 
 The game needs no API keys.
 
@@ -74,7 +81,7 @@ The game needs no API keys.
 src/
   chess/       engine, bots, evaluation, game modes, puzzles (with tests)
   components/  React UI: boards, docks, modals, overlays
-  live/        live games: relay connection, game rules between two phones (with tests)
+  live/        live games: relays, direct connection, lobby, alerts, rules between two phones (with tests)
   hooks/       mode sessions, clocks, voice commands, PWA install
   services/    audio, storage, themes, share-card export
   three/       3D piece geometry, materials, textures

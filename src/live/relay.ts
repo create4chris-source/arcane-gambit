@@ -1,24 +1,27 @@
 /**
  * Carries live-game messages between two phones without a server of our own. Messages are encrypted
  * with a key that only exists in the invite link, then passed along by several independent public
- * Nostr relays at once, so one blocked or broken relay does not stop a game. Nothing is stored:
- * the event kind used here is delivered to whoever is listening and then dropped.
+ * Nostr relays at once, so one blocked or broken relay does not stop a game. Most messages are
+ * delivered to whoever is listening and then dropped. Only 'kept' ones wait for an absent friend.
  */
 import { schnorr, utils } from '@noble/secp256k1';
 
 export const RELAY_URLS = [
-  'wss://relay.damus.io',
   'wss://nos.lol',
   'wss://relay.primal.net',
   'wss://nostr.mom',
-  'wss://offchain.pub',
+  'wss://relay.nostr.net',
+  'wss://relay.snort.social',
 ];
 /** Joined only when most of the usual ones cannot be reached, to keep data use low. */
-export const SPARE_RELAY_URLS = ['wss://relay.snort.social', 'wss://relay.nostr.net'];
+export const SPARE_RELAY_URLS = ['wss://relay.damus.io', 'wss://offchain.pub'];
 const SPARES_AFTER_MS = 6000;
 
 /** Kinds 20000-29999 are ephemeral: relays pass them on but do not keep them. */
 const EVENT_KIND = 22117;
+/** Kinds 30000-39999 are kept, one per sender and 'd' tag, so the newest replaces the one before. */
+export const KEPT_KIND = 30078;
+const KEEP_FOR_S = 10 * 24 * 3600;
 const RETRY_MIN_MS = 1000;
 const RETRY_MAX_MS = 20_000;
 /** A relay that usually confirms messages and has not for this long is a dead connection. */
@@ -28,8 +31,13 @@ const STALE_AFTER_MS = 20_000;
 const MAX_MESSAGE_CHARS = 16_000;
 
 export interface Transport {
-  send(text: string): void;
-  onMessage(handler: (text: string) => void): void;
+  /**
+   * 'state' is repeated to relays that connect late, 'kept' also waits on the relays for a friend
+   * who is away, and 'signal' is sent once.
+   */
+  send(text: string, how?: 'state' | 'kept' | 'signal'): void;
+  /** `kept` is true for a message that waited on a relay, which may be older than others. */
+  onMessage(handler: (text: string, kept: boolean) => void): void;
   /** Reports how many relays are connected right now. */
   onStatus(handler: (connected: number) => void): void;
   /** Reconnects at once, for when the phone wakes up or gets its network back. */
@@ -38,17 +46,17 @@ export interface Transport {
 }
 
 const encoder = new TextEncoder();
-const toHex = (bytes: Uint8Array) => Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
-const sha256 = async (text: string) =>
+export const toHex = (bytes: Uint8Array) => Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+export const sha256 = async (text: string) =>
   new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(text)));
 
-function toBase64(bytes: Uint8Array): string {
+export function toBase64(bytes: Uint8Array): string {
   let binary = '';
   for (const b of bytes) binary += String.fromCharCode(b);
   return btoa(binary);
 }
 
-const fromBase64 = (text: string) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+export const fromBase64 = (text: string) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 
 /** The secret part of an invite link. */
 export function createRoomSecret(): string {
@@ -73,26 +81,70 @@ export async function measureClockOffset(url: string): Promise<number> {
   }
 }
 
+export interface SignedEvent {
+  id: string;
+  pubkey: string;
+  created_at: number;
+  kind: number;
+  tags: string[][];
+  content: string;
+  sig: string;
+}
+
+export function createSigner(secretKey: Uint8Array) {
+  const publicKey = toHex(schnorr.getPublicKey(secretKey));
+  const sign = async (kind: number, tags: string[][], content: string, created: number): Promise<SignedEvent> => {
+    const id = await sha256(JSON.stringify([0, publicKey, created, kind, tags, content]));
+    const sig = await schnorr.signAsync(id, secretKey);
+    return { id: toHex(id), pubkey: publicKey, created_at: created, kind, tags, content, sig: toHex(sig) };
+  };
+  return { publicKey, sign };
+}
+
+export async function encrypt(key: CryptoKey, plain: Uint8Array): Promise<string> {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new Uint8Array(plain)));
+  const packed = new Uint8Array(iv.length + sealed.length);
+  packed.set(iv);
+  packed.set(sealed, iv.length);
+  return toBase64(packed);
+}
+
+/** Throws when the text was not made with this key. */
+export async function decrypt(key: CryptoKey, content: string): Promise<Uint8Array> {
+  const data = fromBase64(content);
+  return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: data.slice(0, 12) }, key, data.slice(12)));
+}
+
+export const importKey = (bytes: Uint8Array): Promise<CryptoKey> =>
+  crypto.subtle.importKey('raw', new Uint8Array(bytes), 'AES-GCM', false, ['encrypt', 'decrypt']);
+
 export function openRelayRoom(
   secret: string,
   urls: string[] = RELAY_URLS,
   spares: string[] = SPARE_RELAY_URLS,
   /** How far this phone's clock is from the real time. Relays refuse messages dated wrongly. */
   clockOffset: Promise<number> = Promise.resolve(0),
+  /** Identifies this player after a restart, so their kept message replaces the one before. */
+  seat = '',
 ): Transport {
-  let messageHandler: (text: string) => void = () => {};
+  let messageHandler: (text: string, kept: boolean) => void = () => {};
   let statusHandler: (connected: number) => void = () => {};
   let closed = false;
   const seen = new Set<string>();
-  const outbox: string[] = [];
+  /** The newest message of each kind. Each holds the whole game, so a late relay needs no more. */
+  const outbox = new Map<number, string>();
+  let lastKeptAt = 0;
 
   // The relay only ever sees a hash of the secret and scrambled text, signed with a throwaway key
-  const signingKey = utils.randomSecretKey();
-  const publicKey = toHex(schnorr.getPublicKey(signingKey));
+  const signer = createSigner(utils.randomSecretKey());
   const setup = (async () => {
-    const [room, keyBytes] = await Promise.all([sha256(`arcane-room:${secret}`), sha256(`arcane-key:${secret}`)]);
-    const key = await crypto.subtle.importKey('raw', keyBytes, 'AES-GCM', false, ['encrypt', 'decrypt']);
-    return { room: toHex(room).slice(0, 40), key };
+    const [room, keyBytes, seatKey] = await Promise.all([
+      sha256(`arcane-room:${secret}`),
+      sha256(`arcane-key:${secret}`),
+      sha256(`arcane-seat:${secret}:${seat}`),
+    ]);
+    return { room: toHex(room).slice(0, 40), key: await importKey(keyBytes), seatSigner: createSigner(seatKey) };
   })();
 
   interface Link {
@@ -130,17 +182,17 @@ export function openRelayRoom(
       return;
     }
     if (!Array.isArray(frame) || frame[0] !== 'EVENT') return;
-    const event = frame[2] as { id?: unknown; pubkey?: unknown; content?: unknown } | undefined;
+    const event = frame[2] as Partial<Record<keyof SignedEvent, unknown>> | undefined;
     if (typeof event?.id !== 'string' || typeof event.content !== 'string') return;
-    if (event.pubkey === publicKey || seen.has(event.id)) return;
+    if (event.pubkey === signer.publicKey || seen.has(event.id)) return;
     try {
-      const data = fromBase64(event.content);
-      const { key } = await setup;
-      const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: data.slice(0, 12) }, key, data.slice(12));
+      const { key, seatSigner } = await setup;
+      if (event.pubkey === seatSigner.publicKey) return;
+      const plain = await decrypt(key, event.content);
       if (closed || seen.has(event.id)) return; // the same message arrives once per relay
       seen.add(event.id);
       if (seen.size > 500) seen.delete(seen.values().next().value as string);
-      messageHandler(new TextDecoder().decode(plain));
+      messageHandler(new TextDecoder().decode(plain), event.kind === KEPT_KIND);
     } catch {
       // Not from someone who has the invite link
     }
@@ -162,11 +214,11 @@ export function openRelayRoom(
     socket.onopen = async () => {
       const { room } = await setup;
       if (link.socket !== socket || closed) return;
-      socket.send(JSON.stringify(['REQ', 'game', { kinds: [EVENT_KIND], '#x': [room] }]));
+      socket.send(JSON.stringify(['REQ', 'game', { kinds: [EVENT_KIND, KEPT_KIND], '#x': [room] }]));
       link.open = true;
       link.retryMs = RETRY_MIN_MS;
       report();
-      for (const event of outbox) socket.send(event);
+      for (const event of outbox.values()) socket.send(event);
     };
     socket.onmessage = (e) => {
       link.heardAt = Date.now();
@@ -211,33 +263,28 @@ export function openRelayRoom(
   }, SPARES_AFTER_MS);
 
   return {
-    send(text) {
+    send(text, how = 'state') {
       void (async () => {
-        const { room, key } = await setup;
-        const offset = await clockOffset;
-        const iv = crypto.getRandomValues(new Uint8Array(12));
-        const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, encoder.encode(text)));
-        const packed = new Uint8Array(iv.length + sealed.length);
-        packed.set(iv);
-        packed.set(sealed, iv.length);
-        const content = toBase64(packed);
-        const created = Math.floor((Date.now() + offset) / 1000);
-        const tags = [['x', room]];
-        const id = await sha256(JSON.stringify([0, publicKey, created, EVENT_KIND, tags, content]));
-        const sig = await schnorr.signAsync(id, signingKey);
-        if (closed) return;
-        const event = JSON.stringify([
-          'EVENT',
-          { id: toHex(id), pubkey: publicKey, created_at: created, kind: EVENT_KIND, tags, content, sig: toHex(sig) },
-        ]);
-        // Every message holds the whole game, so a late relay only needs the newest one
-        outbox.splice(0, outbox.length, event);
-        for (const link of links) {
-          if (link.open && link.socket?.readyState === WebSocket.OPEN) {
-            link.socket.send(event);
-            link.unansweredSince ??= Date.now();
+        const { room, key, seatSigner } = await setup;
+        const now = Math.floor((Date.now() + (await clockOffset)) / 1000);
+        const content = await encrypt(key, encoder.encode(text));
+        const pass = (event: SignedEvent) => {
+          if (closed) return;
+          const frame = JSON.stringify(['EVENT', event]);
+          if (how !== 'signal') outbox.set(event.kind, frame);
+          for (const link of links) {
+            if (link.open && link.socket?.readyState === WebSocket.OPEN) {
+              link.socket.send(frame);
+              link.unansweredSince ??= Date.now();
+            }
           }
-        }
+        };
+        pass(await signer.sign(EVENT_KIND, [['x', room]], content, now));
+        if (how !== 'kept') return;
+        // Relays keep the one with the later second, so two in the same second must differ
+        lastKeptAt = Math.max(now, lastKeptAt + 1);
+        const tags = [['d', `${room}:g`], ['x', room], ['expiration', String(now + KEEP_FOR_S)]];
+        pass(await seatSigner.sign(KEPT_KIND, tags, content, lastKeptAt));
       })().catch(() => {});
     },
     onMessage(handler) {

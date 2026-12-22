@@ -1,4 +1,5 @@
 import type { LiveSession } from '../live/game';
+import type { SyncState } from './sync';
 import type {
   GuidedPlayMode,
   MatchSummary,
@@ -315,3 +316,18 @@ export async function saveMatchSummary(summary: MatchSummary): Promise<MatchSumm
 export const loadLiveSession = (): Promise<LiveSession | null> => kvGet<LiveSession>('live_session');
 export const saveLiveSession = (session: LiveSession): Promise<void> => kvSet('live_session', session);
 export const clearLiveSession = (): Promise<void> => kvDelete('live_session');
+
+/** The code that ties this player's phones together. Null when progress stays on this phone only. */
+export function readSyncState(): SyncState | null {
+  const state = readLocal<SyncState>('sync');
+  return state && typeof state.code === 'string' && typeof state.device === 'string' ? state : null;
+}
+
+export function writeSyncState(state: SyncState | null): void {
+  try {
+    if (state) localStorage.setItem(`${LS_PREFIX}sync`, JSON.stringify(state));
+    else localStorage.removeItem(`${LS_PREFIX}sync`);
+  } catch {
+    // Without storage there is nothing to sync either
+  }
+}

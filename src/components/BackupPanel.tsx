@@ -42,9 +42,9 @@ export const BackupPanel: React.FC<{ currentElo: number }> = ({ currentElo }) =>
 
   return (
     <div className="space-y-2">
-      <h3 className="text-[13px] font-semibold text-[#F4EFE6]">Your progress</h3>
+      <h3 className="text-[13px] font-semibold text-[#F4EFE6]">Backup file</h3>
       <p className="text-[13px] text-[#9AA3B5]">
-        Saved only on this device. Keep a backup, or use one to move to another phone or link.
+        Keep a copy in a file, or bring one back.
       </p>
       <div className="grid grid-cols-2 gap-2.5">
         <button type="button" onClick={handleSave} data-testid="backup-save-btn" className={BUTTON}>

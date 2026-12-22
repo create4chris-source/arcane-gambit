@@ -351,6 +351,7 @@ export interface SavedGameState {
   rivalryMatchId?: string;
   rivalryLastMoveTs?: number;
   ironmanTouchMove?: boolean;
+  grandPrixRound?: number | null;
   rewindUsed?: boolean;
   timeControl?: TimeControlId;
   clock?: ClockTimes;

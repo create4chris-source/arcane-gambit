@@ -36,6 +36,7 @@ import type { PuzzleFeedbackStatus } from './PuzzleBanner';
 import type { TrainingLibraryTab } from './PuzzleLibraryModal';
 import { PuzzleSolvedCard } from './PuzzleSolvedCard';
 import { TitleScreen } from './TitleScreen';
+import type { SyncControls } from '../hooks/useSync';
 
 // Sheets load the first time they open, which keeps startup light
 const GrandPrixModal = lazy(() => import('./GrandPrixModal').then((m) => ({ default: m.GrandPrixModal })));
@@ -68,6 +69,9 @@ export interface AppModalSheetsProps {
   /** Name of the friend in an unfinished live game, empty if nobody joined yet, null if there is none. */
   savedLiveFriend: string | null;
   onStartLive: (color: Color) => Promise<void>;
+  onFindOpponent: () => void;
+  isLiveFriendWaiting: boolean;
+  sync: SyncControls;
   onRejoinLive: () => void;
   moves: EvaluatedMove[];
   dailyPuzzle: TacticalPuzzle;
@@ -167,6 +171,9 @@ export const AppModalSheets: React.FC<AppModalSheetsProps> = ({
   liveError,
   savedLiveFriend,
   onStartLive,
+  onFindOpponent,
+  isLiveFriendWaiting,
+  sync,
   onRejoinLive,
   dailyPuzzle,
   dailySolvedToday,
@@ -283,6 +290,8 @@ export const AppModalSheets: React.FC<AppModalSheetsProps> = ({
         liveError={liveError}
         savedLiveFriend={savedLiveFriend}
         onStartLive={() => onStartLive(playerColor)}
+        onFindOpponent={onFindOpponent}
+        isLiveFriendWaiting={isLiveFriendWaiting}
         onRejoinLive={onRejoinLive}
         mistakesLeft={mistakesLeft}
         onPractiseMistakes={onPractiseMistakes}
@@ -422,6 +431,7 @@ export const AppModalSheets: React.FC<AppModalSheetsProps> = ({
       <MenuDrawer
         open={menuOpen}
         onClose={onCloseMenu}
+        sync={sync}
         profile={profile}
         mode={mode}
         botId={botId}

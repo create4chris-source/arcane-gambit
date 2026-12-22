@@ -48,7 +48,7 @@ import { AppModalSheets } from './components/AppModalSheets';
 import { BoardKeyboard } from './components/BoardKeyboard';
 import { ConfirmDialog, type ConfirmRequest } from './components/ConfirmDialog';
 import { GameClocks } from './components/GameClocks';
-import { LiveGameBar, LiveJoinSheet, LiveRematchBar, LiveWaitingCard } from './components/LivePanels';
+import { LiveGameBar, LiveJoinSheet, LiveRematchBar, LiveSearchDialog, LiveWaitingCard } from './components/LivePanels';
 import { BottomDock } from './components/BottomDock';
 import { ChessBoard2D } from './components/ChessBoard2D';
 import type { LastMoveVisual } from './chess/types';
@@ -80,6 +80,7 @@ import { useDojoSession } from './hooks/useDojoSession';
 import { useGrimoireSession } from './hooks/useGrimoireSession';
 import { useGameClock } from './hooks/useGameClock';
 import { useHighlightReel } from './hooks/useHighlightReel';
+import { useSync } from './hooks/useSync';
 import { useLiveGame } from './hooks/useLiveGame';
 import { useModeLaunchers } from './hooks/useModeLaunchers';
 import { usePuzzleSession, type AppScreenState } from './hooks/usePuzzleSession';
@@ -379,6 +380,12 @@ export default function App() {
 
   const live = useLiveGame();
   const liveSnapshot = live.snapshot;
+  const sync = useSync(profileLoaded, screen === 'title', ({ profile: synced, history }) => {
+    setProfile(synced);
+    setMatchHistory(history);
+    rivalry.setPlayerName(synced.displayName || 'You');
+    tower.setTowerFloor(synced.towerProgress.highestUnlockedFloor);
+  });
   // No engine help of any kind while two people are playing each other live
   const liveSealed = mode === 'live' && !reviewSummary;
 
@@ -916,6 +923,8 @@ export default function App() {
       );
       const chess = chessRef.current;
       const isVsBot = mode === 'bot' || mode === 'tower';
+      // Someone unknown is not a rival to keep a score against
+      const isStranger = mode === 'live' && Boolean(live.gameRef.current?.getSnapshot().stranger);
       const isRivalryMode = mode === 'whatsapp_rivalry' || mode === 'pass_and_play' || mode === 'live';
       let result: 'win' | 'loss' | 'draw' = forcedResult ?? 'draw';
       let reason = forcedReason ?? 'Draw';
@@ -1046,7 +1055,7 @@ export default function App() {
         };
         setProfile(updatedProfile);
         await saveProfile(updatedProfile);
-      } else if (isRivalryMode && activeRivalName && finalMoves.length > 0) {
+      } else if (isRivalryMode && activeRivalName && finalMoves.length > 0 && !isStranger) {
         const localColor: Color = mode === 'pass_and_play' ? 'w' : playerColor;
         const localAccuracy =
           localColor === 'w' ? analytics.whiteAccuracy : analytics.blackAccuracy;
@@ -1334,6 +1343,7 @@ export default function App() {
             ironmanEligibleRef.current && profile.preferences.touchMoveIronman,
           ),
           rewindUsed: rewindUsedRef.current,
+          grandPrixRound: activeGrandPrixRoundRef.current,
           ...clock.forSave(nextMoves.length),
         };
         saveActiveGame(savePayload).catch(() => {});
@@ -1654,6 +1664,7 @@ export default function App() {
           ironmanEligibleRef.current && profile.preferences.touchMoveIronman,
         ),
         rewindUsed: rewindUsedRef.current,
+        grandPrixRound: activeGrandPrixRoundRef.current,
         ...clock.forSave(evaluatedList.length),
       };
       if (effMode !== 'live') {
@@ -2193,6 +2204,13 @@ export default function App() {
   const handleLaunchGrandPrixRound = useCallback(
     (round: number, opponentBotId: string, color: Color) => {
       audioEngine.playUiClick();
+      if (savedGame && savedGame.grandPrixRound === round) {
+        // This round was already begun, so it goes on from where it stood
+        setGrandPrixOpen(false);
+        activeGrandPrixRoundRef.current = round;
+        launchers.handleResumeSavedMatch();
+        return;
+      }
       startOverSavedRef.current(() => {
         setGrandPrixOpen(false);
         setReviewSummary(null);
@@ -2200,7 +2218,7 @@ export default function App() {
         launchers.handleSwitchGameMode('bot', opponentBotId, color);
       });
     },
-    [launchers],
+    [launchers, savedGame],
   );
 
   const handleReturnToTitle = useCallback(
@@ -2247,6 +2265,64 @@ export default function App() {
     });
   }, [live.gameRef, mode, tower.towerFloor]);
 
+  /** Counts an abandoned game against a bot as the loss that resigning it would have been. */
+  const recordForfeit = async (game: SavedGameState) => {
+    const profile = profileRef.current;
+    const bot = getBotById(game.botId);
+    const { newElo, delta } = game.rewindUsed
+      ? { newElo: profile.elo, delta: 0 }
+      : calculateNewElo(profile.elo, bot.elo, 'loss');
+    const round = game.grandPrixRound ?? null;
+    const isOpenRound =
+      round !== null &&
+      Boolean(
+        profile.grandPrix?.pairings.some(
+          (p) => p.round === round && p.result === null && (p.whiteId === 'player' || p.blackId === 'player'),
+        ),
+      );
+    const analytics = computeReviewAnalytics(game.moves);
+    const now = new Date().toISOString();
+    const updated: PlayerProfile = {
+      ...profile,
+      elo: newElo,
+      eloHistory: [...profile.eloHistory.slice(-29), { dateIso: now, elo: newElo }],
+      gamesPlayed: profile.gamesPlayed + 1,
+      losses: profile.losses + 1,
+      grandPrix:
+        isOpenRound && round !== null && profile.grandPrix
+          ? recordGrandPrixRound(profile.grandPrix, round, 'loss').nextState
+          : profile.grandPrix,
+    };
+    profileRef.current = updated;
+    setProfile(updated);
+    await saveProfile(updated);
+    setMatchHistory(
+      await saveMatchSummary({
+        id: `match_${Date.now()}`,
+        dateIso: now,
+        mode: game.mode,
+        botId: bot.id,
+        botName: game.mode === 'tower' ? `Floor ${game.towerFloor ?? 1} · ${bot.title}` : bot.title,
+        botElo: bot.elo,
+        playerColor: game.playerColor,
+        result: 'loss',
+        resultReason: 'Left unfinished',
+        pgn: game.pgn,
+        whiteAccuracy: analytics.whiteAccuracy,
+        blackAccuracy: analytics.blackAccuracy,
+        eloBefore: profile.elo,
+        eloAfter: newElo,
+        eloDelta: delta,
+        unrated: Boolean(game.rewindUsed),
+        totalPlies: game.moves.length,
+        openingName: game.openingName || 'Classical Opening',
+        moves: game.moves,
+        towerFloor: game.mode === 'tower' ? game.towerFloor : undefined,
+        grandPrixRound: isOpenRound ? round : null,
+      }),
+    );
+  };
+
   /** Starting a game replaces the unfinished one, so ask first when there is something to lose. */
   const startOverSaved = (start: () => void) => {
     const played = savedGame?.moves.length ?? 0;
@@ -2254,12 +2330,22 @@ export default function App() {
       start();
       return;
     }
+    const unfinished = savedGame as SavedGameState;
+    const isVsBot = unfinished.mode === 'bot' || unfinished.mode === 'tower';
+    const length = `${Math.ceil(played / 2)} ${played > 2 ? 'moves' : 'move'}`;
     setConfirmRequest({
       title: 'Start a new game?',
-      body: `Your unfinished game (${Math.ceil(played / 2)} ${played > 2 ? 'moves' : 'move'}) will be deleted.`,
+      body: !isVsBot
+        ? `Your unfinished game (${length}) will be deleted.`
+        : unfinished.rewindUsed
+          ? `Your unfinished game (${length}) will count as a loss. Your rating stays the same because you used Rewind.`
+          : `Your unfinished game (${length}) will count as a loss and lower your rating.`,
       confirmLabel: 'Start new',
       cancelLabel: 'Keep it',
-      onConfirm: start,
+      onConfirm: () => {
+        if (isVsBot) void recordForfeit(unfinished).catch(() => {});
+        start();
+      },
     });
   };
   const startOverSavedRef = useRef(startOverSaved);
@@ -2270,7 +2356,11 @@ export default function App() {
     if (screen === 'playing' && mode === 'live' && liveSnapshot?.phase === 'playing') {
       setConfirmRequest({
         title: 'Leave this live game?',
-        body: `${liveSnapshot.friendName} will be left waiting. You can come back from the title screen.`,
+        body: liveSnapshot.stranger
+          ? 'Your opponent can claim the win if you stay away.'
+          : liveSnapshot.timeControl === 'none'
+            ? 'The game is kept. You can both come back to it from the title screen, even days later.'
+            : `${liveSnapshot.friendName} will be left waiting. You can come back from the title screen.`,
         confirmLabel: 'Leave',
         cancelLabel: 'Keep playing',
         onConfirm: () => handleReturnToTitle(),
@@ -2282,6 +2372,11 @@ export default function App() {
   useBackLayer(grandPrixOpen, () => setGrandPrixOpen(false));
   useBackLayer(Boolean(pendingPromotion), () => setPendingPromotion(null));
   useBackLayer(highlightReel.isPlaying, () => highlightReel.stopReel(true));
+  useBackLayer(Boolean(live.search), live.stopSearch);
+  // A link from the player's other phone opens the sync settings
+  useEffect(() => {
+    if (sync.incoming && profileLoaded) setMenuOpen(true);
+  }, [sync.incoming, profileLoaded]);
   useBackLayer(Boolean(live.invite) && live.invite !== live.secret && profileLoaded, live.dismissInvite);
   useScreenAwake(
     screen === 'playing' && !reviewSummary && (mode === 'live' || clock.hasClock || tower.towerClockMs !== null),
@@ -2513,6 +2608,7 @@ export default function App() {
                     snapshot={liveSnapshot}
                     isMyTurn={currentTurn === playerColor}
                     game={live.gameRef.current}
+                    onEnableAlerts={live.enableAlerts}
                   />
                 )}
 
@@ -2700,6 +2796,7 @@ export default function App() {
                 <LiveWaitingCard
                   snapshot={liveSnapshot}
                   inviteUrl={live.inviteUrl}
+                  onEnableAlerts={live.enableAlerts}
                   onCancel={() => handleReturnToTitle(true)}
                 />
               )}
@@ -3044,6 +3141,9 @@ export default function App() {
         savedLiveFriend={live.saved ? (live.saved.friendId ? live.saved.friendName : '') : null}
         onStartLive={(color) => live.host(rivalry.playerName, color, profile.preferences.liveTimeControl)}
         onRejoinLive={() => void live.rejoin()}
+        onFindOpponent={() => void live.findOpponent(profile.elo)}
+        isLiveFriendWaiting={live.isWaitedFor}
+        sync={sync}
         moves={moves}
         dailyPuzzle={puzzle.dailyPuzzle}
         dailySolvedToday={puzzle.dailySolvedToday}
@@ -3105,7 +3205,7 @@ export default function App() {
           });
         }}
         onResumeSavedMatch={() => {
-          activeGrandPrixRoundRef.current = null;
+          activeGrandPrixRoundRef.current = savedGame?.grandPrixRound ?? null;
           launchers.handleResumeSavedMatch();
         }}
         onSwitchGameMode={(nextMode, nextBotId, nextColor) => {
@@ -3165,6 +3265,7 @@ export default function App() {
       {mode === 'live' && screen === 'gameover' && liveSnapshot && (
         <LiveRematchBar snapshot={liveSnapshot} game={live.gameRef.current} />
       )}
+      <LiveSearchDialog search={live.search} onCancel={live.stopSearch} />
       <LiveJoinSheet
         open={Boolean(live.invite) && live.invite !== live.secret && profileLoaded}
         isRejoin={live.canRejoinInvite}

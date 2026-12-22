@@ -1,5 +1,6 @@
 import { Chess, type Color } from 'chess.js';
 import { canWinOnTime, getTimeControl, isClockRunning, type TimeControlId } from '../chess/clock';
+import { isPushTarget, type PushTarget } from './push';
 import type { Transport } from './relay';
 
 export type LiveEndReason =
@@ -37,6 +38,11 @@ export interface LiveSession {
   turnStartedAt: number;
   end: LiveEnd | null;
   updatedAt: number;
+  /** Matched with someone unknown: no names, nothing kept on relays, no direct connection. */
+  stranger?: boolean;
+  /** Lets the friend alert this phone while the app is closed. */
+  myPush?: PushTarget | null;
+  friendPush?: PushTarget | null;
 }
 
 export interface LiveSnapshot {
@@ -55,6 +61,11 @@ export interface LiveSnapshot {
   canClaimWin: boolean;
   drawOffer: 'mine' | 'theirs' | null;
   rematch: 'mine' | 'theirs' | null;
+  stranger: boolean;
+  /** Whether this phone gets an alert when the friend moves. */
+  alertsOn: boolean;
+  /** What became of the alert to a friend who has not seen my latest move. */
+  friendAlert: 'sent' | 'failed' | null;
 }
 
 /** Every message carries the sender's whole view of the game, so lost messages never matter. */
@@ -73,6 +84,7 @@ interface Message {
   end: LiveEnd | null;
   draw: boolean;
   rematch: boolean;
+  push?: PushTarget | null;
 }
 
 const HEARTBEAT_MS = 12_000;
@@ -80,11 +92,15 @@ const HELLO_MS = 2500;
 const RESEND_GAP_MS = 300;
 const OFFLINE_AFTER_MS = 32_000;
 const CLAIM_AFTER_MS = 60_000;
-/** Without a clock there is no hurry, so a friend who steps away gets longer. */
-const CLAIM_AFTER_UNTIMED_MS = 300_000;
+/** Without a clock the game may last for days, so only a friend who owes a move for this long has left. */
+const CLAIM_AFTER_UNTIMED_MS = 48 * 3600_000;
+/** A friend whose phone has not confirmed a move by now has the app closed. */
+const ALERT_AFTER_MS = 6000;
 /** Time a move may still be on its way after the friend's clock reads zero. */
 const FLAG_GRACE_MS = 8000;
 const MAX_PLIES = 600;
+/** One clock for everyone looking, so nobody waits in an empty queue. */
+const STRANGER_CLOCK: TimeControlId = '10+0';
 
 const END_REASONS: LiveEndReason[] = [
   'checkmate', 'stalemate', 'repetition', 'material', 'fifty', 'time', 'resign', 'agreed', 'left',
@@ -125,6 +141,7 @@ function parseMessage(text: string): Message | null {
     end: parseEnd(raw.end),
     draw: raw.draw === true,
     rematch: raw.rematch === true,
+    push: isPushTarget(raw.push) ? raw.push : null,
   };
 }
 
@@ -137,6 +154,13 @@ export function createHostSession(
 
 export function createGuestSession(secret: string, name: string): LiveSession {
   return newSession(secret, 'guest', name, 'w', 'none');
+}
+
+/** A game with someone found through the lobby. Neither side sees a name. */
+export function createStrangerSession(secret: string, role: LiveSession['role']): LiveSession {
+  // Both phones know the secret, so both agree on the colours
+  const hostColor = secret.charCodeAt(0) % 2 ? 'w' : 'b';
+  return { ...newSession(secret, role, 'You', hostColor, STRANGER_CLOCK), friendName: 'Opponent', stranger: true };
 }
 
 function newSession(
@@ -184,17 +208,21 @@ export class LiveGame {
   private theirRematch = false;
   /** After a restart the friend may hold moves of mine that this phone did not get to save. */
   private restored: boolean;
+  /** When to alert the friend, unless their phone confirms my latest change first. */
+  private alertAt: number | null = null;
+  private friendAlert: LiveSnapshot['friendAlert'] = null;
 
   constructor(
     private session: LiveSession,
     private readonly transport: Transport,
     private readonly persist: (session: LiveSession) => void = () => {},
+    private readonly alert: (target: PushTarget) => Promise<boolean> = async () => false,
   ) {
     this.restored = session.moves.length > 0;
     this.lastHeardAt = Date.now();
     this.rebuild();
     this.snapshot = this.describe();
-    transport.onMessage((text) => this.receive(text));
+    transport.onMessage((text, kept) => this.receive(text, kept));
     transport.onStatus((connected) => {
       const gained = connected > this.connected;
       this.connected = connected;
@@ -203,7 +231,8 @@ export class LiveGame {
     });
     this.timer = setInterval(() => this.tick(), 500);
     this.persist(this.session);
-    this.send();
+    if (session.gameNumber === 0 && session.role === 'guest') this.expectAnswer();
+    this.send(true);
   }
 
   subscribe = (listener: () => void): (() => void) => {
@@ -234,6 +263,8 @@ export class LiveGame {
     if (getTimeControl(this.session.timeControl) && left <= 0) return false;
     if (!this.push(uci)) return false;
     this.stopTurn(this.myColor, left);
+    this.restored = false;
+    this.expectAnswer();
     this.changed();
     return true;
   }
@@ -267,6 +298,32 @@ export class LiveGame {
     this.myRematch = true;
     this.startRematchIfReady();
     this.changed();
+  }
+
+  /** Shares this phone's alert address with the friend. */
+  setPush(target: PushTarget | null): void {
+    this.session.myPush = target;
+    this.changed();
+  }
+
+  /** Called as the app goes to the background, when there may be no time left to wait. */
+  sleep(): void {
+    if (this.alertAt !== null) this.sendAlert();
+  }
+
+  private expectAnswer(): void {
+    this.alertAt = Date.now() + ALERT_AFTER_MS;
+    this.friendAlert = null;
+  }
+
+  private sendAlert(): void {
+    this.alertAt = null;
+    const target = this.session.friendPush;
+    if (!target || this.session.stranger) return;
+    void this.alert(target).then((ok) => {
+      this.friendAlert = ok ? 'sent' : 'failed';
+      this.publish();
+    });
   }
 
   wake(): void {
@@ -332,6 +389,7 @@ export class LiveGame {
     this.session.end = end;
     this.myDraw = false;
     this.theirDraw = false;
+    this.expectAnswer();
     this.changed();
   }
 
@@ -356,7 +414,7 @@ export class LiveGame {
     this.startGame(this.session.gameNumber + 1, other(this.session.hostColor), this.session.timeControl);
   }
 
-  private receive(text: string): void {
+  private receive(text: string, kept = false): void {
     const message = parseMessage(text);
     if (!message || message.from === this.session.myId) return;
     const isHost = this.session.role === 'host';
@@ -364,7 +422,6 @@ export class LiveGame {
     if (isHost) {
       if (!this.session.friendId) {
         this.session.friendId = message.from;
-        this.session.friendName = message.name;
         this.startGame(1, this.session.hostColor, this.session.timeControl);
         this.heard(message);
         this.changed();
@@ -375,7 +432,11 @@ export class LiveGame {
         return;
       }
     } else {
-      if (!message.guest) return;
+      if (!message.guest) {
+        // The host is still waiting, perhaps with the app closed, and can be told that I joined
+        if (!this.session.friendId && message.push) this.session.friendPush = message.push;
+        return;
+      }
       if (message.guest !== this.session.myId) {
         if (!this.session.friendId) {
           this.full = true;
@@ -396,6 +457,13 @@ export class LiveGame {
     }
     if (message.game === this.session.gameNumber) {
       updated = this.merge(message) || updated;
+      // A kept message can be older than what the friend sends next, which may still fill the gap
+      if (!kept) this.restored = false;
+    }
+    const s = this.session;
+    if (message.game >= s.gameNumber && message.moves.length >= s.moves.length && (message.end || !s.end)) {
+      this.alertAt = null;
+      this.friendAlert = null;
     }
     if (updated) {
       this.changed();
@@ -424,7 +492,8 @@ export class LiveGame {
   private heard(message: Message): void {
     this.lastHeardAt = Date.now();
     this.friendCount = message.n;
-    this.session.friendName = message.name;
+    this.session.friendName = this.session.stranger ? 'Opponent' : message.name;
+    if (message.push) this.session.friendPush = message.push;
   }
 
   /** Takes over what is new in the friend's view of this same game. */
@@ -455,7 +524,6 @@ export class LiveGame {
         }
       }
     }
-    this.restored = false;
 
     if (message.end && !this.session.end && (catchingUp || this.isFairEnd(message.end))) {
       const turn = this.chess.turn();
@@ -500,6 +568,7 @@ export class LiveGame {
   }
 
   private tick(): void {
+    if (this.alertAt !== null && Date.now() > this.alertAt) this.sendAlert();
     const { phase } = this.snapshot;
     const quiet = Date.now() - this.lastSentAt;
     if (phase === 'joining' ? quiet > HELLO_MS : (phase === 'playing' || phase === 'over') && quiet > HEARTBEAT_MS) {
@@ -519,10 +588,10 @@ export class LiveGame {
     this.session.updatedAt = Date.now();
     this.publish();
     this.persist(this.session);
-    this.send();
+    this.send(true);
   }
 
-  private send(): void {
+  private send(isNews = false): void {
     if (this.full) return;
     this.lastSentAt = Date.now();
     this.sentCount = Math.max(this.sentCount + 1, Date.now());
@@ -539,8 +608,11 @@ export class LiveGame {
       end: s.end,
       draw: this.myDraw,
       rematch: this.myRematch,
+      ...(s.myPush ? { push: s.myPush } : {}),
     };
-    this.transport.send(JSON.stringify(message));
+    // Lets a friend who is away find the move later. With a running clock both have to be here anyway.
+    const keep = isNews && !s.stranger && (s.gameNumber === 0 || s.timeControl === 'none' || Boolean(s.end));
+    this.transport.send(JSON.stringify(message), keep ? 'kept' : 'state');
   }
 
   private describe(): LiveSnapshot {
@@ -556,6 +628,7 @@ export class LiveGame {
           ? 'over'
           : 'playing';
     const friend = other(this.myColor);
+    const friendsTurn = this.chess.turn() === friend;
     const timed = Boolean(getTimeControl(s.timeControl));
     const friendFlagged =
       timed &&
@@ -573,9 +646,17 @@ export class LiveGame {
       end: s.end,
       connected: this.connected > 0,
       friendOnline: silentFor < OFFLINE_AFTER_MS,
-      canClaimWin: phase === 'playing' && this.connected > 0 && (silentFor > (timed ? CLAIM_AFTER_MS : CLAIM_AFTER_UNTIMED_MS) || friendFlagged),
+      canClaimWin:
+        phase === 'playing' &&
+        this.connected > 0 &&
+        (timed
+          ? silentFor > CLAIM_AFTER_MS || friendFlagged
+          : friendsTurn && Date.now() - s.turnStartedAt > CLAIM_AFTER_UNTIMED_MS),
       drawOffer: this.theirDraw ? 'theirs' : this.myDraw ? 'mine' : null,
       rematch: this.myRematch ? 'mine' : this.theirRematch ? 'theirs' : null,
+      stranger: Boolean(s.stranger),
+      alertsOn: Boolean(s.myPush),
+      friendAlert: this.friendAlert,
     };
   }
 

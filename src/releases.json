@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.6.0",
+    "title": "Find opponents, play over days, sync your phones",
+    "changes": [
+      "Find someone to play: get matched with a stranger for a 10-minute game, under Rivals",
+      "Live games without a clock can last for days. Close the app and move when you like",
+      "Get an alert on your phone when your friend joins or moves",
+      "Keep the same progress on all your phones with a private link, in Settings",
+      "Live games connect phone to phone where the network allows it, so they keep going if a server fails",
+      "Starting a new game instead of finishing one against a bot now counts as a loss"
+    ]
+  },
+  {
     "version": "1.5.0",
     "title": "Sturdier, and easier to start",
     "changes": [

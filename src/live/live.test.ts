@@ -6,11 +6,11 @@ import { createRoomSecret, isRoomSecret, openRelayRoom, type Transport } from '.
 
 /** A room that can lose, repeat and delay messages. */
 function createRoom(dropRate = 0) {
-  const seats = new Set<{ handler: (text: string) => void; online: boolean }>();
+  const seats = new Set<{ handler: (text: string, kept: boolean) => void; online: boolean }>();
   let seed = 7;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const join = (): Transport & { setOnline: (online: boolean) => void } => {
-    const seat = { handler: (_: string) => {}, online: true };
+    const seat = { handler: (_: string, _kept: boolean) => {}, online: true };
     seats.add(seat);
     return {
       send(text) {
@@ -19,7 +19,7 @@ function createRoom(dropRate = 0) {
           if (target === seat) continue;
           const copies = random() < dropRate ? 0 : random() < dropRate ? 2 : 1;
           for (let i = 0; i < copies; i++) {
-            setTimeout(() => target.online && target.handler(text), random() * (dropRate ? 60 : 2));
+            setTimeout(() => target.online && target.handler(text, false), random() * (dropRate ? 60 : 2));
           }
         }
       },

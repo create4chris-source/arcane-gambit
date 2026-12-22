@@ -55,12 +55,15 @@ import { BackupPanel } from './BackupPanel';
 import { BottomSheet } from './BottomSheet';
 import { ImportGamePanel } from './ImportGamePanel';
 import { PWAInstallBanner } from './PWAInstallBanner';
+import { SyncPanel } from './SyncPanel';
+import type { SyncControls } from '../hooks/useSync';
 import { RivalryScoreboard } from './RivalryScoreboard';
 import { UpdateCheckButton } from './UpdateCheckButton';
 import { WizardAvatar } from './WizardAvatar';
 
 interface MenuDrawerProps {
   open: boolean;
+  sync: SyncControls;
   onClose: () => void;
   profile: PlayerProfile;
   mode: GameMode;
@@ -104,6 +107,7 @@ const MODE_LIST: GameMode[] = ['bot', 'tower', 'whatsapp_rivalry', 'pass_and_pla
 
 export const MenuDrawer: React.FC<MenuDrawerProps> = ({
   open,
+  sync,
   onClose,
   profile,
   mode,
@@ -566,6 +570,7 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
             </div>
 
             <div className="pt-3 border-t border-white/8 space-y-3">
+              <SyncPanel sync={sync} currentElo={profile.elo} gamesHere={profile.gamesPlayed} />
               <BackupPanel currentElo={profile.elo} />
               <UpdateCheckButton />
               <PWAInstallBanner />
