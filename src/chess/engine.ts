@@ -89,6 +89,7 @@ export function clearTranspositionTable(): void {
 export const MATE_SCORE = 100000;
 const MATE_THRESHOLD = 90000;
 const INF = 1000000;
+const ROOT_SCORE_MARGIN = 400;
 
 export function moveToUci(m: Move): string {
   return m.from + m.to + (m.promotion ? m.promotion : '');
@@ -382,8 +383,10 @@ export function searchPosition(
         iterBestScore = score;
         iterBestMove = m;
       }
-      if (score > alpha) {
-        alpha = score;
+      // Keep the window open below the best score so runner-up moves get a real score instead of
+      // being reported as equal to the best one. Bot move choice depends on these values.
+      if (score - ROOT_SCORE_MARGIN > alpha) {
+        alpha = score - ROOT_SCORE_MARGIN;
       }
     }
 

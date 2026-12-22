@@ -1,3 +1,6 @@
+import type { PieceSymbol } from 'chess.js';
+import type { MoveClassification } from '../chess/types';
+
 /**
  * 100% Procedural Web Audio API Sound Engine (Zero external MP3s, 100% offline).
  * Synthesizes carved stone piece slides, heavy thuds, crystalline capture shatters,
@@ -525,6 +528,7 @@ class ArcaneAudioEngine {
       | 'check'
       | 'capture'
       | 'slide',
+    piece?: PieceSymbol,
   ) {
     switch (kind) {
       case 'checkmate':
@@ -549,7 +553,91 @@ class ArcaneAudioEngine {
         this.playCapture();
         break;
       default:
-        this.playSlide();
+        this.playPieceMove(piece);
+        break;
+    }
+  }
+
+  /** One enveloped tone, optionally gliding to a second pitch. */
+  private tone(
+    ctx: AudioContext,
+    type: OscillatorType,
+    freq: number,
+    start: number,
+    length: number,
+    peak: number,
+    endFreq = freq,
+  ) {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, start);
+    osc.frequency.exponentialRampToValueAtTime(endFreq, start + length);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(peak, start + Math.min(0.03, length * 0.3));
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + length);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(start);
+    osc.stop(start + length + 0.02);
+  }
+
+  /** The normal slide plus a character sound that matches how each piece travels. */
+  playPieceMove(piece?: PieceSymbol) {
+    this.playSlide();
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    switch (piece) {
+      case 'n': // clop on landing
+        this.tone(ctx, 'triangle', 210, now + 0.4, 0.12, 0.16, 95);
+        this.tone(ctx, 'triangle', 170, now + 0.47, 0.1, 0.1, 80);
+        break;
+      case 'b': // airy rising glide
+        this.tone(ctx, 'sine', 520, now, 0.42, 0.045, 1040);
+        break;
+      case 'r': // low stone rumble and thud
+        this.tone(ctx, 'sawtooth', 58, now, 0.42, 0.05, 44);
+        this.tone(ctx, 'sine', 90, now + 0.44, 0.2, 0.24, 42);
+        break;
+      case 'q': // shimmering sweep
+        [659.25, 830.61, 987.77, 1318.51].forEach((f, i) =>
+          this.tone(ctx, 'sine', f, now + i * 0.07, 0.34, 0.04),
+        );
+        break;
+      case 'k': // two solemn steps
+        this.tone(ctx, 'sine', 130, now + 0.05, 0.16, 0.14, 98);
+        this.tone(ctx, 'sine', 130, now + 0.32, 0.18, 0.14, 98);
+        break;
+    }
+  }
+
+  /** A distinct cue for each move grade, so the verdict can be heard as well as seen. */
+  playGrade(grade: MoveClassification) {
+    // Leave room for the piece to land first
+    if (grade === 'brilliant' || grade === 'blunder') {
+      window.setTimeout(() => (grade === 'brilliant' ? this.playBrilliant() : this.playBlunder()), 380);
+      return;
+    }
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime + 0.38;
+    switch (grade) {
+      case 'great':
+        [523.25, 659.25, 987.77].forEach((f, i) => this.tone(ctx, 'triangle', f, now + i * 0.08, 0.4, 0.09));
+        break;
+      case 'best':
+        [659.25, 880].forEach((f, i) => this.tone(ctx, 'sine', f, now + i * 0.08, 0.3, 0.08));
+        break;
+      case 'excellent':
+        this.tone(ctx, 'sine', 783.99, now, 0.26, 0.06);
+        break;
+      case 'inaccuracy':
+        this.tone(ctx, 'triangle', 392, now, 0.28, 0.06, 349.23);
+        break;
+      case 'mistake':
+        this.tone(ctx, 'triangle', 349.23, now, 0.2, 0.09);
+        this.tone(ctx, 'triangle', 277.18, now + 0.16, 0.32, 0.09);
         break;
     }
   }

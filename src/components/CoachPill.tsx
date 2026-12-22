@@ -33,7 +33,7 @@ export const CoachPill: React.FC<CoachPillProps> = ({
   canRewindBlunder,
   onRewindBlunder,
 }) => {
-  const meta = latestMove ? CLASSIFICATION_META[latestMove.classification] : null;
+  const meta = latestMove && !latestMove.pending ? CLASSIFICATION_META[latestMove.classification] : null;
   const isBlunder = latestMove?.classification === 'blunder';
 
   const closeSheet = () => {
@@ -83,14 +83,16 @@ export const CoachPill: React.FC<CoachPillProps> = ({
 
           {/* Single-Line Readout: Badge Label / Move + Opening Name */}
           <div className="min-w-0 flex-1 flex items-center gap-1.5 text-[13px]">
-            {meta && moveLabel && (
+            {moveLabel && (
               <>
-                <span
-                  className="font-semibold whitespace-nowrap shrink-0"
-                  style={{ color: meta.color }}
-                >
-                  {meta.label}
-                </span>
+                {meta && (
+                  <span
+                    className="font-semibold whitespace-nowrap shrink-0"
+                    style={{ color: meta.color }}
+                  >
+                    {meta.label}
+                  </span>
+                )}
                 <span className="tabular-nums text-[#F4EFE6] font-medium whitespace-nowrap shrink-0">
                   {moveLabel}
                 </span>

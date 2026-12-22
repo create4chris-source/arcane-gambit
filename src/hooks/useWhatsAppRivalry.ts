@@ -354,6 +354,7 @@ export function useWhatsAppRivalry({
           isCastle: applied.flags.includes('k') || applied.flags.includes('q'),
           isEnPassant: applied.flags.includes('e'),
           isDraw: !replayChess.isCheckmate() && replayChess.isDraw(),
+          pending: isLast,
         });
       }
 
@@ -418,6 +419,7 @@ export function useWhatsAppRivalry({
             isCheck: lastEvalMove.isCheck,
             captured: Boolean(lastEvalMove.captured),
           }),
+          lastEvalMove.piece,
         );
 
         const castleRook = lastEvalMove.isCastle
@@ -472,6 +474,7 @@ export function useWhatsAppRivalry({
             bestMoveUci: evalRes.bestMoveUci,
             bestMoveSan: evalRes.bestMoveSan,
             explanation: evalRes.explanation,
+            pending: false,
             openingName: evalRes.openingName || detectedOpening,
           };
           finalMoves = [...priorMoves, enrichedLast];
@@ -480,11 +483,7 @@ export function useWhatsAppRivalry({
           setEvalCp(evalRes.evalAfterCp);
           setMateIn(evalRes.mateIn);
 
-          if (evalRes.classification === 'brilliant') {
-            audioEngine.playBrilliant();
-          } else if (evalRes.classification === 'blunder') {
-            audioEngine.playBlunder();
-          }
+          audioEngine.playGrade(evalRes.classification);
 
           setLastMoveVisual({
             ...baseReplayVisual,

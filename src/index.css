@@ -235,7 +235,7 @@
 }
 
 .badge-spring-pop {
-  animation: badge-spring-pop 260ms var(--ease-out-quint) both;
+  animation: badge-spring-pop 260ms var(--ease-out-quint) var(--verdict-delay) both;
   will-change: transform, opacity;
 }
 
@@ -502,6 +502,112 @@
   will-change: transform, opacity;
 }
 
+:root {
+  --verdict-delay: 380ms;
+}
+
+/* Live move verdict over the board */
+@keyframes move-callout {
+  0% {
+    opacity: 0;
+    transform: translate3d(-50%, 10px, 0) scale(0.7);
+  }
+  9% {
+    opacity: 1;
+    transform: translate3d(-50%, 0, 0) scale(1.08);
+  }
+  15%,
+  88% {
+    opacity: 1;
+    transform: translate3d(-50%, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-50%, -8px, 0) scale(0.98);
+  }
+}
+
+.move-callout {
+  background: rgba(11, 13, 20, 0.93);
+  border: 1px solid var(--grade);
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.6),
+    0 0 22px color-mix(in srgb, var(--grade) 38%, transparent);
+  transform: translate3d(-50%, 0, 0);
+  /* The grade is often ready before the piece has landed, so hold it back a moment */
+  animation: move-callout var(--callout-ms) linear var(--verdict-delay) both;
+}
+
+/* Checkmate cinematic. Impact lands at about 1.8s, matching the slowed mating move. */
+@keyframes mate-fade {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  18%,
+  88% {
+    opacity: 1;
+  }
+}
+@keyframes mate-bar {
+  0%,
+  100% {
+    transform: translateY(var(--bar-off, -100%));
+  }
+  14%,
+  90% {
+    transform: none;
+  }
+}
+@keyframes mate-flash {
+  0% {
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.32;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes mate-title {
+  0% {
+    opacity: 0;
+    letter-spacing: 0.5em;
+    transform: scale(1.25);
+  }
+  28%,
+  86% {
+    opacity: 1;
+    letter-spacing: 0.08em;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    letter-spacing: 0.08em;
+  }
+}
+.mate-vignette {
+  background: radial-gradient(circle at 50% 50%, transparent 42%, rgba(4, 5, 10, 0.78) 100%);
+  animation: mate-fade 5.6s ease both;
+}
+.mate-bar {
+  animation: mate-bar 5.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.mate-bar-bottom {
+  --bar-off: 100%;
+}
+.mate-flash {
+  opacity: 0;
+  animation: mate-flash 520ms ease-out 1.8s both;
+}
+.mate-title {
+  padding: 1.1rem 0;
+  background: linear-gradient(transparent, rgba(6, 7, 12, 0.88) 24%, rgba(6, 7, 12, 0.88) 76%, transparent);
+  text-shadow: 0 4px 22px rgba(0, 0, 0, 0.95);
+  animation: mate-title 3.1s cubic-bezier(0.16, 1, 0.3, 1) 2.4s both;
+}
+
 /* ==========================================================================
    ACCESSIBILITY: COMPLETE PREFERS-REDUCED-MOTION SUPPORT
    Disables spatial transforms, particle bursts, and smooth scrolling cleanly.
@@ -546,6 +652,13 @@
     transform: none !important;
   }
 
+  .move-callout,
+  .mate-title {
+    animation: none !important;
+  }
+
+  .mate-bar,
+  .mate-flash,
   .badge-shimmer-sweep {
     display: none !important;
   }

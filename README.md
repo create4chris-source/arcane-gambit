@@ -7,8 +7,8 @@ A wizard-themed chess game you can play in 3D or 2D, in the browser or installed
 ## Features
 
 - **3D and 2D boards.** The 3D board is built with Three.js, with procedural textures and several piece finishes.
-- **Six bot opponents from about 450 to 2500+ Elo.** Each has its own name and playing style, from Pip the Apprentice to Aurelius the Eternal. The engine runs in a Web Worker so the board stays smooth while the bot thinks.
-- **A coach that talks in plain English.** It labels your moves as they happen, warns you about tactical threats and flags critical positions.
+- **Six bot opponents from about 450 to 2500+ Elo.** Each has its own name and playing style, from Pip the Apprentice to Aurelius the Eternal. They play with Stockfish, which runs in a Web Worker so the board stays smooth while the bot thinks.
+- **A coach that talks in plain English.** It grades every move with Stockfish as you play it, from Brilliant to Blunder, says why, warns you about tactical threats and flags critical positions.
 - **Game modes:** a Tower climb, a Grand Prix, an Endgame Dojo, daily and practice puzzles, pass-and-play, and a rivalry mode you can play with a friend over WhatsApp.
 - **Post-game review** with a highlight reel and shareable cards.
 - **Voice commands** to make moves by speaking.
@@ -17,7 +17,7 @@ A wizard-themed chess game you can play in 3D or 2D, in the browser or installed
 
 ## Tech stack
 
-React 19, TypeScript, Vite, Tailwind CSS, Three.js, chess.js, Motion and vite-plugin-pwa.
+React 19, TypeScript, Vite, Tailwind CSS, Three.js, chess.js, Stockfish.js, Motion and vite-plugin-pwa.
 
 ## Run it locally
 
@@ -37,10 +37,16 @@ To build for production, run `npm run build`. The output goes to `dist/`.
 To run the tests, which use Node's built-in test runner:
 
 ```bash
-npx tsx --test src/chess/*.test.ts
+npm test
 ```
 
-The game needs no API keys. `.env.example` comes from the Google AI Studio template, and the game doesn't use it.
+To pit two bots against each other and check their strength:
+
+```bash
+npx tsx scripts/bot-match.ts scholar enchanter 30
+```
+
+The game needs no API keys.
 
 ## Project structure
 
@@ -60,3 +66,5 @@ I built Arcane Gambit to learn how to build and ship a full app from start to fi
 ## License
 
 [MIT](LICENSE) © 2026 Christian Ekong
+
+The files in `public/engine/` are an unmodified build of [Stockfish.js](https://github.com/nmrugg/stockfish.js), licensed under the GNU GPL v3. See `public/engine/README.md`.

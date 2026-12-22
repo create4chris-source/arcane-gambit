@@ -169,6 +169,16 @@ export const CLASSIFICATION_META: Record<MoveClassification, ClassificationMeta>
   },
 };
 
+export interface BotEngineProfile {
+  moveTimeMs: number;
+  /**
+   * Omitted = full strength. Otherwise the bot looks `depth` plies ahead and picks between its top
+   * `candidates`; a higher temperature means bigger mistakes, more often. Stockfish's own strength
+   * limiter is not used because its weaker settings randomly ignore free pieces.
+   */
+  human?: { depth: number; candidates: number; temperatureCp: number };
+}
+
 export interface BotTier {
   id: string;
   tier: number;
@@ -181,6 +191,8 @@ export interface BotTier {
   useQuiescence: boolean;
   useOpeningBook: boolean;
   blunderChance: number;
+  /** How this tier plays when Stockfish is available. */
+  engine: BotEngineProfile;
   noiseCp: number;
   aggression: number;
   description: string;
@@ -215,6 +227,8 @@ export interface EvaluatedMove {
   isCastle: boolean;
   isEnPassant?: boolean;
   isDraw?: boolean;
+  /** True until the engine has graded the move; the UI must not show a grade while set. */
+  pending?: boolean;
 }
 
 export interface LastMoveVisual {
@@ -312,6 +326,8 @@ export interface MatchSummary {
   grandPrixRank?: number | null;
   grandPrixWonTournament?: boolean;
   grandPrixTrophiesTotal?: number;
+  /** Rewind was used, so the result did not count towards Elo. */
+  unrated?: boolean;
 }
 
 export interface SavedGameState {
@@ -334,6 +350,7 @@ export interface SavedGameState {
   rivalryMatchId?: string;
   rivalryLastMoveTs?: number;
   ironmanTouchMove?: boolean;
+  rewindUsed?: boolean;
 }
 
 export interface UserPreferences {

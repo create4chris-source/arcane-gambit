@@ -1007,6 +1007,16 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               <Play className="w-4 h-4 fill-current shrink-0" />
               <span className="truncate">{primaryCtaLabel}</span>
             </button>
+            {selectedMode !== 'whatsapp_rivalry' && (
+              <button
+                type="button"
+                onClick={() => onSelectMode('whatsapp_rivalry')}
+                className="ui-press w-full min-h-[44px] px-4 rounded-xl bg-[#141824] hover:bg-[#1B2133] ring-1 ring-[#25D366]/45 text-[#F4EFE6] font-semibold text-[14px] flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+              >
+                <MessageCircle className="w-4 h-4 text-[#25D366] shrink-0" />
+                <span>Challenge a friend on WhatsApp</span>
+              </button>
+            )}
           </div>
         </section>
       </div>
@@ -1040,6 +1050,16 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               <Play className="w-4 h-4 fill-current shrink-0" />
               <span className="truncate">{primaryCtaLabel}</span>
             </button>
+            {selectedMode !== 'whatsapp_rivalry' && (
+              <button
+                type="button"
+                onClick={() => onSelectMode('whatsapp_rivalry')}
+                className="ui-press w-full min-h-[48px] px-4 rounded-xl bg-[#141824] hover:bg-[#1B2133] ring-1 ring-[#25D366]/45 text-[#F4EFE6] font-semibold text-[14px] flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+              >
+                <MessageCircle className="w-4 h-4 text-[#25D366] shrink-0" />
+                <span>Challenge a friend on WhatsApp</span>
+              </button>
+            )}
 
             {savedGame && (
               <button

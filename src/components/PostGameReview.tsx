@@ -159,6 +159,9 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
             </h2>
             <p className="text-xs text-[#A9B1C2]">
               {activeSummary.resultReason}
+              {activeSummary.unrated && (
+                <span className="text-[#9AA3B5]">&nbsp;(unrated: rewind used)</span>
+              )}
               {activeSummary.eloDelta !== 0 && (
                 <span
                   className={`ml-1.5 font-mono-chess font-semibold ${

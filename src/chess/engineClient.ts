@@ -1,5 +1,7 @@
-import { detectCriticalPosition, evaluatePlayedMove, findBotMove, searchPosition } from './engine';
+import { detectCriticalPosition, evaluatePlayedMove, findBotMove, searchPosition, type MoveEvaluationOutput } from './engine';
 import { detectTacticalMotif } from './motifs';
+import { Analyst } from './analyst';
+import { UciEngine } from './uciEngine';
 import type { CriticalPositionHint, TacticalMotif, WorkerRequest, WorkerResponse } from './types';
 
 type PendingEntry = {
@@ -7,7 +9,85 @@ type PendingEntry = {
   reject: (err: Error) => void;
 };
 
+interface PositionEvaluation {
+  evalCp: number;
+  mateIn: number | null;
+  bestMoveUci: string | null;
+  bestMoveSan: string | null;
+  depth: number;
+}
+
+const STOCKFISH_URL = `${import.meta.env?.BASE_URL ?? '/'}engine/stockfish-19-lite-single.js`;
+const STOCKFISH_BOOT_TIMEOUT_MS = 20000;
+
+/** Loads Stockfish in its own worker. Resolves to null if it cannot run on this device. */
+async function bootStockfish(): Promise<Analyst | null> {
+  if (typeof Worker === 'undefined' || typeof WebAssembly === 'undefined') return null;
+  try {
+    const worker = new Worker(STOCKFISH_URL);
+    const engine = new UciEngine({
+      post: (command) => worker.postMessage(command),
+      onLine: (handler) => {
+        worker.onmessage = (event: MessageEvent<unknown>) => {
+          if (typeof event.data === 'string') handler(event.data);
+        };
+      },
+      terminate: () => worker.terminate(),
+    });
+    const failed = new Promise<never>((_, reject) => {
+      worker.onerror = () => {
+        const err = new Error('Stockfish worker failed');
+        engine.fail(err);
+        reject(err);
+      };
+    });
+    failed.catch(() => {});
+    const timeout = new Promise<never>((_, reject) => {
+      setTimeout(() => reject(new Error('Stockfish took too long to start')), STOCKFISH_BOOT_TIMEOUT_MS);
+    });
+    timeout.catch(() => {});
+    await Promise.race([engine.whenReady(), failed, timeout]);
+    return new Analyst(engine);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Front door to the chess engines. Stockfish does the thinking; the small built-in engine only
+ * steps in when Stockfish cannot load or crashes, so a game never stalls.
+ */
 class ChessEngineClient {
+  private analyst: Promise<Analyst | null> | null = null;
+
+  /** Starts loading Stockfish early so the first move does not wait for it. */
+  warmUp(): void {
+    void this.getAnalyst();
+  }
+
+  /** Lets the engine study the position while the player thinks. */
+  prepare(fen: string): void {
+    void this.getAnalyst().then((analyst) => analyst?.prepare(fen));
+  }
+
+  private getAnalyst(): Promise<Analyst | null> {
+    this.analyst ??= bootStockfish();
+    return this.analyst;
+  }
+
+  private async withStockfish<T>(
+    ask: (analyst: Analyst) => Promise<T>,
+    fallback: () => Promise<T>,
+  ): Promise<T> {
+    const analyst = await this.getAnalyst();
+    if (!analyst) return fallback();
+    try {
+      return await ask(analyst);
+    } catch {
+      return fallback();
+    }
+  }
+
   private worker: Worker | null = null;
   private nextId = 1;
   private pending = new Map<number, PendingEntry>();
@@ -31,8 +111,10 @@ class ChessEngineClient {
         }
       };
       w.onerror = () => {
-        // Fallback smoothly if worker fails to initialize
+        // Never leave a caller waiting on a dead worker
         this.worker = null;
+        for (const entry of this.pending.values()) entry.reject(new Error('Engine worker failed'));
+        this.pending.clear();
       };
       this.worker = w;
       return w;
@@ -81,7 +163,14 @@ class ChessEngineClient {
     });
   }
 
-  async getBotMove(fen: string, botId: string) {
+  async getBotMove(fen: string, botId: string, historyUci?: string[]) {
+    return this.withStockfish(
+      (analyst) => analyst.botMove(fen, botId, historyUci),
+      () => this.fallbackBotMove(fen, botId),
+    );
+  }
+
+  private async fallbackBotMove(fen: string, botId: string) {
     const id = this.nextId++;
     const res = await this.send({ id, type: 'best_move', fen, botId });
     if (res.type !== 'best_move_result') throw new Error('Unexpected response type');
@@ -93,7 +182,19 @@ class ChessEngineClient {
     moveUci: string,
     fenAfter: string,
     moveHistoryUci: string[],
-  ) {
+  ): Promise<MoveEvaluationOutput> {
+    return this.withStockfish(
+      (analyst) => analyst.evaluateMove(fenBefore, moveUci, fenAfter, moveHistoryUci),
+      () => this.fallbackEvaluateMove(fenBefore, moveUci, fenAfter, moveHistoryUci),
+    );
+  }
+
+  private async fallbackEvaluateMove(
+    fenBefore: string,
+    moveUci: string,
+    fenAfter: string,
+    moveHistoryUci: string[],
+  ): Promise<MoveEvaluationOutput> {
     const id = this.nextId++;
     const res = await this.send({
       id,
@@ -124,7 +225,14 @@ class ChessEngineClient {
     return res.motif;
   }
 
-  async evaluatePosition(fen: string, depth = 3) {
+  async evaluatePosition(fen: string) {
+    return this.withStockfish<PositionEvaluation>(
+      (analyst) => analyst.evaluatePosition(fen),
+      () => this.fallbackEvaluatePosition(fen),
+    );
+  }
+
+  private async fallbackEvaluatePosition(fen: string, depth = 3) {
     const id = this.nextId++;
     const res = await this.send({ id, type: 'eval_position', fen, depth });
     if (res.type !== 'eval_position_result') throw new Error('Unexpected response type');
@@ -132,6 +240,13 @@ class ChessEngineClient {
   }
 
   async detectCriticalPosition(fen: string): Promise<CriticalPositionHint> {
+    return this.withStockfish(
+      (analyst) => analyst.criticalPosition(fen),
+      () => this.fallbackCriticalPosition(fen),
+    );
+  }
+
+  private async fallbackCriticalPosition(fen: string): Promise<CriticalPositionHint> {
     const id = this.nextId++;
     const res = await this.send({ id, type: 'detect_critical_position', fen });
     if (res.type !== 'critical_position_result') throw new Error('Unexpected response type');

@@ -106,7 +106,12 @@ export interface ChessScene3DProps {
 }
 
 type CaptureAnimStyle =
-  | 'normal'
+  | 'pawn_step'
+  | 'knight_hop'
+  | 'bishop_glide'
+  | 'rook_roll'
+  | 'queen_sweep'
+  | 'king_march'
   | 'knight_leap'
   | 'rook_charge'
   | 'beam_strike'
@@ -128,6 +133,8 @@ interface PieceAnim {
   dirZ: number;
   targetSquare: Square;
   secondarySquare?: Square | null;
+  /** Captured piece, left standing until the attacker reaches it. */
+  victim?: THREE.Group;
   isCapture: boolean;
   impactFired: boolean;
   dustTimer: number;
@@ -135,6 +142,26 @@ interface PieceAnim {
   isCheckmate?: boolean;
   defeatedKingSquare?: Square | null;
 }
+
+/** How each piece travels on an ordinary move. Durations are in seconds of simulated time. */
+const TRAVEL: Record<
+  PieceSymbol,
+  { style: CaptureAnimStyle; duration: number; arcHeight: number; trailHex?: number; trailWidth?: number }
+> = {
+  p: { style: 'pawn_step', duration: 0.32, arcHeight: 0.2 },
+  n: { style: 'knight_hop', duration: 0.52, arcHeight: 1.25 },
+  b: { style: 'bishop_glide', duration: 0.54, arcHeight: 0.3, trailHex: 0x35d6cc, trailWidth: 0.3 },
+  r: { style: 'rook_roll', duration: 0.5, arcHeight: 0, trailHex: 0xe08a3c, trailWidth: 0.52 },
+  q: { style: 'queen_sweep', duration: 0.64, arcHeight: 0.52, trailHex: 0xf0c04a, trailWidth: 0.44 },
+  k: { style: 'king_march', duration: 0.56, arcHeight: 0.13 },
+};
+
+/** Slow devices skip ahead rather than fall behind the on-screen text and sound. */
+const MAX_FRAME_SECONDS = 0.2;
+
+/** The mating move is stretched to this many simulated seconds, then slowed further. */
+const MATE_APPROACH_DURATION = 0.5;
+const MATE_APPROACH_SPEED = 0.28;
 
 interface ParticleState {
   active: boolean;
@@ -188,7 +215,7 @@ interface PromoDissolveEffect {
   z: number;
 }
 
-type CinematicCamPhase = 'idle' | 'zoom_in' | 'hold' | 'checkmate_orbit' | 'return';
+type CinematicCamPhase = 'idle' | 'mate_approach' | 'zoom_in' | 'hold' | 'checkmate_orbit' | 'return';
 
 export const ChessScene3D: React.FC<ChessScene3DProps> = ({
   fen,
@@ -946,7 +973,7 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
         transparent: true,
         opacity: 0,
         depthWrite: false,
-        blending: THREE.AdditiveBlending,
+        toneMapped: false, // keep the true colour, including on light squares
       }),
     );
     const shockOuterMesh = new THREE.Mesh(shockOuterGeo, shockOuterMat);
@@ -962,7 +989,7 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
         transparent: true,
         opacity: 0,
         depthWrite: false,
-        blending: THREE.AdditiveBlending,
+        toneMapped: false, // keep the true colour, including on light squares
       }),
     );
     const shockInnerMesh = new THREE.Mesh(shockInnerGeo, shockInnerMat);
@@ -1128,14 +1155,14 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
       squareToWorld(flash.square, voiceConfirmMesh.position, 0.045);
       voiceConfirmMesh.visible = true;
       if (prefersReducedMotion) {
-        voiceConfirmMesh.scale.set(1.05, 1.05, 1);
+        voiceConfirmMesh.scale.set(1.05, 1, 1.05);
         voiceConfirmMesh.rotation.z = 0;
         voiceConfirmMat.opacity = 0.85;
         voiceConfirmPulse.active = true;
         voiceConfirmPulse.life = 0.35;
         requestRender();
       } else {
-        voiceConfirmMesh.scale.set(0.65, 0.65, 1);
+        voiceConfirmMesh.scale.set(0.65, 1, 0.65);
         voiceConfirmMesh.rotation.z = 0;
         voiceConfirmMat.opacity = 0.95;
         voiceConfirmPulse.active = true;
@@ -1543,6 +1570,8 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
     let cameraTrauma = 0;
     let hitStopRemaining = 0;
     let checkmateSlowMoRemaining = 0;
+    let mateApproach = false;
+    let userOrbited = false;
     let checkmateMoodTarget = 0;
     let checkmateMoodBlend = 0;
     let drawMoodTarget = 0;
@@ -1687,6 +1716,218 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
       }
     }
 
+    // Streak of light behind sliding pieces, brightest at the piece and fading towards its start
+    const trailGeo = trackDisp(new THREE.PlaneGeometry(1, 1));
+    trailGeo.rotateX(-Math.PI / 2);
+    const trailShade: number[] = [];
+    for (let i = 0; i < trailGeo.attributes.position.count; i++) {
+      const v = trailGeo.attributes.position.getZ(i) > 0 ? 1 : 0;
+      trailShade.push(1, 1, 1, v);
+    }
+    trailGeo.setAttribute('color', new THREE.Float32BufferAttribute(trailShade, 4));
+    const trailMat = trackDisp(
+      new THREE.MeshBasicMaterial({
+        vertexColors: true,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        toneMapped: false,
+      }),
+    );
+    const trailMesh = new THREE.Mesh(trailGeo, trailMat);
+    trailMesh.visible = false;
+    trailMesh.renderOrder = 3;
+    scene.add(trailMesh);
+    const trail = { from: new THREE.Vector3(), angle: 0, width: 0.3, fading: false };
+
+    function startTrail(from: THREE.Vector3, dirX: number, dirZ: number, hex: number, width: number) {
+      trail.from.copy(from);
+      trail.angle = Math.atan2(dirX, dirZ);
+      trail.width = width;
+      trail.fading = false;
+      trailMat.color.setHex(hex);
+      trailMat.opacity = 0.95;
+      trailMesh.rotation.y = trail.angle;
+      trailMesh.visible = true;
+    }
+
+    function stretchTrail(to: THREE.Vector3) {
+      const length = Math.max(0.01, Math.hypot(to.x - trail.from.x, to.z - trail.from.z));
+      trailMesh.position.set((to.x + trail.from.x) / 2, 0.04, (to.z + trail.from.z) / 2);
+      trailMesh.scale.set(trail.width, 1, length);
+    }
+
+    // Pieces that have been knocked over: captured pieces (which vanish) and the mated king (which stays)
+    interface FallingPiece {
+      group: THREE.Group;
+      baseX: number;
+      baseZ: number;
+      dirX: number;
+      dirZ: number;
+      life: number;
+      duration: number;
+      slide: number;
+      vanish: boolean;
+      landed: boolean;
+    }
+    const fallingPieces: FallingPiece[] = [];
+    const standingVictims = new Set<THREE.Group>();
+    const _fallAxis = new THREE.Vector3();
+
+    function knockOver(
+      group: THREE.Group,
+      dirX: number,
+      dirZ: number,
+      duration: number,
+      slide: number,
+      vanish: boolean,
+    ) {
+      standingVictims.delete(group);
+      fallingPieces.push({
+        group,
+        baseX: group.position.x,
+        baseZ: group.position.z,
+        dirX,
+        dirZ,
+        life: 0,
+        duration,
+        slide,
+        vanish,
+        landed: false,
+      });
+      ensureLoopRunning();
+    }
+
+    function clearFallingPieces() {
+      for (const item of fallingPieces) if (item.vanish) piecesGroup.remove(item.group);
+      fallingPieces.length = 0;
+      standingVictims.forEach((group) => piecesGroup.remove(group));
+      standingVictims.clear();
+    }
+
+    function stepFallingPieces(dt: number): boolean {
+      for (let i = fallingPieces.length - 1; i >= 0; i--) {
+        const item = fallingPieces[i];
+        item.life += dt;
+        const u = Math.min(1, item.life / item.duration);
+        // Accelerate into the board, then one small bounce
+        const tip = u < 0.78 ? Math.pow(u / 0.78, 2.4) : 1 - Math.sin(((u - 0.78) / 0.22) * Math.PI) * 0.07;
+        const angle = tip * (Math.PI / 2 - 0.08);
+        _fallAxis.set(item.dirZ, 0, -item.dirX);
+        item.group.quaternion.setFromAxisAngle(_fallAxis, angle);
+        item.group.position.set(
+          item.baseX + item.dirX * item.slide * u,
+          Math.sin(angle) * 0.28,
+          item.baseZ + item.dirZ * item.slide * u,
+        );
+        if (!item.landed && u >= 0.78) {
+          item.landed = true;
+          const tx = item.group.position.x + item.dirX * 0.7;
+          const tz = item.group.position.z + item.dirZ * 0.7;
+          spawnParticles(tx, 0.08, tz, 0xb8a88c, item.vanish ? 6 : 16, 1.5, 1.0, 0, 0, 0, 0.5, 5, 0.5);
+          if (!item.vanish) cameraTrauma = Math.max(cameraTrauma, 0.45);
+        }
+        if (item.vanish && u > 0.7) item.group.scale.setScalar(Math.max(0.01, 1 - (u - 0.7) / 0.3));
+        if (u >= 1) {
+          if (item.vanish) piecesGroup.remove(item.group);
+          fallingPieces.splice(i, 1);
+        }
+      }
+      return fallingPieces.length > 0;
+    }
+
+    function strikeVictim(anim: PieceAnim) {
+      if (!anim.victim) return;
+      knockOver(anim.victim, anim.dirX, anim.dirZ, 0.42, 0.55, true);
+      anim.victim = undefined;
+    }
+
+    /** What happens under a piece when it arrives on an empty square. */
+    function triggerLanding(anim: PieceAnim) {
+      const { x, z } = anim.to;
+      switch (anim.style) {
+        case 'pawn_step':
+          spawnParticles(x, 0.06, z, 0xa89c86, 5, 0.9, 0.6, 0, 0, 0, 0.36, 4, 0.3);
+          break;
+        case 'knight_hop':
+          triggerShockwave(anim.targetSquare, 0xc9b27a, 1.35, 0.36);
+          spawnParticles(x, 0.08, z, 0xb8a88c, 14, 1.9, 1.3, 0, 0, 0, 0.5, 7, 0.42);
+          cameraTrauma = Math.max(cameraTrauma, 0.28);
+          break;
+        case 'bishop_glide':
+          triggerShockwave(anim.targetSquare, 0x35d6cc, 1.25, 0.42, 0xd8fffa);
+          spawnParticles(x, 0.3, z, 0x7ff5ec, 12, 1.0, 1.5, 0, 0, 0, 0.42, -0.8, 0.6);
+          break;
+        case 'rook_roll':
+          triggerShockwave(anim.targetSquare, 0xb98a55, 1.5, 0.34, 0xe0c9a0);
+          spawnParticles(x, 0.08, z, 0xa58f74, 18, 1.4, 1.2, anim.dirX, anim.dirZ, 1.8, 0.62, 7.5, 0.46);
+          cameraTrauma = Math.max(cameraTrauma, 0.36);
+          break;
+        case 'queen_sweep':
+          triggerShockwave(anim.targetSquare, 0xf0c04a, 2.0, 0.5, 0xb58cff);
+          spawnParticles(x, 0.4, z, 0xf6d365, 14, 2.3, 1.7, 0, 0, 0, 0.5, 3.2, 0.62);
+          spawnParticles(x, 0.4, z, 0xb58cff, 10, 1.8, 2.0, 0, 0, 0, 0.46, 2.6, 0.66);
+          cameraTrauma = Math.max(cameraTrauma, 0.2);
+          break;
+        case 'king_march':
+          triggerShockwave(anim.targetSquare, 0xd4af37, 1.1, 0.4);
+          break;
+      }
+    }
+
+    /** Live verdict on the move, played on the board itself the moment the grade is known. */
+    let queuedGrade: LastMoveVisual | null = null;
+    function triggerGradeEffect(mv: LastMoveVisual) {
+      if (!mv.classification || mv.isCheckmate) return;
+      // Let the piece arrive first
+      if (activeAnims.length > 0) {
+        queuedGrade = mv;
+        return;
+      }
+      queuedGrade = null;
+      const { x, z } = squareToWorld(mv.to, _vec3A, 0);
+      switch (mv.classification) {
+        case 'brilliant':
+          triggerEnergyBeam(mv.to, 0x1bada6, 0xe6fffc, 0xf6d365, 0.95);
+          triggerShockwave(mv.to, 0x38e8da, 3.6, 0.85, 0xf6d365);
+          spawnParticles(x, 0.45, z, 0x38e8da, 34, 4.6, 3.2, 0, 0, 0, 0.8, 5.2, 1.0);
+          spawnParticles(x, 0.6, z, 0xf6d365, 22, 2.2, 3.8, 0, 0, 0, 0.66, 2.2, 1.2);
+          cameraTrauma = Math.max(cameraTrauma, 0.35);
+          break;
+        case 'great':
+          triggerShockwave(mv.to, 0x7fb4e0, 2.5, 0.65, 0xffffff);
+          spawnParticles(x, 0.35, z, 0x8cc4f2, 22, 2.4, 2.8, 0, 0, 0, 0.6, 3.4, 0.85);
+          break;
+        case 'best':
+          triggerShockwave(mv.to, 0x96bc4b, 1.9, 0.52, 0xe4f7b8);
+          spawnParticles(x, 0.3, z, 0xb6dc6a, 14, 1.7, 2.1, 0, 0, 0, 0.5, 3.2, 0.7);
+          break;
+        case 'excellent':
+          triggerShockwave(mv.to, 0x7fa33d, 1.5, 0.46, 0xcfe39a);
+          spawnParticles(x, 0.3, z, 0x9cc455, 6, 1.2, 1.7, 0, 0, 0, 0.42, 3.2, 0.55);
+          break;
+        case 'good':
+          triggerShockwave(mv.to, 0x96af8b, 1.1, 0.42, 0xc8d6c0);
+          break;
+        case 'book':
+          spawnParticles(x, 0.4, z, 0xc8a679, 8, 0.7, 1.2, 0, 0, 0, 0.4, -0.7, 0.8);
+          break;
+        case 'inaccuracy':
+          triggerShockwave(mv.to, 0xf0c15c, 1.3, 0.5, 0x6b5320);
+          break;
+        case 'mistake':
+          triggerShockwave(mv.to, 0xe58f2a, 1.8, 0.5, 0x5a2f08);
+          spawnParticles(x, 0.5, z, 0xe58f2a, 12, 1.8, 0.8, 0, 0, 0, 0.5, 9, 0.5);
+          cameraTrauma = Math.max(cameraTrauma, 0.34);
+          break;
+        case 'blunder':
+          triggerShockwave(mv.to, 0xe0322e, 2.9, 0.6, 0x4a0808);
+          spawnParticles(x, 0.6, z, 0xca3431, 28, 3.2, 1.6, 0, 0, 0, 0.72, 10, 0.7);
+          cameraTrauma = Math.max(cameraTrauma, 0.72);
+          break;
+      }
+    }
+
     function triggerShockwave(
       sq: Square,
       colorHex = 0xf4cf65,
@@ -1697,13 +1938,13 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
       if (prefersReducedMotion) return;
       squareToWorld(sq, _vec3C, 0.032);
       shockOuterMesh.position.copy(_vec3C);
-      shockOuterMesh.scale.set(0.35, 0.35, 1);
+      shockOuterMesh.scale.set(0.35, 1, 0.35);
       shockOuterMat.color.setHex(colorHex);
       shockOuterMat.opacity = 0.95;
       shockOuterMesh.visible = true;
 
       shockInnerMesh.position.set(_vec3C.x, 0.036, _vec3C.z);
-      shockInnerMesh.scale.set(0.2, 0.2, 1);
+      shockInnerMesh.scale.set(0.2, 1, 0.2);
       shockInnerMat.color.setHex(innerColorHex);
       shockInnerMat.opacity = 0.9;
       shockInnerMesh.visible = true;
@@ -1739,7 +1980,7 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
       runeFlashMesh.position.set(_vec3C.x, 0.035, _vec3C.z);
       runeFlashMat.color.setHex(runeHex);
       runeFlashMat.opacity = 0.95;
-      runeFlashMesh.scale.set(0.75, 0.75, 1);
+      runeFlashMesh.scale.set(0.75, 1, 0.75);
       runeFlashMesh.rotation.z = 0;
       runeFlashMesh.visible = true;
 
@@ -1753,7 +1994,7 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
       if (prefersReducedMotion) return;
       squareToWorld(sqA, _vec3C, 0.034);
       castleRuneMeshA.position.copy(_vec3C);
-      castleRuneMeshA.scale.set(0.7, 0.7, 1);
+      castleRuneMeshA.scale.set(0.7, 1, 0.7);
       castleRuneMeshA.rotation.z = 0;
       castleRuneMeshA.visible = true;
 
@@ -1762,7 +2003,7 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
       if (sqB) {
         squareToWorld(sqB, _vec3D, 0.034);
         castleRuneMeshB.position.copy(_vec3D);
-        castleRuneMeshB.scale.set(0.7, 0.7, 1);
+        castleRuneMeshB.scale.set(0.7, 1, 0.7);
         castleRuneMeshB.rotation.z = Math.PI / 6;
         castleRuneMeshB.visible = true;
         spawnParticles(_vec3D.x, 0.14, _vec3D.z, 0xa8bfd6, 10, 1.9, 1.8, 0, 0, 0, 0.56, 8.8, 0.48);
@@ -1903,28 +2144,33 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
 
       if (prefersReducedMotion) return;
 
-      // 0.35x Time Dilation for 1.4 seconds
-      checkmateSlowMoRemaining = 1.4;
+      mateApproach = false;
+      // 0.35x time dilation while the king falls
+      checkmateSlowMoRemaining = 2.1;
       hitStopRemaining = 0;
 
       // Golden-crimson shockwave ring expanding from the winning piece
       triggerShockwave(matingSq, 0xffc84a, 4.4, 0.95, 0xd93636);
       // Fracture defeated King's crown into slow-floating glowing shards
       triggerShatteredCrown(kingSq);
+      const king = pieceMeshes.get(kingSq);
+      if (king) {
+        const a = squareToWorld(matingSq, _vec3A, 0);
+        const b = squareToWorld(kingSq, _vec3B, 0);
+        const away = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+        knockOver(king, (b.x - a.x) / away, (b.z - a.z) / away, 0.85, 0.12, false);
+      }
       cameraTrauma = 0.95;
 
       // Camera glide closer + subtle orbital sweep around the mated King
       if (!stateRef.current.isTitleMode) {
-        if (cinematicPhase === 'idle') {
-          _camRestPos.copy(camera.position);
-          _camRestTarget.copy(controls.target);
-        }
+        rememberRestingCamera();
         squareToWorld(kingSq, _vec3D, 0.45);
-        _camZoomTarget.copy(_camRestTarget).lerp(_vec3D, 0.62);
+        _camZoomTarget.copy(_camRestTarget).lerp(_vec3D, 0.88);
         _vec3Orbit.copy(_camRestPos).sub(_camZoomTarget);
-        cinematicOrbitRadius = Math.max(5.4, Math.hypot(_vec3Orbit.x, _vec3Orbit.z) * 0.72);
+        cinematicOrbitRadius = Math.min(8, Math.max(5.4, Math.hypot(_vec3Orbit.x, _vec3Orbit.z) * 0.6));
         cinematicOrbitBaseAngle = Math.atan2(_vec3Orbit.x, _vec3Orbit.z);
-        cinematicOrbitY = Math.max(4.1, _camRestPos.y * 0.76);
+        cinematicOrbitY = Math.min(5.4, Math.max(3.6, _camRestPos.y * 0.5));
         cinematicOrbitElapsed = 0;
         desiredCamPos = null;
         desiredCamTarget = null;
@@ -1932,6 +2178,26 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
       }
 
       ensureLoopRunning();
+    }
+
+    function rememberRestingCamera() {
+      if (cinematicPhase !== 'idle') return;
+      _camRestPos.copy(desiredCamPos ?? camera.position);
+      _camRestTarget.copy(desiredCamTarget ?? controls.target);
+    }
+
+    /** The mating move itself plays in slow motion while the camera drops in towards the king. */
+    function beginMateApproach(kingSq: Square) {
+      mateApproach = true;
+      if (stateRef.current.isTitleMode) return;
+      rememberRestingCamera();
+      squareToWorld(kingSq, _vec3D, 0.4);
+      _camZoomTarget.copy(_camRestTarget).lerp(_vec3D, 0.6);
+      _camZoomPos.copy(_camRestPos).lerp(_camZoomTarget, 0.36);
+      _camZoomPos.y *= 0.82;
+      desiredCamPos = null;
+      desiredCamTarget = null;
+      cinematicPhase = 'mate_approach';
     }
 
     function triggerCinematicZoom(focusSq: Square, isCheckmate: boolean) {
@@ -1955,6 +2221,7 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
 
     function triggerCaptureImpact(anim: PieceAnim) {
       if (prefersReducedMotion) return;
+      strikeVictim(anim);
       const theme = THEMES[stateRef.current.themeId];
       squareToWorld(anim.targetSquare, _vec3A, 0.42);
 
@@ -2113,7 +2380,6 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
       baseLightTheme.torchColor.setHex(t.torchHex);
       baseLightTheme.torchIntensity = t.torchIntensity;
       baseLightTheme.fogColor.setHex(t.fogHex);
-      baseLightTheme.fogDensity = 0.032;
 
       brazierGroup.visible = id !== 'cardboard';
       applyLightingMood();
@@ -2245,6 +2511,12 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
       pieceMeshes.forEach((grp) => piecesGroup.remove(grp));
       pieceMeshes.clear();
       activeAnims.length = 0;
+      clearFallingPieces();
+      trailMesh.visible = false;
+      mateApproach = false;
+      queuedGrade = null;
+      // A new game may end with the same mate as the last one; let it play again
+      if (chess.moveNumber() === 1 && chess.turn() === 'w') lastCheckmateKey = '';
 
       for (let r = 0; r < 8; r++) {
         for (let c = 0; c < 8; c++) {
@@ -2390,9 +2662,10 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
           });
           ensureLoopRunning();
         } else {
-          let style: CaptureAnimStyle = 'normal';
-          let duration = 0.26;
-          let arcHeight = lm.piece === 'n' ? 0.95 : 0.14;
+          const travel = TRAVEL[lm.piece ?? 'p'];
+          let { style, duration, arcHeight } = travel;
+          // Long slides take slightly longer so the speed feels constant
+          if (style !== 'knight_hop') duration *= 0.82 + Math.min(7, len) * 0.055;
 
           if (lm.captured) {
             if (lm.piece === 'n') {
@@ -2414,9 +2687,38 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
             }
           }
 
+          const mateKingSq = lm.defeatedKingSquare ?? lm.to;
+          const playMate =
+            Boolean(lm.isCheckmate) && lastCheckmateKey !== `${curFen}|${lm.to}` && !stateRef.current.isTitleMode;
+          if (playMate) {
+            duration = MATE_APPROACH_DURATION;
+            beginMateApproach(mateKingSq);
+          }
+
+          // Keep the captured piece standing until it is actually hit
+          let victim: THREE.Group | undefined;
+          if (lm.captured && lm.capturedPiece) {
+            const victimColor = chess.turn();
+            victim = pieceLib.buildPieceMesh(
+              lm.capturedPiece,
+              victimColor,
+              victimColor === 'w' ? whiteBodyMat : blackBodyMat,
+              victimColor === 'w' ? whiteTrimMat : blackTrimMat,
+              contactShadowMat,
+            );
+            victim.position.copy(toPos);
+            piecesGroup.add(victim);
+            standingVictims.add(victim);
+          }
+
+          if (travel.trailHex && travel.trailWidth) {
+            startTrail(fromPos, dirX, dirZ, travel.trailHex, travel.trailWidth);
+          }
+
           movedGroup.position.copy(fromPos);
           activeAnims.push({
             group: movedGroup,
+            victim,
             from: fromPos,
             to: toPos,
             progress: 0,
@@ -2527,6 +2829,10 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
       }
 
       if (lm) {
+        matLastMove.color.set(
+          lm.classification ? CLASSIFICATION_META[lm.classification].color : '#D4AF37',
+        );
+        matLastMove.opacity = lm.classification ? 0.4 : 0.24;
         if (!activeFog || vis!.has(lm.from)) {
           addOverlay(lm.from, sqOverlayGeo, matLastMove, 0.014);
         }
@@ -2654,7 +2960,35 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
       controls.update();
     }
 
+    const fitCamera = new THREE.PerspectiveCamera();
+    function fitBoardDistance(elevation: number, aspect: number): number {
+      fitCamera.fov = camera.fov;
+      fitCamera.aspect = aspect;
+      fitCamera.updateProjectionMatrix();
+      let near = 8;
+      let far = 40;
+      for (let i = 0; i < 18; i++) {
+        const d = (near + far) / 2;
+        fitCamera.position.set(0, Math.sin(elevation) * d, Math.cos(elevation) * d);
+        fitCamera.lookAt(0, 0.15, 0);
+        fitCamera.updateMatrixWorld();
+        let fits = true;
+        for (const x of [-4.3, 4.3]) {
+          for (const z of [-4.3, 4.3]) {
+            for (const y of [0, 1]) {
+              _vec3Proj.set(x, y, z).project(fitCamera);
+              if (Math.abs(_vec3Proj.x) > 0.98 || Math.abs(_vec3Proj.y) > 0.96) fits = false;
+            }
+          }
+        }
+        if (fits) far = d;
+        else near = d;
+      }
+      return far;
+    }
+
     function resetCamera(orient: Color, instant = false) {
+      userOrbited = false;
       cinematicPhase = 'idle';
       hitStopRemaining = 0;
       checkmateSlowMoRemaining = 0;
@@ -2671,9 +3005,16 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
       const w = Math.max(container!.clientWidth, 240);
       const h = Math.max(container!.clientHeight, 240);
       const aspect = w / h;
-      const portraitScale = aspect < 1.05 ? Math.min(2.15, 1.08 / Math.max(0.46, aspect)) : 1.0;
-      const distZ = 7.6 * portraitScale;
-      const heightY = 7.8 * portraitScale;
+      // Pull back exactly far enough for the whole board and its pieces to fit, whatever the screen
+      // shape. Tall screens look down more steeply so the board fills the extra height.
+      const elevation = aspect < 1.05 ? (58 * Math.PI) / 180 : (46 * Math.PI) / 180;
+      const distance = fitBoardDistance(elevation, aspect);
+      const distZ = Math.cos(elevation) * distance;
+      const heightY = Math.sin(elevation) * distance;
+      controls.maxDistance = Math.max(17.5, distance * 1.25);
+      // Fog is tuned for a camera about 11 units away; thin it when we stand further back
+      baseLightTheme.fogDensity = 0.032 * Math.min(1, 11 / distance);
+      applyLightingMood();
 
       if (instant || prefersReducedMotion) {
         camera.position.set(0, heightY, zSign * distZ);
@@ -2696,12 +3037,7 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
       syncMoodTargets(prefersReducedMotion);
       if (prefersReducedMotion) return;
 
-      // Brilliant sparkle burst (fires when classification arrives)
-      if (mv.classification === 'brilliant') {
-        squareToWorld(mv.to, _vec3A, 0.45);
-        spawnParticles(_vec3A.x, 0.45, _vec3A.z, 0x1bada6, 28, 5.0, 2.8, 0, 0, 0, 0.78, 8.2, 0.72);
-        triggerShockwave(mv.to, 0x1bada6, 2.6, 0.5);
-      }
+      triggerGradeEffect(mv);
 
       const moveKey = stateRef.current.highlightFocus
         ? `${stateRef.current.fen}|${mv.from}-${mv.to}|reel-${mv.nonce}`
@@ -2709,11 +3045,8 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
       if (moveKey === lastSpecialMoveKey) return;
       lastSpecialMoveKey = moveKey;
 
-      // Non-capture Checkmate fires full 0.35x slow-motion finisher immediately
-      if (mv.isCheckmate && !mv.captured && !mv.promotion) {
-        const kingSq = mv.defeatedKingSquare ?? mv.to;
-        triggerCheckmateFinisher(mv.to, kingSq, `${moveKey}|mate`);
-      } else if (mv.isDraw) {
+      // Checkmate is handled by the move animation itself: the finisher fires when the piece lands
+      if (mv.isDraw) {
         // Gentle twilight mist particles drifting softly across the board on Stalemate / Draw
         spawnParticles(0, 0.25, 0, 0x8fb5d9, 22, 0.75, 2.4, 0, 0, 0, 0.65, -0.35, 1.35);
         ensureLoopRunning();
@@ -2745,7 +3078,8 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
       // Checkmate uses the signature slow-motion orbital sweep rather than a static hover
       if (focus.isCheckmate) {
         const lm = stateRef.current.lastMove;
-        if (lm && cinematicPhase !== 'checkmate_orbit') {
+        const mateIsOnItsWay = activeAnims.some((a) => a.isCheckmate);
+        if (lm && !mateIsOnItsWay && cinematicPhase !== 'checkmate_orbit') {
           triggerCheckmateFinisher(
             lm.to,
             lm.defeatedKingSquare ?? focus.square,
@@ -2792,6 +3126,7 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
 
     // Cancel camera auto-glide / cinematic zoom immediately if user manually orbits
     const onControlStart = () => {
+      userOrbited = true;
       desiredCamPos = null;
       desiredCamTarget = null;
       cinematicPhase = 'idle';
@@ -2846,7 +3181,7 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
 
       const { fogOfWarEnabled: fogOn, visibleSquares: vis } = stateRef.current;
       const shroudedTarget = Boolean(fogOn && vis && lm && !vis.has(lm.to));
-      if (!lm || !lm.classification || stateRef.current.isTitleMode || shroudedTarget) {
+      if (!lm || !lm.classification || mateApproach || stateRef.current.isTitleMode || shroudedTarget) {
         setBadgeScreenPos((prev) => (prev.visible ? { x: 0, y: 0, visible: false } : prev));
         return;
       }
@@ -2870,12 +3205,26 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
       });
     }
 
+    function emitTrailSpark(anim: PieceAnim, dt: number, every: number, hex: number, gravity: number) {
+      anim.dustTimer += dt;
+      if (anim.dustTimer < every) return;
+      anim.dustTimer = 0;
+      const { x, y, z } = anim.group.position;
+      spawnParticles(
+        x - anim.dirX * 0.2, y + 0.12, z - anim.dirZ * 0.2,
+        hex, 2, 0.5, 0.6, -anim.dirX, -anim.dirZ, 0.5, 0.42, gravity, 0.42,
+      );
+    }
+
     function stepSimulation(rawDt: number): boolean {
       let keepAnimating = false;
 
       // Time Dilation: 0.35x Slow-Motion Checkmate Finisher (1.4s) or 280ms capture Hit-Stop
       let simDt = rawDt;
-      if (checkmateSlowMoRemaining > 0) {
+      if (mateApproach && activeAnims.length > 0) {
+        simDt = rawDt * MATE_APPROACH_SPEED;
+        keepAnimating = true;
+      } else if (checkmateSlowMoRemaining > 0) {
         checkmateSlowMoRemaining = Math.max(0, checkmateSlowMoRemaining - rawDt);
         simDt = rawDt * 0.35;
         keepAnimating = true;
@@ -2969,8 +3318,24 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
           } else if (anim.isCapture && !anim.impactFired) {
             anim.impactFired = true;
             triggerCaptureImpact(anim);
+          } else if (!anim.isCapture && !anim.impactFired) {
+            anim.impactFired = true;
+            triggerLanding(anim);
           }
+          if (anim.isCheckmate) {
+            // No-op if the impact above already started it
+            triggerCheckmateFinisher(
+              anim.targetSquare,
+              anim.defeatedKingSquare ?? anim.targetSquare,
+              `${stateRef.current.fen}|${anim.targetSquare}`,
+            );
+          }
+          trail.fading = true;
           activeAnims.splice(i, 1);
+          if (activeAnims.length === 0) {
+            mateApproach = false;
+            if (queuedGrade) triggerGradeEffect(queuedGrade);
+          }
           continue;
         }
 
@@ -3105,11 +3470,67 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
             anim.impactFired = true;
             triggerCaptureImpact(anim);
           }
-        } else {
-          const ease = 1 - Math.pow(1 - t, 3);
+        } else if (anim.style === 'knight_hop') {
+          // Crouch, leap over anything in the way, land with weight
+          const crouch = 0.18;
+          if (t < crouch) {
+            const u = t / crouch;
+            anim.group.position.copy(anim.from);
+            anim.group.scale.set(1 + u * 0.08, 1 - u * 0.16, 1 + u * 0.08);
+          } else {
+            const u = (t - crouch) / (1 - crouch);
+            anim.group.position.lerpVectors(anim.from, anim.to, u);
+            anim.group.position.y += Math.sin(u * Math.PI) * anim.arcHeight;
+            const stretch = Math.sin(u * Math.PI) * 0.1;
+            anim.group.scale.set(1 - stretch * 0.5, 1 + stretch, 1 - stretch * 0.5);
+            // Rear up on the way out, dip on the way in
+            const pitch = -Math.cos(u * Math.PI) * 0.34 * Math.sin(u * Math.PI);
+            anim.group.rotation.set(anim.dirZ * pitch, 0, -anim.dirX * pitch);
+          }
+        } else if (anim.style === 'bishop_glide') {
+          // Weightless diagonal glide, leaning into the line
+          const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
           anim.group.position.lerpVectors(anim.from, anim.to, ease);
           anim.group.position.y += Math.sin(t * Math.PI) * anim.arcHeight;
+          const lean = Math.sin(t * Math.PI) * 0.24;
+          anim.group.rotation.set(anim.dirZ * lean, 0, -anim.dirX * lean);
+          emitTrailSpark(anim, simDt, 0.03, 0x7ff5ec, -0.5);
+        } else if (anim.style === 'rook_roll') {
+          // Heavy stone: slow to start, unstoppable, stops dead
+          anim.group.position.lerpVectors(anim.from, anim.to, Math.pow(t, 1.9));
+          const grind = Math.sin(t * 58) * 0.018;
+          anim.group.rotation.set(anim.dirZ * 0.07 + grind, 0, -anim.dirX * 0.07 + grind);
+          emitTrailSpark(anim, simDt, 0.028, Math.random() > 0.5 ? 0xb0997c : 0xe08a3c, 4.5);
+        } else if (anim.style === 'queen_sweep') {
+          // Rises, turns once, and descends trailing gold and violet
+          const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+          anim.group.position.lerpVectors(anim.from, anim.to, ease);
+          anim.group.position.y += Math.sin(t * Math.PI) * anim.arcHeight;
+          anim.group.rotation.y = ease * Math.PI * 2;
+          emitTrailSpark(anim, simDt, 0.022, Math.random() > 0.45 ? 0xf6d365 : 0xb58cff, 0.6);
+        } else if (anim.style === 'king_march') {
+          // Two measured, swaying steps
+          const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+          anim.group.position.lerpVectors(anim.from, anim.to, ease);
+          anim.group.position.y += Math.abs(Math.sin(t * Math.PI * 2)) * anim.arcHeight;
+          anim.group.rotation.z = Math.sin(t * Math.PI * 2) * 0.09;
+        } else {
+          // Pawn: a short, brisk hop
+          const ease = 1 - Math.pow(1 - t, 2);
+          anim.group.position.lerpVectors(anim.from, anim.to, ease);
+          anim.group.position.y += Math.sin(t * Math.PI) * anim.arcHeight;
+          const nod = Math.sin(t * Math.PI) * 0.12;
+          anim.group.rotation.set(anim.dirZ * nod, 0, -anim.dirX * nod);
         }
+        if (trailMesh.visible && !trail.fading) stretchTrail(anim.group.position);
+      }
+
+      if (stepFallingPieces(simDt)) keepAnimating = true;
+
+      if (trailMesh.visible && trail.fading) {
+        trailMat.opacity -= simDt * 2.6;
+        if (trailMat.opacity <= 0) trailMesh.visible = false;
+        else keepAnimating = true;
       }
 
       // Pooled Shockwave Ring animation
@@ -3124,8 +3545,8 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
           const easeOut = 1 - Math.pow(1 - u, 3);
           const scOuter = 0.35 + easeOut * shockwave.maxScale;
           const scInner = 0.2 + easeOut * (shockwave.maxScale * 0.74);
-          shockOuterMesh.scale.set(scOuter, scOuter, 1);
-          shockInnerMesh.scale.set(scInner, scInner, 1);
+          shockOuterMesh.scale.set(scOuter, 1, scOuter);
+          shockInnerMesh.scale.set(scInner, 1, scInner);
           shockOuterMat.opacity = (1 - u) * 0.92;
           shockInnerMat.opacity = Math.max(0, (1 - u * 1.15) * 0.88);
           keepAnimating = true;
@@ -3150,7 +3571,7 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
           beamCoreMat.opacity = flash * 0.95;
 
           const runeScale = 0.75 + u * 1.35;
-          runeFlashMesh.scale.set(runeScale, runeScale, 1);
+          runeFlashMesh.scale.set(runeScale, 1, runeScale);
           runeFlashMesh.rotation.z = u * Math.PI * 0.65;
           runeFlashMat.opacity = (1 - u) * 0.95;
           keepAnimating = true;
@@ -3168,9 +3589,9 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
         } else {
           const easeOut = 1 - Math.pow(1 - u, 2.4);
           const sc = 0.72 + easeOut * 1.25;
-          castleRuneMeshA.scale.set(sc, sc, 1);
+          castleRuneMeshA.scale.set(sc, 1, sc);
           castleRuneMeshA.rotation.z = u * Math.PI * 0.5;
-          castleRuneMeshB.scale.set(sc, sc, 1);
+          castleRuneMeshB.scale.set(sc, 1, sc);
           castleRuneMeshB.rotation.z = Math.PI / 6 - u * Math.PI * 0.5;
           castleRuneMat.opacity = (1 - u) * 0.92;
           keepAnimating = true;
@@ -3187,7 +3608,7 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
         } else {
           const easeOut = 1 - Math.pow(1 - u, 2.6);
           const sc = 0.65 + easeOut * 1.35;
-          voiceConfirmMesh.scale.set(sc, sc, 1);
+          voiceConfirmMesh.scale.set(sc, 1, sc);
           voiceConfirmMesh.rotation.z = u * Math.PI * 0.55;
           voiceConfirmMat.opacity = (1 - u) * 0.95;
           keepAnimating = true;
@@ -3336,7 +3757,7 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
       if (cinematicPhase !== 'idle') {
         if (cinematicPhase === 'checkmate_orbit') {
           cinematicOrbitElapsed += rawDt;
-          const angle = cinematicOrbitBaseAngle + cinematicOrbitElapsed * 0.28;
+          const angle = cinematicOrbitBaseAngle + cinematicOrbitElapsed * 0.24;
           _camZoomPos.set(
             _camZoomTarget.x + Math.sin(angle) * cinematicOrbitRadius,
             cinematicOrbitY,
@@ -3345,9 +3766,14 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
           const dampAlpha = 1 - Math.exp(-3.4 * rawDt);
           camera.position.lerp(_camZoomPos, dampAlpha);
           controls.target.lerp(_camZoomTarget, dampAlpha);
-          if (cinematicOrbitElapsed >= 1.48) {
+          if (cinematicOrbitElapsed >= 3.6) {
             cinematicPhase = 'return';
           }
+          keepAnimating = true;
+        } else if (cinematicPhase === 'mate_approach') {
+          const dampAlpha = 1 - Math.exp(-1.9 * rawDt);
+          camera.position.lerp(_camZoomPos, dampAlpha);
+          controls.target.lerp(_camZoomTarget, dampAlpha);
           keepAnimating = true;
         } else if (cinematicPhase === 'zoom_in') {
           const dampAlpha = 1 - Math.exp(-5.8 * rawDt);
@@ -3429,7 +3855,7 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
         if (disposed) return;
         renderDirty = false;
         const now = performance.now();
-        const dt = Math.min((now - lastTickMs) / 1000, 0.05);
+        const dt = Math.min((now - lastTickMs) / 1000, MAX_FRAME_SECONDS);
         lastTickMs = now;
         const needsMore = stepSimulation(dt);
         const done = () => {
@@ -3449,7 +3875,7 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
     function tickLoop() {
       if (disposed) return;
       const now = performance.now();
-      const dt = Math.min((now - lastTickMs) / 1000, 0.05);
+      const dt = Math.min((now - lastTickMs) / 1000, MAX_FRAME_SECONDS);
       lastTickMs = now;
       const keepGoing = stepSimulation(dt);
       if (keepGoing) {
@@ -3519,7 +3945,7 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
       camera.updateProjectionMatrix();
       renderer.setSize(w, h, false);
       const isNowPortrait = w < h;
-      if (isNowPortrait !== lastWasPortrait || stateRef.current.isTitleMode) {
+      if (isNowPortrait !== lastWasPortrait || stateRef.current.isTitleMode || !userOrbited) {
         lastWasPortrait = isNowPortrait;
         resetCamera(stateRef.current.orientation, true);
       } else {

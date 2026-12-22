@@ -3,6 +3,27 @@ import type { LastMoveVisual, MoveClassification } from './types';
 
 const BOARD_FILES = 'abcdefgh';
 
+/** Length of the full checkmate sequence: slow final approach, impact, falling king, title card. */
+export const CHECKMATE_CINEMATIC_MS = 5200;
+
+/** How long a bot waits before replying so the grade of the player's move can be seen. */
+export function getGradeHoldMs(classification: MoveClassification | undefined): number {
+  switch (classification) {
+    case 'brilliant':
+      return 2100;
+    case 'great':
+    case 'blunder':
+      return 1500;
+    case 'mistake':
+      return 1200;
+    case 'best':
+    case 'inaccuracy':
+      return 950;
+    default:
+      return 750;
+  }
+}
+
 export type SpecialMoveSfxKind =
   | 'checkmate'
   | 'draw'
@@ -138,7 +159,7 @@ export function getGameEndDelayMs(
   reducedMotion: boolean,
 ): number {
   if (reducedMotion) return 320;
-  if (isCheckmate) return 1550;
+  if (isCheckmate) return CHECKMATE_CINEMATIC_MS;
   if (isDraw) return 820;
   return 550;
 }

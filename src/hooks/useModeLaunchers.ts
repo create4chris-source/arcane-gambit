@@ -22,6 +22,7 @@ export interface UseModeLaunchersParams {
   chessRef: MutableRefObject<Chess>;
   gameSessionIdRef: MutableRefObject<number>;
   moveNonceRef: MutableRefObject<number>;
+  rewindUsedRef: MutableRefObject<boolean>;
   towerClockMsRef: MutableRefObject<number | null>;
   mode: GameMode;
   botId: string;
@@ -90,6 +91,7 @@ export function useModeLaunchers({
   chessRef,
   gameSessionIdRef,
   moveNonceRef,
+  rewindUsedRef,
   towerClockMsRef,
   mode,
   botId,
@@ -366,6 +368,7 @@ export function useModeLaunchers({
       restored.load(savedGame.fen);
     }
     chessRef.current = restored;
+    rewindUsedRef.current = Boolean(savedGame.rewindUsed);
     const isSavedVsBot = savedGame.mode === 'bot' || savedGame.mode === 'tower';
     setMode(savedGame.mode);
     setBotId(savedGame.botId);
@@ -410,7 +413,7 @@ export function useModeLaunchers({
             from: last.from,
             to: last.to,
             piece: last.piece,
-            classification: last.classification,
+            classification: last.pending ? undefined : last.classification,
             nonce: ++moveNonceRef.current,
           }
         : null,
@@ -469,6 +472,7 @@ export function useModeLaunchers({
     if (mode === 'whatsapp_rivalry' && moves.length <= rivalryMinPlyForUndo) return;
     audioEngine.playUiClick();
     gameSessionIdRef.current++; // cancel any in-flight bot calculation
+    if (mode === 'bot' || mode === 'tower') rewindUsedRef.current = true;
     setIsBotThinking(false);
     setIsEvaluating(false);
     setSelectedSquare(null);
@@ -504,7 +508,7 @@ export function useModeLaunchers({
             from: last.from,
             to: last.to,
             piece: last.piece,
-            classification: last.classification,
+            classification: last.pending ? undefined : last.classification,
             nonce: ++moveNonceRef.current,
           }
         : null,
@@ -534,6 +538,7 @@ export function useModeLaunchers({
         botId: mode === 'tower' ? activeTowerBotId : botId,
         playerColor,
         trainingMode: profile.preferences.trainingMode,
+        rewindUsed: rewindUsedRef.current,
         moves: remaining,
         openingName: last?.openingName ?? '',
         evalCp: last ? last.evalAfterCp : 15,

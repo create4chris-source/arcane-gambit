@@ -44,6 +44,7 @@ export function computeReviewAnalytics(moves: EvaluatedMove[]): ReviewAnalytics 
   const candidates: TurningPoint[] = [];
 
   for (const m of moves) {
+    if (m.pending) continue; // never let an ungraded move influence accuracy
     if (m.color === 'w') {
       whiteCounts[m.classification]++;
       wSum += m.accuracy;

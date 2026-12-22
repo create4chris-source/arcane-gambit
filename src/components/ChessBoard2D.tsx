@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
 import {
   CLASSIFICATION_META,
@@ -9,7 +9,8 @@ import {
   type ThreatInfo,
 } from '../chess/types';
 import { THEMES } from '../services/themes';
-import type { LastMoveVisual } from './ChessScene3D';
+import type { LastMoveVisual } from '../chess/types';
+import { useBoardMotion2D } from '../hooks/useBoardMotion2D';
 
 const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
 const RANKS = ['8', '7', '6', '5', '4', '3', '2', '1'];
@@ -174,6 +175,14 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
   const theme = THEMES[themeId];
   const chess = new Chess(fen);
   const board = chess.board();
+  const boardRef = useRef<HTMLDivElement>(null);
+  const layerRef = useRef<HTMLDivElement>(null);
+  useBoardMotion2D(boardRef, layerRef, fen, lastMove, orientation, (sq) =>
+    Boolean(fogOfWarEnabled && visibleSquares && !visibleSquares.has(sq)),
+  );
+  const ghostSquare = lastMove?.capturedPiece
+    ? (lastMove.enPassantCapturedSquare ?? lastMove.to)
+    : null;
 
   const displayRanks = orientation === 'w' ? RANKS : [...RANKS].reverse();
   const displayFiles = orientation === 'w' ? FILES : [...FILES].reverse();
@@ -221,7 +230,10 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
         style={{ backgroundColor: theme.board2dFrame }}
         data-testid="chess-2d-board"
       >
-        <div className="relative w-full h-full grid grid-cols-8 grid-rows-8 rounded-lg overflow-hidden">
+        <div
+          ref={boardRef}
+          className="relative w-full h-full grid grid-cols-8 grid-rows-8 rounded-lg overflow-hidden"
+        >
           {displayRanks.map((rank, rIdx) =>
             displayFiles.map((file, fIdx) => {
               const sq = (file + rank) as Square;
@@ -279,7 +291,11 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
                   {isLastMove && (
                     <span
                       className="absolute inset-0 pointer-events-none"
-                      style={{ backgroundColor: theme.board2dLastMove }}
+                      style={{
+                        backgroundColor: lastMove?.classification
+                          ? `${CLASSIFICATION_META[lastMove.classification].color}8C`
+                          : theme.board2dLastMove,
+                      }}
                     />
                   )}
 
@@ -444,14 +460,38 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
                     </span>
                   )}
 
+                  {/* Captured piece, only visible while the capture animation runs */}
+                  {ghostSquare === sq && lastMove?.capturedPiece && !isShrouded && (
+                    <span
+                      data-captured-ghost
+                      aria-hidden="true"
+                      className="absolute inset-0 z-10 flex items-center justify-center pointer-events-none opacity-0"
+                    >
+                      <PieceSvg
+                        type={lastMove.capturedPiece}
+                        color={lastMove.color === 'w' ? 'b' : 'w'}
+                        fill={lastMove.color === 'w' ? theme.piece2dBlackFill : theme.piece2dWhiteFill}
+                        stroke={lastMove.color === 'w' ? theme.piece2dBlackStroke : theme.piece2dWhiteStroke}
+                      />
+                    </span>
+                  )}
+
                   {/* Piece SVG */}
                   {visiblePiece && (
-                    <PieceSvg
-                      type={visiblePiece.type}
-                      color={visiblePiece.color}
-                      fill={visiblePiece.color === 'w' ? theme.piece2dWhiteFill : theme.piece2dBlackFill}
-                      stroke={visiblePiece.color === 'w' ? theme.piece2dWhiteStroke : theme.piece2dBlackStroke}
-                    />
+                    <span
+                      key={`${visiblePiece.color}${visiblePiece.type}`}
+                      data-piece-on={sq}
+                      className={`absolute inset-0 flex items-center justify-center pointer-events-none ${
+                        lastMove?.to === sq || lastMove?.castleRookTo === sq ? 'z-20' : ''
+                      }`}
+                    >
+                      <PieceSvg
+                        type={visiblePiece.type}
+                        color={visiblePiece.color}
+                        fill={visiblePiece.color === 'w' ? theme.piece2dWhiteFill : theme.piece2dBlackFill}
+                        stroke={visiblePiece.color === 'w' ? theme.piece2dWhiteStroke : theme.piece2dBlackStroke}
+                      />
+                    </span>
                   )}
 
                   {/* Floor 5 Fog of War Mist Shroud */}
@@ -478,8 +518,9 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
                   {badgeMeta && (
                     <span
                       key={lastMove?.nonce}
-                      className="absolute top-0 right-0 translate-x-1/4 -translate-y-1/4 z-20 flex items-center justify-center w-6 h-6 sm:w-7 sm:h-7 rounded-full font-mono-chess font-bold text-[10px] sm:text-xs shadow-md border-2 border-[#0B0D14] pointer-events-none"
+                      className="badge-spring-pop absolute -top-1.5 -right-1.5 z-20 flex items-center justify-center w-6 h-6 sm:w-7 sm:h-7 rounded-full font-mono-chess font-bold text-[10px] sm:text-xs shadow-md border-2 border-[#0B0D14] pointer-events-none"
                       style={{
+                        animationDelay: lastMove?.isCheckmate ? '1800ms' : undefined,
                         backgroundColor: badgeMeta.bgColor,
                         color: badgeMeta.textColor,
                       }}
@@ -491,6 +532,9 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
               );
             }),
           )}
+
+          {/* Trails, dust and impact rings from useBoardMotion2D. React never touches its children. */}
+          <div ref={layerRef} aria-hidden="true" className="absolute inset-0 z-10 pointer-events-none" />
 
           {/* Endgame Dojo "Rule of the Square" Glowing Perimeter Border */}
           {ruleRect && (
