@@ -60,6 +60,15 @@ export interface AppModalSheetsProps {
   trialSealsRadarAndEval: boolean;
   savedGame: SavedGameState | null;
   matchHistory: MatchSummary[];
+  mistakesLeft: number;
+  reviewMistakes: number;
+  onPractiseMistakes: () => void;
+  onPractiseReviewMistakes: () => void;
+  liveError: string | null;
+  /** Name of the friend in an unfinished live game, empty if nobody joined yet, null if there is none. */
+  savedLiveFriend: string | null;
+  onStartLive: (color: Color) => Promise<void>;
+  onRejoinLive: () => void;
   moves: EvaluatedMove[];
   dailyPuzzle: TacticalPuzzle;
   dailySolvedToday: boolean;
@@ -151,6 +160,14 @@ export const AppModalSheets: React.FC<AppModalSheetsProps> = ({
   trialSealsRadarAndEval,
   savedGame,
   matchHistory,
+  mistakesLeft,
+  reviewMistakes,
+  onPractiseMistakes,
+  onPractiseReviewMistakes,
+  liveError,
+  savedLiveFriend,
+  onStartLive,
+  onRejoinLive,
   dailyPuzzle,
   dailySolvedToday,
   activeStreak,
@@ -259,6 +276,16 @@ export const AppModalSheets: React.FC<AppModalSheetsProps> = ({
         onToggleInstantPremoves={(val) => onUpdatePrefs({ instantPremoves: val })}
         touchMoveIronman={profile.preferences.touchMoveIronman}
         onToggleTouchMoveIronman={(val) => onUpdatePrefs({ touchMoveIronman: val })}
+        timeControl={profile.preferences.timeControl}
+        onChangeTimeControl={(timeControl) => onUpdatePrefs({ timeControl })}
+        liveTimeControl={profile.preferences.liveTimeControl}
+        onChangeLiveTimeControl={(liveTimeControl) => onUpdatePrefs({ liveTimeControl })}
+        liveError={liveError}
+        savedLiveFriend={savedLiveFriend}
+        onStartLive={() => onStartLive(playerColor)}
+        onRejoinLive={onRejoinLive}
+        mistakesLeft={mistakesLeft}
+        onPractiseMistakes={onPractiseMistakes}
         savedGame={savedGame}
         onStartMatch={onStartNewMatch}
         onStartTowerFloor={() => onStartTowerFloor(towerFloor, towerTrialEnabled)}
@@ -290,8 +317,13 @@ export const AppModalSheets: React.FC<AppModalSheetsProps> = ({
       bestStreak={profile.puzzleStats.bestStreak}
       totalSolved={profile.puzzleStats.solvedIds.length}
       totalPackCount={CURATED_PUZZLES.length}
+      mistakesLeft={mistakesLeft}
       onNextPractice={() => {
         if (!activePuzzle) return;
+        if (activePuzzle.mistake && mistakesLeft > 0) {
+          onPractiseMistakes();
+          return;
+        }
         const next = pickNextPracticePuzzle(profile.puzzleStats.solvedIds, activePuzzle.id);
         onLaunchPuzzle(next, next.id === dailyPuzzle.id);
       }}
@@ -495,6 +527,8 @@ export const AppModalSheets: React.FC<AppModalSheetsProps> = ({
         onOpenGrandPrix={onOpenGrandPrix}
         onSetReplayPly={onSetReplayPly}
         onWatchHighlightReel={onWatchHighlightReel}
+        mistakeCount={reviewMistakes}
+        onPractiseMistakes={onPractiseReviewMistakes}
         onPlayAgain={onStartNewMatch}
         onCloseReview={onCloseReview}
       />

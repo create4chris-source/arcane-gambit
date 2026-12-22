@@ -1,3 +1,4 @@
+import type { LiveSession } from '../live/game';
 import type {
   GuidedPlayMode,
   MatchSummary,
@@ -35,6 +36,8 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   instantPremoves: true,
   touchMoveIronman: false,
   guidedPlayMode: 'off',
+  timeControl: 'none',
+  liveTimeControl: '10+0',
 };
 
 export const DEFAULT_PUZZLE_STATS: PuzzleStats = {
@@ -64,6 +67,7 @@ export const DEFAULT_PROFILE: PlayerProfile = {
   grimoireProgress: {},
   grandPrix: null,
   grandPrixTrophies: 0,
+  practicedMistakes: [],
 };
 
 let dbPromise: Promise<IDBDatabase | null> | null = null;
@@ -174,6 +178,7 @@ export async function loadProfile(): Promise<PlayerProfile> {
       towerProgress: normalizeTowerProgress(DEFAULT_TOWER_PROGRESS),
       rivals: [],
       dojoProgress: {},
+      practicedMistakes: [],
     };
   }
   const normalizedTower = normalizeTowerProgress(stored.towerProgress);
@@ -232,6 +237,7 @@ export async function loadProfile(): Promise<PlayerProfile> {
     rivals: normalizeRivals(stored.rivals),
     dojoProgress: normalizeDojoProgress(stored.dojoProgress),
     grimoireProgress: normalizeGrimoireProgress(stored.grimoireProgress),
+    practicedMistakes: Array.isArray(stored.practicedMistakes) ? stored.practicedMistakes : [],
     grandPrix: normalizeGrandPrixState(stored.grandPrix),
     grandPrixTrophies:
       typeof stored.grandPrixTrophies === 'number' && stored.grandPrixTrophies >= 0
@@ -271,3 +277,7 @@ export async function saveMatchSummary(summary: MatchSummary): Promise<MatchSumm
   await kvSet('match_history', next);
   return next;
 }
+
+export const loadLiveSession = (): Promise<LiveSession | null> => kvGet<LiveSession>('live_session');
+export const saveLiveSession = (session: LiveSession): Promise<void> => kvSet('live_session', session);
+export const clearLiveSession = (): Promise<void> => kvDelete('live_session');

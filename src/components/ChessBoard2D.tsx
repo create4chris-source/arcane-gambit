@@ -1,5 +1,6 @@
 import React, { useRef } from 'react';
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
+import { describePiece, stepSquare } from '../chess/describe';
 import {
   CLASSIFICATION_META,
   type DojoCoachGuide,
@@ -274,8 +275,14 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
                   key={sq}
                   type="button"
                   onClick={() => onSquareClick(sq)}
-                  aria-label={`Square ${sq}${visiblePiece ? `, ${visiblePiece.color === 'w' ? 'White' : 'Black'} ${visiblePiece.type}` : isShrouded ? ', shrouded in mist' : ''}${isLegal ? ', legal move' : ''}${isTouchLocked ? ', touch-move locked' : ''}${isGuidedAura ? ', critical key piece' : ''}${isVoiceAmbiguous ? ', ambiguous voice candidate' : ''}${premoveRole ? `, premove ${premoveRole}` : ''}`}
+                  aria-label={`Square ${sq}${visiblePiece ? `, ${describePiece(visiblePiece)}` : isShrouded ? ', shrouded in mist' : ''}${isLegal ? ', legal move' : ''}${isTouchLocked ? ', touch-move locked' : ''}${isGuidedAura ? ', critical key piece' : ''}${isVoiceAmbiguous ? ', ambiguous voice candidate' : ''}${premoveRole ? `, premove ${premoveRole}` : ''}`}
                   data-square={sq}
+                  onKeyDown={(e) => {
+                    const next = stepSquare(sq, e.key, orientation);
+                    if (!next) return;
+                    e.preventDefault();
+                    document.querySelector<HTMLElement>(`[data-square="${next}"]`)?.focus();
+                  }}
                   data-shrouded={isShrouded ? 'true' : undefined}
                   data-touch-locked={isTouchLocked ? 'true' : undefined}
                   data-guided-aura={isGuidedAura ? 'true' : undefined}

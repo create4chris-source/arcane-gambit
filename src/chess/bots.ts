@@ -89,7 +89,7 @@ export const BOT_TIERS: BotTier[] = [
     useQuiescence: true,
     useOpeningBook: true,
     blunderChance: 0,
-    engine: { moveTimeMs: 700, human: { depth: 7, candidates: 6, temperatureCp: 38 } },
+    engine: { moveTimeMs: 700, human: { depth: 7, candidates: 6, temperatureCp: 48 } },
     noiseCp: 6,
     aggression: 0.85,
     description: 'Relentless positional pressure. Small inaccuracies pile up until the position gives way.',

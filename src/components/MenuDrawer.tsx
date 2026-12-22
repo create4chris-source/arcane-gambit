@@ -142,7 +142,9 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
   onOpenDnaDrawer,
 }) => {
   const [tab, setTab] = useState<(typeof MENU_TABS)[number]>('settings');
-  const [draftMode, setDraftMode] = useState<GameMode>(mode);
+  // A live game is started from the Rivals tab
+  const listedMode: GameMode = mode === 'live' ? 'whatsapp_rivalry' : mode;
+  const [draftMode, setDraftMode] = useState<GameMode>(listedMode);
   const [draftBotId, setDraftBotId] = useState<string>(botId);
   const [draftColor, setDraftColor] = useState<Color>(playerColor);
   const [draftTowerFloor, setDraftTowerFloor] = useState<number>(towerFloor);
@@ -184,7 +186,7 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
             onClick={() => {
               setTab(id);
               if (id === 'modes') {
-                setDraftMode(mode);
+                setDraftMode(listedMode);
                 setDraftBotId(botId);
                 setDraftColor(playerColor);
                 setDraftTowerFloor(towerFloor);
@@ -522,6 +524,7 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
             )}
 
             <div className="pt-2 border-t border-white/8 space-y-2.5">
+              {mode !== 'live' && (
               <button
                 type="button"
                 onClick={() => {
@@ -533,6 +536,7 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
                 <RefreshCw className="w-4 h-4" />
                 <span>Restart Match</span>
               </button>
+              )}
 
               <div className="grid grid-cols-2 gap-2.5">
                 <button
@@ -544,7 +548,7 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
                   className="ui-press min-h-[48px] px-3 rounded-xl bg-[#CA3431]/15 hover:bg-[#CA3431]/25 shadow-[0_0_0_1px_rgba(202,52,49,0.4)] text-[#FFB4B2] font-medium text-xs sm:text-sm flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <Flag className="w-4 h-4" />
-                  <span>End &amp; Review</span>
+                  <span>{mode === 'live' ? 'Resign' : 'End & Review'}</span>
                 </button>
 
                 <button

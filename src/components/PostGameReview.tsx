@@ -54,6 +54,8 @@ interface PostGameReviewProps {
   onOpenGrandPrix?: () => void;
   onSetReplayPly: (ply: number) => void;
   onWatchHighlightReel?: () => void;
+  mistakeCount: number;
+  onPractiseMistakes: () => void;
   onPlayAgain: () => void;
   onCloseReview: () => void;
 }
@@ -71,6 +73,8 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
   onOpenGrandPrix,
   onSetReplayPly,
   onWatchHighlightReel,
+  mistakeCount,
+  onPractiseMistakes,
   onPlayAgain,
   onCloseReview,
 }) => {
@@ -518,6 +522,18 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
               <span className="text-[12px] text-[#D4AF37] tabular-nums whitespace-nowrap shrink-0">
                 {highlightCount} {highlightCount === 1 ? 'moment' : 'moments'}
               </span>
+            </button>
+          )}
+
+          {mistakeCount > 0 && (
+            <button
+              type="button"
+              onClick={onPractiseMistakes}
+              data-testid="practise-review-mistakes"
+              className="ui-press w-full min-h-[44px] px-3.5 rounded-xl bg-[#1A1F2E] hover:bg-[#232A3E] ring-1 ring-[#34D399]/40 text-[#A7F3D0] text-[13px] font-semibold flex items-center justify-between gap-2 cursor-pointer"
+            >
+              <span className="truncate">Practise your mistakes from this game</span>
+              <span className="tabular-nums shrink-0">{mistakeCount}</span>
             </button>
           )}
 

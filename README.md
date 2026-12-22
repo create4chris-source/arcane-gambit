@@ -9,14 +9,18 @@ A wizard-themed chess game you can play in 3D or 2D, in the browser or installed
 - **3D and 2D boards.** The 3D board is built with Three.js, with procedural textures and several piece finishes.
 - **Six bot opponents from about 450 to 2500+ Elo.** Each has its own name and playing style, from Pip the Apprentice to Aurelius the Eternal. They play with Stockfish, which runs in a Web Worker so the board stays smooth while the bot thinks.
 - **A coach that talks in plain English.** It grades every move with Stockfish as you play it, from Brilliant to Blunder, says why, warns you about tactical threats and flags critical positions.
-- **Game modes:** a Tower climb, a Grand Prix, an Endgame Dojo, daily and practice puzzles, pass-and-play, and a rivalry mode you can play with a friend over WhatsApp.
+- **Live games with a friend.** Create an invite, send the link, and play at the same time. No account. Engine help is switched off for both of you until the game ends.
+- **Clocks** from 3 to 30 minutes for bot games, pass-and-play and live games.
+- **Practise your own mistakes.** Positions where you slipped come back as puzzles, and any good move solves them.
+- **Game modes:** a Tower climb, a Grand Prix, an Endgame Dojo, daily and practice puzzles, pass-and-play, and a turn-by-turn mode you can play with a friend over WhatsApp.
 - **Post-game review** with a highlight reel and shareable cards.
 - **Review games from other apps.** Paste a PGN from Chess.com or Lichess and get the same review, free and with no daily limit.
 - **Lite graphics** for older phones: a flat board that never loads the 3D code.
 - **Backup and restore.** Save your progress to a file and load it on another device.
 - **Update notes in the app.** You see what is new and choose when to restart.
 - **Voice commands** to make moves by speaking.
-- **Works offline.** It's a Progressive Web App you can install, and it saves your progress on the device. No account, no ads.
+- **Keyboard and screen reader support** on both boards, with moves read out as they are played.
+- **Works offline,** apart from live games. It's a Progressive Web App you can install, and it saves your progress on the device. No account, no ads.
 - **Procedural sound** made with the Web Audio API, so it needs no audio files.
 
 ## Tech stack
@@ -50,6 +54,17 @@ To pit two bots against each other and check their strength:
 npx tsx scripts/bot-match.ts scholar enchanter 30
 ```
 
+To measure every bot's rating against Stockfish's own rated levels (slow, let it run):
+
+```bash
+npx tsx scripts/calibrateBots.ts play 20 0 1 results.jsonl
+npx tsx scripts/calibrateBots.ts fit results.jsonl
+```
+
+### How live games connect
+
+There is no game server. Both phones connect to a few public [Nostr](https://nostr.com) relays, which pass messages along without storing them. Messages are encrypted with a key that exists only in the invite link. Every message carries the whole game, so lost messages and dropped connections repair themselves. The relays are run by volunteers; `npx tsx scripts/check-relays.ts` shows which ones are working.
+
 The game needs no API keys.
 
 ## Project structure
@@ -58,7 +73,8 @@ The game needs no API keys.
 src/
   chess/       engine, bots, evaluation, game modes, puzzles (with tests)
   components/  React UI: boards, docks, modals, overlays
-  hooks/       mode sessions, voice commands, PWA install
+  live/        live games: relay connection, game rules between two phones (with tests)
+  hooks/       mode sessions, clocks, voice commands, PWA install
   services/    audio, storage, themes, share-card export
   three/       3D piece geometry, materials, textures
 ```

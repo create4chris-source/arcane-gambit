@@ -1,6 +1,7 @@
 import type { Chess, Color, PieceSymbol, Square } from 'chess.js';
+import type { ClockTimes, TimeControlId } from './clock';
 
-export type GameMode = 'bot' | 'tower' | 'whatsapp_rivalry' | 'pass_and_play' | 'analysis';
+export type GameMode = 'bot' | 'tower' | 'whatsapp_rivalry' | 'pass_and_play' | 'analysis' | 'live';
 
 export type ThemeId = 'gothic' | 'ice' | 'cardboard';
 
@@ -351,6 +352,8 @@ export interface SavedGameState {
   rivalryLastMoveTs?: number;
   ironmanTouchMove?: boolean;
   rewindUsed?: boolean;
+  timeControl?: TimeControlId;
+  clock?: ClockTimes;
 }
 
 export interface UserPreferences {
@@ -365,6 +368,8 @@ export interface UserPreferences {
   instantPremoves: boolean;
   touchMoveIronman: boolean;
   guidedPlayMode: GuidedPlayMode;
+  timeControl: TimeControlId;
+  liveTimeControl: TimeControlId;
 }
 
 export interface TowerProgress {
@@ -392,6 +397,8 @@ export interface TacticalPuzzle {
   setupMoveUci?: string; // Optional opponent blunder played on entry for context
   solutionUci: string[]; // Alternating: [playerMove1, opponentReply1, playerMove2, ...]
   explanation: string;
+  /** Set when the position comes from the player's own game: the move they played there. */
+  mistake?: { uci: string; san: string };
 }
 
 export interface RivalProfile {
@@ -593,6 +600,8 @@ export interface PlayerProfile {
   grimoireProgress: GrimoireProgress;
   grandPrix: GrandPrixState | null;
   grandPrixTrophies: number;
+  /** Mistakes from the player's own games that they have since solved. */
+  practicedMistakes: string[];
 }
 
 export interface WorkerBestMoveRequest {

@@ -1,0 +1,568 @@
+import { Chess, type Color } from 'chess.js';
+import { canWinOnTime, getTimeControl, isClockRunning, type TimeControlId } from '../chess/clock';
+import type { Transport } from './relay';
+
+export type LiveEndReason =
+  | 'checkmate'
+  | 'stalemate'
+  | 'repetition'
+  | 'material'
+  | 'fifty'
+  | 'time'
+  | 'resign'
+  | 'agreed'
+  | 'left';
+
+export interface LiveEnd {
+  winner: Color | null;
+  reason: LiveEndReason;
+}
+
+export type LivePhase = 'waiting' | 'joining' | 'playing' | 'over' | 'full';
+
+/** Everything needed to pick a game up again after the app was closed. */
+export interface LiveSession {
+  secret: string;
+  role: 'host' | 'guest';
+  myId: string;
+  myName: string;
+  friendId: string | null;
+  friendName: string;
+  hostColor: Color;
+  timeControl: TimeControlId;
+  gameNumber: number;
+  moves: string[];
+  clock: { w: number; b: number };
+  /** When the side to move started thinking, on this phone's clock. */
+  turnStartedAt: number;
+  end: LiveEnd | null;
+  updatedAt: number;
+}
+
+export interface LiveSnapshot {
+  phase: LivePhase;
+  myColor: Color;
+  myName: string;
+  friendName: string;
+  gameNumber: number;
+  moves: string[];
+  timeControl: TimeControlId;
+  end: LiveEnd | null;
+  /** Whether this phone has reached any relay. */
+  connected: boolean;
+  friendOnline: boolean;
+  /** Set once the friend has been gone long enough to end the game without them. */
+  canClaimWin: boolean;
+  drawOffer: 'mine' | 'theirs' | null;
+  rematch: 'mine' | 'theirs' | null;
+}
+
+/** Every message carries the sender's whole view of the game, so lost messages never matter. */
+interface Message {
+  v: 1;
+  from: string;
+  n: number;
+  name: string;
+  /** Host only: which guest has the seat, and the settings of the game. */
+  guest?: string | null;
+  hostColor?: Color;
+  tc?: TimeControlId;
+  game: number;
+  moves: string[];
+  clock: [number, number];
+  end: LiveEnd | null;
+  draw: boolean;
+  rematch: boolean;
+}
+
+const HEARTBEAT_MS = 12_000;
+const HELLO_MS = 2500;
+const RESEND_GAP_MS = 300;
+const OFFLINE_AFTER_MS = 32_000;
+const CLAIM_AFTER_MS = 60_000;
+/** Without a clock there is no hurry, so a friend who steps away gets longer. */
+const CLAIM_AFTER_UNTIMED_MS = 300_000;
+/** Time a move may still be on its way after the friend's clock reads zero. */
+const FLAG_GRACE_MS = 8000;
+const MAX_PLIES = 600;
+
+const END_REASONS: LiveEndReason[] = [
+  'checkmate', 'stalemate', 'repetition', 'material', 'fifty', 'time', 'resign', 'agreed', 'left',
+];
+const other = (color: Color): Color => (color === 'w' ? 'b' : 'w');
+const isColor = (value: unknown): value is Color => value === 'w' || value === 'b';
+const cleanName = (value: unknown, fallback: string): string =>
+  (typeof value === 'string' ? value.replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, 28) : '') || fallback;
+
+function parseEnd(value: unknown): LiveEnd | null {
+  const end = value as LiveEnd | null | undefined;
+  if (!end || typeof end !== 'object' || !END_REASONS.includes(end.reason)) return null;
+  return { winner: isColor(end.winner) ? end.winner : null, reason: end.reason };
+}
+
+function parseMessage(text: string): Message | null {
+  let raw: Record<string, unknown>;
+  try {
+    raw = JSON.parse(text) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+  if (!raw || raw.v !== 1 || typeof raw.from !== 'string' || typeof raw.n !== 'number') return null;
+  if (!Array.isArray(raw.moves) || raw.moves.length > MAX_PLIES) return null;
+  if (!raw.moves.every((m) => typeof m === 'string' && /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(m))) return null;
+  const clock = Array.isArray(raw.clock) ? raw.clock.map(Number) : [];
+  return {
+    v: 1,
+    from: raw.from,
+    n: raw.n,
+    name: cleanName(raw.name, 'Friend'),
+    guest: typeof raw.guest === 'string' ? raw.guest : null,
+    hostColor: isColor(raw.hostColor) ? raw.hostColor : undefined,
+    tc: (getTimeControl(raw.tc)?.id ?? 'none') as TimeControlId,
+    game: typeof raw.game === 'number' ? raw.game : 0,
+    moves: raw.moves as string[],
+    clock: [Number.isFinite(clock[0]) ? clock[0] : 0, Number.isFinite(clock[1]) ? clock[1] : 0],
+    end: parseEnd(raw.end),
+    draw: raw.draw === true,
+    rematch: raw.rematch === true,
+  };
+}
+
+export function createHostSession(
+  secret: string,
+  options: { name: string; color: Color; timeControl: TimeControlId },
+): LiveSession {
+  return newSession(secret, 'host', options.name, options.color, options.timeControl);
+}
+
+export function createGuestSession(secret: string, name: string): LiveSession {
+  return newSession(secret, 'guest', name, 'w', 'none');
+}
+
+function newSession(
+  secret: string,
+  role: LiveSession['role'],
+  name: string,
+  hostColor: Color,
+  timeControl: TimeControlId,
+): LiveSession {
+  const base = getTimeControl(timeControl)?.baseMs ?? 0;
+  return {
+    secret,
+    role,
+    myId: Math.random().toString(36).slice(2, 12),
+    myName: cleanName(name, 'Player'),
+    friendId: null,
+    friendName: 'Friend',
+    hostColor,
+    timeControl,
+    gameNumber: 0,
+    moves: [],
+    clock: { w: base, b: base },
+    turnStartedAt: Date.now(),
+    end: null,
+    updatedAt: Date.now(),
+  };
+}
+
+/** One seat in a live game. Two of these, joined by a transport, keep each other in step. */
+export class LiveGame {
+  private chess = new Chess();
+  private snapshot: LiveSnapshot;
+  private listeners = new Set<() => void>();
+  private timer: ReturnType<typeof setInterval>;
+  private resendTimer: ReturnType<typeof setTimeout> | null = null;
+  private connected = 0;
+  private lastHeardAt = 0;
+  private lastSentAt = 0;
+  private sentCount = 0;
+  private friendCount = 0;
+  private full = false;
+  private myDraw = false;
+  private theirDraw = false;
+  private myRematch = false;
+  private theirRematch = false;
+  /** After a restart the friend may hold moves of mine that this phone did not get to save. */
+  private restored: boolean;
+
+  constructor(
+    private session: LiveSession,
+    private readonly transport: Transport,
+    private readonly persist: (session: LiveSession) => void = () => {},
+  ) {
+    this.restored = session.moves.length > 0;
+    this.lastHeardAt = Date.now();
+    this.rebuild();
+    this.snapshot = this.describe();
+    transport.onMessage((text) => this.receive(text));
+    transport.onStatus((connected) => {
+      const gained = connected > this.connected;
+      this.connected = connected;
+      if (gained) this.send();
+      this.publish();
+    });
+    this.timer = setInterval(() => this.tick(), 500);
+    this.persist(this.session);
+    this.send();
+  }
+
+  subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  };
+
+  getSnapshot = (): LiveSnapshot => this.snapshot;
+
+  get myColor(): Color {
+    return this.session.role === 'host' ? this.session.hostColor : other(this.session.hostColor);
+  }
+
+  /** Milliseconds left for a side right now. */
+  timeLeft(color: Color): number {
+    const { clock, turnStartedAt, moves, end } = this.session;
+    const ticking =
+      !end && this.session.gameNumber > 0 && isClockRunning(moves.length) && this.chess.turn() === color;
+    return Math.max(0, clock[color] - (ticking ? Date.now() - turnStartedAt : 0));
+  }
+
+  /** Plays my move. Returns false when it is not my turn or the move is illegal. */
+  play(uci: string): boolean {
+    if (this.snapshot.phase !== 'playing' || this.chess.turn() !== this.myColor) return false;
+    const left = this.timeLeft(this.myColor);
+    if (getTimeControl(this.session.timeControl) && left <= 0) return false;
+    if (!this.push(uci)) return false;
+    this.stopTurn(this.myColor, left);
+    this.changed();
+    return true;
+  }
+
+  resign(): void {
+    this.finish({ winner: other(this.myColor), reason: 'resign' });
+  }
+
+  /** Offers a draw, or accepts the friend's offer. */
+  offerDraw(): void {
+    if (this.snapshot.phase !== 'playing') return;
+    if (this.theirDraw) {
+      this.finish({ winner: null, reason: 'agreed' });
+      return;
+    }
+    this.myDraw = true;
+    this.changed();
+  }
+
+  declineDraw(): void {
+    this.theirDraw = false;
+    this.changed();
+  }
+
+  claimWin(): void {
+    if (this.snapshot.canClaimWin) this.finish({ winner: this.myColor, reason: 'left' });
+  }
+
+  requestRematch(): void {
+    if (!this.session.end) return;
+    this.myRematch = true;
+    this.startRematchIfReady();
+    this.changed();
+  }
+
+  wake(): void {
+    this.transport.wake();
+    this.send();
+  }
+
+  close(): void {
+    clearInterval(this.timer);
+    if (this.resendTimer) clearTimeout(this.resendTimer);
+    this.listeners.clear();
+    this.transport.close();
+  }
+
+  private rebuild(): void {
+    this.chess = new Chess();
+    const valid: string[] = [];
+    for (const uci of this.session.moves) {
+      try {
+        this.chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+        valid.push(uci);
+      } catch {
+        break;
+      }
+    }
+    this.session.moves = valid;
+  }
+
+  private push(uci: string): boolean {
+    let played: string;
+    try {
+      played = this.chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }).lan;
+    } catch {
+      return false;
+    }
+    this.session.moves = [...this.session.moves, played];
+    this.myDraw = false;
+    this.theirDraw = false;
+    if (this.chess.isGameOver() && !this.session.end) this.session.end = this.boardEnd();
+    return true;
+  }
+
+  private boardEnd(): LiveEnd {
+    if (this.chess.isCheckmate()) return { winner: other(this.chess.turn()), reason: 'checkmate' };
+    if (this.chess.isStalemate()) return { winner: null, reason: 'stalemate' };
+    if (this.chess.isThreefoldRepetition()) return { winner: null, reason: 'repetition' };
+    if (this.chess.isInsufficientMaterial()) return { winner: null, reason: 'material' };
+    return { winner: null, reason: 'fifty' };
+  }
+
+  /** Stores what the mover has left and starts the other side's turn. */
+  private stopTurn(mover: Color, left: number): void {
+    const control = getTimeControl(this.session.timeControl);
+    const bonus = control && this.session.moves.length > 2 ? control.incrementMs : 0;
+    this.session.clock = { ...this.session.clock, [mover]: left + bonus };
+    this.session.turnStartedAt = Date.now();
+  }
+
+  private finish(end: LiveEnd): void {
+    if (this.snapshot.phase !== 'playing' || this.session.end) return;
+    const turn = this.chess.turn();
+    this.session.clock = { ...this.session.clock, [turn]: this.timeLeft(turn) };
+    this.session.end = end;
+    this.myDraw = false;
+    this.theirDraw = false;
+    this.changed();
+  }
+
+  private startGame(gameNumber: number, hostColor: Color, timeControl: TimeControlId): void {
+    const base = getTimeControl(timeControl)?.baseMs ?? 0;
+    Object.assign(this.session, {
+      gameNumber,
+      hostColor,
+      timeControl,
+      moves: [],
+      clock: { w: base, b: base },
+      turnStartedAt: Date.now(),
+      end: null,
+    });
+    this.chess = new Chess();
+    this.myDraw = this.theirDraw = this.myRematch = this.theirRematch = false;
+    this.restored = false;
+  }
+
+  private startRematchIfReady(): void {
+    if (this.session.role !== 'host' || !this.myRematch || !this.theirRematch) return;
+    this.startGame(this.session.gameNumber + 1, other(this.session.hostColor), this.session.timeControl);
+  }
+
+  private receive(text: string): void {
+    const message = parseMessage(text);
+    if (!message || message.from === this.session.myId) return;
+    const isHost = this.session.role === 'host';
+
+    if (isHost) {
+      if (!this.session.friendId) {
+        this.session.friendId = message.from;
+        this.session.friendName = message.name;
+        this.startGame(1, this.session.hostColor, this.session.timeControl);
+        this.heard(message);
+        this.changed();
+        return;
+      }
+      if (message.from !== this.session.friendId) {
+        this.resendSoon(); // tells an extra visitor that the seat is taken
+        return;
+      }
+    } else {
+      if (!message.guest) return;
+      if (message.guest !== this.session.myId) {
+        if (!this.session.friendId) {
+          this.full = true;
+          this.publish();
+        }
+        return;
+      }
+      if (this.session.friendId && message.from !== this.session.friendId) return;
+    }
+    if (message.n <= this.friendCount) return; // arrived late, something newer is already in
+    this.heard(message);
+
+    let updated = false;
+    if (!isHost && message.game > this.session.gameNumber && message.hostColor) {
+      this.session.friendId = message.from;
+      this.startGame(message.game, message.hostColor, message.tc ?? 'none');
+      updated = true;
+    }
+    if (message.game === this.session.gameNumber) {
+      updated = this.merge(message) || updated;
+    }
+    if (updated) {
+      this.changed();
+      return;
+    }
+    // The friend missed something: send my view again
+    const behind =
+      message.game < this.session.gameNumber ||
+      message.moves.length < this.session.moves.length ||
+      (!message.end && Boolean(this.session.end));
+    if (behind) this.resendSoon();
+    this.publish();
+  }
+
+  /** Answers a friend who is behind, at most a few times a second. */
+  private resendSoon(): void {
+    this.resendTimer ??= setTimeout(
+      () => {
+        this.resendTimer = null;
+        this.send();
+      },
+      Math.max(0, RESEND_GAP_MS - (Date.now() - this.lastSentAt)),
+    );
+  }
+
+  private heard(message: Message): void {
+    this.lastHeardAt = Date.now();
+    this.friendCount = message.n;
+    this.session.friendName = message.name;
+  }
+
+  /** Takes over what is new in the friend's view of this same game. */
+  private merge(message: Message): boolean {
+    let updated = false;
+    const mine = this.session.moves;
+    const isContinuation = mine.every((m, i) => message.moves[i] === m);
+    if (!this.session.end && isContinuation && message.moves.length > mine.length) {
+      const extra = message.moves.slice(mine.length);
+      const friendsTurn = this.chess.turn() !== this.myColor;
+      // The friend may only add their own move, except to a phone that lost its latest moves
+      if ((extra.length === 1 && friendsTurn) || this.restored) {
+        for (const uci of extra) {
+          if (!this.push(uci)) break;
+          updated = true;
+        }
+        if (updated) {
+          const friend = other(this.myColor);
+          this.session.clock = {
+            ...this.session.clock,
+            [friend]: Math.max(0, message.clock[friend === 'w' ? 0 : 1]),
+          };
+          this.session.turnStartedAt = Date.now();
+        }
+      }
+    }
+    this.restored = false;
+
+    if (message.end && !this.session.end) {
+      const turn = this.chess.turn();
+      this.session.clock = { ...this.session.clock, [turn]: this.timeLeft(turn) };
+      this.session.end = message.end;
+      updated = true;
+    }
+    if (!this.session.end && message.moves.length === this.session.moves.length) {
+      if (message.draw !== this.theirDraw) {
+        this.theirDraw = message.draw;
+        updated = true;
+      }
+      if (this.theirDraw && this.myDraw) {
+        this.session.end = { winner: null, reason: 'agreed' };
+        updated = true;
+      }
+    }
+    if (this.session.end && message.rematch !== this.theirRematch) {
+      this.theirRematch = message.rematch;
+      this.startRematchIfReady();
+      updated = true;
+    }
+    return updated;
+  }
+
+  private tick(): void {
+    const { phase } = this.snapshot;
+    const quiet = Date.now() - this.lastSentAt;
+    if (phase === 'joining' ? quiet > HELLO_MS : (phase === 'playing' || phase === 'over') && quiet > HEARTBEAT_MS) {
+      this.send();
+    }
+    if (phase === 'playing' && getTimeControl(this.session.timeControl) && isClockRunning(this.session.moves.length)) {
+      if (this.chess.turn() === this.myColor && this.timeLeft(this.myColor) <= 0) {
+        const friend = other(this.myColor);
+        this.finish({ winner: canWinOnTime(this.chess.fen(), friend) ? friend : null, reason: 'time' });
+        return;
+      }
+    }
+    this.publish();
+  }
+
+  private changed(): void {
+    this.session.updatedAt = Date.now();
+    this.publish();
+    this.persist(this.session);
+    this.send();
+  }
+
+  private send(): void {
+    if (this.full) return;
+    this.lastSentAt = Date.now();
+    this.sentCount = Math.max(this.sentCount + 1, Date.now());
+    const s = this.session;
+    const message: Message = {
+      v: 1,
+      from: s.myId,
+      n: this.sentCount,
+      name: s.myName === 'You' ? '' : s.myName, // the friend's phone then shows "Friend"
+      ...(s.role === 'host' ? { guest: s.friendId, hostColor: s.hostColor, tc: s.timeControl } : {}),
+      game: s.gameNumber,
+      moves: s.moves,
+      clock: [Math.round(s.clock.w), Math.round(s.clock.b)],
+      end: s.end,
+      draw: this.myDraw,
+      rematch: this.myRematch,
+    };
+    this.transport.send(JSON.stringify(message));
+  }
+
+  private describe(): LiveSnapshot {
+    const s = this.session;
+    const silentFor = Date.now() - this.lastHeardAt;
+    const phase: LivePhase = this.full
+      ? 'full'
+      : s.gameNumber === 0
+        ? s.role === 'host'
+          ? 'waiting'
+          : 'joining'
+        : s.end
+          ? 'over'
+          : 'playing';
+    const friend = other(this.myColor);
+    const timed = Boolean(getTimeControl(s.timeControl));
+    const friendFlagged =
+      timed &&
+      isClockRunning(s.moves.length) &&
+      this.chess.turn() === friend &&
+      Date.now() - s.turnStartedAt > s.clock[friend] + FLAG_GRACE_MS;
+    return {
+      phase,
+      myColor: this.myColor,
+      myName: s.myName,
+      friendName: s.friendName,
+      gameNumber: s.gameNumber,
+      moves: s.moves,
+      timeControl: s.timeControl,
+      end: s.end,
+      connected: this.connected > 0,
+      friendOnline: silentFor < OFFLINE_AFTER_MS,
+      canClaimWin: phase === 'playing' && this.connected > 0 && (silentFor > (timed ? CLAIM_AFTER_MS : CLAIM_AFTER_UNTIMED_MS) || friendFlagged),
+      drawOffer: this.theirDraw ? 'theirs' : this.myDraw ? 'mine' : null,
+      rematch: this.myRematch ? 'mine' : this.theirRematch ? 'theirs' : null,
+    };
+  }
+
+  private publish(): void {
+    const next = this.describe();
+    const previous = this.snapshot;
+    const same = (Object.keys(next) as (keyof LiveSnapshot)[]).every((key) => next[key] === previous[key]);
+    if (same) return;
+    this.snapshot = next;
+    for (const listener of [...this.listeners]) listener();
+  }
+}

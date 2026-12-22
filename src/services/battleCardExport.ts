@@ -330,7 +330,7 @@ export function renderWhatsAppBattleCardCanvas(
         ? `GP Rd ${summary.grandPrixRound}`
         : summary.towerFloor
           ? `Floor ${summary.towerFloor}`
-          : summary.mode === 'whatsapp_rivalry'
+          : summary.mode === 'whatsapp_rivalry' || summary.mode === 'live'
             ? 'Rivalry'
             : 'Duel',
       sub: summary.grandPrixWonTournament

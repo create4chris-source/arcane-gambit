@@ -1,5 +1,6 @@
 import { useCallback, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
 import { Chess, type Color, type Square } from 'chess.js';
+import type { ClockTimes, TimeControlId } from '../chess/clock';
 import type { DnaTargetAction } from '../chess/dna';
 import { CURATED_PUZZLES, pickNextPracticePuzzle } from '../chess/puzzles';
 import { extractCompactMovetext, sanitizePlayerName, upsertRivalProfile } from '../chess/rivalry';
@@ -85,6 +86,8 @@ export interface UseModeLaunchersParams {
     currentMoves: EvaluatedMove[],
     overrides?: { mode?: GameMode; botId?: string; playerColor?: Color },
   ) => Promise<void>;
+  resetClock: (id: TimeControlId | undefined, saved?: { times?: ClockTimes; plies: number }) => void;
+  clockForSave: (plies: number) => Pick<SavedGameState, 'timeControl' | 'clock'>;
 }
 
 export function useModeLaunchers({
@@ -150,6 +153,8 @@ export function useModeLaunchers({
   onClearCompetitiveState,
   onRestoreIronman,
   triggerBotTurn,
+  resetClock,
+  clockForSave,
 }: UseModeLaunchersParams) {
   // Start a fresh match
   const handleStartNewMatch = useCallback(() => {
@@ -183,6 +188,7 @@ export function useModeLaunchers({
     const fresh = new Chess();
     chessRef.current = fresh;
     setTowerClockMs(null);
+    resetClock(mode === 'analysis' ? 'none' : profile.preferences.timeControl);
     setFen(fresh.fen());
     setMoves([]);
     setOpeningName('');
@@ -244,6 +250,8 @@ export function useModeLaunchers({
     towerFloor,
     towerTrialEnabled,
     triggerBotTurn,
+    resetClock,
+    profile.preferences.timeControl,
   ]);
 
   // Switch Game Mode / Bot Tier / Color directly from the in-game Modes Bottom Sheet
@@ -260,6 +268,7 @@ export function useModeLaunchers({
       setBotId(nextBotId);
       setPlayerColor(nextColor);
       setTowerClockMs(null);
+      resetClock(nextMode === 'analysis' ? 'none' : profile.preferences.timeControl);
       setFen(fresh.fen());
       setMoves([]);
       setOpeningName('');
@@ -320,6 +329,8 @@ export function useModeLaunchers({
       onClearCompetitiveState,
       onRestoreIronman,
       triggerBotTurn,
+      resetClock,
+      profile.preferences.timeControl,
     ],
   );
 
@@ -401,6 +412,7 @@ export function useModeLaunchers({
         ? savedGame.playerColor
         : restored.turn(),
     );
+    resetClock(savedGame.timeControl, { times: savedGame.clock, plies: savedGame.moves.length });
     setFen(restored.fen());
     setMoves(savedGame.moves);
     setOpeningName(savedGame.openingName);
@@ -464,6 +476,8 @@ export function useModeLaunchers({
     onClearCompetitiveState,
     onRestoreIronman,
     triggerBotTurn,
+    resetClock,
+    profile.preferences.timeControl,
   ]);
 
   // Undo / Time-Turner Rewind
@@ -553,6 +567,7 @@ export function useModeLaunchers({
           mode === 'whatsapp_rivalry' || mode === 'pass_and_play' ? rivalryBlackName : undefined,
         rivalryMatchId: mode === 'whatsapp_rivalry' ? rivalryMatchId : undefined,
         rivalryLastMoveTs: mode === 'whatsapp_rivalry' ? rivalryLastMoveTs : undefined,
+        ...clockForSave(remaining.length),
       };
       saveActiveGame(payload).catch(() => {});
       setSavedGame(payload);
@@ -591,6 +606,7 @@ export function useModeLaunchers({
     towerTrialEnabled,
     trialDisablesRewind,
     onClearCompetitiveState,
+    clockForSave,
   ]);
 
   return {

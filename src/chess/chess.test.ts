@@ -505,6 +505,8 @@ function makeTestProfile(): PlayerProfile {
       instantPremoves: true,
       touchMoveIronman: false,
       guidedPlayMode: 'off',
+      timeControl: 'none',
+      liveTimeControl: '10+0',
     },
     puzzleStats: {
       currentStreak: 0,
@@ -519,6 +521,7 @@ function makeTestProfile(): PlayerProfile {
     grimoireProgress: {},
     grandPrix: null,
     grandPrixTrophies: 0,
+    practicedMistakes: [],
   };
 }
 

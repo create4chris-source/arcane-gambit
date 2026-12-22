@@ -40,14 +40,27 @@ import {
   getTowerFloor,
   TOWER_FLOORS,
 } from '../chess/tower';
+import type { TimeControlId } from '../chess/clock';
 import type { GameMode, PlayerProfile, SavedGameState, TacticalPuzzle } from '../chess/types';
 import { useAnimatedPresence } from '../hooks/useAnimatedPresence';
 import { usePWAInstall } from '../hooks/usePWAInstall';
+import { LivePlayCard } from './LivePanels';
+import { TimeControlPicker } from './TimeControlPicker';
 import { RivalryScoreboard } from './RivalryScoreboard';
 import { UpdateNotice } from './UpdateNotice';
 import { ArcaneTitleCrest, WizardAvatar } from './WizardAvatar';
 
 interface TitleScreenProps {
+  timeControl: TimeControlId;
+  onChangeTimeControl: (id: TimeControlId) => void;
+  liveTimeControl: TimeControlId;
+  onChangeLiveTimeControl: (id: TimeControlId) => void;
+  liveError: string | null;
+  savedLiveFriend: string | null;
+  onStartLive: () => Promise<void>;
+  onRejoinLive: () => void;
+  mistakesLeft: number;
+  onPractiseMistakes: () => void;
   profile: PlayerProfile;
   selectedMode: GameMode;
   onSelectMode: (mode: GameMode) => void;
@@ -95,6 +108,16 @@ const MODE_TABS = [
 ] as const;
 
 export const TitleScreen: React.FC<TitleScreenProps> = ({
+  timeControl,
+  onChangeTimeControl,
+  liveTimeControl,
+  onChangeLiveTimeControl,
+  liveError,
+  savedLiveFriend,
+  onStartLive,
+  onRejoinLive,
+  mistakesLeft,
+  onPractiseMistakes,
   profile,
   selectedMode,
   onSelectMode,
@@ -356,6 +379,18 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           <span>Dojo</span>
         </button>
       </div>
+
+      {mistakesLeft > 0 && (
+        <button
+          type="button"
+          onClick={onPractiseMistakes}
+          data-testid={`${variant}-practise-mistakes`}
+          className="ui-press mt-2 w-full min-h-[44px] px-3 rounded-xl bg-[#1B2133] hover:bg-[#232B42] ring-1 ring-[#34D399]/35 text-[#F4EFE6] text-[13px] font-semibold flex items-center justify-between gap-2 cursor-pointer"
+        >
+          <span className="truncate">Practise your own mistakes</span>
+          <span className="tabular-nums text-[#34D399] shrink-0">{mistakesLeft} to fix</span>
+        </button>
+      )}
     </div>
   );
 
@@ -489,8 +524,34 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
       </div>
 
       {renderCompetitiveOptionsRow('bot')}
+      <TimeControlPicker value={timeControl} onChange={onChangeTimeControl} testId="setup-clock" />
     </div>
   );
+
+  const renderLiveCard = (variant: 'mobile' | 'desktop') => (
+    <LivePlayCard
+      timeControl={liveTimeControl}
+      onChangeTimeControl={onChangeLiveTimeControl}
+      onCreate={onStartLive}
+      error={liveError}
+      testId={`${variant}-live`}
+    />
+  );
+
+  const renderRejoinLive = (variant: 'mobile' | 'desktop') =>
+    savedLiveFriend !== null && (
+      <button
+        type="button"
+        onClick={onRejoinLive}
+        data-testid={`${variant}-rejoin-live`}
+        className="ui-press w-full min-h-[44px] px-4 rounded-xl bg-[#141824] hover:bg-[#1B2133] ring-1 ring-[#34D399]/45 text-[#F4EFE6] font-medium text-[14px] flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+      >
+        <span aria-hidden="true" className="w-2 h-2 rounded-full bg-[#34D399] shrink-0" />
+        <span className="truncate">
+          {savedLiveFriend ? `Go back to your live game with ${savedLiveFriend}` : 'Go back to your live invite'}
+        </span>
+      </button>
+    );
 
   return (
     <div
@@ -871,10 +932,10 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               >
                 <div>
                   <h2 className="text-[18px] font-semibold text-[#F4EFE6] leading-snug">
-                    WhatsApp Rivalry
+                    Play a Friend
                   </h2>
                   <p className="mt-1 text-[13px] text-[#9AA3B5] leading-relaxed">
-                    Play Move 1 and share the link on WhatsApp. Your friend watches your move animate and sends back their reply.
+                    Play live together, or take turns over WhatsApp whenever you each have a minute.
                   </p>
                 </div>
 
@@ -932,6 +993,8 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                   })}
                 </div>
 
+                {renderLiveCard('mobile')}
+
                 <RivalryScoreboard
                   rivals={profile.rivals}
                   friendName={friendName}
@@ -979,6 +1042,8 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                   </label>
                 </div>
 
+                <TimeControlPicker value={timeControl} onChange={onChangeTimeControl} testId="pass-clock" />
+
                 <RivalryScoreboard
                   rivals={profile.rivals}
                   friendName={friendName}
@@ -1004,6 +1069,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
 
           {/* Sticky Bottom Thumb-Zone Footer (padded with env(safe-area-inset-bottom)) */}
           <div className="shrink-0 px-4 pt-2.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] bg-[#0B0D14] border-t border-white/[0.08] flex flex-col gap-2">
+            {renderRejoinLive('mobile')}
             {savedGame && (
               <button
                 type="button"
@@ -1081,6 +1147,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               </button>
             )}
 
+            {renderRejoinLive('desktop')}
             {savedGame && (
               <button
                 type="button"
@@ -1329,10 +1396,10 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             <div className="space-y-4" data-testid="desktop-whatsapp-panel">
               <div>
                 <h2 className="text-[18px] font-semibold text-[#F4EFE6]">
-                  WhatsApp Rivalry
+                  Play a Friend
                 </h2>
                 <p className="mt-1 text-[13px] text-[#9AA3B5] leading-relaxed">
-                  Serverless async chess encoded right inside a shareable match link. Make Move 1, send on WhatsApp, and watch each reply animate with move ratings.
+                  Play live together, or take turns over WhatsApp whenever you each have a minute.
                 </p>
               </div>
 
@@ -1392,6 +1459,8 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 </div>
               </div>
 
+              {renderLiveCard('desktop')}
+
               <RivalryScoreboard
                 rivals={profile.rivals}
                 friendName={friendName}
@@ -1432,6 +1501,8 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                   />
                 </label>
               </div>
+
+              <TimeControlPicker value={timeControl} onChange={onChangeTimeControl} testId="desktop-pass-clock" />
 
               <RivalryScoreboard
                 rivals={profile.rivals}

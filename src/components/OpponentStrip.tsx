@@ -112,7 +112,7 @@ export const OpponentStrip: React.FC<OpponentStripProps> = ({
   const displayName =
     isVsBot
       ? bot.title
-      : mode === 'whatsapp_rivalry' || mode === 'pass_and_play'
+      : mode === 'whatsapp_rivalry' || mode === 'pass_and_play' || mode === 'live'
         ? topColor === 'b'
           ? blackName || 'Black Player'
           : whiteName || 'White Player'
@@ -135,7 +135,7 @@ export const OpponentStrip: React.FC<OpponentStripProps> = ({
           <div className="w-9 h-9 rounded-full bg-[#141824] ring-1 ring-[#D4AF37]/30 flex items-center justify-center shrink-0">
             {mode === 'whatsapp_rivalry' ? (
               <MessageCircle className="w-4 h-4 text-[#D4AF37]" />
-            ) : mode === 'pass_and_play' ? (
+            ) : mode === 'pass_and_play' || mode === 'live' ? (
               <Users className="w-4 h-4 text-[#D4AF37]" />
             ) : (
               <Microscope className="w-4 h-4 text-[#D4AF37]" />

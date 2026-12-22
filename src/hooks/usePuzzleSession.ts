@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
+import { useCallback, useMemo, useRef, useState, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
 import { detectSacrifice } from '../chess/classify';
 import {
@@ -17,6 +17,7 @@ import type {
   TacticalPuzzle,
 } from '../chess/types';
 import type { PuzzleFeedbackStatus } from '../components/PuzzleBanner';
+import { engineClient } from '../chess/engineClient';
 import { audioEngine } from '../services/audio';
 import { saveProfile } from '../services/storage';
 
@@ -65,6 +66,11 @@ export function usePuzzleSession({
   const dailyPuzzle = useMemo(() => getDailyPuzzleForDate(todayKey), [todayKey]);
 
   const [activePuzzle, setActivePuzzle] = useState<TacticalPuzzle | null>(null);
+  const activePuzzleRef = useRef<TacticalPuzzle | null>(null);
+  activePuzzleRef.current = activePuzzle;
+  const attemptRef = useRef<(from: Square, to: Square, promotion?: PieceSymbol, isKnownGood?: boolean) => void>(
+    () => {},
+  );
   const [isDailySession, setIsDailySession] = useState<boolean>(false);
   const [puzzlePlayerColor, setPuzzlePlayerColor] = useState<Color>('w');
   const [puzzleStepIndex, setPuzzleStepIndex] = useState<number>(0);
@@ -145,10 +151,48 @@ export function usePuzzleSession({
     ],
   );
 
+  /** Any sound move solves one of the player's own positions, not only the engine's first choice. */
+  const gradeOwnMistake = useCallback(
+    async (from: Square, to: Square, promotion?: PieceSymbol) => {
+      const fenBefore = chessRef.current.fen();
+      const trial = new Chess(fenBefore);
+      let san: string;
+      let uci: string;
+      try {
+        const move = trial.move({ from, to, promotion });
+        san = move.san;
+        uci = move.lan;
+      } catch {
+        return;
+      }
+      const sid = gameSessionIdRef.current;
+      const reject = (note: string) => {
+        audioEngine.playBlunder();
+        setPuzzleWrongCount((c) => c + 1);
+        setPuzzleFeedback('wrong');
+        setPuzzleFeedbackNote(note);
+      };
+      if (uci === activePuzzleRef.current?.mistake?.uci) {
+        reject(`${san} is the move you played in the game. Look for something better.`);
+        return;
+      }
+      setIsPuzzleReplying(true);
+      const grade = await engineClient.evaluateMove(fenBefore, uci, trial.fen(), []).catch(() => null);
+      if (gameSessionIdRef.current !== sid) return;
+      setIsPuzzleReplying(false);
+      if (grade && !['inaccuracy', 'mistake', 'blunder'].includes(grade.classification)) {
+        attemptRef.current(from, to, promotion, true);
+      } else {
+        reject(grade ? `${san} is not good enough here. Try another move.` : 'Could not check that move. Try again.');
+      }
+    },
+    [chessRef, gameSessionIdRef],
+  );
+
   // Validate and execute a tactical puzzle move attempt
   const executePuzzleAttempt = useCallback(
-    (from: Square, to: Square, promotion?: PieceSymbol) => {
-      if (!activePuzzle || isPuzzleReplying || puzzleFeedback === 'solved') return;
+    (from: Square, to: Square, promotion?: PieceSymbol, isKnownGood = false) => {
+      if (!activePuzzle || (isPuzzleReplying && !isKnownGood) || puzzleFeedback === 'solved') return;
       const chess = chessRef.current;
       const check = validatePuzzleMove(
         chess.fen(),
@@ -162,7 +206,13 @@ export function usePuzzleSession({
       setSelectedSquare(null);
       setPendingPromotion(null);
 
-      if (!check.accepted) {
+      const { mistake } = activePuzzle;
+      if (mistake && !check.accepted && !isKnownGood) {
+        void gradeOwnMistake(from, to, promotion);
+        return;
+      }
+
+      if (!check.accepted && !isKnownGood) {
         audioEngine.playBlunder();
         setPuzzleWrongCount((c) => c + 1);
         setPuzzleFeedback('wrong');
@@ -217,11 +267,21 @@ export function usePuzzleSession({
 
       setLastMoveVisual(buildLastMoveVisual(chess, executed, ++moveNonceRef.current, badgeClass));
 
-      if (check.isSolved) {
+      if (check.isSolved || isKnownGood) {
         setPuzzleStepIndex(activePuzzle.solutionUci.length);
         setPuzzleFeedback('solved');
         setIsPuzzleReplying(false);
         setProfile((prev) => {
+          if (mistake) {
+            // These are extra practice, so they stay out of the puzzle count and streak
+            const practicedMistakes = [
+              ...prev.practicedMistakes.filter((id) => id !== activePuzzle.id),
+              activePuzzle.id,
+            ].slice(-400);
+            const fixed: PlayerProfile = { ...prev, practicedMistakes };
+            saveProfile(fixed).catch(() => {});
+            return fixed;
+          }
           const nextStats = recordPuzzleSolve(
             prev.puzzleStats,
             activePuzzle.id,
@@ -289,6 +349,7 @@ export function usePuzzleSession({
       activePuzzle,
       chessRef,
       gameSessionIdRef,
+      gradeOwnMistake,
       isDailySession,
       isPuzzleReplying,
       moveNonceRef,
@@ -303,6 +364,8 @@ export function usePuzzleSession({
       todayKey,
     ],
   );
+
+  attemptRef.current = executePuzzleAttempt;
 
   // Progressive 2-stage Puzzle Hint (Stage 1: highlight source piece, Stage 2: green arrow)
   const handlePuzzleHint = useCallback(() => {

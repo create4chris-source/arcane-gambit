@@ -83,13 +83,15 @@ export const PuzzleBanner: React.FC<PuzzleBannerProps> = ({
               <span className="font-display text-[14px] sm:text-[15px] font-bold text-[#F4EFE6] truncate">
                 {puzzle.title}
               </span>
-              <span className="tabular-nums text-[12px] font-semibold text-[#D4AF37] shrink-0">
-                {puzzle.rating}
-              </span>
+              {puzzle.rating > 0 && (
+                <span className="tabular-nums text-[12px] font-semibold text-[#D4AF37] shrink-0">
+                  {puzzle.rating}
+                </span>
+              )}
             </div>
             <div className="flex items-center gap-1.5 text-[12px] text-[#9AA3B5] truncate">
               <span className={isDaily ? 'text-[#E8C967] font-medium' : 'text-[#34D399] font-medium'}>
-                {isDaily ? 'Daily Puzzle' : 'Practice'}
+                {puzzle.mistake ? 'Your game' : isDaily ? 'Daily Puzzle' : 'Practice'}
               </span>
               <span aria-hidden="true">·</span>
               <span className="truncate">{puzzle.motif}</span>
@@ -200,7 +202,9 @@ export const PuzzleBanner: React.FC<PuzzleBannerProps> = ({
                         ? isReplying
                           ? 'Best move · Opponent replying…'
                           : 'Keep going!'
-                        : `${sideLabel} to move · Find the winning line`}
+                        : puzzle.mistake
+                          ? 'Find a better move'
+                          : `${sideLabel} to move · Find the winning line`}
                 </span>
               </div>
 
@@ -215,7 +219,9 @@ export const PuzzleBanner: React.FC<PuzzleBannerProps> = ({
                         ? 'Hint active: move the highlighted piece.'
                         : totalPlayerMoves > 1
                           ? `Step ${currentPlayerMoveNum} of ${totalPlayerMoves}`
-                          : '1-move tactical strike'}
+                          : puzzle.mistake
+                            ? `${sideLabel} to move · any good move counts`
+                            : '1-move tactical strike'}
               </p>
             </div>
           </div>

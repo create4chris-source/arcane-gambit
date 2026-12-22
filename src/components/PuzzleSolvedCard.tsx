@@ -13,6 +13,7 @@ interface PuzzleSolvedCardProps {
   bestStreak: number;
   totalSolved: number;
   totalPackCount: number;
+  mistakesLeft: number;
   onNextPractice: () => void;
   onReplay: () => void;
   onReturnToTitle: () => void;
@@ -28,6 +29,7 @@ export const PuzzleSolvedCard: React.FC<PuzzleSolvedCardProps> = ({
   bestStreak,
   totalSolved,
   totalPackCount,
+  mistakesLeft,
   onNextPractice,
   onReplay,
   onReturnToTitle,
@@ -55,13 +57,18 @@ export const PuzzleSolvedCard: React.FC<PuzzleSolvedCardProps> = ({
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-[#1BADA6]">
               <Sparkles className="w-4 h-4 shrink-0" />
-              <span>{isDaily ? 'Daily Puzzle Complete' : 'Tactic Solved'}</span>
+              <span>{activePuzzle.mistake ? 'Mistake fixed' : isDaily ? 'Daily Puzzle Complete' : 'Tactic Solved'}</span>
             </div>
             <h2 className="mt-1 font-display text-lg sm:text-xl font-bold text-[#F3EFE6] leading-tight">
               {activePuzzle.title}
             </h2>
             <p className="mt-0.5 text-xs text-[#A9B1C2]">
-              {activePuzzle.motif} · <span className="font-mono-chess text-[#D4AF37]">{activePuzzle.rating}</span>
+              {activePuzzle.motif}
+              {activePuzzle.rating > 0 && (
+                <>
+                  {' '}· <span className="font-mono-chess text-[#D4AF37]">{activePuzzle.rating}</span>
+                </>
+              )}
             </p>
           </div>
 
@@ -81,7 +88,7 @@ export const PuzzleSolvedCard: React.FC<PuzzleSolvedCardProps> = ({
               </div>
             ) : (
               <div className="px-2.5 py-1.5 rounded-xl bg-[#0B0D14] border border-white/10 font-mono-chess text-xs text-[#E8C967]">
-                {totalSolved}/{totalPackCount} Solved
+                {activePuzzle.mistake ? `${mistakesLeft} left` : `${totalSolved}/${totalPackCount} Solved`}
               </div>
             )}
           </div>
@@ -109,7 +116,7 @@ export const PuzzleSolvedCard: React.FC<PuzzleSolvedCardProps> = ({
             data-testid="puzzle-next-practice"
             className="ui-press flex-1 min-h-[48px] px-4 rounded-xl bg-[#D4AF37] hover:bg-[#E8C967] text-[#0B0D14] font-semibold text-sm flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
-            <span>Next Practice Puzzle</span>
+            <span>{activePuzzle.mistake && mistakesLeft > 0 ? 'Next mistake' : 'Next Practice Puzzle'}</span>
             <ArrowRight className="w-4 h-4" />
           </button>
 
