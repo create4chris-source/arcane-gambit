@@ -12,6 +12,8 @@ import {
 } from './grimoire';
 import { identifyOpening } from './openings';
 import { getResultTitle } from './review';
+import { concealMoveInFog } from './tower';
+import type { EvaluatedMove } from './types';
 
 test('All Trap Grimoire spells execute 100% legally from start position and reach authentic tactical finales', () => {
   assert.equal(TRAP_GRIMOIRE_SPELLS.length, 31);
@@ -141,4 +143,19 @@ test('Openings are named by their defining move, and shared-phone games name the
 
   assert.equal(getResultTitle({ mode: 'pass_and_play', result: 'loss' }), 'Black wins');
   assert.equal(getResultTitle({ mode: 'bot', result: 'loss' }), 'Defeat');
+});
+
+test('Fog of War: hidden enemy moves stay secret, visible ones are named', () => {
+  const chess = new Chess();
+  const play = (san: string) => {
+    const m = chess.move(san);
+    return { color: m.color, san: m.san, to: m.to, captured: m.captured, fenAfter: m.after, bestMoveSan: 'Nf6' } as EvaluatedMove;
+  };
+  const mine = play('e4');
+  assert.equal(concealMoveInFog(mine, 'w').san, 'e4');
+  const hidden = concealMoveInFog(play('Nc6'), 'w');
+  assert.equal(hidden.san, '???');
+  assert.equal(hidden.bestMoveSan, null);
+  play('d4');
+  assert.equal(concealMoveInFog(play('e5'), 'w').san, 'e5');
 });

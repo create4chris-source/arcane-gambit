@@ -1,5 +1,5 @@
 import { Chess, type Color, type Square } from 'chess.js';
-import type { PieceFinishId, ProfileBorderId, TowerProgress, TowerTrialId } from './types';
+import type { EvaluatedMove, PieceFinishId, ProfileBorderId, TowerProgress, TowerTrialId } from './types';
 
 export const CAMPAIGN_COMPLETION_BADGE_ID = 'campaign_completion';
 export const CAMPAIGN_COMPLETION_BADGE_NAME = 'Campaign Completion';
@@ -436,6 +436,27 @@ export function computeFogOfWarVisibility(
   }
 
   return { visibleSquares, shroudedEnemySquares };
+}
+
+/**
+ * What the player may know about a move during Fog of War. An enemy move that ends in the mist
+ * keeps its secrets; if it took one of the player's pieces, only the capture square is named.
+ */
+export function concealMoveInFog(move: EvaluatedMove, viewerColor: Color): EvaluatedMove {
+  if (move.color === viewerColor || move.isCheckmate) return move;
+  if (computeFogOfWarVisibility(move.fenAfter, viewerColor).visibleSquares.has(move.to)) return move;
+  return {
+    ...move,
+    san: move.captured ? `?x${move.to}` : '???',
+    classification: 'good',
+    explanation: move.captured
+      ? `Something in the mist took on ${move.to}.`
+      : 'Your opponent moved somewhere in the mist.',
+    bestMoveUci: null,
+    bestMoveSan: null,
+    openingName: undefined,
+    pending: true,
+  };
 }
 
 export function formatClockMs(ms: number): string {

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { useAnimatedPresence } from '../hooks/useAnimatedPresence';
 
@@ -187,7 +188,8 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
 
   if (!mounted) return null;
 
-  return (
+  // Rendered on the page body so no parent can place it underneath the bottom controls
+  return createPortal(
     <div
       ref={backdropRef}
       data-state={shown ? 'open' : 'closed'}
@@ -268,6 +270,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };

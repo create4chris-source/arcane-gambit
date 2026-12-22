@@ -6,6 +6,8 @@ import { BottomSheet } from './BottomSheet';
 
 interface CoachPillProps {
   latestMove: EvaluatedMove | null;
+  /** Blind Radar trial: no evaluation numbers and no engine move */
+  evalSealed?: boolean;
   openingName: string;
   isEvaluating: boolean;
   isBotThinking: boolean;
@@ -21,6 +23,7 @@ interface CoachPillProps {
 
 export const CoachPill: React.FC<CoachPillProps> = ({
   latestMove,
+  evalSealed = false,
   openingName,
   isEvaluating,
   isBotThinking,
@@ -49,7 +52,7 @@ export const CoachPill: React.FC<CoachPillProps> = ({
     ? `${botName} calculating…`
     : isEvaluating
       ? 'Analyzing…'
-      : openingName || (latestMove ? meta?.label : 'Arcane Coach · Tap for insights');
+      : openingName || (latestMove ? meta?.label ?? 'Move played' : 'Arcane Coach · Tap for insights');
 
   return (
     <div className="relative z-20 w-full max-w-2xl mx-auto">
@@ -104,7 +107,7 @@ export const CoachPill: React.FC<CoachPillProps> = ({
             <span className="text-[#9AA3B5] truncate">{secondaryText}</span>
           </div>
 
-          {latestMove && (
+          {latestMove && !latestMove.pending && !evalSealed && (
             <span className="hidden sm:inline tabular-nums text-[12px] font-medium text-[#9AA3B5] shrink-0">
               {formatEvalLabel(latestMove.evalAfterCp, latestMove.mateIn ?? null)}
             </span>
@@ -169,14 +172,14 @@ export const CoachPill: React.FC<CoachPillProps> = ({
         subtitle={
           openingName
             ? openingName
-            : latestMove
+            : latestMove && !latestMove.pending && !evalSealed
               ? `Eval ${formatEvalLabel(latestMove.evalAfterCp, latestMove.mateIn ?? null)}`
               : 'Live tactical move breakdown'
         }
       >
         <div className="space-y-4">
           {/* Metric Strip (Tabular Inter Numerals) */}
-          {latestMove && (
+          {latestMove && !latestMove.pending && !evalSealed && (
             <div className="grid grid-cols-3 gap-2.5">
               <div className="rounded-xl bg-[#0B0D14] ring-1 ring-white/[0.08] px-3 py-2.5 text-center">
                 <div className="text-[12px] text-[#9AA3B5]">Eval</div>
@@ -210,7 +213,7 @@ export const CoachPill: React.FC<CoachPillProps> = ({
 
           {/* Interactive Actions (min 48px touch targets) */}
           <div className="flex flex-col sm:flex-row gap-2.5">
-            {latestMove?.bestMoveUci && (
+            {latestMove?.bestMoveUci && !evalSealed && (
               <button
                 type="button"
                 onClick={() => {

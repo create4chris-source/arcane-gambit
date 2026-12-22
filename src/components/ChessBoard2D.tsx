@@ -224,9 +224,9 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
     : null;
 
   return (
-    <div className="w-full h-full flex items-center justify-center p-1 sm:p-3 select-none">
+    <div className="w-full h-full flex items-center justify-center p-1 sm:p-3 select-none [container-type:size]">
       <div
-        className="relative aspect-square w-full max-w-[min(100%,calc(100vh-205px))] rounded-xl p-1.5 sm:p-2 shadow-2xl border border-white/10"
+        className="relative aspect-square w-[min(100cqw,100cqh)] shrink-0 rounded-xl p-1.5 sm:p-2 shadow-2xl border border-white/10"
         style={{ backgroundColor: theme.board2dFrame }}
         data-testid="chess-2d-board"
       >

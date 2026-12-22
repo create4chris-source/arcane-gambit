@@ -28,7 +28,7 @@ import {
   getGameEndDelayMs,
   getSpecialMoveSfxKind,
 } from './chess/specialMoves';
-import { computeFogOfWarVisibility, recordTowerVictory } from './chess/tower';
+import { computeFogOfWarVisibility, concealMoveInFog, recordTowerVictory } from './chess/tower';
 import type {
   CriticalPositionHint,
   EvaluatedMove,
@@ -536,12 +536,34 @@ export default function App() {
   }, [highlightReel.isPlaying, highlightReel.activeFen, reviewSummary, replayPly, fen]);
 
   // Tactical Threat Radar, Floor 5 Fog of War visibility, & live captured material derived purely from displayed FEN
-  const threats = useMemo(() => computeThreatRadar(displayedFen), [displayedFen]);
+  const allThreats = useMemo(() => computeThreatRadar(displayedFen), [displayedFen]);
   const material = useMemo(() => computeMaterialState(displayedFen), [displayedFen]);
   const fogState = useMemo(() => {
     if (!tower.trialEnablesFogOfWar || screen !== 'playing' || reviewSummary) return null;
     return computeFogOfWarVisibility(displayedFen, playerColor);
   }, [tower.trialEnablesFogOfWar, screen, reviewSummary, displayedFen, playerColor]);
+  // Nothing on screen may point at an enemy piece that is still hidden in the mist
+  const threats = useMemo(() => {
+    if (!fogState) return allThreats;
+    const seen = (sq: Square) => fogState.visibleSquares.has(sq);
+    return {
+      ...allThreats,
+      hangingSquares: allThreats.hangingSquares.filter(seen),
+      attackedValuableSquares: allThreats.attackedValuableSquares.filter(seen),
+      checkedKingSquare:
+        allThreats.checkedKingSquare && seen(allThreats.checkedKingSquare)
+          ? allThreats.checkedKingSquare
+          : null,
+    };
+  }, [allThreats, fogState]);
+  const shownMotif =
+    fogState &&
+    activeTacticalMotif &&
+    ![activeTacticalMotif.attackerSquare, ...activeTacticalMotif.targetSquares].every((sq) =>
+      fogState.visibleSquares.has(sq),
+    )
+      ? null
+      : activeTacticalMotif;
 
   // Legal targets for currently selected square
   const { legalTargetSquares, captureTargetSquares } = useMemo(() => {
@@ -586,6 +608,11 @@ export default function App() {
     }
     return moves.length > 0 ? moves[moves.length - 1] : null;
   }, [reviewSummary, replayPly, moves]);
+  const coachMove = useMemo(
+    () => (fogState && latestMove ? concealMoveInFog(latestMove, playerColor) : latestMove),
+    [fogState, latestMove, playerColor],
+  );
+  const shownOpeningName = fogState ? '' : openingName;
 
   // Best Move / Puzzle Hint Stage-2 / Trap Grimoire Learn Stage translucent arrow (from -> to)
   const bestMoveArrow = useMemo(() => {
@@ -616,12 +643,17 @@ export default function App() {
       return null;
     }
 
-    if (!showBestMoveArrow || !latestMove?.bestMoveUci || latestMove.bestMoveUci.length < 4) {
+    if (
+      !showBestMoveArrow ||
+      tower.trialSealsRadarAndEval ||
+      !coachMove?.bestMoveUci ||
+      coachMove.bestMoveUci.length < 4
+    ) {
       return null;
     }
     return {
-      from: latestMove.bestMoveUci.slice(0, 2) as Square,
-      to: latestMove.bestMoveUci.slice(2, 4) as Square,
+      from: coachMove.bestMoveUci.slice(0, 2) as Square,
+      to: coachMove.bestMoveUci.slice(2, 4) as Square,
     };
   }, [
     highlightReel.isPlaying,
@@ -634,7 +666,8 @@ export default function App() {
     puzzle.isPuzzleReplying,
     puzzle.puzzleStepIndex,
     showBestMoveArrow,
-    latestMove,
+    tower.trialSealsRadarAndEval,
+    coachMove,
   ]);
 
   // Displayed LastMoveVisual (supports Highlight Reel and review scrubber too)
@@ -1999,7 +2032,11 @@ export default function App() {
 
   // Build paired move rows for desktop Move Sheet
   const moveRows = useMemo(() => {
-    const src = reviewSummary ? reviewSummary.moves : moves;
+    const src = reviewSummary
+      ? reviewSummary.moves
+      : fogState
+        ? moves.map((m) => concealMoveInFog(m, playerColor))
+        : moves;
     const rows: { num: number; white?: EvaluatedMove; black?: EvaluatedMove }[] = [];
     for (let i = 0; i < src.length; i += 2) {
       rows.push({
@@ -2009,7 +2046,7 @@ export default function App() {
       });
     }
     return rows;
-  }, [moves, reviewSummary]);
+  }, [moves, reviewSummary, fogState, playerColor]);
 
   const canUndo =
     !reviewSummary &&
@@ -2149,8 +2186,9 @@ export default function App() {
 
                 {/* Compact Single-Line Translucent Coach Pill -> Swipeable Coach Bottom Sheet */}
                 <CoachPill
-                  latestMove={latestMove}
-                  openingName={openingName}
+                  latestMove={coachMove}
+                  evalSealed={tower.trialSealsRadarAndEval && !reviewSummary}
+                  openingName={shownOpeningName}
                   isEvaluating={isEvaluating}
                   isBotThinking={isBotThinking}
                   botName={activeBot.title}
@@ -2231,7 +2269,7 @@ export default function App() {
                       highlightReel.isPlaying
                         ? highlightReel.activeMotif
                         : screen !== 'title' && !reviewSummary
-                          ? activeTacticalMotif
+                          ? shownMotif
                           : null
                     }
                     highlightFocus={highlightReel.isPlaying ? highlightReel.highlightFocus : null}
@@ -2286,7 +2324,7 @@ export default function App() {
                         ? dojo.dojoGuide
                         : null
                   }
-                  tacticalMotif={!reviewSummary ? activeTacticalMotif : null}
+                  tacticalMotif={!reviewSummary ? shownMotif : null}
                   voiceAmbiguousSquares={
                     screen === 'playing' && !reviewSummary ? voiceCommand.ambiguousSquares : []
                   }
@@ -2399,10 +2437,10 @@ export default function App() {
               )}
 
               {/* Real-Time Tactical Motif Kinetic Micro-Banner (Fork, Pin, Skewer, Discovered Check) */}
-              {screen !== 'title' && !reviewSummary && activeTacticalMotif && (
+              {screen !== 'title' && !reviewSummary && shownMotif && (
                 <div
                   data-testid="tactical-motif-banner"
-                  data-motif-type={activeTacticalMotif.type}
+                  data-motif-type={shownMotif.type}
                   aria-live="polite"
                   className={`pointer-events-none absolute left-1/2 z-20 -translate-x-1/2 transition-[transform,opacity] duration-250 motion-reduce:transition-none [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] ${
                     enPassantBannerVisible ? 'top-12' : 'top-3.5'
@@ -2414,33 +2452,33 @@ export default function App() {
                 >
                   <div
                     className={`flex items-center gap-1.5 px-3.5 py-1.5 bg-[#0B0D14]/92 border backdrop-blur-sm shadow-[0_10px_28px_rgba(0,0,0,0.62)] ${
-                      activeTacticalMotif.type === 'royal_fork' || activeTacticalMotif.type === 'fork'
+                      shownMotif.type === 'royal_fork' || shownMotif.type === 'fork'
                         ? 'border-[#5CF6EE]/65 shadow-[0_0_22px_rgba(92,246,238,0.28)]'
-                        : activeTacticalMotif.type === 'absolute_pin' ||
-                            activeTacticalMotif.type === 'skewer'
+                        : shownMotif.type === 'absolute_pin' ||
+                            shownMotif.type === 'skewer'
                           ? 'border-[#E8455A]/70 shadow-[0_0_22px_rgba(232,69,90,0.3)]'
                           : 'border-[#FFD966]/70 shadow-[0_0_22px_rgba(255,217,102,0.32)]'
                     }`}
                   >
-                    {activeTacticalMotif.type === 'royal_fork' || activeTacticalMotif.type === 'fork' ? (
+                    {shownMotif.type === 'royal_fork' || shownMotif.type === 'fork' ? (
                       <Zap className="w-3.5 h-3.5 text-[#5CF6EE] shrink-0" />
-                    ) : activeTacticalMotif.type === 'absolute_pin' ||
-                      activeTacticalMotif.type === 'skewer' ? (
+                    ) : shownMotif.type === 'absolute_pin' ||
+                      shownMotif.type === 'skewer' ? (
                       <Crosshair className="w-3.5 h-3.5 text-[#FF5A6E] shrink-0" />
                     ) : (
                       <Sparkles className="w-3.5 h-3.5 text-[#FFD966] shrink-0" />
                     )}
                     <span
                       className={`font-display text-[11px] font-semibold tracking-[0.24em] whitespace-nowrap ${
-                        activeTacticalMotif.type === 'royal_fork' || activeTacticalMotif.type === 'fork'
+                        shownMotif.type === 'royal_fork' || shownMotif.type === 'fork'
                           ? 'text-[#E8FEFC]'
-                          : activeTacticalMotif.type === 'absolute_pin' ||
-                              activeTacticalMotif.type === 'skewer'
+                          : shownMotif.type === 'absolute_pin' ||
+                              shownMotif.type === 'skewer'
                             ? 'text-[#FFD4DA]'
                             : 'text-[#FFF2BE]'
                       }`}
                     >
-                      {activeTacticalMotif.label}
+                      {shownMotif.label}
                     </span>
                   </div>
                 </div>
@@ -2601,7 +2639,7 @@ export default function App() {
         {/* Desktop-only Compact Notation Sheet (lg: only — never clutters mobile!) */}
         {screen === 'playing' && !reviewSummary && (
           <MatchChronicleSidebar
-            openingName={openingName}
+            openingName={shownOpeningName}
             elo={profile.elo}
             moveRows={moveRows}
             trialSealsRadarAndEval={tower.trialSealsRadarAndEval}
