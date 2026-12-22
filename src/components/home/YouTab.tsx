@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Award, Check, Copy, History, Lock, Radar } from 'lucide-react';
+import { getLanguage, LANGUAGES, switchLanguage, type LanguageId } from '../../i18n/language';
 import { BOT_TIERS } from '../../chess/bots';
 import { getAchievements, getGameStats } from '../../chess/progress';
 import { getResultTitle } from '../../chess/review';
@@ -15,7 +16,7 @@ import { UpdateCheckButton } from '../UpdateCheckButton';
 import { HelpSwitches } from './HelpSwitches';
 import { LookPanel } from './LookPanel';
 import type { HomeProps } from './types';
-import { Bar, Empty, List, NameField, Page, Row, Section, Switch } from './ui';
+import { FIELD_CLASS, Bar, Empty, List, NameField, Page, Row, Section, Switch } from './ui';
 
 const gameCount = (n: number) => `${n} ${n === 1 ? 'game' : 'games'}`;
 
@@ -241,6 +242,25 @@ const Settings: React.FC<HomeProps> = ({ profile, onUpdatePrefs, sync }) => {
   const { preferences } = profile;
   return (
     <Page>
+      <Section
+        title="Language"
+        note={getLanguage() === 'en' ? undefined : 'Most lessons and the coach’s comments are in English for now.'}
+      >
+        <select
+          aria-label="Language"
+          value={getLanguage()}
+          onChange={(e) => switchLanguage(e.target.value as LanguageId)}
+          data-testid="language"
+          translate="no"
+          className={`${FIELD_CLASS} cursor-pointer`}
+        >
+          {LANGUAGES.map((l) => (
+            <option key={l.id} value={l.id} lang={l.locale}>
+              {l.name}
+            </option>
+          ))}
+        </select>
+      </Section>
       <Section title="Sound and moves">
         <List>
           <Switch title="Sound" on={!preferences.muted} onChange={(on) => onUpdatePrefs({ muted: !on })} testId="settings-sound" />

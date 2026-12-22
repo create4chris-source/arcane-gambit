@@ -62,7 +62,7 @@ export const DojoBottomDock: React.FC<DojoBottomDockProps> = ({
         ) : (
           <EyeOff className="w-[18px] h-[18px]" />
         )}
-        <span className="text-[12px] font-medium leading-none">Coach</span>
+        <span className="text-[12px] max-[350px]:text-[11px] max-[350px]:tracking-tight font-medium leading-none">Coach</span>
       </button>
 
       {/* Best move as an arrow */}
@@ -79,7 +79,7 @@ export const DojoBottomDock: React.FC<DojoBottomDockProps> = ({
         }`}
       >
         <Lightbulb className={`w-[18px] h-[18px] ${isHintLoading ? 'animate-pulse text-[#D4AF37]' : ''}`} />
-        <span className="text-[12px] font-medium leading-none">Hint</span>
+        <span className="text-[12px] max-[350px]:text-[11px] max-[350px]:tracking-tight font-medium leading-none">Hint</span>
       </button>
 
       {/* Undo Turn */}
@@ -94,7 +94,7 @@ export const DojoBottomDock: React.FC<DojoBottomDockProps> = ({
         }`}
       >
         <Undo2 className="w-[18px] h-[18px]" />
-        <span className="text-[12px] font-medium leading-none">Undo</span>
+        <span className="text-[12px] max-[350px]:text-[11px] max-[350px]:tracking-tight font-medium leading-none">Undo</span>
       </button>
 
       {/* Reset Drill */}
@@ -104,7 +104,7 @@ export const DojoBottomDock: React.FC<DojoBottomDockProps> = ({
         className="ui-press flex-1 flex flex-col items-center justify-center gap-1 min-h-[52px] min-w-[44px] rounded-xl text-[#9AA3B5] hover:text-[#F4EFE6] hover:bg-[#1B2133] cursor-pointer"
       >
         <RotateCcw className="w-[18px] h-[18px]" />
-        <span className="text-[12px] font-medium leading-none">Reset</span>
+        <span className="text-[12px] max-[350px]:text-[11px] max-[350px]:tracking-tight font-medium leading-none">Reset</span>
       </button>
 
       {/* 3D / 2D Toggle */}
@@ -118,7 +118,7 @@ export const DojoBottomDock: React.FC<DojoBottomDockProps> = ({
         ) : (
           <Box className="w-[18px] h-[18px]" />
         )}
-        <span className="text-[12px] font-semibold leading-none">{viewMode === '3d' ? '2D' : '3D'}</span>
+        <span className="text-[12px] max-[350px]:text-[11px] max-[350px]:tracking-tight font-semibold leading-none">{viewMode === '3d' ? '2D' : '3D'}</span>
       </button>
 
       {/* Browse All Drills */}
@@ -128,7 +128,7 @@ export const DojoBottomDock: React.FC<DojoBottomDockProps> = ({
         className="ui-press flex-1 flex flex-col items-center justify-center gap-1 min-h-[52px] min-w-[44px] rounded-xl text-[#F4EFE6] hover:bg-[#1B2133] cursor-pointer"
       >
         <GraduationCap className="w-[18px] h-[18px] text-[#D4AF37]" />
-        <span className="text-[12px] font-medium leading-none">Drills</span>
+        <span className="text-[12px] max-[350px]:text-[11px] max-[350px]:tracking-tight font-medium leading-none">Drills</span>
       </button>
     </div>
 
@@ -141,7 +141,7 @@ export const DojoBottomDock: React.FC<DojoBottomDockProps> = ({
         className="ui-press flex flex-col items-center justify-center gap-1 min-w-[54px] min-h-[60px] rounded-2xl bg-[#141824] border border-white/[0.08] shadow-[0_12px_32px_rgba(0,0,0,0.55)] text-[#9AA3B5] hover:text-[#D4AF37] hover:bg-[#1B2133] shrink-0 cursor-pointer"
       >
         <Compass className="w-[18px] h-[18px]" />
-        <span className="text-[12px] font-medium leading-none">Cam</span>
+        <span className="text-[12px] max-[350px]:text-[11px] max-[350px]:tracking-tight font-medium leading-none">Cam</span>
       </button>
     )}
   </nav>

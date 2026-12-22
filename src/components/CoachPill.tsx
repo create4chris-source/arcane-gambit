@@ -52,7 +52,7 @@ export const CoachPill: React.FC<CoachPillProps> = ({
     ? `${botName} calculating…`
     : isEvaluating
       ? 'Analyzing…'
-      : openingName || (latestMove ? latestMove.explanation : 'Arcane Coach · Tap for insights');
+      : openingName || (latestMove ? latestMove.explanation : 'Your coach comments on every move');
 
   return (
     <div className="relative z-20 w-full max-w-2xl mx-auto">
@@ -62,7 +62,7 @@ export const CoachPill: React.FC<CoachPillProps> = ({
           type="button"
           onClick={onToggleExpand}
           aria-expanded={expanded}
-          aria-label="Open Coach Move Explanation Sheet"
+          aria-label="What the coach says"
           data-testid="coach-pill-toggle"
           className="ui-press flex-1 min-w-0 min-h-[44px] flex items-center gap-2.5 rounded-xl bg-[#141824]/95 hover:bg-[#1B2133] ring-1 ring-white/[0.08] pl-2 pr-3 cursor-pointer"
         >
@@ -126,7 +126,7 @@ export const CoachPill: React.FC<CoachPillProps> = ({
             type="button"
             onClick={onRewindBlunder}
             className="ui-press flex items-center gap-1.5 px-3.5 min-h-[44px] rounded-xl bg-[#CA3431] hover:bg-[#DC423F] text-[#F4EFE6] text-[13px] font-semibold whitespace-nowrap shrink-0 shadow-[0_8px_22px_rgba(202,52,49,0.35)] cursor-pointer"
-            aria-label="Rewind Blunder Move with Time-Turner"
+            aria-label="Take this mistake back"
             data-testid="time-turner-rewind"
           >
             <RotateCcw className="w-3.5 h-3.5 shrink-0" />
@@ -207,7 +207,7 @@ export const CoachPill: React.FC<CoachPillProps> = ({
             <p className="text-[15px] text-[#F4EFE6] leading-relaxed">
               {latestMove
                 ? latestMove.explanation
-                : 'Play your first move to receive live centipawn evaluation, plain-English tactical explanations, opening identification, and engine best-move arrows.'}
+                : 'Play your first move. The coach rates it, says why and can show the best one.'}
             </p>
           </div>
 
@@ -229,7 +229,7 @@ export const CoachPill: React.FC<CoachPillProps> = ({
               >
                 {showBestMoveArrow ? <EyeOff className="w-4 h-4 shrink-0" /> : <Eye className="w-4 h-4 text-[#D4AF37] shrink-0" />}
                 <span>
-                  {showBestMoveArrow ? 'Hide' : 'Show'} Best Move
+                  {showBestMoveArrow ? 'Hide the best move' : 'Show the best move'}
                   {latestMove.bestMoveSan ? ` (${latestMove.bestMoveSan})` : ''}
                 </span>
               </button>
@@ -245,7 +245,7 @@ export const CoachPill: React.FC<CoachPillProps> = ({
                 className="ui-press flex-1 flex items-center justify-center gap-2 px-4 min-h-[48px] rounded-xl bg-[#CA3431]/20 ring-1 ring-[#CA3431]/55 text-[#FFB4B2] hover:bg-[#CA3431]/32 text-[14px] font-semibold whitespace-nowrap cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4 shrink-0" />
-                <span>Time-Turner Rewind</span>
+                <span>Take this mistake back</span>
               </button>
             )}
           </div>

@@ -1,3 +1,4 @@
+import { say } from '../i18n/language';
 import { Chess } from 'chess.js';
 import {
   CLASSIFICATION_META,
@@ -234,15 +235,15 @@ export function buildWhatsAppShareText(params: {
   if (params.isGameOver && params.lastMoveSan) {
     const moveText = params.moveNumber ? `${params.moveNumber}. ${params.lastMoveSan}` : params.lastMoveSan;
     const suffix = params.resultReason ? ` — ${params.resultReason}` : '';
-    return `Arcane Gambit Chess: ${sender} played ${moveText}${badge}${suffix}${ironmanTag}. Replay our match:\n${params.url}`;
+    return `${say('Arcane Gambit Chess: {0} played {1}. Replay our match:', sender, `${moveText}${badge}${suffix}${ironmanTag}`)}\n${params.url}`;
   }
 
   if (params.lastMoveSan) {
     const moveText = params.moveNumber ? `${params.moveNumber}. ${params.lastMoveSan}` : params.lastMoveSan;
-    return `Arcane Gambit Chess: ${sender} played ${moveText}${badge}. Your move, ${receiver}:\n${params.url}`;
+    return `${say('Arcane Gambit Chess: {0} played {1}. Your move, {2}:', sender, `${moveText}${badge}`, receiver)}\n${params.url}`;
   }
 
-  return `Arcane Gambit Chess: ${sender} challenged you to a match, ${receiver}! Make Move 1 as White:\n${params.url}`;
+  return `${say('Arcane Gambit Chess: {0} challenged you to a match, {1}! Make Move 1 as White:', sender, receiver)}\n${params.url}`;
 }
 
 export function buildWhatsAppDeepLink(shareText: string): string {

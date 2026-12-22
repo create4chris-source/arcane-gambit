@@ -708,13 +708,13 @@ export function evaluateDojoState(
     if (winner === pColor) {
       return {
         status: 'won',
-        reason: `Checkmate delivered in ${playerMovesPlayed} move${playerMovesPlayed === 1 ? '' : 's'}!`,
+        reason: playerMovesPlayed === 1 ? 'Checkmate in 1 move.' : `Checkmate in ${playerMovesPlayed} moves.`,
         stars: calcStarsByMoves(drill, playerMovesPlayed),
       };
     }
     return {
       status: 'failed',
-      reason: 'You were checkmated by the Grandmaster — try a tighter defense!',
+      reason: 'That was checkmate against you. Defend more tightly next time.',
     };
   }
 
@@ -750,7 +750,7 @@ export function evaluateDojoState(
     if (promotedPieceExists && chess.turn() === pColor) {
       return {
         status: 'won',
-        reason: `Decisive promotion secured in ${playerMovesPlayed} moves!`,
+        reason: `The pawn promoted safely in ${playerMovesPlayed} moves.`,
         stars: calcStarsByMoves(drill, playerMovesPlayed),
       };
     }
@@ -759,7 +759,7 @@ export function evaluateDojoState(
     if (myPawns.length === 0 && !promotedPieceExists) {
       return {
         status: 'failed',
-        reason: 'Your passed pawn was captured — rewind or reset to keep control!',
+        reason: 'Your pawn was captured. Undo or reset and keep it guarded.',
       };
     }
   }
@@ -772,14 +772,14 @@ export function evaluateDojoState(
     if ((myQueens.length > 0 || (enemyPawns.length === 0 && myPawns.length > 0)) && chess.turn() === pColor) {
       return {
         status: 'won',
-        reason: `Zugzwang sprang! Enemy pawn captured in ${playerMovesPlayed} moves.`,
+        reason: `You won the pawn in ${playerMovesPlayed} moves.`,
         stars: calcStarsByMoves(drill, playerMovesPlayed),
       };
     }
     if (myPawns.length === 0 && myQueens.length === 0) {
       return {
         status: 'failed',
-        reason: 'Your pawn was lost — keep it guarded while forcing Zugzwang!',
+        reason: 'Your pawn was captured. Undo or reset and keep it guarded.',
       };
     }
   }
@@ -820,7 +820,7 @@ export function evaluateDojoState(
     if (playerMovesPlayed >= drill.maxMoves && chess.turn() === pColor) {
       return {
         status: 'won',
-        reason: `You held for ${playerMovesPlayed} moves against the Grandmaster!`,
+        reason: `You held on for ${playerMovesPlayed} moves.`,
         stars: 3,
       };
     }
@@ -859,7 +859,7 @@ export function evaluateDojoState(
   if (drill.objective !== 'hold_draw' && playerMovesPlayed >= drill.maxMoves && chess.turn() === pColor) {
     return {
       status: 'failed',
-      reason: `Move limit (${drill.maxMoves}) reached — tighten your technique and try again!`,
+      reason: `That took more than ${drill.maxMoves} moves. Try again with fewer.`,
     };
   }
 

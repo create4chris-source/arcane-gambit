@@ -31,7 +31,7 @@ export const PlayButton: React.FC<{
 }> = ({ onClick, children, busy, disabled, testId }) => (
   <button type="button" onClick={onClick} disabled={busy || disabled} data-testid={testId} className={`${GOLD_BUTTON} w-full`}>
     {busy && <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />}
-    <span className="truncate">{children}</span>
+    <span className="line-clamp-2 leading-tight text-balance">{children}</span>
   </button>
 );
 

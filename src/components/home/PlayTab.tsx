@@ -113,7 +113,7 @@ const Bots: React.FC<HomeProps> = (props) => {
     <Page
       action={
         <PlayButton onClick={() => onStartGame('bot', pickSide(side))} testId="play-bot">
-          Play {isMatch ? `at level ${bot.elo}` : isHumanBot(bot.id) ? `the ${bot.name.toLowerCase()}` : bot.name}
+          {isMatch ? `Play at level ${bot.elo}` : `Play against ${isHumanBot(bot.id) ? `the ${bot.name.toLowerCase()}` : bot.name}`}
         </PlayButton>
       }
     >

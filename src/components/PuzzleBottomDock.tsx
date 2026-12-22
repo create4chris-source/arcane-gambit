@@ -36,7 +36,7 @@ export const PuzzleBottomDock: React.FC<PuzzleBottomDockProps> = ({
           disabled={!canHint}
           data-testid="puzzle-dock-hint"
           aria-label={hintLevel === 0 ? 'Show piece hint' : 'Show solution move arrow'}
-          className={`ui-press flex flex-col items-center justify-center gap-1 min-h-[52px] min-w-[44px] rounded-xl text-[12px] font-medium cursor-pointer ${
+          className={`ui-press flex flex-col items-center justify-center gap-1 min-h-[52px] min-w-[44px] rounded-xl text-[12px] max-[350px]:text-[11px] max-[350px]:tracking-tight font-medium cursor-pointer ${
             !canHint
               ? 'text-[#9AA3B5]/40 cursor-not-allowed'
               : hintLevel === 1
@@ -56,7 +56,7 @@ export const PuzzleBottomDock: React.FC<PuzzleBottomDockProps> = ({
           onClick={onResetPuzzle}
           data-testid="puzzle-dock-reset"
           aria-label="Reset current puzzle"
-          className="ui-press flex flex-col items-center justify-center gap-1 min-h-[52px] min-w-[44px] rounded-xl text-[12px] font-medium text-[#F4EFE6] hover:bg-[#1B2133] cursor-pointer"
+          className="ui-press flex flex-col items-center justify-center gap-1 min-h-[52px] min-w-[44px] rounded-xl text-[12px] max-[350px]:text-[11px] max-[350px]:tracking-tight font-medium text-[#F4EFE6] hover:bg-[#1B2133] cursor-pointer"
         >
           <RotateCcw className="w-[18px] h-[18px]" />
           <span className="whitespace-nowrap leading-none">Reset</span>
@@ -66,9 +66,9 @@ export const PuzzleBottomDock: React.FC<PuzzleBottomDockProps> = ({
         <button
           type="button"
           onClick={onToggleViewMode}
-          aria-label={viewMode === '3d' ? 'Switch to 2D Tournament View' : 'Switch to 3D Wizard Chess View'}
+          aria-label={viewMode === '3d' ? 'Switch to the flat board' : 'Switch to the 3D board'}
           data-testid="puzzle-toggle-view-mode"
-          className="ui-press flex flex-col items-center justify-center gap-1 min-h-[52px] min-w-[44px] rounded-xl text-[12px] font-semibold bg-[#D4AF37]/15 text-[#D4AF37] ring-1 ring-[#D4AF37]/40 hover:bg-[#D4AF37]/25 cursor-pointer"
+          className="ui-press flex flex-col items-center justify-center gap-1 min-h-[52px] min-w-[44px] rounded-xl text-[12px] max-[350px]:text-[11px] max-[350px]:tracking-tight font-semibold bg-[#D4AF37]/15 text-[#D4AF37] ring-1 ring-[#D4AF37]/40 hover:bg-[#D4AF37]/25 cursor-pointer"
         >
           {viewMode === '3d' ? (
             <Grid2X2 className="w-[18px] h-[18px]" />
@@ -85,8 +85,8 @@ export const PuzzleBottomDock: React.FC<PuzzleBottomDockProps> = ({
           type="button"
           onClick={onOpenLibrary}
           data-testid="puzzle-open-library"
-          aria-label="Browse all offline practice puzzles"
-          className="ui-press flex flex-col items-center justify-center gap-1 min-h-[52px] min-w-[44px] rounded-xl text-[12px] font-medium text-[#F4EFE6] hover:bg-[#1B2133] cursor-pointer"
+          aria-label="All puzzles"
+          className="ui-press flex flex-col items-center justify-center gap-1 min-h-[52px] min-w-[44px] rounded-xl text-[12px] max-[350px]:text-[11px] max-[350px]:tracking-tight font-medium text-[#F4EFE6] hover:bg-[#1B2133] cursor-pointer"
         >
           <Library className="w-[18px] h-[18px]" />
           <span className="whitespace-nowrap leading-none">Puzzles</span>
@@ -103,7 +103,7 @@ export const PuzzleBottomDock: React.FC<PuzzleBottomDockProps> = ({
           className="ui-press flex flex-col items-center justify-center gap-1 min-w-[56px] min-h-[60px] rounded-2xl bg-[#141824] border border-white/[0.08] shadow-[0_12px_32px_rgba(0,0,0,0.55)] text-[#9AA3B5] hover:text-[#D4AF37] hover:bg-[#1B2133] shrink-0 cursor-pointer"
         >
           <Compass className="w-[18px] h-[18px]" />
-          <span className="text-[12px] font-medium leading-none whitespace-nowrap">Reset</span>
+          <span className="text-[12px] max-[350px]:text-[11px] max-[350px]:tracking-tight font-medium leading-none whitespace-nowrap">Reset</span>
         </button>
       )}
     </nav>

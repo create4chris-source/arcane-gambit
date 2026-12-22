@@ -114,7 +114,7 @@ export const PuzzleBanner: React.FC<PuzzleBannerProps> = ({
             type="button"
             onClick={onToggleRadar}
             aria-pressed={threatRadar}
-            aria-label={threatRadar ? 'Disable Tactical Threat Radar' : 'Enable Tactical Threat Radar'}
+            aria-label={threatRadar ? 'Hide threats' : 'Show threats'}
             className={`ui-press min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl border cursor-pointer ${
               threatRadar
                 ? 'bg-[#CA3431]/20 border-[#CA3431]/40 text-[#FCA5A5]'
@@ -127,7 +127,7 @@ export const PuzzleBanner: React.FC<PuzzleBannerProps> = ({
           <button
             type="button"
             onClick={onToggleMute}
-            aria-label={muted ? 'Unmute Sound Effects' : 'Mute Sound Effects'}
+            aria-label={muted ? 'Unmute Sound' : 'Mute Sound'}
             className="ui-press min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-[#141824] border border-white/[0.08] text-[#9AA3B5] hover:text-[#F4EFE6] hover:bg-[#1B2133] cursor-pointer"
           >
             {muted ? (
@@ -184,7 +184,7 @@ export const PuzzleBanner: React.FC<PuzzleBannerProps> = ({
               <div className="flex items-center gap-2">
                 <span
                   data-testid="puzzle-feedback-title"
-                  className={`text-[13px] sm:text-[14px] font-semibold truncate short:whitespace-normal ${
+                  className={`text-[13px] sm:text-[14px] font-semibold line-clamp-2 ${
                     feedbackStatus === 'wrong'
                       ? 'text-[#FCA5A5]'
                       : feedbackStatus === 'solved'

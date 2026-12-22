@@ -42,7 +42,7 @@ const DockButton: React.FC<DockButtonProps> = ({ icon: Icon, text, label, testId
     aria-label={label}
     aria-pressed={toggle ? Boolean(active) : undefined}
     data-testid={testId}
-    className={`ui-press flex-1 flex flex-col items-center justify-center gap-1 min-h-[52px] min-w-[44px] rounded-xl text-[12px] font-medium leading-none whitespace-nowrap ${
+    className={`ui-press flex-1 flex flex-col items-center justify-center gap-1 min-h-[52px] min-w-[44px] rounded-xl text-[12px] max-[350px]:text-[11px] max-[350px]:tracking-tight font-medium leading-none whitespace-nowrap ${
       disabled
         ? 'text-[#9AA3B5]/45 cursor-not-allowed'
         : active

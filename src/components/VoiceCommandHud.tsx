@@ -99,7 +99,7 @@ export const VoiceCommandHud: React.FC<VoiceCommandHudProps> = ({
           <button
             type="button"
             onClick={onStopListening}
-            aria-label="Stop Wizard Voice Command"
+            aria-label="Stop listening"
             data-testid="voice-command-stop-btn"
             className="ui-press w-7 h-7 -mr-1 rounded-full flex items-center justify-center text-[#9AA3B5] hover:text-[#F4EFE6] hover:bg-white/10 shrink-0 cursor-pointer"
           >

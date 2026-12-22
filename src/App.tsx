@@ -3114,8 +3114,8 @@ export default function App() {
                   }`}
                 >
                   <div className="px-3.5 py-1 bg-[#0B0D14]/90 border border-[#5CE6DD]/55 shadow-[0_8px_24px_rgba(0,0,0,0.55)] backdrop-blur-sm">
-                    <span className="font-display text-[11px] font-semibold tracking-[0.26em] text-[#B8FAF5]">
-                      EN PASSANT
+                    <span className="font-display text-[11px] font-semibold tracking-[0.26em] uppercase text-[#B8FAF5]">
+                      En passant
                     </span>
                   </div>
                 </div>

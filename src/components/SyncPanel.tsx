@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { getLocale } from '../i18n/language';
 import { Check, Copy, Loader2, Smartphone } from 'lucide-react';
 import type { SyncControls } from '../hooks/useSync';
 import type { SyncState } from '../services/sync';
@@ -92,7 +93,7 @@ export const SyncPanel: React.FC<SyncPanelProps> = ({ sync, currentElo, gamesHer
               : status === 'failed'
                 ? 'Could not connect. It will try again by itself.'
                 : state.lastSyncAt
-                  ? `Synced ${new Date(state.lastSyncAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}.`
+                  ? `Synced ${new Date(state.lastSyncAt).toLocaleString(getLocale(), { dateStyle: 'medium', timeStyle: 'short' })}.`
                   : 'Waiting to sync.'}{' '}
             Open the link on your other phone to add it. Anyone with the link can see your progress, so do not post it.
           </p>

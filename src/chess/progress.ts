@@ -20,7 +20,7 @@ export function getAchievements(profile: PlayerProfile, history: MatchSummary[])
   const list: [string, string, string, number, number][] = [
     ['first_win', 'First win', 'Beat any bot', profile.wins, 1],
     ['ten_wins', 'Ten wins', 'Win 10 games against bots', profile.wins, 10],
-    ['fifty_games', 'Regular', 'Play 50 rated games', profile.gamesPlayed, 50],
+    ['fifty_games', 'Fifty games', 'Play 50 rated games', profile.gamesPlayed, 50],
     ['brilliant', 'Brilliant mind', 'Play a brilliant move', ownMoves.filter((m) => m.classification === 'brilliant').length, 1],
     ['clean_game', 'Clean game', 'Finish a game with 90% accuracy', Math.max(0, ...history.filter((m) => m.totalPlies >= 20 && m.mode !== 'analysis').map((m) => Math.round(m.playerColor === 'w' ? m.whiteAccuracy : m.blackAccuracy))), 90],
     ['rating_1200', 'Rated 1200', 'Reach a rating of 1200', peak, 1200],

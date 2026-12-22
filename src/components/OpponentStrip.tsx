@@ -1,3 +1,4 @@
+import { isTranslating } from '../i18n/language';
 import React, { useEffect, useState } from 'react';
 import type { Color } from 'chess.js';
 import { Flag, MessageCircle, Mic, MicOff, Microscope, Users, Volume2, VolumeX } from 'lucide-react';
@@ -242,20 +243,21 @@ export const OpponentStrip: React.FC<OpponentStripProps> = ({
           </span>
         )}
 
-        {voiceSupported && onToggleVoice && (
+        {/* Spoken moves are understood in English only */}
+        {voiceSupported && !isTranslating() && onToggleVoice && (
           <button
             type="button"
             onClick={onToggleVoice}
             aria-pressed={voiceListening}
             aria-label={
               voiceListening
-                ? 'Disable Wizard Voice Command'
-                : 'Enable Wizard Voice Command'
+                ? 'Stop listening'
+                : 'Say your moves aloud'
             }
             title={
               voiceListening
-                ? 'Wizard Voice Command: Listening (click to stop)'
-                : 'Wizard Voice Command (speak moves aloud)'
+                ? 'Stop listening'
+                : 'Say your moves aloud'
             }
             data-testid="voice-command-toggle"
             className={`ui-press min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl cursor-pointer ${
@@ -275,7 +277,7 @@ export const OpponentStrip: React.FC<OpponentStripProps> = ({
         <button
           type="button"
           onClick={onToggleMute}
-          aria-label={muted ? 'Unmute Sound Effects' : 'Mute Sound Effects'}
+          aria-label={muted ? 'Unmute Sound' : 'Mute Sound'}
           className="ui-press min-w-[44px] min-h-[44px] hidden sm:flex short:flex items-center justify-center rounded-xl bg-[#141824] hover:bg-[#1B2133] ring-1 ring-white/[0.08] text-[#9AA3B5] hover:text-[#F4EFE6] cursor-pointer"
         >
           {muted ? (

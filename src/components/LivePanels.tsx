@@ -1,3 +1,4 @@
+import { say } from '../i18n/language';
 import React, { useEffect, useState } from 'react';
 import { Bell, Check, Copy, Loader2, MessageCircle, Search, Users, WifiOff, X } from 'lucide-react';
 import { TIME_CONTROLS, type TimeControlId } from '../chess/clock';
@@ -244,7 +245,7 @@ export const LiveWaitingCard: React.FC<LiveWaitingCardProps> = ({ snapshot, invi
   if (phase !== 'waiting' && phase !== 'joining' && phase !== 'full') return null;
 
   const clockLabel = TIME_CONTROLS.find((t) => t.id === timeControl)?.label ?? 'No clock';
-  const text = `Play me live at chess on Arcane Gambit (${clockLabel.toLowerCase()}). Open this link and tap Join: ${inviteUrl}`;
+  const text = say('Play me live at chess on Arcane Gambit ({0}). Open this link and tap Join: {1}', clockLabel, inviteUrl);
 
   return (
     <div

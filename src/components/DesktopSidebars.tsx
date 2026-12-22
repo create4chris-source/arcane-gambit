@@ -11,7 +11,7 @@ import {
   ScrollText,
   Star,
 } from 'lucide-react';
-import { ENDGAME_DOJO_DRILLS, getNextDojoDrill, getTotalDojoStars, MAX_DOJO_STARS } from '../chess/dojo';
+import { getNextDojoDrill, getTotalDojoStars, MAX_DOJO_STARS } from '../chess/dojo';
 import {
   getMasteredTrapCount,
   getNextTrapSpell,
@@ -65,7 +65,7 @@ export const PuzzleChronicleSidebar: React.FC<PuzzleChronicleSidebarProps> = ({
             Puzzle
           </h2>
           <p className="text-xs text-[#A9B1C2] truncate max-w-[180px]">
-            {isDailySession ? 'Daily Challenge' : 'Bonus Practice'}
+            {isDailySession ? 'Daily puzzle' : 'Practice'}
           </p>
         </div>
         <span className="inline-flex items-center gap-1 font-mono-chess text-xs text-[#D4AF37]">
@@ -85,7 +85,7 @@ export const PuzzleChronicleSidebar: React.FC<PuzzleChronicleSidebarProps> = ({
           </span>
         </div>
         <div className="flex items-center justify-between">
-          <span className="text-[#768096]">Motif</span>
+          <span className="text-[#768096]">Theme</span>
           <span className="text-[#F3EFE6] font-medium">{activePuzzle.motif}</span>
         </div>
         <div className="flex items-center justify-between">
@@ -99,7 +99,7 @@ export const PuzzleChronicleSidebar: React.FC<PuzzleChronicleSidebarProps> = ({
           </span>
         </div>
         <div className="flex items-center justify-between">
-          <span className="text-[#768096]">Pack Progress</span>
+          <span className="text-[#768096]">Solved</span>
           <span className="font-mono-chess text-[#7CEAE4]">
             {solvedIds.length}/{CURATED_PUZZLES.length}
           </span>
@@ -108,11 +108,11 @@ export const PuzzleChronicleSidebar: React.FC<PuzzleChronicleSidebarProps> = ({
 
       <div className="flex-1 overflow-y-auto py-3">
         <div className="text-[11px] font-semibold text-[#768096] uppercase tracking-wider mb-2">
-          Winning Line Played
+          Moves
         </div>
         {puzzleMovesSan.length === 0 ? (
           <p className="text-xs text-[#768096] py-4">
-            Find the tactical strike to begin the line.
+            Find a winning move.
           </p>
         ) : (
           <div className="flex flex-wrap gap-1.5 font-mono-chess text-xs">
@@ -139,7 +139,7 @@ export const PuzzleChronicleSidebar: React.FC<PuzzleChronicleSidebarProps> = ({
           onClick={onNext}
           className="ui-press w-full min-h-[44px] px-3 rounded-xl bg-[#1D2438] hover:bg-[#252E47] border border-[#D4AF37]/40 text-[#F3EFE6] text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer"
         >
-          <span>Next Practice Puzzle</span>
+          <span>Next puzzle</span>
           <ArrowRight className="w-3.5 h-3.5 text-[#D4AF37]" />
         </button>
         <button
@@ -188,10 +188,10 @@ export const DojoChronicleSidebar: React.FC<DojoChronicleSidebarProps> = ({
       <div className="flex items-center justify-between pb-3 border-b border-white/8">
         <div>
           <h2 className="font-display text-sm font-semibold text-[#F3EFE6]">
-            Endgame Dojo
+            Endgame
           </h2>
           <p className="text-xs text-[#A9B1C2] truncate max-w-[175px]">
-            Drill #{activeDrill.order} · {activeDrill.category}
+            {activeDrill.category}
           </p>
         </div>
         <span className="inline-flex items-center gap-1 font-mono-chess text-xs text-[#E8C967]">
@@ -209,11 +209,11 @@ export const DojoChronicleSidebar: React.FC<DojoChronicleSidebarProps> = ({
         </div>
         <div className="flex items-center justify-between">
           <span className="text-[#768096]">Opponent</span>
-          <span className="text-[#F3EFE6] font-medium">Grandmaster AI</span>
+          <span className="text-[#F3EFE6] font-medium">Stockfish</span>
         </div>
         {activeDrill.objective !== 'hold_draw' && (
           <div className="flex items-center justify-between">
-            <span className="text-[#768096]">Star Targets</span>
+            <span className="text-[#768096]">Stars</span>
             <span className="font-mono-chess text-[11px] text-[#E8C967]">
               3★ ≤{activeDrill.starThresholds[0]} · 2★ ≤{activeDrill.starThresholds[1]}
             </span>
@@ -231,7 +231,7 @@ export const DojoChronicleSidebar: React.FC<DojoChronicleSidebarProps> = ({
       <div className="py-3 border-b border-white/8 space-y-2">
         <div className="flex items-center justify-between">
           <span className="text-[11px] font-semibold text-[#768096] uppercase tracking-wider">
-            Coach Overlay
+            Coach
           </span>
           <button
             type="button"
@@ -251,11 +251,11 @@ export const DojoChronicleSidebar: React.FC<DojoChronicleSidebarProps> = ({
 
       <div className="flex-1 overflow-y-auto py-3">
         <div className="text-[11px] font-semibold text-[#768096] uppercase tracking-wider mb-2">
-          Drill Moves
+          Moves
         </div>
         {dojoMovesSan.length === 0 ? (
           <p className="text-xs text-[#768096] py-4">
-            Make your first move against the Grandmaster.
+            Make your first move.
           </p>
         ) : (
           <div className="flex flex-wrap gap-1.5 font-mono-chess text-xs">
@@ -283,7 +283,7 @@ export const DojoChronicleSidebar: React.FC<DojoChronicleSidebarProps> = ({
             onClick={() => onLaunchDojoDrill(nextDrill)}
             className="ui-press w-full min-h-[44px] px-3 rounded-xl bg-[#1D2438] hover:bg-[#252E47] border border-[#D4AF37]/40 text-[#F3EFE6] text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer"
           >
-            <span>Next: {nextDrill.title.split(' ')[0]} Drill</span>
+            <span>Next endgame</span>
             <ArrowRight className="w-3.5 h-3.5 text-[#D4AF37]" />
           </button>
         )}
@@ -296,7 +296,7 @@ export const DojoChronicleSidebar: React.FC<DojoChronicleSidebarProps> = ({
           className="ui-press w-full min-h-[44px] px-3 rounded-xl bg-[#0F131E] hover:bg-[#192033] border border-white/10 text-[#A9B1C2] hover:text-[#F3EFE6] text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer"
         >
           <GraduationCap className="w-3.5 h-3.5 text-[#E8C967]" />
-          <span>All {ENDGAME_DOJO_DRILLS.length} Endgame Drills</span>
+          <span>All endgames</span>
         </button>
       </div>
     </aside>
@@ -530,13 +530,11 @@ export const MatchChronicleSidebar: React.FC<MatchChronicleSidebarProps> = ({
 
     <div className="pt-3 border-t border-white/8 text-[11px] text-[#768096] flex items-center justify-between">
       <span>
-        Threat Radar:{' '}
-        {trialSealsRadarAndEval ? 'Sealed' : effectiveThreatRadar ? 'Active' : 'Off'}
-      </span>
-      <span>
         {trialSealsRadarAndEval
-          ? 'Blind Radar Trial'
-          : `${threats.hangingSquares.length} hanging`}
+          ? 'Threats are hidden in this game'
+          : effectiveThreatRadar
+            ? `Pieces in danger: ${threats.hangingSquares.length}`
+            : 'Threats are off'}
       </span>
     </div>
   </aside>

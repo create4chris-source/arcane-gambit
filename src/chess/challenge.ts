@@ -1,4 +1,5 @@
 /** A Puzzle Rush a friend can repeat with the very same puzzles. The link carries everything. */
+import { say } from '../i18n/language';
 import { CURATED_PUZZLES } from './puzzles';
 import { RUSH_MODES } from './rush';
 import type { RushMode } from './types';
@@ -55,9 +56,10 @@ export function readChallenge(hash: string): RushChallenge | null {
 }
 
 export function challengeText(mode: RushMode, score: number, rival: { name: string; score: number } | null): string {
-  const where = mode === 'survival' ? 'in Puzzle Rush Survival' : `in ${RUSH_MODES.find((m) => m.id === mode)!.name} of Puzzle Rush`;
-  const mine = `I solved ${score} ${score === 1 ? 'puzzle' : 'puzzles'} ${where}`;
-  return rival ? `${mine}, against your ${rival.score}.` : `${mine}. You get the same puzzles, so beat that:`;
+  const name = RUSH_MODES.find((m) => m.id === mode)!.name;
+  return rival
+    ? say('Puzzle Rush, {0}: I solved {1}, against your {2}.', name, score, rival.score)
+    : say('Puzzle Rush, {0}: I solved {1}. You get the same puzzles, so beat that:', name, score);
 }
 
 const readPlayed = (): string[] => {

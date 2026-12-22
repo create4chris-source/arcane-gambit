@@ -222,6 +222,9 @@ async function kvDelete(key: string): Promise<void> {
   if (await write((store) => store.delete(key))) confirm();
 }
 
+/** Whether someone has played on this phone before. */
+export const hasSavedProfile = async (): Promise<boolean> => (await kvGet<PlayerProfile>('profile')) !== null;
+
 export async function loadProfile(): Promise<PlayerProfile> {
   const stored = await kvGet<PlayerProfile>('profile');
   if (!stored) {

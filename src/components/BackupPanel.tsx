@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { getLocale } from '../i18n/language';
 import { Download, Upload } from 'lucide-react';
 import { downloadBackup, readBackupFile, restoreBackup, type Backup } from '../services/backup';
 
@@ -74,7 +75,7 @@ export const BackupPanel: React.FC<{ currentElo: number }> = ({ currentElo }) =>
         <div className="rounded-xl bg-[#0F131E] ring-1 ring-[#D4AF37]/40 p-3 space-y-3">
           <p className="text-[14px] text-[#F4EFE6]">
             Replace what is on this device ({currentElo} Elo) with the backup
-            {pending.savedAt ? ` from ${new Date(pending.savedAt).toLocaleDateString()}` : ''} (
+            {pending.savedAt ? ` from ${new Date(pending.savedAt).toLocaleDateString(getLocale())}` : ''} (
             {pending.profile.elo} Elo, {pending.history.length} games)? This cannot be undone.
           </p>
           <div className="grid grid-cols-2 gap-2.5">

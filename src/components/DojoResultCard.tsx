@@ -94,7 +94,7 @@ export const DojoResultCard: React.FC<DojoResultCardProps> = ({
         {/* Efficiency Stats Row */}
         <div className="grid grid-cols-2 gap-2 mb-4 text-left">
           <div className="rounded-xl bg-[#0C0F1A] border border-white/8 px-3 py-2">
-            <div className="text-[10px] uppercase tracking-wider text-[#768096]">Moves Used</div>
+            <div className="text-[10px] uppercase tracking-wider text-[#768096]">Moves used</div>
             <div className="font-mono-chess text-sm font-semibold text-[#F3EFE6] tabular-nums">
               {movesUsed} / {drill.maxMoves}
             </div>
@@ -115,7 +115,7 @@ export const DojoResultCard: React.FC<DojoResultCardProps> = ({
               onClick={onNextDrill}
               className="ui-press w-full min-h-[44px] px-4 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#B89027] text-[#0B0D14] font-semibold text-sm flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <span>Next Endgame Drill</span>
+              <span>Next endgame</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           )}
@@ -139,7 +139,7 @@ export const DojoResultCard: React.FC<DojoResultCardProps> = ({
             className="ui-press w-full min-h-[42px] px-4 rounded-xl bg-transparent hover:bg-white/5 border border-white/10 text-[#A9B1C2] hover:text-[#F3EFE6] text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <GraduationCap className="w-4 h-4 text-[#7CEAE4]" />
-            <span>All Endgame Drills</span>
+            <span>All endgames</span>
           </button>
         </div>
       </div>

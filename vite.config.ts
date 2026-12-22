@@ -24,7 +24,18 @@ export default defineConfig(() => {
       'import.meta.env.VITE_APP_VERSION': JSON.stringify(commit ? `${version} (${commit})` : version),
     },
     plugins: [
-      react(),
+      // Every text on the page goes through src/i18n on its way to React
+      react({ jsxImportSource: '@/src/i18n' }),
+      {
+        // Bundled as a dependency, as the React plugin asks, it would hold a second and empty dictionary
+        name: 'one-dictionary',
+        apply: 'serve' as const,
+        configResolved(config) {
+          for (const deps of [config.optimizeDeps, config.environments.client.optimizeDeps]) {
+            deps.include = deps.include?.filter((name) => !name.includes('i18n')).concat('react/jsx-runtime', 'react/jsx-dev-runtime');
+          }
+        },
+      },
       tailwindcss(),
       VitePWA({
         registerType: 'prompt',

@@ -231,7 +231,7 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
                   onPointerDown={
                     visiblePiece && visiblePiece.color === dragColor ? (e) => drag.start(e, sq) : undefined
                   }
-                  aria-label={`Square ${sq}${visiblePiece ? `, ${describePiece(visiblePiece)}` : isShrouded ? ', shrouded in mist' : ''}${isLegal ? ', legal move' : ''}${isTouchLocked ? ', touch-move locked' : ''}${isGuidedAura ? ', critical key piece' : ''}${isVoiceAmbiguous ? ', ambiguous voice candidate' : ''}${premoveRole ? `, premove ${premoveRole}` : ''}`}
+                  aria-label={`${sq}, ${visiblePiece ? describePiece(visiblePiece) : isShrouded ? 'hidden in mist' : 'empty'}${isLegal ? ', can move here' : ''}${isTouchLocked ? ', touch-move locked' : ''}${isGuidedAura ? ', critical key piece' : ''}${isVoiceAmbiguous ? ', ambiguous voice candidate' : ''}${premoveRole ? `, premove ${premoveRole}` : ''}`}
                   data-square={sq}
                   onKeyDown={(e) => {
                     const next = stepSquare(sq, e.key, orientation);

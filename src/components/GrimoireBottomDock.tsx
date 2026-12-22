@@ -52,7 +52,7 @@ export const GrimoireBottomDock: React.FC<GrimoireBottomDockProps> = ({
           ) : (
             <BookOpen className="w-[18px] h-[18px] text-[#E8C967]" />
           )}
-          <span className="text-[12px] font-medium leading-none">
+          <span className="text-[12px] max-[350px]:text-[11px] max-[350px]:tracking-tight font-medium leading-none">
             {isLearn ? 'From memory' : 'Learn'}
           </span>
         </button>
@@ -64,7 +64,7 @@ export const GrimoireBottomDock: React.FC<GrimoireBottomDockProps> = ({
           className="ui-press flex-1 flex flex-col items-center justify-center gap-1 min-h-[52px] min-w-[44px] rounded-xl text-[#9AA3B5] hover:text-[#F4EFE6] hover:bg-[#1B2133] cursor-pointer"
         >
           <RotateCcw className="w-[18px] h-[18px]" />
-          <span className="text-[12px] font-medium leading-none">Restart</span>
+          <span className="text-[12px] max-[350px]:text-[11px] max-[350px]:tracking-tight font-medium leading-none">Restart</span>
         </button>
 
         {/* 3D / 2D Toggle */}
@@ -78,7 +78,7 @@ export const GrimoireBottomDock: React.FC<GrimoireBottomDockProps> = ({
           ) : (
             <Box className="w-[18px] h-[18px]" />
           )}
-          <span className="text-[12px] font-semibold leading-none">
+          <span className="text-[12px] max-[350px]:text-[11px] max-[350px]:tracking-tight font-semibold leading-none">
             {viewMode === '3d' ? '2D' : '3D'}
           </span>
         </button>
@@ -91,7 +91,7 @@ export const GrimoireBottomDock: React.FC<GrimoireBottomDockProps> = ({
           className="ui-press flex-1 flex flex-col items-center justify-center gap-1 min-h-[52px] min-w-[44px] rounded-xl text-[#F4EFE6] hover:bg-[#1B2133] cursor-pointer"
         >
           <ScrollText className="w-[18px] h-[18px] text-[#D4AF37]" />
-          <span className="text-[12px] font-medium leading-none">Lessons</span>
+          <span className="text-[12px] max-[350px]:text-[11px] max-[350px]:tracking-tight font-medium leading-none">Lessons</span>
         </button>
       </div>
 
@@ -104,7 +104,7 @@ export const GrimoireBottomDock: React.FC<GrimoireBottomDockProps> = ({
           className="ui-press flex flex-col items-center justify-center gap-1 min-w-[54px] min-h-[60px] rounded-2xl bg-[#141824] border border-white/[0.08] shadow-[0_12px_32px_rgba(0,0,0,0.55)] text-[#9AA3B5] hover:text-[#D4AF37] hover:bg-[#1B2133] shrink-0 cursor-pointer"
         >
           <Compass className="w-[18px] h-[18px]" />
-          <span className="text-[12px] font-medium leading-none">Camera</span>
+          <span className="text-[12px] max-[350px]:text-[11px] max-[350px]:tracking-tight font-medium leading-none">Camera</span>
         </button>
       )}
     </nav>
