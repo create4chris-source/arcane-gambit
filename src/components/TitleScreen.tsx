@@ -5,6 +5,7 @@ import {
   Castle,
   CheckCircle2,
   Crown,
+  Download,
   GraduationCap,
   History,
   Library,
@@ -130,9 +131,13 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   onOpenSettings,
 }) => {
   const totalDojoStars = getTotalDojoStars(profile.dojoProgress);
-  const { isIOS, offlineReady, isOnline } = usePWAInstall();
+  const { isInstallable, isInstalled, isIOS, offlineReady, isOnline, install } = usePWAInstall();
   const [showInstallGuide, setShowInstallGuide] = useState(false);
   const installGuide = useAnimatedPresence(showInstallGuide, 190);
+
+  const handleInstall = async () => {
+    if (!isInstallable || !(await install())) setShowInstallGuide(true);
+  };
 
   const selectedBot = BOT_TIERS.find((b) => b.id === selectedBotId) ?? BOT_TIERS[2];
   const activeTowerFloorSpec = getTowerFloor(selectedTowerFloor);
@@ -524,6 +529,17 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
 
         {/* Right: Subtle Emerald Offline Ready Pill + 44x44 Settings Gear Button */}
         <div className="flex items-center gap-2 shrink-0">
+          {!isInstalled && isOnline ? (
+            <button
+              type="button"
+              onClick={handleInstall}
+              data-testid="lobby-install-btn"
+              className="ui-press inline-flex items-center gap-2 min-h-[44px] px-4 rounded-full bg-[#D4AF37] hover:bg-[#E5C158] text-[#0B0D14] text-[13px] font-semibold whitespace-nowrap cursor-pointer"
+            >
+              <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
+              Install app
+            </button>
+          ) : (
           <div
             data-testid="lobby-offline-pill"
             className="inline-flex items-center gap-2 min-h-[44px] px-3 rounded-full bg-[#0B0D14]/88 ring-1 ring-white/[0.08] text-[13px] font-medium whitespace-nowrap"
@@ -545,6 +561,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               </>
             )}
           </div>
+          )}
 
           <button
             type="button"

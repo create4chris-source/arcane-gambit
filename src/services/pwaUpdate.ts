@@ -1,6 +1,7 @@
 import { registerSW } from 'virtual:pwa-register';
 
 const UPDATE_CHECK_INTERVAL_MS = 60_000;
+const UPDATE_CHECK_TIMEOUT_MS = 20_000;
 const ENGINE_CACHE_DELAY_MS = 20_000;
 /** Must match the runtime cache name in vite.config.ts. */
 const ENGINE_CACHE = 'stockfish-19';
@@ -8,6 +9,7 @@ const ENGINE_FILES = ['engine/stockfish-19-lite-single.js', 'engine/stockfish-19
 
 let started = false;
 let offlineReady = false;
+let reloadPending = false;
 const listeners = new Set<() => void>();
 
 function markOfflineReady(): void {
@@ -17,6 +19,7 @@ function markOfflineReady(): void {
 
 /** Reloads into the new version, waiting for the title screen so a game is never interrupted. */
 function reloadOnTitleScreen(): void {
+  reloadPending = true;
   const onTitle = () => document.body.dataset.state === 'title';
   if (onTitle()) {
     window.location.reload();
@@ -78,4 +81,35 @@ export function watchOfflineReady(onReady: () => void): () => void {
   return () => {
     listeners.delete(onReady);
   };
+}
+
+export type UpdateCheckResult =
+  | 'current'
+  | 'updating'
+  | 'ready'
+  | 'failed'
+  | 'unreachable'
+  | 'unsupported';
+
+/** Asks the server for a new version now. `onFailed` runs if a download starts but cannot finish. */
+export async function checkForUpdate(onFailed: () => void): Promise<UpdateCheckResult> {
+  if (reloadPending) return 'ready';
+  const reg = await navigator.serviceWorker?.getRegistration();
+  if (!reg) return 'unsupported';
+  try {
+    await Promise.race([
+      reg.update(),
+      new Promise((_, reject) => {
+        setTimeout(() => reject(new Error('Update check timed out')), UPDATE_CHECK_TIMEOUT_MS);
+      }),
+    ]);
+  } catch {
+    return 'unreachable';
+  }
+  const incoming = reg.installing ?? reg.waiting;
+  if (!incoming) return reloadPending ? 'ready' : 'current';
+  incoming.addEventListener('statechange', () => {
+    if (incoming.state === 'redundant') onFailed();
+  });
+  return 'updating';
 }

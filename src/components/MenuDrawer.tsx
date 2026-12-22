@@ -53,6 +53,7 @@ import { THEME_LIST } from '../services/themes';
 import { BottomSheet } from './BottomSheet';
 import { PWAInstallBanner } from './PWAInstallBanner';
 import { RivalryScoreboard } from './RivalryScoreboard';
+import { UpdateCheckButton } from './UpdateCheckButton';
 import { WizardAvatar } from './WizardAvatar';
 
 interface MenuDrawerProps {
@@ -525,7 +526,8 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
               </div>
             </div>
 
-            <div className="pt-3 border-t border-white/8">
+            <div className="pt-3 border-t border-white/8 space-y-3">
+              <UpdateCheckButton />
               <PWAInstallBanner />
             </div>
           </>
