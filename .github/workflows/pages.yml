@@ -1,16 +1,16 @@
-# Publishes a second copy of the app to GitHub Pages, for networks that cannot reach Vercel
-name: Publish to GitHub Pages
+# Checks every push. A push to main that passes is also published to GitHub Pages,
+# for networks that cannot reach Vercel.
+name: Check and publish
 
 on:
   push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: pages
+  group: ${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -21,11 +21,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install --no-audit --no-fund
+      # bun.lock is what Vercel installs from, so both copies are built from the same packages
+      - run: npx --yes bun@1.5.0 install --frozen-lockfile
+      - run: npm test
       - run: npm run build
         env:
           BASE_PATH: /${{ github.event.repository.name }}/
       - name: Push the build to the gh-pages branch
+        if: github.ref == 'refs/heads/main'
         working-directory: dist
         run: |
           touch .nojekyll

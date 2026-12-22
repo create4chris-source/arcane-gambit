@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { lazy, useCallback, useEffect, useRef, useState } from 'react';
 import type { Color } from 'chess.js';
 import {
   Award,
@@ -44,11 +44,15 @@ import type { TimeControlId } from '../chess/clock';
 import type { GameMode, PlayerProfile, SavedGameState, TacticalPuzzle } from '../chess/types';
 import { useAnimatedPresence } from '../hooks/useAnimatedPresence';
 import { usePWAInstall } from '../hooks/usePWAInstall';
+import { LazyMount } from './LazyMount';
 import { LivePlayCard } from './LivePanels';
 import { TimeControlPicker } from './TimeControlPicker';
+import { useBackLayer } from '../services/backButton';
 import { RivalryScoreboard } from './RivalryScoreboard';
 import { UpdateNotice } from './UpdateNotice';
 import { ArcaneTitleCrest, WizardAvatar } from './WizardAvatar';
+
+const HowToPlaySheet = lazy(() => import('./HowToPlaySheet').then((m) => ({ default: m.HowToPlaySheet })));
 
 interface TitleScreenProps {
   timeControl: TimeControlId;
@@ -157,6 +161,8 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   const totalDojoStars = getTotalDojoStars(profile.dojoProgress);
   const { isInstallable, isInstalled, isIOS, offlineReady, isOnline, install } = usePWAInstall();
   const [showInstallGuide, setShowInstallGuide] = useState(false);
+  const [showHowTo, setShowHowTo] = useState(false);
+  useBackLayer(showInstallGuide, () => setShowInstallGuide(false));
   const installGuide = useAnimatedPresence(showInstallGuide, 190);
 
   const handleInstall = async () => {
@@ -298,6 +304,22 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   };
 
   // Shared 2-Row Training Quick-Access Card (Zero Overlaps at 320px, 360px, 390px, & Desktop)
+  const renderHowToPlay = (variant: 'mobile' | 'desktop') => (
+    <button
+      type="button"
+      onClick={() => setShowHowTo(true)}
+      data-testid={`${variant}-how-to-play`}
+      className={`ui-press w-full min-h-[48px] px-4 rounded-xl text-[14px] font-semibold flex items-center justify-between gap-2 text-left cursor-pointer ${
+        profile.gamesPlayed === 0
+          ? 'bg-[#1B2133] ring-1 ring-[#D4AF37]/50 text-[#F4EFE6]'
+          : 'bg-[#141824] ring-1 ring-white/[0.08] text-[#C8CFDC]'
+      }`}
+    >
+      <span>{profile.gamesPlayed === 0 ? 'New to chess? Learn the moves' : 'How the pieces move'}</span>
+      <GraduationCap className="w-4 h-4 text-[#D4AF37] shrink-0" aria-hidden="true" />
+    </button>
+  );
+
   const renderTrainingQuickCard = (variant: 'mobile' | 'desktop') => (
     <div
       data-testid={variant === 'mobile' ? 'daily-puzzle-card' : 'desktop-daily-puzzle-card'}
@@ -637,6 +659,17 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
         </div>
       </header>
 
+      <LazyMount when={showHowTo}>
+        <HowToPlaySheet
+          open={showHowTo}
+          onClose={() => setShowHowTo(false)}
+          onPlay={() => {
+            setShowHowTo(false);
+            onSelectMode('bot');
+            onSelectBot(BOT_TIERS[0].id);
+          }}
+        />
+      </LazyMount>
       <UpdateNotice isReturningPlayer={profile.gamesPlayed > 0 || profile.puzzleStats.totalSolved > 0} />
 
       {/* ===================================================================== */}
@@ -644,7 +677,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
       {/* ===================================================================== */}
       <div className="lg:hidden flex-1 min-h-0 flex flex-col justify-end overflow-x-hidden">
         {/* B. Open 3D Board Window (~32% viewport) with Bottom-Up Obsidian Gradient Scrim */}
-        <div className="flex-1 min-h-[26dvh] flex flex-col justify-end pointer-events-none">
+        <div className="flex-1 min-h-[26dvh] flex flex-col justify-end pointer-events-none short:hidden">
           <div className="lobby-title-scrim w-full pt-10 pb-3.5 px-4 flex flex-col items-center text-center">
             <div className="flex items-center gap-3">
               <ArcaneTitleCrest className="w-10 h-10 shrink-0 drop-shadow-[0_4px_14px_rgba(0,0,0,0.75)]" />
@@ -663,13 +696,14 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
         {/* C. Rounded-Top Dark Obsidian Command Deck (Scrollable Middle + Sticky Bottom Footer) */}
         <section
           aria-label="Match Lobby"
-          className="pointer-events-auto lobby-command-deck w-full rounded-t-[24px] flex flex-col max-h-[64dvh] overflow-hidden"
+          className="pointer-events-auto lobby-command-deck w-full rounded-t-[24px] flex flex-col max-h-[64dvh] short:max-h-none short:flex-1 short:min-h-0 overflow-hidden"
         >
           {/* Pinned 5-Tab Navigation Bar */}
           <div className="shrink-0 px-4 pt-3.5 pb-2">{renderModeNavTabs('mobile')}</div>
 
           {/* Safely Scrollable Middle Region */}
           <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 py-2 flex flex-col gap-3.5">
+            {profile.gamesPlayed === 0 && renderHowToPlay('mobile')}
             {/* Mode Content */}
             {selectedMode === 'bot' ? (
               <div className="flex flex-col gap-3.5">
@@ -1064,11 +1098,12 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             )}
 
             {/* E. Structured 2-Row Daily Puzzle / Vault / Dojo Card (Zero Overlaps) */}
+            {profile.gamesPlayed > 0 && renderHowToPlay('mobile')}
             {renderTrainingQuickCard('mobile')}
           </div>
 
           {/* Sticky Bottom Thumb-Zone Footer (padded with env(safe-area-inset-bottom)) */}
-          <div className="shrink-0 px-4 pt-2.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] bg-[#0B0D14] border-t border-white/[0.08] flex flex-col gap-2">
+          <div className="shrink-0 px-4 pt-2.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] bg-[#0B0D14] border-t border-white/[0.08] flex flex-col short:flex-row-reverse gap-2">
             {renderRejoinLive('mobile')}
             {savedGame && (
               <button
@@ -1079,7 +1114,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               >
                 <RotateCcw className="w-4 h-4 text-[#D4AF37] shrink-0" />
                 <span className="tabular-nums">
-                  Resume Match ({Math.ceil(savedGame.moves.length / 2)} moves)
+                  Resume Match ({Math.ceil(savedGame.moves.length / 2)} {savedGame.moves.length > 2 ? 'moves' : 'move'})
                 </span>
               </button>
             )}
@@ -1156,13 +1191,16 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               >
                 <RotateCcw className="w-4 h-4 text-[#D4AF37] shrink-0" />
                 <span className="tabular-nums">
-                  Resume Match ({Math.ceil(savedGame.moves.length / 2)} moves)
+                  Resume Match ({Math.ceil(savedGame.moves.length / 2)} {savedGame.moves.length > 2 ? 'moves' : 'move'})
                 </span>
               </button>
             )}
           </div>
 
-          <div className="w-full max-w-sm">{renderTrainingQuickCard('desktop')}</div>
+          <div className="w-full max-w-sm space-y-3">
+            {renderHowToPlay('desktop')}
+            {renderTrainingQuickCard('desktop')}
+          </div>
         </div>
 
         {/* Right Obsidian Command Deck */}

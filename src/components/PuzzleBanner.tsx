@@ -65,8 +65,8 @@ export const PuzzleBanner: React.FC<PuzzleBannerProps> = ({
   return (
     <header className="relative z-20 shrink-0 px-3 sm:px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-1 flex flex-col gap-2">
       {/* Compact Top Meta Row */}
-      <div className="w-full max-w-2xl mx-auto flex items-center justify-between gap-2 text-[13px]">
-        <div className="flex items-center gap-2 min-w-0">
+      <div className="w-full max-w-2xl mx-auto flex items-center justify-between gap-2 text-[13px] short:flex-wrap">
+        <div className="flex items-center gap-2 min-w-0 short:basis-full">
           <button
             type="button"
             onClick={onBackToTitle}
@@ -75,7 +75,7 @@ export const PuzzleBanner: React.FC<PuzzleBannerProps> = ({
             className="ui-press min-w-[44px] min-h-[44px] px-2.5 flex items-center justify-center gap-1.5 rounded-xl bg-[#141824] border border-white/[0.08] text-[#9AA3B5] hover:text-[#F4EFE6] hover:bg-[#1B2133] cursor-pointer shrink-0"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span className="hidden sm:inline text-[13px] font-medium">Lobby</span>
+            <span className="hidden sm:inline short:hidden text-[13px] font-medium">Lobby</span>
           </button>
 
           <div className="min-w-0 leading-tight">
@@ -152,9 +152,9 @@ export const PuzzleBanner: React.FC<PuzzleBannerProps> = ({
                 : 'border-white/[0.08]'
         }`}
       >
-        <div className="flex items-center justify-between gap-2.5">
+        <div className="flex items-center justify-between gap-2.5 short:flex-wrap">
           {/* Status Indicator & Prompt */}
-          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1 short:basis-full">
             {feedbackStatus === 'wrong' ? (
               <span className="w-8 h-8 rounded-xl bg-[#CA3431]/20 text-[#FCA5A5] flex items-center justify-center shrink-0">
                 <XCircle className="w-4 h-4" />
@@ -184,7 +184,7 @@ export const PuzzleBanner: React.FC<PuzzleBannerProps> = ({
               <div className="flex items-center gap-2">
                 <span
                   data-testid="puzzle-feedback-title"
-                  className={`text-[13px] sm:text-[14px] font-semibold truncate ${
+                  className={`text-[13px] sm:text-[14px] font-semibold truncate short:whitespace-normal ${
                     feedbackStatus === 'wrong'
                       ? 'text-[#FCA5A5]'
                       : feedbackStatus === 'solved'

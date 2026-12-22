@@ -18,6 +18,7 @@ A wizard-themed chess game you can play in 3D or 2D, in the browser or installed
 - **Lite graphics** for older phones: a flat board that never loads the 3D code.
 - **Backup and restore.** Save your progress to a file and load it on another device.
 - **Update notes in the app.** You see what is new and choose when to restart.
+- **A beginner guide** with a small practice board for each piece and rule.
 - **Voice commands** to make moves by speaking.
 - **Keyboard and screen reader support** on both boards, with moves read out as they are played.
 - **Works offline,** apart from live games. It's a Progressive Web App you can install, and it saves your progress on the device. No account, no ads.
@@ -81,7 +82,7 @@ src/
 
 ## Why I built it
 
-I built Arcane Gambit to learn how to build and ship a full app from start to finish. I started it in Google AI Studio and keep improving it with Claude Code. Every push to `main` deploys to Vercel automatically.
+I built Arcane Gambit to learn how to build and ship a full app from start to finish. I started it in Google AI Studio and keep improving it with Claude Code. Every push is type-checked and tested on GitHub, and a push to `main` goes live on Vercel and GitHub Pages.
 
 ## License
 

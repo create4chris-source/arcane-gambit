@@ -35,6 +35,14 @@ const toSan = (fen: string, uci: string | null | undefined): string | null => {
 export class Analyst {
   constructor(private readonly engine: UciEngine) {}
 
+  get isDown(): boolean {
+    return this.engine.isDown;
+  }
+
+  shutDown(): void {
+    this.engine.fail(new Error('Shut down'));
+  }
+
   /** Starts studying a position on the player's time so their move can be graded at once. */
   prepare(fen: string): void {
     if (new Chess(fen).isGameOver()) return;

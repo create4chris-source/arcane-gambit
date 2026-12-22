@@ -6,12 +6,12 @@
     <title>ARCANE GAMBIT: 3D Wizard's Chess</title>
     <meta
       name="description"
-      content="100% offline-first installable 3D & 2D Wizard's Chess PWA with 6-tier Web Worker AI bots, live move classification, plain-English coach, and tactical threat radar."
+      content="Free chess in 3D or 2D with a coach that explains every move. Play bots, a friend live, or practise your own mistakes. No account, no ads, works offline."
     />
     <meta property="og:title" content="ARCANE GAMBIT: 3D Wizard's Chess" />
     <meta
       property="og:description"
-      content="Offline-first 3D & 2D Wizard's Chess with 6-tier AI academy, live move classification, and tactical threat radar."
+      content="Free chess in 3D or 2D with a coach that explains every move. No account, no ads, works offline."
     />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -32,7 +32,20 @@
     />
   </head>
   <body class="bg-[#0B0D14] text-[#F4EFE6] antialiased selection:bg-[#D4AF37]/30 selection:text-[#F4EFE6] overflow-x-hidden">
-    <div id="root"></div>
+    <div id="root">
+      <!-- Shown until the app has loaded, so a slow connection never means a blank screen -->
+      <div
+        style="height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #0b0d14; color: #f4efe6; font-family: system-ui, sans-serif"
+      >
+        <svg width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <path d="M32 3 61 32 32 61 3 32Z" stroke="#D4AF37" stroke-width="2" />
+          <path d="M30 14h4v4h4v4h-4v4c6 1 9 5 8 10l-3 8H25l-3-8c-1-5 2-9 8-10v-4h-4v-4h4ZM24 46h16v4H24Z" fill="#D4AF37" />
+        </svg>
+        <div style="font-size: 20px; font-weight: 700; letter-spacing: 0.04em">ARCANE GAMBIT</div>
+        <div role="status" style="font-size: 14px; color: #9aa3b5">Setting up the board…</div>
+        <noscript>This game needs JavaScript. Turn it on in your browser settings.</noscript>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

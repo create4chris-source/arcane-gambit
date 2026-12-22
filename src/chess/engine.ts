@@ -852,7 +852,8 @@ export function evaluatePlayedMove(
  * Returns isCritical = true when ONLY 1 or 2 legal moves hold the position/advantage
  * and every other legal move drops by >= 150 centipawns.
  */
-export function detectCriticalPosition(fen: string): CriticalPositionHint {
+/** `timeScale` stretches the time limits, for tests on a busy machine. */
+export function detectCriticalPosition(fen: string, timeScale = 1): CriticalPositionHint {
   const empty: CriticalPositionHint = {
     isCritical: false,
     winningMoveCount: 0,
@@ -872,7 +873,7 @@ export function detectCriticalPosition(fen: string): CriticalPositionHint {
   if (legalMoves.length < 2) return empty;
 
   // Step 1: Fast root search to find best move and baseline evaluation
-  const initial = searchPosition(fen, 3, 105, true, 0.72);
+  const initial = searchPosition(fen, 3, 105 * timeScale, true, 0.72);
   if (!initial.bestMove || initial.depthReached < 1) {
     return empty;
   }
@@ -902,7 +903,7 @@ export function detectCriticalPosition(fen: string): CriticalPositionHint {
   const ctx: SearchContext = {
     nodes: 0,
     startTime: Date.now(),
-    timeBudgetMs: 145,
+    timeBudgetMs: 145 * timeScale,
     aborted: false,
     useQuiescence: true,
     aggression: 0.72,

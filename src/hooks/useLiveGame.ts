@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Color } from 'chess.js';
 import type { TimeControlId } from '../chess/clock';
 import type { LiveGame, LiveSession, LiveSnapshot } from '../live/game';
+import { replaceUrl } from '../services/backButton';
 import { clearLiveSession, loadLiveSession, saveLiveSession } from '../services/storage';
 
 /** A page that was closed this recently goes straight back into its game. */
@@ -13,7 +14,7 @@ const INVITE_HASH = /^#live=([A-Za-z0-9_-]{22})$/;
 const readInvite = (): string | null => window.location.hash.match(INVITE_HASH)?.[1] ?? null;
 
 function clearInviteHash(): void {
-  if (readInvite()) window.history.replaceState(null, '', window.location.pathname + window.location.search);
+  if (readInvite()) replaceUrl(window.location.pathname + window.location.search);
 }
 
 /** Connects this phone to a live game with a friend and keeps it alive across restarts. */
@@ -28,10 +29,12 @@ export function useLiveGame() {
   const open = useCallback(async (create: (tools: typeof import('../live/game')) => LiveSession) => {
     setError(null);
     try {
-      const [tools, { openRelayRoom }] = await Promise.all([import('../live/game'), import('../live/relay')]);
+      const [tools, { measureClockOffset, openRelayRoom }] = await Promise.all([import('../live/game'), import('../live/relay')]);
       const session = create(tools);
       gameRef.current?.close();
-      const game = new tools.LiveGame(session, openRelayRoom(session.secret), (s) => {
+      const offset = measureClockOffset(`${import.meta.env.BASE_URL}releases.json?t=${Date.now()}`);
+      const room = openRelayRoom(session.secret, undefined, undefined, offset);
+      const game = new tools.LiveGame(session, room, (s) => {
         if (s.end) void clearLiveSession();
         else void saveLiveSession(s);
       });

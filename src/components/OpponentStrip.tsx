@@ -123,10 +123,10 @@ export const OpponentStrip: React.FC<OpponentStripProps> = ({
   return (
     <div
       data-testid="opponent-strip"
-      className="w-full max-w-2xl mx-auto flex items-center justify-between gap-2 min-h-[44px]"
+      className="w-full max-w-2xl mx-auto flex items-center justify-between gap-2 min-h-[44px] short:flex-wrap"
     >
       {/* Left: Avatar + Name + Opponent Captured Silhouettes & Live Material Advantage */}
-      <div className="flex items-center gap-2.5 min-w-0 flex-1">
+      <div className="flex items-center gap-2.5 min-w-0 flex-1 short:basis-full">
         {isVsBot ? (
           <div className="relative shrink-0">
             <WizardAvatar botId={bot.id} size={36} />
@@ -281,11 +281,11 @@ export const OpponentStrip: React.FC<OpponentStripProps> = ({
           <button
             type="button"
             onClick={onFinishAndReview}
-            aria-label="Finish and Review Match"
+            data-testid="end-game"
             className="ui-press min-h-[44px] px-3 rounded-xl bg-[#141824] hover:bg-[#1B2133] ring-1 ring-white/[0.08] text-[#F4EFE6] hover:text-[#D4AF37] text-[13px] font-medium flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
           >
             <Flag className="w-3.5 h-3.5 shrink-0" />
-            <span>Review</span>
+            <span>{isVsBot ? 'Resign' : mode === 'analysis' ? 'Review' : 'End'}</span>
           </button>
         )}
       </div>

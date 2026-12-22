@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react';
 import { Chess, type Color, type Move, type PieceSymbol, type Square } from 'chess.js';
 import { Crosshair, Shield, Sparkles, Zap } from 'lucide-react';
-import { getBotById } from './chess/bots';
+import { getBotById, suggestBotId } from './chess/bots';
 import {
   isPremoveSupportedMode,
   resolvePremoveTap,
@@ -46,6 +46,7 @@ import { collectMistakes, getOpenMistakes } from './chess/mistakes';
 import { rebuildLiveBoard } from './live/board';
 import { AppModalSheets } from './components/AppModalSheets';
 import { BoardKeyboard } from './components/BoardKeyboard';
+import { ConfirmDialog, type ConfirmRequest } from './components/ConfirmDialog';
 import { GameClocks } from './components/GameClocks';
 import { LiveGameBar, LiveJoinSheet, LiveRematchBar, LiveWaitingCard } from './components/LivePanels';
 import { BottomDock } from './components/BottomDock';
@@ -83,9 +84,11 @@ import { useLiveGame } from './hooks/useLiveGame';
 import { useModeLaunchers } from './hooks/useModeLaunchers';
 import { usePuzzleSession, type AppScreenState } from './hooks/usePuzzleSession';
 import { useTowerMode } from './hooks/useTowerMode';
+import { useScreenAwake } from './hooks/useScreenAwake';
 import { useVoiceCommand } from './hooks/useVoiceCommand';
 import { useWhatsAppRivalry } from './hooks/useWhatsAppRivalry';
 import { audioEngine } from './services/audio';
+import { useBackLayer } from './services/backButton';
 import {
   clearActiveGame,
   DEFAULT_PROFILE,
@@ -180,6 +183,9 @@ export default function App() {
   const [coachExpanded, setCoachExpanded] = useState(false);
   const [showBestMoveArrow, setShowBestMoveArrow] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [confirmRequest, setConfirmRequest] = useState<ConfirmRequest | null>(null);
+  const profileRef = useRef(profile);
+  profileRef.current = profile;
   const [dnaDrawerOpen, setDnaDrawerOpen] = useState(false);
   const [grandPrixOpen, setGrandPrixOpen] = useState(false);
   const activeGrandPrixRoundRef = useRef<number | null>(null);
@@ -549,6 +555,7 @@ export default function App() {
       ]);
       if (cancelled) return;
       setProfile(loadedProfile);
+      setBotId(suggestBotId(loadedProfile.elo, loadedProfile.gamesPlayed));
       setProfileLoaded(true);
       // Asks the browser not to clear saved progress when the phone runs low on space
       navigator.storage?.persist?.().catch(() => {});
@@ -900,6 +907,8 @@ export default function App() {
         ]);
         if (gameSessionIdRef.current !== sessionId) return;
       }
+      // Read now, because it may have changed while the last grade was awaited
+      const profile = profileRef.current;
       // Grades can arrive after the list was handed over, so take the newest ones
       const graded = new Map(movesRef.current.filter((m) => !m.pending).map((m) => [m.ply + m.fenAfter, m]));
       const finalMoves = withBotGrades(playedMoves).map((m) =>
@@ -2184,10 +2193,12 @@ export default function App() {
   const handleLaunchGrandPrixRound = useCallback(
     (round: number, opponentBotId: string, color: Color) => {
       audioEngine.playUiClick();
-      setGrandPrixOpen(false);
-      setReviewSummary(null);
-      activeGrandPrixRoundRef.current = round;
-      launchers.handleSwitchGameMode('bot', opponentBotId, color);
+      startOverSavedRef.current(() => {
+        setGrandPrixOpen(false);
+        setReviewSummary(null);
+        activeGrandPrixRoundRef.current = round;
+        launchers.handleSwitchGameMode('bot', opponentBotId, color);
+      });
     },
     [launchers],
   );
@@ -2210,16 +2221,71 @@ export default function App() {
       live.gameRef.current?.resign();
       return;
     }
+    if (mode === 'analysis') {
+      void finalizeGameRef.current(movesRef.current, 'Match Ended for Review', 'draw');
+      return;
+    }
     const isVsBot = mode === 'bot' || mode === 'tower';
-    const reason =
-      mode === 'tower'
-        ? `Resigned Floor ${tower.towerFloor}`
-        : mode === 'bot'
-          ? 'Resigned Match'
-          : 'Match Ended for Review';
-    const res = isVsBot ? 'loss' : 'draw';
-    finalizeGame(moves, reason, res);
-  }, [finalizeGame, live.gameRef, mode, moves, tower.towerFloor]);
+    setConfirmRequest({
+      title: isVsBot ? 'Resign this game?' : 'End this game now?',
+      body: !isVsBot
+        ? 'It counts as a draw on your scoreboard, and you can review the moves.'
+        : rewindUsedRef.current
+          ? 'It counts as a loss, but your rating stays the same because you used Rewind.'
+          : 'It counts as a loss and lowers your rating. You can then review the moves.',
+      confirmLabel: isVsBot ? 'Resign' : 'End game',
+      cancelLabel: 'Keep playing',
+      onConfirm: () => {
+        const reason =
+          mode === 'tower'
+            ? `Resigned Floor ${tower.towerFloor}`
+            : mode === 'bot'
+              ? 'Resigned Match'
+              : 'Match Ended for Review';
+        void finalizeGameRef.current(movesRef.current, reason, isVsBot ? 'loss' : 'draw');
+      },
+    });
+  }, [live.gameRef, mode, tower.towerFloor]);
+
+  /** Starting a game replaces the unfinished one, so ask first when there is something to lose. */
+  const startOverSaved = (start: () => void) => {
+    const played = savedGame?.moves.length ?? 0;
+    if (played < 2) {
+      start();
+      return;
+    }
+    setConfirmRequest({
+      title: 'Start a new game?',
+      body: `Your unfinished game (${Math.ceil(played / 2)} ${played > 2 ? 'moves' : 'move'}) will be deleted.`,
+      confirmLabel: 'Start new',
+      cancelLabel: 'Keep it',
+      onConfirm: start,
+    });
+  };
+  const startOverSavedRef = useRef(startOverSaved);
+  startOverSavedRef.current = startOverSaved;
+
+  // The phone's Back button closes what is on top, then leaves the game, and only then the app
+  useBackLayer(screen !== 'title', () => {
+    if (screen === 'playing' && mode === 'live' && liveSnapshot?.phase === 'playing') {
+      setConfirmRequest({
+        title: 'Leave this live game?',
+        body: `${liveSnapshot.friendName} will be left waiting. You can come back from the title screen.`,
+        confirmLabel: 'Leave',
+        cancelLabel: 'Keep playing',
+        onConfirm: () => handleReturnToTitle(),
+      });
+      return;
+    }
+    handleReturnToTitle();
+  });
+  useBackLayer(grandPrixOpen, () => setGrandPrixOpen(false));
+  useBackLayer(Boolean(pendingPromotion), () => setPendingPromotion(null));
+  useBackLayer(highlightReel.isPlaying, () => highlightReel.stopReel(true));
+  useBackLayer(Boolean(live.invite) && live.invite !== live.secret && profileLoaded, live.dismissInvite);
+  useScreenAwake(
+    screen === 'playing' && !reviewSummary && (mode === 'live' || clock.hasClock || tower.towerClockMs !== null),
+  );
 
   // Keyboard shortcuts: Enter/Space on Title starts game; Escape exits Highlight Reel or toggles Menu / Library
   useEffect(() => {
@@ -2233,7 +2299,7 @@ export default function App() {
         const tag = document.activeElement?.tagName;
         if (tag !== 'BUTTON' && tag !== 'INPUT' && tag !== 'TEXTAREA') {
           e.preventDefault();
-          launchers.handleStartNewMatch();
+          startOverSavedRef.current(launchers.handleStartNewMatch);
         }
       } else if (screen === 'playing' && e.key === 'Escape') {
         if (queuedPremoveRef.current || premoveOriginRef.current) {
@@ -2301,7 +2367,7 @@ export default function App() {
       {/* Main Interactive Workspace */}
       <div className="relative flex-1 min-h-0 flex flex-col lg:flex-row">
         {/* Center Game Column: Top Coach Pill + Dominant Board + Bottom Dock */}
-        <div className="relative flex-1 min-w-0 min-h-0 flex flex-col">
+        <div className="game-column relative flex-1 min-w-0 min-h-0 flex flex-col short:flex-row">
           {/* Top Compact HUD Bar: Match Coach vs Puzzle Banner vs Endgame Dojo Banner */}
           {screen === 'puzzle' && puzzle.activePuzzle ? (
             <PuzzleBanner
@@ -2417,13 +2483,7 @@ export default function App() {
                   voiceListening={voiceCommand.isListening}
                   onToggleVoice={voiceCommand.toggleListening}
                   onToggleMute={() => updatePrefs({ muted: !profile.preferences.muted })}
-                  onFinishAndReview={() =>
-                    finalizeGame(
-                      moves,
-                      mode === 'tower' ? 'Tower Attempt Concluded' : 'Match Concluded for Review',
-                      mode === 'tower' ? 'loss' : 'draw',
-                    )
-                  }
+                  onFinishAndReview={handleResignAndReview}
                 />
 
                 {!reviewSummary && mode === 'live' && liveSnapshot && liveSnapshot.timeControl !== 'none' && (
@@ -3027,24 +3087,32 @@ export default function App() {
             live.gameRef.current?.requestRematch();
             return;
           }
-          activeGrandPrixRoundRef.current = null;
-          launchers.handleStartNewMatch();
+          startOverSaved(() => {
+            activeGrandPrixRoundRef.current = null;
+            launchers.handleStartNewMatch();
+          });
         }}
         onStartTowerFloor={(fl, tr) => {
-          activeGrandPrixRoundRef.current = null;
-          tower.handleStartTowerFloor(fl, tr);
+          startOverSaved(() => {
+            activeGrandPrixRoundRef.current = null;
+            tower.handleStartTowerFloor(fl, tr);
+          });
         }}
         onStartWhatsAppRivalry={(c) => {
-          activeGrandPrixRoundRef.current = null;
-          rivalry.handleStartWhatsAppRivalry(c);
+          startOverSaved(() => {
+            activeGrandPrixRoundRef.current = null;
+            rivalry.handleStartWhatsAppRivalry(c);
+          });
         }}
         onResumeSavedMatch={() => {
           activeGrandPrixRoundRef.current = null;
           launchers.handleResumeSavedMatch();
         }}
         onSwitchGameMode={(nextMode, nextBotId, nextColor) => {
-          activeGrandPrixRoundRef.current = null;
-          launchers.handleSwitchGameMode(nextMode, nextBotId, nextColor);
+          startOverSaved(() => {
+            activeGrandPrixRoundRef.current = null;
+            launchers.handleSwitchGameMode(nextMode, nextBotId, nextColor);
+          });
         }}
         onLaunchPuzzle={puzzle.launchPuzzle}
         onLaunchDojoDrill={dojo.launchDojoDrill}
@@ -3108,6 +3176,7 @@ export default function App() {
         }}
         onDismiss={live.dismissInvite}
       />
+      <ConfirmDialog request={confirmRequest} onClose={() => setConfirmRequest(null)} />
     </div>
   );
 }

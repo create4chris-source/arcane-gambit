@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Chess } from 'chess.js';
-import { BOT_TIERS, getBotById } from './bots';
+import { BOT_TIERS, getBotById, suggestBotId } from './bots';
 import { computeWizardDna, isForwardAttackMove } from './dna';
 import {
   computeDojoCoachGuide,
@@ -845,3 +845,10 @@ test('Tactical Motif Detector identifies Royal Fork, Double Attack, Absolute Pin
 
 
 
+
+test('a newcomer meets the gentlest bot, others one near their rating', () => {
+  assert.equal(suggestBotId(1000, 0), 'novice');
+  assert.equal(suggestBotId(1000, 4), 'tactician');
+  assert.equal(suggestBotId(1700, 40), 'enchanter');
+  assert.equal(suggestBotId(3000, 40), 'archmage');
+});

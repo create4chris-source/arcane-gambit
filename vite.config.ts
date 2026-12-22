@@ -8,6 +8,13 @@ import { defineConfig } from 'vite';
 // GitHub Pages serves the app from a subfolder; Vercel serves it from the root
 const base = process.env.BASE_PATH ?? '/';
 const { version } = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, 'package.json'), 'utf8'));
+/** Link previews in WhatsApp and elsewhere need a full address. */
+const [owner, repo] = (process.env.GITHUB_REPOSITORY ?? '').split('/');
+const siteUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}/`
+  : repo
+    ? `https://${owner}.github.io/${repo}/`
+    : base;
 const commit = (process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.GITHUB_SHA ?? '').slice(0, 7);
 
 export default defineConfig(() => {
@@ -34,7 +41,7 @@ export default defineConfig(() => {
           name: "ARCANE GAMBIT: 3D Wizard's Chess",
           short_name: 'ArcaneChess',
           description:
-            "100% offline-first 3D & 2D Wizard's Chess PWA with 6-tier AI bots, live move classification, and tactical radar.",
+            'Free chess in 3D or 2D with a coach that explains every move. No account, no ads, works offline.',
           theme_color: '#0B0D14',
           background_color: '#0B0D14',
           display: 'standalone',
@@ -118,6 +125,16 @@ export default defineConfig(() => {
           ],
         },
       }),
+      {
+        name: 'link-preview',
+        transformIndexHtml: () => [
+          { tag: 'meta', attrs: { property: 'og:url', content: siteUrl } },
+          { tag: 'meta', attrs: { property: 'og:image', content: `${siteUrl}share.jpg` } },
+          { tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
+          { tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },
+          { tag: 'meta', attrs: { property: 'og:image:alt', content: 'A 3D chess board in Arcane Gambit' } },
+        ],
+      },
       // Served beside the app so an older version can read what a waiting update brings
       {
         name: 'emit-release-notes',

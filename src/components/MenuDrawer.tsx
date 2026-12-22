@@ -548,7 +548,7 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
                   className="ui-press min-h-[48px] px-3 rounded-xl bg-[#CA3431]/15 hover:bg-[#CA3431]/25 shadow-[0_0_0_1px_rgba(202,52,49,0.4)] text-[#FFB4B2] font-medium text-xs sm:text-sm flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <Flag className="w-4 h-4" />
-                  <span>{mode === 'live' ? 'Resign' : 'End & Review'}</span>
+                  <span>{mode === 'live' || mode === 'bot' || mode === 'tower' ? 'Resign' : 'End & Review'}</span>
                 </button>
 
                 <button

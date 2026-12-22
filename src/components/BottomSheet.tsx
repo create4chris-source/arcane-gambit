@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import { useBackLayer } from '../services/backButton';
 import { useAnimatedPresence } from '../hooks/useAnimatedPresence';
 
 interface BottomSheetProps {
@@ -38,6 +39,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
   children,
 }) => {
   const { mounted, shown } = useAnimatedPresence(open, 340);
+  useBackLayer(open, onClose);
 
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const backdropRef = useRef<HTMLDivElement | null>(null);

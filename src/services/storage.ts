@@ -96,7 +96,64 @@ function openDb(): Promise<IDBDatabase | null> {
   return dbPromise;
 }
 
+/** Marks a value whose database copy is not confirmed yet, so an older copy is never read back. */
+const UNCONFIRMED = `${LS_PREFIX}unconfirmed_`;
+let writeCount = 0;
+
+/** Runs one database write and waits until it is really on disk. */
+async function write(run: (store: IDBObjectStore) => void): Promise<boolean> {
+  const db = await openDb();
+  if (!db) return false;
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_KV, 'readwrite');
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+      run(tx.objectStore(STORE_KV));
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function readLocal<T>(key: string): T | null {
+  try {
+    const raw = localStorage.getItem(LS_PREFIX + key);
+    return raw ? (JSON.parse(raw) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Notes an unconfirmed write. Returns the function that confirms it, unless a newer one started. */
+function markUnconfirmed(key: string): () => void {
+  const id = `${Date.now()}-${++writeCount}`;
+  try {
+    localStorage.setItem(UNCONFIRMED + key, id);
+  } catch {
+    // Without local storage there is only the database copy anyway
+  }
+  return () => {
+    try {
+      if (localStorage.getItem(UNCONFIRMED + key) === id) localStorage.removeItem(UNCONFIRMED + key);
+    } catch {
+      // ignore
+    }
+  };
+}
+
+function isUnconfirmed(key: string): boolean {
+  try {
+    return localStorage.getItem(UNCONFIRMED + key) !== null;
+  } catch {
+    return false;
+  }
+}
+
 async function kvGet<T>(key: string): Promise<T | null> {
+  if (isUnconfirmed(key)) return readLocal<T>(key);
   const db = await openDb();
   if (db) {
     try {
@@ -113,35 +170,24 @@ async function kvGet<T>(key: string): Promise<T | null> {
     }
   }
 
-  try {
-    const raw = localStorage.getItem(LS_PREFIX + key);
-    return raw ? (JSON.parse(raw) as T) : null;
-  } catch {
-    return null;
-  }
+  return readLocal<T>(key);
 }
 
 async function kvSet<T>(key: string, value: T): Promise<void> {
+  let confirm = () => {};
   try {
     localStorage.setItem(LS_PREFIX + key, JSON.stringify(value));
+    confirm = markUnconfirmed(key);
   } catch {
-    // ignore quota errors
-  }
-
-  const db = await openDb();
-  if (db) {
+    // No room for a second copy. An old one must not be mistaken for this one later.
     try {
-      await new Promise<void>((resolve, reject) => {
-        const tx = db.transaction(STORE_KV, 'readwrite');
-        const store = tx.objectStore(STORE_KV);
-        const req = store.put(value, key);
-        req.onsuccess = () => resolve();
-        req.onerror = () => reject(req.error);
-      });
+      localStorage.removeItem(LS_PREFIX + key);
+      localStorage.removeItem(UNCONFIRMED + key);
     } catch {
-      // already mirrored in localStorage
+      // ignore
     }
   }
+  if (await write((store) => store.put(value, key))) confirm();
 }
 
 async function kvDelete(key: string): Promise<void> {
@@ -150,20 +196,8 @@ async function kvDelete(key: string): Promise<void> {
   } catch {
     // ignore
   }
-  const db = await openDb();
-  if (db) {
-    try {
-      await new Promise<void>((resolve, reject) => {
-        const tx = db.transaction(STORE_KV, 'readwrite');
-        const store = tx.objectStore(STORE_KV);
-        const req = store.delete(key);
-        req.onsuccess = () => resolve();
-        req.onerror = () => reject(req.error);
-      });
-    } catch {
-      // ignore
-    }
-  }
+  const confirm = markUnconfirmed(key);
+  if (await write((store) => store.delete(key))) confirm();
 }
 
 export async function loadProfile(): Promise<PlayerProfile> {

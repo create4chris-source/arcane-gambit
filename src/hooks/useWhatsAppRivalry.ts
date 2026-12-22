@@ -27,6 +27,7 @@ import type {
   SavedGameState,
   WhatsAppMatchPayload,
 } from '../chess/types';
+import { replaceUrl } from '../services/backButton';
 import { audioEngine } from '../services/audio';
 import { clearActiveGame, saveProfile } from '../services/storage';
 import type { AppScreenState } from './usePuzzleSession';
@@ -149,7 +150,7 @@ export function useWhatsAppRivalry({
     lastWrittenHashRef.current = nextHash;
     if (typeof window !== 'undefined') {
       try {
-        window.history.replaceState(null, '', nextHash);
+        replaceUrl(nextHash);
       } catch {
         // ignore sandbox history restrictions
       }
@@ -226,7 +227,7 @@ export function useWhatsAppRivalry({
       } else if (typeof window !== 'undefined' && window.location.hash) {
         lastWrittenHashRef.current = '';
         try {
-          window.history.replaceState(null, '', window.location.pathname + window.location.search);
+          replaceUrl(window.location.pathname + window.location.search);
         } catch {
           // ignore
         }

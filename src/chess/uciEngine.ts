@@ -104,6 +104,10 @@ export class UciEngine {
     return this.ready;
   }
 
+  get isDown(): boolean {
+    return this.dead !== null;
+  }
+
   /** Rejects everything outstanding; used when the worker crashes or fails to load. */
   fail(err: Error): void {
     if (this.dead) return;

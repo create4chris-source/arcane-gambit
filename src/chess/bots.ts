@@ -117,6 +117,12 @@ export const BOT_TIERS: BotTier[] = [
   },
 ];
 
+/** A fair first opponent: the gentlest for a newcomer, otherwise the one nearest the player's rating. */
+export function suggestBotId(elo: number, gamesPlayed: number): string {
+  if (gamesPlayed === 0) return BOT_TIERS[0].id;
+  return BOT_TIERS.reduce((best, bot) => (Math.abs(bot.elo - elo) < Math.abs(best.elo - elo) ? bot : best)).id;
+}
+
 export function getBotById(id: string | null | undefined): BotTier {
   return BOT_TIERS.find((b) => b.id === id) ?? BOT_TIERS[2];
 }

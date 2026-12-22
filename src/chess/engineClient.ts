@@ -19,23 +19,29 @@ interface PositionEvaluation {
 
 const STOCKFISH_URL = `${import.meta.env?.BASE_URL ?? '/'}engine/stockfish-19-lite-single.js`;
 const STOCKFISH_BOOT_TIMEOUT_MS = 20000;
+/** Longer than any normal answer. Past this the engine is stuck and gets restarted. */
+const STOCKFISH_ANSWER_TIMEOUT_S = 25;
+/** After Stockfish fails to load, for example offline, it is tried again this much later. */
+const STOCKFISH_RETRY_MS = 30000;
 
 /** Loads Stockfish in its own worker. Resolves to null if it cannot run on this device. */
 async function bootStockfish(): Promise<Analyst | null> {
   if (typeof Worker === 'undefined' || typeof WebAssembly === 'undefined') return null;
+  let worker: Worker | null = null;
   try {
-    const worker = new Worker(STOCKFISH_URL);
+    const started = new Worker(STOCKFISH_URL);
+    worker = started;
     const engine = new UciEngine({
-      post: (command) => worker.postMessage(command),
+      post: (command) => started.postMessage(command),
       onLine: (handler) => {
-        worker.onmessage = (event: MessageEvent<unknown>) => {
+        started.onmessage = (event: MessageEvent<unknown>) => {
           if (typeof event.data === 'string') handler(event.data);
         };
       },
-      terminate: () => worker.terminate(),
+      terminate: () => started.terminate(),
     });
     const failed = new Promise<never>((_, reject) => {
-      worker.onerror = () => {
+      started.onerror = () => {
         const err = new Error('Stockfish worker failed');
         engine.fail(err);
         reject(err);
@@ -49,6 +55,7 @@ async function bootStockfish(): Promise<Analyst | null> {
     await Promise.race([engine.whenReady(), failed, timeout]);
     return new Analyst(engine);
   } catch {
+    worker?.terminate();
     return null;
   }
 }
@@ -71,20 +78,45 @@ class ChessEngineClient {
   }
 
   private getAnalyst(): Promise<Analyst | null> {
-    this.analyst ??= bootStockfish();
-    return this.analyst;
+    if (this.analyst) return this.analyst;
+    const booting = bootStockfish();
+    this.analyst = booting;
+    void booting.then((analyst) => {
+      if (analyst) return;
+      setTimeout(() => {
+        if (this.analyst === booting) this.analyst = null;
+      }, STOCKFISH_RETRY_MS);
+    });
+    return booting;
   }
 
   private async withStockfish<T>(
     ask: (analyst: Analyst) => Promise<T>,
     fallback: () => Promise<T>,
   ): Promise<T> {
-    const analyst = await this.getAnalyst();
+    const source = this.getAnalyst();
+    const analyst = await source;
     if (!analyst) return fallback();
+    let watchdog: ReturnType<typeof setInterval> | undefined;
     try {
-      return await ask(analyst);
+      return await Promise.race([
+        ask(analyst),
+        new Promise<never>((_, reject) => {
+          // Counted second by second, so time the phone spent asleep is not held against the engine
+          let seconds = 0;
+          watchdog = setInterval(() => {
+            if (++seconds < STOCKFISH_ANSWER_TIMEOUT_S) return;
+            analyst.shutDown();
+            reject(new Error('Stockfish stopped answering'));
+          }, 1000);
+        }),
+      ]);
     } catch {
+      // A crashed engine is replaced, so the next question goes to a healthy one
+      if (analyst.isDown && this.analyst === source) this.analyst = null;
       return fallback();
+    } finally {
+      clearInterval(watchdog);
     }
   }
 
@@ -172,9 +204,13 @@ class ChessEngineClient {
 
   private async fallbackBotMove(fen: string, botId: string) {
     const id = this.nextId++;
-    const res = await this.send({ id, type: 'best_move', fen, botId });
-    if (res.type !== 'best_move_result') throw new Error('Unexpected response type');
-    return res;
+    try {
+      const res = await this.send({ id, type: 'best_move', fen, botId });
+      if (res.type === 'best_move_result' && res.uci) return res;
+    } catch {
+      // The worker died as well: think on the main thread rather than leave the game stuck
+    }
+    return findBotMove(fen, botId);
   }
 
   async evaluateMove(

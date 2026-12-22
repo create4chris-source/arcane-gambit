@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { canWinOnTime, formatClock, getTimeControl } from '../chess/clock';
 import { createGuestSession, createHostSession, LiveGame, type LiveSession } from './game';
-import { createRoomSecret, isRoomSecret, type Transport } from './relay';
+import { createRoomSecret, isRoomSecret, openRelayRoom, type Transport } from './relay';
 
 /** A room that can lose, repeat and delay messages. */
 function createRoom(dropRate = 0) {
@@ -194,4 +194,71 @@ test('clock helpers', () => {
   assert.equal(canWinOnTime('4k3/8/8/8/8/8/8/4K2N w - - 0 1', 'w'), false);
   assert.equal(canWinOnTime('4k3/8/8/8/8/8/8/4K2P w - - 0 1', 'w'), true);
   assert.equal(canWinOnTime('4k3/8/8/8/8/8/8/4K2P w - - 0 1', 'b'), false);
+});
+
+test('a friend cannot claim a result the game does not support', async () => {
+  const { host, guest } = await startGame({ tc: '5+0' });
+  assert.equal(host.play('e2e4'), true);
+  await until(() => guest.getSnapshot().moves.length === 1, 'first move');
+  // A changed app could send anything, so write the false claims straight into the guest's session
+  const cheat = guest as unknown as { session: LiveSession; send: () => void };
+  for (const reason of ['checkmate', 'time', 'resign', 'agreed'] as const) {
+    cheat.session.end = { winner: reason === 'agreed' ? null : 'b', reason };
+    cheat.send();
+    await wait(20);
+    assert.equal(host.getSnapshot().end, null, reason);
+  }
+  cheat.session.end = null;
+  cheat.session.clock = { w: 300_000, b: 9_000_000 };
+  assert.equal(guest.play('e7e5'), true);
+  await until(() => host.getSnapshot().moves.length === 2, 'reply');
+  assert.ok(host.timeLeft('b') <= 300_000, 'extra time is not accepted');
+  guest.resign();
+  await until(() => host.getSnapshot().phase === 'over', 'a real resignation still counts');
+  assert.equal(host.getSnapshot().end?.winner, 'w');
+  host.close();
+  guest.close();
+});
+
+test('a connection that stops answering is replaced, and messages use the corrected time', async () => {
+  const opened: FakeSocket[] = [];
+  class FakeSocket {
+    static OPEN = 1;
+    readyState = 0;
+    onopen: () => void = () => {};
+    onmessage: (e: { data: string }) => void = () => {};
+    onclose: () => void = () => {};
+    answers = true;
+    sent: string[] = [];
+    constructor() {
+      opened.push(this);
+      setTimeout(() => {
+        this.readyState = 1;
+        this.onopen();
+      }, 1);
+    }
+    send(text: string) {
+      this.sent.push(text);
+      if (this.answers && text.startsWith('["EVENT"')) setTimeout(() => this.onmessage({ data: '["OK","x",true,""]' }), 1);
+    }
+    close() {
+      this.readyState = 3;
+    }
+  }
+  const original = globalThis.WebSocket;
+  globalThis.WebSocket = FakeSocket as unknown as typeof WebSocket;
+  try {
+    const room = openRelayRoom(createRoomSecret(), ['wss://a'], [], Promise.resolve(3_600_000));
+    await wait(50);
+    room.send('one');
+    await until(() => opened[0].sent.length === 2, 'sent');
+    const created = (JSON.parse(opened[0].sent[1]) as [string, { created_at: number }])[1].created_at;
+    assert.ok(Math.abs(created - Date.now() / 1000 - 3600) < 5);
+    opened[0].answers = false;
+    room.send('two');
+    await until(() => opened.length === 2 && opened[1].sent.length === 2, 'replaced and resent', 15_000);
+    room.close();
+  } finally {
+    globalThis.WebSocket = original;
+  }
 });

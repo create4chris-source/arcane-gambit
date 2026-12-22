@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
 import { detectSacrifice } from '../chess/classify';
 import {
@@ -62,7 +62,19 @@ export function usePuzzleSession({
   setScreen,
   onMoveCommitted,
 }: UsePuzzleSessionParams) {
-  const todayKey = useMemo(() => getLocalDateKey(), []);
+  const [todayKey, setTodayKey] = useState(() => getLocalDateKey());
+  // An installed app can stay open for days, so the date is read again whenever it is looked at
+  useEffect(() => {
+    const refresh = () => setTodayKey(getLocalDateKey());
+    const timer = window.setInterval(refresh, 60_000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, []);
+  /** The day the open daily puzzle belongs to, which can be yesterday just after midnight. */
+  const dailyKeyRef = useRef(todayKey);
   const dailyPuzzle = useMemo(() => getDailyPuzzleForDate(todayKey), [todayKey]);
 
   const [activePuzzle, setActivePuzzle] = useState<TacticalPuzzle | null>(null);
@@ -102,6 +114,7 @@ export function usePuzzleSession({
 
       setActivePuzzle(puzzle);
       setIsDailySession(isDaily);
+      dailyKeyRef.current = todayKey;
       setPuzzlePlayerColor(pColor);
       setPuzzleStepIndex(0);
       setPuzzleHintLevel(0);
@@ -286,7 +299,7 @@ export function usePuzzleSession({
             prev.puzzleStats,
             activePuzzle.id,
             isDailySession,
-            todayKey,
+            dailyKeyRef.current,
           );
           const next: PlayerProfile = { ...prev, puzzleStats: nextStats };
           saveProfile(next).catch(() => {});
@@ -361,7 +374,6 @@ export function usePuzzleSession({
       setPendingPromotion,
       setProfile,
       setSelectedSquare,
-      todayKey,
     ],
   );
 

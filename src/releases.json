@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.5.0",
+    "title": "Sturdier, and easier to start",
+    "changes": [
+      "The phone's Back button now closes the menu or goes back to the title, instead of closing the app",
+      "New to chess? Learn how every piece moves on small practice boards",
+      "Turn your phone sideways and the board fills the screen",
+      "Resigning, ending a game or replacing an unfinished one now asks first",
+      "Ending a bot game early always counts as a loss. The Review button used to record a draw",
+      "Live games recover faster when your connection drops, and work even if your phone's clock is wrong",
+      "The daily puzzle changes at midnight even if you never close the app"
+    ]
+  },
+  {
     "version": "1.4.0",
     "title": "Play a friend live, with clocks",
     "changes": [

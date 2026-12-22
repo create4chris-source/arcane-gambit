@@ -75,7 +75,7 @@ export const GameClocks: React.FC<GameClocksProps> = ({
   version,
   getMs,
 }) => (
-  <div className="w-full max-w-2xl mx-auto grid grid-cols-2 gap-1.5" data-testid="game-clocks">
+  <div className="w-full max-w-2xl mx-auto grid grid-cols-2 short:grid-cols-1 gap-1.5" data-testid="game-clocks">
     {([orientation === 'w' ? 'b' : 'w', orientation] as const).map((color) => (
       <ClockFace
         key={color}

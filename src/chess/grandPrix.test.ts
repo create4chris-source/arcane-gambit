@@ -12,7 +12,7 @@ import {
 test('detectCriticalPosition flags a sharp single-move mate-in-1 cliff and identifies the key piece square', () => {
   // Back-rank checkmate in 1: White Rook on e1 delivers Re8#; every other move fails to mate immediately
   const fen = '6k1/5ppp/8/8/8/8/5PPP/4R1K1 w - - 0 1';
-  const hint = detectCriticalPosition(fen);
+  const hint = detectCriticalPosition(fen, 20);
   assert.equal(hint.isCritical, true);
   assert.ok(hint.winningMoveCount === 1 || hint.winningMoveCount === 2);
   assert.ok(hint.dropCp >= 150);
@@ -29,7 +29,7 @@ test('detectCriticalPosition stays silent on the quiet starting position where m
 test('detectCriticalPosition flags a unique free-Queen capture tactic', () => {
   // Black Queen sits undefended on d5 attacked by White Rook on d1 (White has balanced material otherwise)
   const fen = '4k3/ppp2ppp/8/3q4/8/8/PPP2PPP/3RR1K1 w - - 0 1';
-  const hint = detectCriticalPosition(fen);
+  const hint = detectCriticalPosition(fen, 20);
   assert.equal(hint.isCritical, true);
   assert.equal(hint.keyPieceSquare, 'd1');
   assert.ok(hint.dropCp >= 150);

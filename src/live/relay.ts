@@ -21,6 +21,10 @@ const SPARES_AFTER_MS = 6000;
 const EVENT_KIND = 22117;
 const RETRY_MIN_MS = 1000;
 const RETRY_MAX_MS = 20_000;
+/** A relay that usually confirms messages and has not for this long is a dead connection. */
+const UNANSWERED_MS = 9000;
+/** After this long in the background, connections are opened afresh instead of trusted. */
+const STALE_AFTER_MS = 20_000;
 const MAX_MESSAGE_CHARS = 16_000;
 
 export interface Transport {
@@ -57,10 +61,24 @@ export function createRoomSecret(): string {
 export const isRoomSecret = (value: unknown): value is string =>
   typeof value === 'string' && /^[A-Za-z0-9_-]{22}$/.test(value);
 
+/** Compares this phone's clock with the web server's. Many phones are minutes off. */
+export async function measureClockOffset(url: string): Promise<number> {
+  try {
+    const response = await fetch(url, { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(4000) });
+    const server = Date.parse(response.headers.get('date') ?? '');
+    const offset = server - Date.now();
+    return Number.isFinite(offset) && Math.abs(offset) > 30_000 ? offset : 0;
+  } catch {
+    return 0;
+  }
+}
+
 export function openRelayRoom(
   secret: string,
   urls: string[] = RELAY_URLS,
   spares: string[] = SPARE_RELAY_URLS,
+  /** How far this phone's clock is from the real time. Relays refuse messages dated wrongly. */
+  clockOffset: Promise<number> = Promise.resolve(0),
 ): Transport {
   let messageHandler: (text: string) => void = () => {};
   let statusHandler: (connected: number) => void = () => {};
@@ -83,8 +101,21 @@ export function openRelayRoom(
     open: boolean;
     retryMs: number;
     timer: ReturnType<typeof setTimeout> | null;
+    /** Set once this relay has confirmed a message, so its silence means something. */
+    confirms: boolean;
+    unansweredSince: number | null;
+    heardAt: number;
   }
-  const toLink = (url: string): Link => ({ url, socket: null, open: false, retryMs: RETRY_MIN_MS, timer: null });
+  const toLink = (url: string): Link => ({
+    url,
+    socket: null,
+    open: false,
+    retryMs: RETRY_MIN_MS,
+    timer: null,
+    confirms: false,
+    unansweredSince: null,
+    heardAt: Date.now(),
+  });
   const links: Link[] = urls.map(toLink);
   const report = () => {
     if (!closed) statusHandler(links.filter((l) => l.open).length);
@@ -126,6 +157,8 @@ export function openRelayRoom(
       return;
     }
     link.socket = socket;
+    link.unansweredSince = null;
+    link.heardAt = Date.now();
     socket.onopen = async () => {
       const { room } = await setup;
       if (link.socket !== socket || closed) return;
@@ -135,7 +168,12 @@ export function openRelayRoom(
       report();
       for (const event of outbox) socket.send(event);
     };
-    socket.onmessage = (e) => void receive(e.data);
+    socket.onmessage = (e) => {
+      link.heardAt = Date.now();
+      link.unansweredSince = null;
+      if (typeof e.data === 'string' && e.data.startsWith('["OK"')) link.confirms = true;
+      void receive(e.data);
+    };
     socket.onclose = () => {
       if (link.socket !== socket) return;
       link.socket = null;
@@ -147,6 +185,24 @@ export function openRelayRoom(
     };
   }
   for (const link of links) connect(link);
+
+  /** Drops a connection that only looks open and starts a new one. */
+  function reconnect(link: Link): void {
+    const old = link.socket;
+    link.socket = null;
+    link.open = false;
+    link.retryMs = RETRY_MIN_MS;
+    old?.close();
+    connect(link);
+  }
+  const healthTimer = setInterval(() => {
+    const dead = links.filter(
+      (l) => l.open && l.confirms && l.unansweredSince !== null && Date.now() - l.unansweredSince > UNANSWERED_MS,
+    );
+    for (const link of dead) reconnect(link);
+    if (dead.length > 0) report();
+  }, 2000);
+
   const spareTimer = setTimeout(() => {
     if (links.filter((l) => l.open).length >= 2) return;
     const added = spares.map(toLink);
@@ -158,13 +214,14 @@ export function openRelayRoom(
     send(text) {
       void (async () => {
         const { room, key } = await setup;
+        const offset = await clockOffset;
         const iv = crypto.getRandomValues(new Uint8Array(12));
         const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, encoder.encode(text)));
         const packed = new Uint8Array(iv.length + sealed.length);
         packed.set(iv);
         packed.set(sealed, iv.length);
         const content = toBase64(packed);
-        const created = Math.floor(Date.now() / 1000);
+        const created = Math.floor((Date.now() + offset) / 1000);
         const tags = [['x', room]];
         const id = await sha256(JSON.stringify([0, publicKey, created, EVENT_KIND, tags, content]));
         const sig = await schnorr.signAsync(id, signingKey);
@@ -176,7 +233,10 @@ export function openRelayRoom(
         // Every message holds the whole game, so a late relay only needs the newest one
         outbox.splice(0, outbox.length, event);
         for (const link of links) {
-          if (link.open && link.socket?.readyState === WebSocket.OPEN) link.socket.send(event);
+          if (link.open && link.socket?.readyState === WebSocket.OPEN) {
+            link.socket.send(event);
+            link.unansweredSince ??= Date.now();
+          }
         }
       })().catch(() => {});
     },
@@ -190,18 +250,16 @@ export function openRelayRoom(
     wake() {
       for (const link of links) {
         // A socket from before the phone slept can look open while being dead
-        if (link.socket && link.socket.readyState > WebSocket.OPEN) {
-          link.socket = null;
-          link.open = false;
-        }
-        link.retryMs = RETRY_MIN_MS;
-        connect(link);
+        const closed = link.socket !== null && link.socket.readyState > WebSocket.OPEN;
+        const stale = link.open && Date.now() - link.heardAt > STALE_AFTER_MS;
+        if (closed || stale || !link.socket) reconnect(link);
       }
       report();
     },
     close() {
       closed = true;
       clearTimeout(spareTimer);
+      clearInterval(healthTimer);
       for (const link of links) {
         if (link.timer) clearTimeout(link.timer);
         link.socket?.close();

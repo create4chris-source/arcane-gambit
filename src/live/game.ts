@@ -430,22 +430,26 @@ export class LiveGame {
   /** Takes over what is new in the friend's view of this same game. */
   private merge(message: Message): boolean {
     let updated = false;
+    const catchingUp = this.restored;
     const mine = this.session.moves;
     const isContinuation = mine.every((m, i) => message.moves[i] === m);
     if (!this.session.end && isContinuation && message.moves.length > mine.length) {
       const extra = message.moves.slice(mine.length);
       const friendsTurn = this.chess.turn() !== this.myColor;
       // The friend may only add their own move, except to a phone that lost its latest moves
-      if ((extra.length === 1 && friendsTurn) || this.restored) {
+      if ((extra.length === 1 && friendsTurn) || catchingUp) {
         for (const uci of extra) {
           if (!this.push(uci)) break;
           updated = true;
         }
         if (updated) {
           const friend = other(this.myColor);
+          const bonus = getTimeControl(this.session.timeControl)?.incrementMs ?? 0;
+          // A friend's clock can only run down, apart from the bonus for the move
+          const most = catchingUp ? Infinity : this.session.clock[friend] + bonus;
           this.session.clock = {
             ...this.session.clock,
-            [friend]: Math.max(0, message.clock[friend === 'w' ? 0 : 1]),
+            [friend]: Math.min(most, Math.max(0, message.clock[friend === 'w' ? 0 : 1])),
           };
           this.session.turnStartedAt = Date.now();
         }
@@ -453,7 +457,7 @@ export class LiveGame {
     }
     this.restored = false;
 
-    if (message.end && !this.session.end) {
+    if (message.end && !this.session.end && (catchingUp || this.isFairEnd(message.end))) {
       const turn = this.chess.turn();
       this.session.clock = { ...this.session.clock, [turn]: this.timeLeft(turn) };
       this.session.end = message.end;
@@ -475,6 +479,24 @@ export class LiveGame {
       updated = true;
     }
     return updated;
+  }
+
+  /** Results that can be checked on the board or clock are never taken on the friend's word alone. */
+  private isFairEnd(end: LiveEnd): boolean {
+    const friend = other(this.myColor);
+    switch (end.reason) {
+      case 'resign':
+        return end.winner === this.myColor;
+      case 'agreed':
+        return end.winner === null && this.myDraw;
+      case 'time':
+        // Each phone calls its own flag, so the friend can only report running out themselves
+        return end.winner !== friend;
+      case 'left':
+        return end.winner === friend;
+      default:
+        return false; // decided by the moves, which this phone replays itself
+    }
   }
 
   private tick(): void {

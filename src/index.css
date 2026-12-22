@@ -10,6 +10,38 @@
   }
 }
 
+/* A phone held sideways: controls move beside the board so it can use the full height */
+@custom-variant short {
+  @media (orientation: landscape) and (max-height: 500px) {
+    @slot;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .game-column > header {
+    width: 15.5rem;
+    padding-left: max(0.625rem, env(safe-area-inset-left));
+    padding-bottom: 0.5rem;
+    overflow-y: auto;
+  }
+  .game-column > footer {
+    display: flex;
+    align-items: center;
+    overflow-y: auto;
+    padding-right: env(safe-area-inset-right);
+  }
+  .game-column > footer > nav {
+    width: 5rem;
+    flex-direction: column;
+    padding-inline: 0.5rem;
+    margin-block: auto;
+  }
+  .game-column > footer > nav > div {
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 :root {
   /* Arcane Gambit Brand Color Tokens — Obsidian & Burnished Gold */
   --bg-void: #0B0D14;
