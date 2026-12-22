@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { gradeMove } from './classify';
+import type { EngineLine } from './uciEngine';
 import { Chess } from 'chess.js';
 import { goTo, HOME_PLACES, HOME_TABS, START_PLACE } from '../components/home/places';
 import { BOARD_COLORS, getBoardTheme } from '../services/themes';
@@ -11,7 +13,17 @@ import { canSuggestMoves, isFriendMode } from './help';
 import { getGameStats } from './progress';
 import { CURATED_PUZZLES, getMissedPuzzles, getThemeProgress, loadPuzzlePack, nextPuzzleRating, pickNextPracticePuzzle } from './puzzles';
 import { nextRushPuzzle, pickRushPuzzle, recordRushResult, startRush } from './rush';
-import { buildStartFen, findPositionProblem, getCustomStart, shuffledBackRow, START_CHOICES } from './startPositions';
+import {
+  buildStartFen,
+  EMPTY_BOARD_FEN,
+  findPositionProblem,
+  getCustomStart,
+  readPosition,
+  shuffledBackRow,
+  START_CHOICES,
+  START_FEN,
+  writePosition,
+} from './startPositions';
 import type { GameMode, MatchSummary } from './types';
 
 test('No engine help in any game between friends', () => {
@@ -179,4 +191,31 @@ test('A sparring partner can be set to any level', () => {
   assert.equal(getBotById('match-99999').elo, MATCH_MAX);
   assert.equal(getBotById('match-oops').elo, 1000);
   assert.equal(getBotById(matchBotId(900)).engine.human!.temperatureCp, getBotById('tactician').engine.human!.temperatureCp);
+});
+
+test('a position set up by hand becomes a FEN that can be played, or says why not', () => {
+  const start = readPosition(START_FEN)!;
+  assert.equal(writePosition(start.pieces, 'w'), START_FEN);
+  assert.equal(readPosition('8/8/8'), null);
+  assert.equal(findPositionProblem(EMPTY_BOARD_FEN), 'Each side needs one king.');
+  const pieces: Record<string, string> = { e1: 'K', h1: 'R', e8: 'k' };
+  assert.equal(writePosition(pieces, 'b'), '4k3/8/8/8/8/8/8/4K2R b K - 0 1');
+  assert.equal(findPositionProblem(writePosition(pieces, 'b')), null);
+  assert.equal(
+    findPositionProblem(writePosition({ ...pieces, a8: 'P' }, 'w')),
+    'A pawn cannot stand on the first or last row.',
+  );
+  assert.equal(
+    findPositionProblem(writePosition({ ...pieces, e4: 'R' }, 'w')),
+    'Black is in check, so Black has to move first.',
+  );
+  assert.equal(findPositionProblem(writePosition({ e1: 'K', e8: 'k', e2: 'K' }, 'w')), 'Each side needs one king.');
+});
+
+test('a king that steps out of check is not brilliant for what it leaves behind', () => {
+  // The knight on d5 can be taken either way: the king only had squares to choose from
+  const fenBefore = '4r1k1/8/2p5/3N4/8/8/5PPP/4K3 w - - 0 1';
+  const line = (uci: string, cp: number) => ({ uci, cp, mate: null, pv: [uci] }) as unknown as EngineLine;
+  const grade = gradeMove({ fenBefore, playedUci: 'e1d2', linesBefore: [line('e1d2', 60), line('e1f1', -40)], playedCp: 60, isBook: false });
+  assert.notEqual(grade.classification, 'brilliant');
 });

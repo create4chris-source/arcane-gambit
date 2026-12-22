@@ -84,7 +84,7 @@ export const BottomDock: React.FC<BottomDockProps> = ({
         <DockButton
           icon={radarSealed ? Lock : Radar}
           text="Threats"
-          label={radarSealed ? 'Threats are hidden in this game' : `${threatRadar ? 'Hide' : 'Show'} threatened pieces`}
+          label={radarSealed ? 'Threats are hidden in this game' : threatRadar ? 'Hide threatened pieces' : 'Show threatened pieces'}
           testId="toggle-radar"
           toggle
           active={!radarSealed && threatRadar}

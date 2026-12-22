@@ -16,130 +16,130 @@ const ALL_DRILLS: EndgameDrill[] = [
   {
     id: 'dojo-kq-mate',
     order: 1,
-    title: 'King & Queen Checkmate',
-    subtitle: 'Force checkmate in 14 moves or fewer without stalemating.',
+    title: 'Mate with king and queen',
+    subtitle: 'Checkmate in 14 moves or fewer, without giving stalemate.',
     category: 'Checkmate',
     difficulty: 'Fundamentals',
     fen: '8/8/8/4k3/8/8/3Q4/4K3 w - - 0 1',
     playerColor: 'w',
     objective: 'checkmate',
-    objectiveLabel: 'Mate in ≤ 14',
+    objectiveLabel: 'Mate in 14',
     maxMoves: 14,
     starThresholds: [9, 11, 14],
     openingTip:
-      'Keep your Queen a knight-jump from the enemy King to shrink its cage, then march your King in for mate.',
+      'Keep your queen a knight’s move away from the black king to box it in, then bring your own king up for mate.',
   },
   {
     id: 'dojo-kr-box',
     order: 2,
-    title: 'King & Rook Box Mate',
-    subtitle: 'Cut off the King along ranks and files, then drive it to the edge.',
+    title: 'Mate with king and rook',
+    subtitle: 'Fence the king in with your rook, then push it to the edge.',
     category: 'Checkmate',
     difficulty: 'Fundamentals',
     fen: '8/8/4k3/8/8/8/1R6/4K3 w - - 0 1',
     playerColor: 'w',
     objective: 'checkmate',
-    objectiveLabel: 'Mate in ≤ 24',
+    objectiveLabel: 'Mate in 24',
     maxMoves: 24,
     starThresholds: [17, 20, 24],
     openingTip:
-      'Use your Rook to slice the board in half, then step your King into opposition before delivering a rank check.',
+      'Cut the board in half with your rook. Bring your king to face the black king, then check with the rook.',
   },
   {
     id: 'dojo-opposition',
     order: 3,
-    title: 'Pawn Promotion & Opposition',
-    subtitle: 'Lead with your King, seize direct opposition, and escort the pawn home.',
+    title: 'King and pawn: opposition',
+    subtitle: 'Walk your king in front, face the other king, then bring the pawn through.',
     category: 'Pawn Endgame',
     difficulty: 'Fundamentals',
     fen: '4k3/8/8/8/8/3K4/4P3/8 w - - 0 1',
     playerColor: 'w',
     objective: 'promote_safely',
-    objectiveLabel: 'Promote Safely',
+    objectiveLabel: 'Promote the pawn',
     maxMoves: 22,
     starThresholds: [13, 17, 22],
     openingTip:
-      'Leave the pawn at home and walk your King in front of it. Pushing to e4 now throws the win away.',
+      'Leave the pawn at home and walk your king in front of it. Pushing to e4 now throws the win away.',
   },
   {
     id: 'dojo-rule-of-square',
     order: 4,
-    title: 'Rule of the Square Race',
-    subtitle: 'Read the glowing square border to judge whether the enemy King can catch your pawn.',
+    title: 'The rule of the square',
+    subtitle: 'See at a glance whether the king can catch your pawn.',
     category: 'Pawn Endgame',
     difficulty: 'Fundamentals',
     fen: '8/8/8/8/1P4k1/8/8/4K3 w - - 0 1',
     playerColor: 'w',
     objective: 'promote_safely',
-    objectiveLabel: 'Outrun & Promote',
+    objectiveLabel: 'Outrun the king',
     maxMoves: 10,
     starThresholds: [5, 7, 10],
     openingTip:
-      'The enemy King sits outside the glowing square — push your b-pawn immediately every turn to promote untouched!',
+      'The black king is outside the marked square, so it cannot catch the pawn. Push it every move.',
   },
   {
     id: 'dojo-lucena',
     order: 5,
-    title: 'Lucena Position — The Bridge',
-    subtitle: 'Push the King one file away, lift your Rook to the 4th rank, and build the bridge.',
+    title: 'Lucena: building a bridge',
+    subtitle: 'Win with a rook and a pawn on the 7th by blocking the checks.',
     category: 'Rook Endgame',
     difficulty: 'Master',
     fen: '3K4/3P1k2/8/8/8/8/2r5/4R3 w - - 0 1',
     playerColor: 'w',
     objective: 'promote_safely',
-    objectiveLabel: 'Build Bridge & Promote',
+    objectiveLabel: 'Build the bridge',
     maxMoves: 16,
     starThresholds: [11, 13, 16],
     openingTip:
-      'Check with Rf1+ first to push the King away. After Kg7, play Rf4! so the Rook can later step in on d4 and block the checks.',
+      'Check with Rf1+ first to push the king away. After Kg7, play Rf4! so the rook can later step in on d4 and block the checks.',
   },
   {
     id: 'dojo-philidor',
     order: 6,
-    title: 'Philidor Defense',
-    subtitle: 'Hold a pawn-down Rook endgame to a draw by guarding the 6th rank, then checking from behind.',
+    title: 'Philidor’s drawing method',
+    subtitle: 'Draw a rook endgame a pawn down: guard the 6th rank, then check from behind.',
     category: 'Rook Endgame',
     difficulty: 'Master',
     fen: 'r3k3/8/8/4P3/4K3/8/8/1R6 b - - 0 1',
     playerColor: 'b',
     objective: 'hold_draw',
-    objectiveLabel: 'Hold Draw (12 moves)',
+    objectiveLabel: 'Hold the draw (12 moves)',
     maxMoves: 12,
     starThresholds: [12, 12, 12],
     openingTip:
-      'Place your Rook on the 6th rank (Ra6!) to bar the White King; once the pawn pushes to e6, drop to the 1st rank for checks.',
+      'Place your rook on the 6th rank (Ra6!) to keep the white king out; once the pawn pushes to e6, drop to the 1st rank for checks.',
   },
   {
     id: 'dojo-zugzwang',
     order: 7,
-    title: 'Zugzwang Trap',
-    subtitle: 'Force the enemy King into Zugzwang so every legal move abandons its pawn.',
+    title: 'Zugzwang',
+    subtitle: 'Leave Black with no good move, so the pawn falls.',
     category: 'Pawn Endgame',
     difficulty: 'Intermediate',
     fen: '8/3k4/3p4/1K1P4/8/8/8/8 w - - 0 1',
     playerColor: 'w',
     objective: 'win_pawn_or_promote',
-    objectiveLabel: 'Win the d6 Pawn',
+    objectiveLabel: 'Win the d6 pawn',
     maxMoves: 12,
     starThresholds: [5, 8, 12],
     openingTip:
-      'Step your King toward b6 and c6/c7 to strip away every waiting move until Black must abandon the d6 pawn.',
+      'Walk your king toward b6 and c6 or c7. Black runs out of waiting moves and has to leave the d6 pawn.',
   },
   {
     id: 'dojo-two-bishops',
     order: 8,
-    title: 'Two Bishops Checkmate',
-    subtitle: 'Link both Bishops on adjacent diagonals to herd the lone King into a corner.',
+    title: 'Mate with two bishops',
+    subtitle: 'Put the bishops side by side and push the king into a corner.',
     category: 'Checkmate',
     difficulty: 'Master',
     fen: '8/8/8/4k3/8/8/2BB4/4K3 w - - 0 1',
     playerColor: 'w',
     objective: 'checkmate',
-    objectiveLabel: 'Mate in ≤ 30',
+    objectiveLabel: 'Mate in 30',
     maxMoves: 30,
     starThresholds: [20, 25, 30],
     openingTip:
-      'Place your Bishops side-by-side to form an impassable diagonal wall, then bring your King up to herd the enemy King into a corner.',
+      'Side by side, the bishops make a wall the king cannot cross. Bring your own king up and push it into a corner.',
   },
   ...EXTRA_ENDGAME_DRILLS,
 ];
@@ -414,13 +414,13 @@ export function computeDojoCoachGuide(
       if (playerMovesPlayed === 0) {
         tip = drill.openingTip;
       } else if (onCorner && kingDist > 2) {
-        tip = 'Careful of stalemate — leave the cornered King one escape square while marching your King closer!';
+        tip = 'Watch out for stalemate. Leave the cornered king one free square while your own king walks closer.';
       } else if (onEdge && kingDist <= 2) {
-        tip = 'Your King is right in position — deliver checkmate with your Queen defended by your King!';
+        tip = 'Your king is close enough. Give mate with the queen, protected by your king.';
       } else if (onEdge) {
-        tip = 'The enemy King is trapped on the edge — hold the cutoff line and march your King directly toward it.';
+        tip = 'The black king is stuck on the edge. Keep it there and walk your king toward it.';
       } else {
-        tip = 'Place your Queen a knight-jump away from the enemy King to steadily shrink its cage toward the edge.';
+        tip = 'Put your queen a knight’s move away from the black king to push it toward the edge.';
       }
       return { squares: dedupeSquares(squares), ruleOfSquare: null, tip };
     }
@@ -452,13 +452,13 @@ export function computeDojoCoachGuide(
       if (playerMovesPlayed === 0) {
         tip = drill.openingTip;
       } else if (onEdge && directOpp) {
-        tip = 'Direct opposition on the edge — deliver a Rook check along the edge rank or file for checkmate!';
+        tip = 'The kings face each other on the edge. Check with the rook along the edge for mate.';
       } else if (directOpp) {
-        tip = 'You have direct opposition — give a Rook check now to force the enemy King back one rank.';
+        tip = 'The kings face each other. Check with the rook now to push the black king back one rank.';
       } else if (kingDist > 3 && rookSq) {
-        tip = 'Keep the enemy King cut off with your Rook and bring your King closer to seize opposition.';
+        tip = 'Keep the black king fenced in with your rook and bring your king closer.';
       } else {
-        tip = 'Step your King opposite the enemy King (or play a quiet Rook waiting move) to tighten the box.';
+        tip = 'Put your king opposite the black king, or make a waiting move with the rook.';
       }
       return { squares: dedupeSquares(squares), ruleOfSquare: null, tip };
     }
@@ -494,15 +494,15 @@ export function computeDojoCoachGuide(
       if (playerMovesPlayed === 0) {
         tip = drill.openingTip;
       } else if (!pawnSq) {
-        tip = 'Your pawn promoted — finish cleanly!';
+        tip = 'Your pawn has promoted.';
       } else if (!kingAheadOfPawn) {
-        tip = 'Advance your King in front of the pawn first — pushing the pawn too early lets Black block and draw.';
+        tip = 'Bring your king in front of the pawn first. If you push too early, Black blocks and draws.';
       } else if (hasOpp && mk.rank >= 5) {
-        tip = 'Your King controls the key 6th-rank squares — escort the pawn forward to e8!';
+        tip = 'Your king controls the squares in front of the pawn. Push it to e8.';
       } else if (hasOpp) {
-        tip = 'Direct opposition seized! Outflank sideways when Black’s King yields, then advance your pawn.';
+        tip = 'The kings face each other and Black has to give way. Step past on the other side, then push the pawn.';
       } else {
-        tip = 'Step onto the glowing key squares ahead of your pawn to force Black’s King aside.';
+        tip = 'Put your king on the marked squares ahead of the pawn to push the black king aside.';
       }
       return { squares: dedupeSquares(squares), ruleOfSquare: null, tip };
     }
@@ -521,11 +521,11 @@ export function computeDojoCoachGuide(
       }
       let tip: string;
       if (!ros) {
-        tip = 'Your passed pawn reached the back rank — convert the win!';
+        tip = 'Your pawn has reached the last rank.';
       } else if (!ros.kingInside) {
-        tip = `Enemy King (${ros.enemyKingSquare}) is OUTSIDE the glowing square — push your pawn every move to promote untouched!`;
+        tip = `The black king (${ros.enemyKingSquare}) is outside the marked square. Push your pawn every move.`;
       } else {
-        tip = `Enemy King (${ros.enemyKingSquare}) stepped INSIDE the glowing square — it can now catch your pawn! Undo or reset to keep tempo.`;
+        tip = `The black king (${ros.enemyKingSquare}) is inside the marked square and can catch your pawn. Undo or start again.`;
       }
       return { squares: dedupeSquares(squares), ruleOfSquare: ros, tip };
     }
@@ -559,15 +559,15 @@ export function computeDojoCoachGuide(
       if (playerMovesPlayed === 0) {
         tip = drill.openingTip;
       } else if (!pawnSq) {
-        tip = 'Promotion achieved — clean conversion!';
+        tip = 'Your pawn has promoted.';
       } else if (!rookOn4th && mk.rank === 7 && kingPushedAway) {
-        tip = 'The King is cut off. Lift your Rook to f4 before your own King steps out.';
+        tip = 'The king is cut off. Lift your rook to f4 before your own king steps out.';
       } else if (rookOn4th && mk.rank === 7) {
         tip = 'The bridge is ready. Step out with Ke7 and walk toward d6 while Black gives checks.';
       } else if (rookOn4th) {
         tip = 'Walk down toward the 5th rank, always next to the pawn. When a check comes on the d-file, block it with Rd4.';
       } else {
-        tip = 'Your King must leave d8 so the pawn can queen. Check Black’s King away from the e-file first.';
+        tip = 'Your king must leave d8 so the pawn can queen. Check Black’s king away from the e-file first.';
       }
       return { squares: dedupeSquares(squares), ruleOfSquare: null, tip };
     }
@@ -581,7 +581,7 @@ export function computeDojoCoachGuide(
 
       let tip: string;
       if (!whitePawnSq) {
-        tip = 'You eliminated White’s extra pawn — this endgame is an effortless draw!';
+        tip = 'You took White’s extra pawn, so this is a draw.';
       } else if (pawnRank < 5) {
         // Phase 1: Hold the 6th rank!
         squares.push({ square: 'a6', tone: 'cyan', label: '6th' });
@@ -590,7 +590,7 @@ export function computeDojoCoachGuide(
         if (myRookRank === 5) {
           tip = 'Textbook 6th-rank blockade! Wait patiently along the 6th rank until White pushes e6.';
         } else {
-          tip = 'Move your Rook to the 6th rank (a6/b6) immediately to keep White’s King from advancing!';
+          tip = 'Move your rook to the 6th rank (a6 or b6) now to keep White’s king back.';
         }
       } else {
         // Phase 2: Pawn reached 6th rank -> switch to 1st rank for rear checks!
@@ -598,9 +598,9 @@ export function computeDojoCoachGuide(
         squares.push({ square: 'e1', tone: 'cyan' });
         squares.push({ square: 'h1', tone: 'gold' });
         if (myRookRank === 0) {
-          tip = 'Rook is behind the enemy King on the 1st rank — keep checking whenever White’s King lacks shelter!';
+          tip = 'Your rook is behind the king. Keep checking while it has nowhere to hide.';
         } else {
-          tip = 'White pushed to the 6th rank! Drop your Rook immediately to the 1st rank (a1) for endless rear checks.';
+          tip = 'The pawn is on the 6th rank. Take your rook down to a1 now and check from behind.';
         }
       }
       return { squares: dedupeSquares(squares), ruleOfSquare: null, tip };
@@ -619,13 +619,13 @@ export function computeDojoCoachGuide(
       if (playerMovesPlayed === 0) {
         tip = drill.openingTip;
       } else if (!enemyPawnSq) {
-        tip = 'You broke the defense and captured the enemy pawn — Zugzwang complete!';
+        tip = 'Black ran out of moves and you took the pawn.';
       } else if (mk.file <= 1 && mk.rank <= 4) {
-        tip = 'Step up to b6 to seize control of c7 and force Black’s King onto the back rank.';
+        tip = 'Go to b6 to control c7 and push Black’s king to the back rank.';
       } else if (myKingSq === 'b6' || myKingSq === 'b7') {
-        tip = 'Close in via c6 or c7 — once Black runs out of King squares near d6, the pawn falls!';
+        tip = 'Move in through c6 or c7. When the black king has no square next to d6, the pawn falls.';
       } else {
-        tip = 'Attack d6 from c6/c7 so Black’s King has no waiting move and must step away from its pawn.';
+        tip = 'Attack d6 from c6/c7 so Black’s king has no waiting move and must step away from its pawn.';
       }
       return { squares: dedupeSquares(squares), ruleOfSquare: null, tip };
     }
@@ -651,11 +651,11 @@ export function computeDojoCoachGuide(
       if (playerMovesPlayed === 0) {
         tip = drill.openingTip;
       } else if (inCornerZone) {
-        tip = `Enemy King is near the ${targetCorner} corner — position your King 2 squares away and coordinate both Bishops for mate!`;
+        tip = `The black king is near the ${targetCorner} corner: bring your king two squares away and use both bishops to mate.`;
       } else if (onEdge) {
-        tip = `Great edge trap! Use your Bishops and King together to walk the enemy King toward ${targetCorner}.`;
+        tip = `The king is on the edge. Use your bishops and king together to push it toward ${targetCorner}.`;
       } else {
-        tip = 'Centralize both Bishops on side-by-side diagonals and march your King forward to push Black to the edge.';
+        tip = 'Put both bishops side by side in the centre and bring your king forward to push Black to the edge.';
       }
       return { squares: dedupeSquares(squares), ruleOfSquare: null, tip };
     }
@@ -731,7 +731,7 @@ export function evaluateDojoState(
     return {
       status: 'failed',
       reason: chess.isStalemate()
-        ? 'Stalemate! Leave the enemy King a legal square until the mating blow.'
+        ? 'Stalemate. Leave the black king a legal move until you give mate.'
         : 'The game ended in a draw. Reset and look for the win.',
     };
   }
@@ -843,13 +843,13 @@ export function evaluateDojoState(
 
   if (drill.objective === 'stop_pawn' && chess.turn() === pColor) {
     if (findPieces(chess, pColor, 'q').length === 0) {
-      return { status: 'failed', reason: 'Your Queen is gone, and the win went with it. Reset and try again.' };
+      return { status: 'failed', reason: 'Your queen is gone, and the win went with it. Reset and try again.' };
     }
     const enemyLeft = findPieces(chess, eColor).length;
     if (enemyLeft === 1) {
       return {
         status: 'won',
-        reason: `Pawn stopped in ${playerMovesPlayed} moves. Queen against bare King is a win.`,
+        reason: `Pawn stopped in ${playerMovesPlayed} moves. Queen against bare king is a win.`,
         stars: calcStarsByMoves(drill, playerMovesPlayed),
       };
     }

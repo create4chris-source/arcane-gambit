@@ -44,7 +44,7 @@ export const TimeControlPicker: React.FC<TimeControlPickerProps> = ({ value, onC
           type="button"
           onClick={() => onChange(id)}
           aria-pressed={value === id}
-          aria-label={describe(id)}
+          title={describe(id)}
           data-testid={`${testId}-${id}`}
           className={`ui-press min-h-[44px] rounded-lg text-[13px] font-semibold tabular-nums whitespace-nowrap cursor-pointer ${
             value === id

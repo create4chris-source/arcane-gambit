@@ -2,14 +2,14 @@
 
 A wizard-themed chess game you can play in 3D or 2D, in the browser or installed on your phone. It works offline.
 
-**Play it:** [create4chris-source.github.io/arcane-gambit](https://create4chris-source.github.io/arcane-gambit/) or [arcane-gambit.vercel.app](https://arcane-gambit.vercel.app)
+**Play it:** [create4chris-source.github.io/arcane-gambit](https://create4chris-source.github.io/arcane-gambit/)
 
 ## Features
 
 - **3D and 2D boards.** The 3D board is built with Three.js, with procedural textures and several piece finishes.
 - **Six bot opponents from about 450 to 2500+ Elo.** Each has its own name and playing style, from Pip the Apprentice to Aurelius the Eternal. They play with Stockfish, which runs in a Web Worker so the board stays smooth while the bot thinks.
 - **A coach that talks in plain English.** It grades every move with Stockfish as you play it, from Brilliant to Blunder, says why, warns you about tactical threats and flags critical positions.
-- **Live games with a friend.** Create an invite and send the link. No account. Play at the same time, or without a clock over several days, with an alert when it's your move. Engine help is switched off for both of you until the game ends.
+- **Live games with a friend.** Create an invite and send the link. No account. Play at the same time, or without a clock over several days, with an alert when it's your move. Engine help is switched off for both of you until the game ends. A setting asks you to confirm each move.
 - **Find an opponent.** Get matched with a stranger for a 10-minute game. No names, no chat.
 - **Clocks** from 1 to 30 minutes, with or without added seconds, for bot games, pass-and-play and live games.
 - **A plan for each day.** About fifteen minutes, picked from what the player needs most: an old mistake, a few puzzles, an opening line, a game.
@@ -22,11 +22,11 @@ A wizard-themed chess game you can play in 3D or 2D, in the browser or installed
 - **Weekly lists** of the best Rush scores and puzzle ratings. Optional, and the only part of puzzles that needs a connection.
 - **16 board colours** in 2D and 3D.
 - **Move suggestions** you can turn on against bots. They are never available against another person.
-- **Special starts:** shuffled pieces, a pawn battle, a queen or rook ahead, or any position you paste.
+- **Special starts:** shuffled pieces, a pawn battle, a queen or rook ahead, or any position you set up on a board or paste.
 - **Statistics and achievements:** rating graph, accuracy, results by colour and opening.
 - **Practise your own mistakes.** Positions where you slipped come back as puzzles after 1, 3, 7 and 21 days, and any good move solves them.
 - **Game modes:** a Tower climb, a tournament against five bots, opening, attack and endgame lessons, two players on one phone (with each side's pieces facing their player if you like), and a turn-by-turn mode you can play with a friend over WhatsApp.
-- **Post-game review** with a highlight reel and shareable cards.
+- **Post-game review** with a highlight reel and shareable cards. Stop at any move and play on from there against a bot.
 - **Review games from other apps.** Paste a PGN from Chess.com or Lichess and get the same review, free and with no daily limit.
 - **Lite graphics** for older phones: a flat board that never loads the 3D code.
 - **The same progress on all your phones,** through a private link instead of an account.

@@ -45,7 +45,7 @@ export const DojoResultCard: React.FC<DojoResultCardProps> = ({
       }`}
       role="dialog"
       aria-modal="true"
-      aria-label={isWin ? 'Endgame Drill Mastered' : 'Endgame Drill Attempt Ended'}
+      aria-label={isWin ? 'Endgame solved' : 'Not this time'}
       data-testid="dojo-result-card"
     >
       <div
@@ -65,7 +65,7 @@ export const DojoResultCard: React.FC<DojoResultCardProps> = ({
         </div>
 
         <h2 className="font-display text-lg font-bold text-[#F3EFE6]">
-          {isWin ? 'Drill Mastered!' : 'Try Again'}
+          {isWin ? 'Endgame solved' : 'Not this time'}
         </h2>
         <p className="text-xs text-[#A9B1C2] mt-1">{drill.title}</p>
 
@@ -73,7 +73,7 @@ export const DojoResultCard: React.FC<DojoResultCardProps> = ({
         {isWin && stars && (
           <div
             className="flex items-center justify-center gap-2 my-4"
-            aria-label={`Earned ${stars} out of 3 gold stars`}
+            aria-label={`${stars} of 3 stars`}
             data-testid="dojo-earned-stars"
           >
             {[1, 2, 3].map((n) => (
@@ -94,7 +94,7 @@ export const DojoResultCard: React.FC<DojoResultCardProps> = ({
         {/* Efficiency Stats Row */}
         <div className="grid grid-cols-2 gap-2 mb-4 text-left">
           <div className="rounded-xl bg-[#0C0F1A] border border-white/8 px-3 py-2">
-            <div className="text-[10px] uppercase tracking-wider text-[#768096]">Moves used</div>
+            <div className="text-[12px] text-[#9AA3B5]">Moves used</div>
             <div className="font-mono-chess text-sm font-semibold text-[#F3EFE6] tabular-nums">
               {movesUsed} / {drill.maxMoves}
             </div>
@@ -130,13 +130,13 @@ export const DojoResultCard: React.FC<DojoResultCardProps> = ({
             }`}
           >
             <RotateCcw className="w-4 h-4" />
-            <span>{isWin ? 'Replay for 3 Stars' : 'Retry Drill'}</span>
+            <span>{isWin ? 'Play it again' : 'Try again'}</span>
           </button>
 
           <button
             type="button"
             onClick={onOpenDojoMenu}
-            className="ui-press w-full min-h-[42px] px-4 rounded-xl bg-transparent hover:bg-white/5 border border-white/10 text-[#A9B1C2] hover:text-[#F3EFE6] text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer"
+            className="ui-press w-full min-h-[44px] px-4 rounded-xl bg-transparent hover:bg-white/5 border border-white/10 text-[#A9B1C2] hover:text-[#F3EFE6] text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <GraduationCap className="w-4 h-4 text-[#7CEAE4]" />
             <span>All endgames</span>

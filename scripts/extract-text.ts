@@ -16,7 +16,7 @@ const root = fileURLToPath(new URL('../src', import.meta.url));
 
 /** Lesson and commentary text stays in English: chess teaching needs a translator who plays chess. */
 const SKIP = [
-  /\.test\.ts$/, /\/i18n\//, /\/maia\//, /worker\.ts$/, /ChessScene3D|CheckmateCinematic|ChessPieceSvg/,
+  /\.test\.ts$/, /\/i18n\//, /\/maia\//, /worker\.ts$/, /ChessScene3D|CheckmateCinematic|ChessPieceSvg|LanguageOffer/,
   /chess\/(engine|analyst|uciEngine|stockfishNode|engineClient|voiceParser|openings|importGame|motifs|lichessPuzzles|botPolicy|evaluation|dna|dojo|endgameLessons|tacticLessons|grimoire|openingNotes|classify|highlights|review)\.ts$/,
   /hooks\/(useVoiceCommand|useBoard)/, /services\/(audio|battleCardExport|dnaCardExport|storage|syncMerge|backup)\.ts$/,
 ];

@@ -2,13 +2,12 @@ import { Chess, type Color, type Square } from 'chess.js';
 import type { EvaluatedMove, PieceFinishId, ProfileBorderId, TowerProgress, TowerTrialId } from './types';
 
 export const CAMPAIGN_COMPLETION_BADGE_ID = 'campaign_completion';
-export const CAMPAIGN_COMPLETION_BADGE_NAME = 'Campaign Completion';
+export const CAMPAIGN_COMPLETION_BADGE_NAME = 'Beat the whole Tower';
 export const ARCHMAGE_PROFILE_BORDER_ID: ProfileBorderId = 'archmage';
 
 export interface TowerTrialSpec {
   id: TowerTrialId;
   name: string;
-  shortLabel: string;
   description: string;
   accentColor: string;
   perMoveSeconds?: number;
@@ -33,64 +32,61 @@ export interface PieceFinishSpec {
   unlockFloor: number | null; // null = always unlocked
   swatchGradient: string;
   accentHex: string;
-  emissiveNote?: string;
 }
 
 export const PIECE_FINISHES: PieceFinishSpec[] = [
   {
     id: 'theme_default',
-    name: 'Theme Standard',
-    subtitle: 'Adapts naturally to your active cathedral or studio board theme',
+    name: 'Match the setting',
+    subtitle: 'Pieces that go with the setting you chose',
     unlockFloor: null,
     swatchGradient: 'linear-gradient(135deg, #D8CCB5 0%, #363C4E 55%, #D4AF37 100%)',
     accentHex: '#D4AF37',
   },
   {
     id: 'weathered_marble',
-    name: 'Weathered Marble',
-    subtitle: 'Hand-veined Carrara ivory & dark basalt with antique bronze rings',
+    name: 'Marble',
+    subtitle: 'White marble and dark stone with bronze rings',
     unlockFloor: 1,
     swatchGradient: 'linear-gradient(135deg, #EDE7DB 0%, #8E877D 52%, #2B2B30 100%)',
     accentHex: '#D8CFC0',
   },
   {
     id: 'molten_obsidian',
-    name: 'Molten Obsidian',
-    subtitle: 'Volcanic glass split by glowing procedural ember veins',
+    name: 'Ember glass',
+    subtitle: 'Black glass with glowing orange cracks',
     unlockFloor: 2,
     swatchGradient: 'linear-gradient(135deg, #24191D 0%, #FF6A1A 52%, #141118 100%)',
     accentHex: '#FF7828',
-    emissiveNote: 'Glowing ember shader',
   },
   {
     id: 'celestial_jade',
-    name: 'Celestial Jade',
-    subtitle: 'Lacquered imperial celadon & deep temple emerald inlaid with gold',
+    name: 'Jade',
+    subtitle: 'Light and dark green jade with gold',
     unlockFloor: 3,
     swatchGradient: 'linear-gradient(135deg, #AEE8D5 0%, #1C7C66 56%, #0D352B 100%)',
     accentHex: '#35C9A5',
   },
   {
     id: 'astral_silver',
-    name: 'Astral Silver',
-    subtitle: 'Starlit brushed mithril & blued titanium-steel filigree',
+    name: 'Silver',
+    subtitle: 'Bright silver and blue steel',
     unlockFloor: 4,
     swatchGradient: 'linear-gradient(135deg, #EDF4FF 0%, #7FA4D4 52%, #1E2C42 100%)',
     accentHex: '#93C5FD',
   },
   {
     id: 'eclipse_onyx',
-    name: 'Eclipse Amethyst',
-    subtitle: 'Moonlit ivory & midnight onyx traced with arcane violet veins',
+    name: 'Amethyst',
+    subtitle: 'Ivory and black with glowing violet lines',
     unlockFloor: 5,
     swatchGradient: 'linear-gradient(135deg, #D8CCF0 0%, #7C3AED 54%, #151226 100%)',
     accentHex: '#A78BFA',
-    emissiveNote: 'Arcane rune veins',
   },
   {
     id: 'sovereign_gold',
-    name: 'Sovereign Pure Gold',
-    subtitle: 'Mirror-brushed 24k bullion & imperial gilded obsidian',
+    name: 'Pure gold',
+    subtitle: 'Polished gold, and black with gold edges',
     unlockFloor: 6,
     swatchGradient: 'linear-gradient(135deg, #FFF3B0 0%, #D4AF37 52%, #47320C 100%)',
     accentHex: '#F6D365',
@@ -101,20 +97,19 @@ export const TOWER_FLOORS: TowerFloorSpec[] = [
   {
     floor: 1,
     botId: 'novice',
-    realmTitle: 'Lantern Threshold',
+    realmTitle: 'The gate',
     rewardFinishId: 'weathered_marble',
     trial: null,
   },
   {
     floor: 2,
     botId: 'tactician',
-    realmTitle: 'Torchlit Courtyard',
+    realmTitle: 'The courtyard',
     rewardFinishId: 'molten_obsidian',
     trial: {
       id: 'blitz_torch',
-      name: 'Blitz Torch',
-      shortLabel: '45s Fuse / Move',
-      description: '45-second burning fuse per player move. Let the torch burn out and the floor is lost.',
+      name: '45 seconds a move',
+      description: 'You have 45 seconds for each move. Run out and you lose the game.',
       accentColor: '#FF7828',
       perMoveSeconds: 45,
     },
@@ -122,13 +117,12 @@ export const TOWER_FLOORS: TowerFloorSpec[] = [
   {
     floor: 3,
     botId: 'scholar',
-    realmTitle: 'Hall of Tomes',
+    realmTitle: 'The library',
     rewardFinishId: 'celestial_jade',
     trial: {
       id: 'no_second_chances',
-      name: 'No Second Chances',
-      shortLabel: 'No Rewind',
-      description: 'Time-Turner Blunder Rewind is sealed. Every move you commit stands.',
+      name: 'No rewind',
+      description: 'You cannot take a move back.',
       accentColor: '#CA3431',
       disablesRewind: true,
     },
@@ -136,13 +130,12 @@ export const TOWER_FLOORS: TowerFloorSpec[] = [
   {
     floor: 4,
     botId: 'enchanter',
-    realmTitle: 'Veiled Sanctum',
+    realmTitle: 'The hidden room',
     rewardFinishId: 'astral_silver',
     trial: {
       id: 'blind_radar',
-      name: 'Blind Radar',
-      shortLabel: 'No Radar / Eval',
-      description: 'Tactical Threat Radar and the Evaluation Bar are sealed for pure board calculation.',
+      name: 'No help',
+      description: 'Threats and the evaluation bar stay hidden.',
       accentColor: '#5C8BB0',
       sealsRadarAndEval: true,
     },
@@ -150,13 +143,12 @@ export const TOWER_FLOORS: TowerFloorSpec[] = [
   {
     floor: 5,
     botId: 'master',
-    realmTitle: 'Misty Spire',
+    realmTitle: 'The misty stairs',
     rewardFinishId: 'eclipse_onyx',
     trial: {
       id: 'fog_of_war',
-      name: 'Fog of War',
-      shortLabel: 'Mist Shroud',
-      description: 'Enemy pieces outside your pieces’ legal sight and attack squares vanish into dark mist.',
+      name: 'Fog',
+      description: 'You only see enemy pieces your own pieces can reach.',
       accentColor: '#A78BFA',
       enablesFogOfWar: true,
     },
@@ -164,13 +156,12 @@ export const TOWER_FLOORS: TowerFloorSpec[] = [
   {
     floor: 6,
     botId: 'archmage',
-    realmTitle: 'Apex of Eternity',
+    realmTitle: 'The top',
     rewardFinishId: 'sovereign_gold',
     trial: {
       id: 'archmage_crucible',
-      name: "Archmage's Crucible",
-      shortLabel: '3:00 Rapid · No Rewind',
-      description: '3-minute rapid clock for all your moves combined, with Time-Turner Rewind sealed.',
+      name: '3 minutes in all',
+      description: 'You have 3 minutes for the whole game and cannot take a move back.',
       accentColor: '#F6D365',
       rapidTotalSeconds: 180,
       disablesRewind: true,
@@ -450,8 +441,8 @@ export function concealMoveInFog(move: EvaluatedMove, viewerColor: Color): Evalu
     san: move.captured ? `?x${move.to}` : '???',
     classification: 'good',
     explanation: move.captured
-      ? `Something in the mist took on ${move.to}.`
-      : 'Your opponent moved somewhere in the mist.',
+      ? `Something in the fog took on ${move.to}.`
+      : 'Your opponent moved somewhere in the fog.',
     bestMoveUci: null,
     bestMoveSan: null,
     openingName: undefined,

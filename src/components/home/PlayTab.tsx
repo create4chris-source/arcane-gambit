@@ -10,17 +10,43 @@ import {
   getNextPlayerPairing,
   GRAND_PRIX_TOTAL_ROUNDS,
 } from '../../chess/grandPrix';
-import { buildStartFen, findPositionProblem, START_CHOICES, type StartId } from '../../chess/startPositions';
+import {
+  buildStartFen,
+  EMPTY_BOARD_FEN,
+  findPositionProblem,
+  readPosition,
+  START_CHOICES,
+  START_FEN,
+  type StartId,
+} from '../../chess/startPositions';
 import { getPieceFinish, getTowerFloor, TOWER_FLOORS } from '../../chess/tower';
+import { say } from '../../i18n/language';
 import { MiniBoard } from '../MiniBoard';
 import { TimeControlPicker } from '../TimeControlPicker';
 import { botArt, WizardAvatar } from '../WizardAvatar';
+import { PositionEditor } from './PositionEditor';
 import { TodayPanel, useTodayPlan } from './TodayPanel';
 import type { HomeProps } from './types';
-import { Choice, FIELD_CLASS, List, Page, PlayButton, QUIET_BUTTON, Row, Section, Switch } from './ui';
+import { Choice, List, Page, PlayButton, QUIET_BUTTON, Row, Section, Switch } from './ui';
 
 const LEVELS = ['Beginner', 'Casual', 'Club player', 'Strong', 'Expert', 'Grandmaster'];
-const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+const OWN_POSITION_KEY = 'arcane_own_position';
+
+/** The position someone set up is still there after they have played it. */
+const loadOwnPosition = (): string => {
+  try {
+    return localStorage.getItem(OWN_POSITION_KEY) || START_FEN;
+  } catch {
+    return START_FEN;
+  }
+};
+const saveOwnPosition = (fen: string): void => {
+  try {
+    localStorage.setItem(OWN_POSITION_KEY, fen);
+  } catch {
+    // only kept for this visit
+  }
+};
 
 type Side = Color | 'random';
 const pickSide = (side: Side): Color => (side === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : side);
@@ -153,12 +179,13 @@ const Bots: React.FC<HomeProps> = (props) => {
               type="button"
               onClick={() => onSelectBot(b.id)}
               aria-pressed={b.id === bot.id}
-              aria-label={`${b.name}, ${LEVELS[b.tier - 1]}, about ${b.elo}`}
               data-testid={`bot-${b.id}`}
               className={`ui-press min-w-0 pt-1 pb-1.5 rounded-xl flex flex-col items-center cursor-pointer ${
                 b.id === bot.id ? 'bg-[#2A3249] ring-2 ring-[#D4AF37]' : 'bg-[#141824] hover:bg-[#1B2133]'
               }`}
             >
+              <span className="sr-only">{b.name}</span>
+              <span className="sr-only">{LEVELS[b.tier - 1]}</span>
               <img src={botArt(b.id)} alt="" className="h-11 sm:h-14 w-full object-contain" />
               <span className="mt-0.5 text-[12px] font-semibold tabular-nums text-[#C8CFDC]">{b.elo}</span>
             </button>
@@ -189,7 +216,6 @@ const Bots: React.FC<HomeProps> = (props) => {
                 key={b.id}
                 type="button"
                 aria-pressed={b.id === bot.id}
-                aria-label={`${b.name}, about ${b.elo}`}
                 data-testid={`bot-${b.id}`}
                 onClick={() => {
                   onSelectBot(b.id);
@@ -264,7 +290,7 @@ const Tower: React.FC<HomeProps> = ({ profile, towerFloor, onSelectTowerFloor, o
     <Page
       action={
         <PlayButton onClick={() => onStartTower(floor.floor, Boolean(trial))} testId="play-tower">
-          {trial ? `Start floor ${floor.floor} with ${trial.name}` : `Enter floor ${floor.floor}`}
+          {trial ? `Play floor ${floor.floor}, harder` : `Play floor ${floor.floor}`}
         </PlayButton>
       }
     >
@@ -289,7 +315,7 @@ const Tower: React.FC<HomeProps> = ({ profile, towerFloor, onSelectTowerFloor, o
                 detail={`${bot.name}, ${bot.elo}. Wins you ${getPieceFinish(f.rewardFinishId).name}`}
                 trail={
                   locked ? (
-                    <Lock className="w-4 h-4 text-[#8B94A7]" aria-label="Locked" />
+                    <Lock className="w-4 h-4 text-[#8B94A7]" aria-label={say('Locked')} />
                   ) : clearedFloors.includes(f.floor) ? (
                     <Check className="w-5 h-5 text-[#8CE8C2]" aria-label="Cleared" />
                   ) : (
@@ -402,7 +428,7 @@ const Practice: React.FC<HomeProps> = ({ profile, botId, playerColor, onStartGam
   const [against, setAgainst] = useState<'board' | 'bot'>('board');
   const [start, setStart] = useState<StartId>('normal');
   const [side, setSide] = useState<Side>(playerColor);
-  const [fen, setFen] = useState('');
+  const [fen, setFen] = useState(loadOwnPosition);
   const [problem, setProblem] = useState<string | null>(null);
   const bot = getBotById(botId);
   const { theme, boardColor } = profile.preferences;
@@ -415,7 +441,8 @@ const Practice: React.FC<HomeProps> = ({ profile, botId, playerColor, onStartGam
       setProblem(issue);
       if (issue) return;
     }
-    const startFen = chosen === 'paste' ? fen.trim() : buildStartFen(chosen, color);
+    const own = fen.trim();
+    const startFen = chosen === 'paste' ? (own === START_FEN ? null : own) : buildStartFen(chosen, color);
     onStartGame(against === 'bot' ? 'bot' : 'analysis', color, startFen);
   };
   return (
@@ -474,9 +501,9 @@ const Practice: React.FC<HomeProps> = ({ profile, botId, playerColor, onStartGam
                     choice.id === 'shuffle'
                       ? 'bqnnrkrb/pppppppp/8/8/8/8/PPPPPPPP/BQNNRKRB'
                       : choice.id === 'paste'
-                        ? fen.trim() && !findPositionProblem(fen)
+                        ? readPosition(fen)
                           ? fen.trim()
-                          : '8/8/8/8/8/8/8/8'
+                          : EMPTY_BOARD_FEN
                         : (buildStartFen(choice.id, 'w') ?? START_FEN)
                   }
                   theme={theme}
@@ -491,28 +518,17 @@ const Practice: React.FC<HomeProps> = ({ profile, botId, playerColor, onStartGam
           ))}
         </List>
         {chosen === 'paste' && (
-          <label className="mt-3 block">
-            <span className="block mb-1.5 text-[13px] font-medium text-[#C8CFDC]">FEN code</span>
-            <input
-              type="text"
-              value={fen}
-              onChange={(e) => {
-                setFen(e.target.value);
-                setProblem(null);
-              }}
-              placeholder="8/8/4k3/8/4P3/4K3/8/8 w - - 0 1"
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              data-testid="fen-input"
-              className={FIELD_CLASS}
-            />
-            {problem && (
-              <span role="alert" className="mt-1.5 block text-[13px] text-[#FCA5A5]">
-                {problem}
-              </span>
-            )}
-          </label>
+          <PositionEditor
+            fen={fen}
+            onChange={(next) => {
+              setFen(next);
+              setProblem(null);
+              saveOwnPosition(next);
+            }}
+            problem={problem}
+            theme={theme}
+            boardColor={boardColor}
+          />
         )}
       </Section>
     </Page>

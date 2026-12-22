@@ -90,6 +90,9 @@ interface Message {
 const HEARTBEAT_MS = 12_000;
 const HELLO_MS = 2500;
 const RESEND_GAP_MS = 300;
+/** A move the friend's phone has not confirmed goes out again this often, a few times over. */
+const REPEAT_MS = 2500;
+const MAX_REPEATS = 4;
 const OFFLINE_AFTER_MS = 32_000;
 const CLAIM_AFTER_MS = 60_000;
 /** Without a clock the game may last for days, so only a friend who owes a move for this long has left. */
@@ -211,6 +214,8 @@ export class LiveGame {
   /** When to alert the friend, unless their phone confirms my latest change first. */
   private alertAt: number | null = null;
   private friendAlert: LiveSnapshot['friendAlert'] = null;
+  /** How often my latest change may still be repeated. Zero once the friend's phone has it. */
+  private repeatsLeft = 0;
 
   constructor(
     private session: LiveSession,
@@ -314,6 +319,7 @@ export class LiveGame {
   private expectAnswer(): void {
     this.alertAt = Date.now() + ALERT_AFTER_MS;
     this.friendAlert = null;
+    this.repeatsLeft = MAX_REPEATS;
   }
 
   private sendAlert(): void {
@@ -464,6 +470,7 @@ export class LiveGame {
     if (message.game >= s.gameNumber && message.moves.length >= s.moves.length && (message.end || !s.end)) {
       this.alertAt = null;
       this.friendAlert = null;
+      this.repeatsLeft = 0;
     }
     if (updated) {
       this.changed();
@@ -571,8 +578,15 @@ export class LiveGame {
     if (this.alertAt !== null && Date.now() > this.alertAt) this.sendAlert();
     const { phase } = this.snapshot;
     const quiet = Date.now() - this.lastSentAt;
-    if (phase === 'joining' ? quiet > HELLO_MS : (phase === 'playing' || phase === 'over') && quiet > HEARTBEAT_MS) {
-      this.send();
+    if (phase === 'joining') {
+      if (quiet > HELLO_MS) this.send();
+    } else if (phase === 'playing' || phase === 'over') {
+      if (this.repeatsLeft > 0 && quiet > REPEAT_MS) {
+        this.repeatsLeft--;
+        this.send();
+      } else if (quiet > HEARTBEAT_MS) {
+        this.send();
+      }
     }
     if (phase === 'playing' && getTimeControl(this.session.timeControl) && isClockRunning(this.session.moves.length)) {
       if (this.chess.turn() === this.myColor && this.timeLeft(this.myColor) <= 0) {

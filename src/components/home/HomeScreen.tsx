@@ -6,6 +6,7 @@ import { LoadErrorBoundary } from '../LazyMount';
 import { UpdateNotice } from '../UpdateNotice';
 import { ArcaneTitleCrest } from '../WizardAvatar';
 import { HOME_PLACES, HOME_TABS, type HomeSegment, type HomeTab } from './places';
+import { LanguageOffer } from './LanguageOffer';
 import { PlayTab } from './PlayTab';
 import type { HomeProps } from './types';
 
@@ -168,6 +169,7 @@ export const HomeScreen: React.FC<HomeProps> = (props) => {
           </div>
         </div>
 
+        {tab === 'play' && <LanguageOffer />}
         <UpdateNotice isReturningPlayer={profile.gamesPlayed > 0 || profile.puzzleStats.totalSolved > 0} />
 
         <LoadErrorBoundary key={tab}>

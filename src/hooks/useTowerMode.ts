@@ -128,8 +128,8 @@ export function useTowerMode({
           window.clearInterval(timer);
           audioEngine.playBlunder();
           const reason = activeTowerTrial?.perMoveSeconds
-            ? 'Blitz Torch Burned Out (45s)'
-            : "Archmage's Crucible Clock Expired (3:00)";
+            ? 'Out of time (45 seconds a move)'
+            : 'Out of time (3 minutes in all)';
           setTimeout(() => {
             finalizeGameRef.current(movesRef.current, reason, 'loss');
           }, 80);

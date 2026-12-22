@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Award, Check, Copy, History, Lock, Radar } from 'lucide-react';
-import { getLanguage, LANGUAGES, switchLanguage, type LanguageId } from '../../i18n/language';
+import { getLanguage, LANGUAGES, say, switchLanguage, type LanguageId } from '../../i18n/language';
 import { BOT_TIERS } from '../../chess/bots';
 import { getAchievements, getGameStats } from '../../chess/progress';
 import { getResultTitle } from '../../chess/review';
@@ -152,7 +152,7 @@ const Progress: React.FC<HomeProps> = ({ profile, matchHistory, playerName, onCh
                 key={b.id}
                 title={b.name}
                 detail={won ? b.badgeName : `Rated ${b.elo}`}
-                trail={won ? <Check className="w-5 h-5 text-[#8CE8C2]" aria-label="Beaten" /> : <Lock className="w-4 h-4 text-[#8B94A7]" aria-label="Not yet" />}
+                trail={won ? <Check className="w-5 h-5 text-[#8CE8C2]" aria-label={say('Beaten')} /> : <Lock className="w-4 h-4 text-[#8B94A7]" aria-label={say('Not yet')} />}
               />
             );
           })}
@@ -247,7 +247,7 @@ const Settings: React.FC<HomeProps> = ({ profile, onUpdatePrefs, sync }) => {
         note={getLanguage() === 'en' ? undefined : 'Most lessons and the coach’s comments are in English for now.'}
       >
         <select
-          aria-label="Language"
+          aria-label={say('Language')}
           value={getLanguage()}
           onChange={(e) => switchLanguage(e.target.value as LanguageId)}
           data-testid="language"
@@ -279,6 +279,20 @@ const Settings: React.FC<HomeProps> = ({ profile, onUpdatePrefs, sync }) => {
             on={preferences.instantPremoves}
             onChange={(instantPremoves) => onUpdatePrefs({ instantPremoves })}
             testId="settings-toggle-premoves"
+          />
+          <Switch
+            title="Always promote to a queen"
+            detail="Puzzles and lessons still ask"
+            on={preferences.autoQueen}
+            onChange={(autoQueen) => onUpdatePrefs({ autoQueen })}
+            testId="settings-auto-queen"
+          />
+          <Switch
+            title="Confirm moves in live games"
+            detail="Asks before each move, so a slip of the finger does no harm"
+            on={preferences.confirmMoves}
+            onChange={(confirmMoves) => onUpdatePrefs({ confirmMoves })}
+            testId="settings-confirm-moves"
           />
           <Switch
             title="Touch-move rule"

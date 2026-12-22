@@ -1,3 +1,4 @@
+import { say } from '../i18n/language';
 import type { WizardDnaReport } from '../chess/dna';
 import { ARCHMAGE_PROFILE_BORDER_ID, CAMPAIGN_COMPLETION_BADGE_ID } from '../chess/tower';
 import type { PlayerProfile } from '../chess/types';
@@ -98,18 +99,18 @@ export function renderWizardDnaCardCanvas(
   ctx.textAlign = 'center';
   ctx.fillStyle = '#D4AF37';
   ctx.font = '700 22px "Cinzel", Georgia, serif';
-  ctx.fillText('ARCANE GAMBIT  ·  WIZARD’S CHESS DNA', W / 2, 114);
+  ctx.fillText('ARCANE GAMBIT  ·  MY CHESS STYLE', W / 2, 114);
 
-  const playerDisplay = (profile.displayName || 'Wizard').trim().slice(0, 22);
+  const playerDisplay = (profile.displayName || 'Player').trim().slice(0, 22);
   ctx.fillStyle = '#F3EFE6';
   ctx.font = '700 46px "Cinzel", Georgia, serif';
   ctx.fillText(playerDisplay, W / 2, 174);
 
   // Unboxed metadata line
   const metaParts = [
-    `${profile.elo} ELO`,
-    `${profile.wins}W · ${profile.draws}D · ${profile.losses}L`,
-    `${report.matchesAnalyzed} ${report.matchesAnalyzed === 1 ? 'Match' : 'Matches'} Analyzed`,
+    `Rating ${profile.elo}`,
+    `${profile.wins} won, ${profile.losses} lost, ${profile.draws} drawn`,
+    `${report.matchesAnalyzed} ${report.matchesAnalyzed === 1 ? 'game' : 'games'}`,
   ];
   if (hasArchmage || hasCampaignBadge) {
     metaParts.unshift('ARCHMAGE');
@@ -130,7 +131,7 @@ export function renderWizardDnaCardCanvas(
   ctx.fillStyle = accent;
   ctx.font = '700 20px "Plus Jakarta Sans", system-ui, sans-serif';
   ctx.fillText(
-    report.isProvisional ? 'PROVISIONAL ARCHETYPE' : 'DOMINANT PLAYSTYLE ARCHETYPE',
+    report.isProvisional ? 'STYLE SO FAR' : 'PLAYING STYLE',
     W / 2,
     298,
   );
@@ -269,9 +270,9 @@ export function renderWizardDnaCardCanvas(
   ctx.stroke();
 
   const stats = [
-    { label: 'AVG ACCURACY', value: report.hasData ? `${report.overallAccuracy}%` : '—' },
-    { label: 'BRILLIANT (!!)', value: String(report.brilliantCount) },
-    { label: 'MOVES PROFILED', value: String(report.playerMovesAnalyzed) },
+    { label: 'ACCURACY', value: report.hasData ? `${report.overallAccuracy}%` : '—' },
+    { label: 'BRILLIANT MOVES', value: String(report.brilliantCount) },
+    { label: 'MOVES', value: String(report.playerMovesAnalyzed) },
   ];
   const colW = (W - 168) / stats.length;
   stats.forEach((st, idx) => {
@@ -298,7 +299,7 @@ export function renderWizardDnaCardCanvas(
   ctx.fillStyle = '#F0C15C';
   ctx.font = '700 18px "Plus Jakarta Sans", system-ui, sans-serif';
   ctx.fillText(
-    `#1 TRAINING FOCUS · ${report.prescription.weakestLabel.toUpperCase()}`,
+    `WORK ON NEXT · ${report.prescription.weakestLabel.toUpperCase()}`,
     114,
     focusY + 38,
   );
@@ -314,7 +315,7 @@ export function renderWizardDnaCardCanvas(
   ctx.textAlign = 'center';
   ctx.fillStyle = '#6E788E';
   ctx.font = '600 19px "JetBrains Mono", ui-monospace, monospace';
-  ctx.fillText('COMPARE YOUR CHESS DNA  ·  ARCANE GAMBIT OFFLINE 3D CHESS', W / 2, H - 56);
+  ctx.fillText('FREE CHESS, ONLINE AND OFFLINE', W / 2, H - 56);
 
   return canvas;
 }
@@ -341,7 +342,7 @@ export async function shareOrDownloadDnaCard(
   const blob = await canvasToPngBlob(canvas);
   const filename = 'arcane-gambit-chess-dna.png';
 
-  const shareText = `My Arcane Gambit Chess DNA: ${report.archetype.title} (${profile.elo} Elo) — Opening ${report.axes[0].score} · Tactics ${report.axes[1].score} · Endgame ${report.axes[2].score} · Safety ${report.axes[3].score} · Attack ${report.axes[4].score}. Compare yours!`;
+  const shareText = say('My chess style on Arcane Gambit is {0}, at a rating of {1}. What is yours?', say(report.archetype.title), profile.elo);
 
   if (blob && typeof File !== 'undefined' && typeof navigator !== 'undefined' && navigator.share) {
     try {

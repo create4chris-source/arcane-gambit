@@ -1,5 +1,19 @@
 [
   {
+    "version": "2.3.0",
+    "title": "Set up your own position",
+    "changes": [
+      "Set up any position by tapping pieces onto a board. It is under Play, Practice, Your own position.",
+      "Stop at any move in a review and tap Play from here to play on against a bot.",
+      "Two new settings: ask before every move in live games, and always promote to a queen.",
+      "A move lost to a weak connection in a live game is sent again within seconds.",
+      "WhatsApp games no longer call your friend “You”.",
+      "On tablets and computers the review stands beside the board and no longer covers it.",
+      "Lessons, coach notes and results are written in simpler English.",
+      "The other five languages now cover the review, the Tower and Your strengths."
+    ]
+  },
+  {
     "version": "2.2.1",
     "title": "English first",
     "changes": [

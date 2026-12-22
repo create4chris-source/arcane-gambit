@@ -14,6 +14,9 @@ export interface TurningPoint {
 export interface ReviewAnalytics {
   whiteAccuracy: number;
   blackAccuracy: number;
+  /** Graded moves per side. With none, the accuracy means nothing. */
+  whiteMoves: number;
+  blackMoves: number;
   whiteCounts: Record<MoveClassification, number>;
   blackCounts: Record<MoveClassification, number>;
   turningPoints: TurningPoint[];
@@ -96,6 +99,8 @@ export function computeReviewAnalytics(moves: EvaluatedMove[]): ReviewAnalytics 
   return {
     whiteAccuracy: wN > 0 ? Math.round(wSum / wN) : 100,
     blackAccuracy: bN > 0 ? Math.round(bSum / bN) : 100,
+    whiteMoves: wN,
+    blackMoves: bN,
     whiteCounts,
     blackCounts,
     turningPoints: candidates.slice(0, 5).sort((a, b) => a.ply - b.ply),
@@ -148,5 +153,5 @@ export function getResultTitle(summary: Pick<MatchSummary, 'mode' | 'result'>): 
   if (summary.mode === 'pass_and_play' || summary.mode === 'analysis') {
     return summary.result === 'win' ? 'White wins' : 'Black wins';
   }
-  return summary.result === 'win' ? 'Victory' : 'Defeat';
+  return summary.result === 'win' ? 'You won' : 'You lost';
 }

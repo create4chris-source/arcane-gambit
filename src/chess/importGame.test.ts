@@ -24,7 +24,7 @@ test('reads a Chess.com game with clock notes', () => {
   const game = parseImportedGame(CHESS_COM);
   assert.equal(game.moves.length, 7);
   assert.equal(game.result, 'win');
-  assert.equal(game.resultReason, 'ada wins');
+  assert.equal(game.resultReason, 'Checkmate · ada wins');
 });
 
 test('reads a Lichess game with evaluations and a side line', () => {

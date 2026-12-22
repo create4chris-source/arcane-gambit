@@ -34,6 +34,8 @@ import {
   buildWhatsAppTurnUrl,
   decodeWhatsAppMatchPayload,
   encodeWhatsAppMatchPayload,
+  namesFromLink,
+  winsText,
   extractCompactMovetext,
   getRivalAverageAccuracy,
   recordRivalryMatchResult,
@@ -370,6 +372,19 @@ test('WhatsApp Rivalry URL hash codec round-trips compact PGN, names, theme, tim
   assert.equal(decodeWhatsAppMatchPayload(`#match=${illegalPgnToken}`), null);
 });
 
+test('a turn link never calls anyone "You" on the other phone', () => {
+  const sent = (w: string, b: string) =>
+    decodeWhatsAppMatchPayload(encodeWhatsAppMatchPayload({ v: 1, id: 'x', pgn: '1. e4', w, b, t: 'gothic', ts: 1 }))!;
+  assert.deepEqual(namesFromLink(sent('You', 'Friend'), 'b', 'You'), { w: 'Friend', b: 'You' });
+  assert.deepEqual(namesFromLink(sent('Ada', 'Friend'), 'b', 'Bola'), { w: 'Ada', b: 'Bola' });
+  assert.deepEqual(namesFromLink(sent('You', 'Bola'), 'b', 'You'), { w: 'Friend', b: 'Bola' });
+  // An older version of the app still puts "You" in the link
+  assert.deepEqual(namesFromLink({ w: 'You', b: 'Friend' }, 'b', 'You'), { w: 'Friend', b: 'You' });
+  const text = buildWhatsAppShareText({ senderName: 'You', receiverName: 'Friend', lastMoveSan: 'e4', moveNumber: 1, url: 'u' });
+  assert.equal(text, 'Arcane Gambit Chess: Your friend played 1. e4. Your move:\nu');
+  assert.equal(winsText('You'), 'You win');
+});
+
 test('Local Head-to-Head Rivalry tracker records Wins, Losses, Draws, Average Accuracy %, and Brilliant Moves', () => {
   const { rivals: seeded, rival } = upsertRivalProfile([], 'Sam');
   assert.ok(rival);
@@ -515,6 +530,8 @@ function makeTestProfile(): PlayerProfile {
       liveTimeControl: '10+0',
       vibration: true,
       safetyCheck: true,
+    confirmMoves: false,
+    autoQueen: false,
     },
     puzzleStats: {
       currentStreak: 0,
@@ -664,7 +681,7 @@ test('Wizard DNA assigns distinct archetypes based on dominant axis', () => {
   ];
   const fortressReport = computeWizardDna(profile, [makeTestMatch(fortressMoves, 'w')]);
   assert.equal(fortressReport.strongestAxis, 'blunderResistance');
-  assert.equal(fortressReport.archetype.title, 'Iron Fortress');
+  assert.equal(fortressReport.archetype.title, 'The defender');
 
   // Endgame Reaper: dominant past-move-30 precision with weak early moves and a blunder
   const reaperMoves: EvaluatedMove[] = [
@@ -676,7 +693,7 @@ test('Wizard DNA assigns distinct archetypes based on dominant axis', () => {
   ];
   const reaperReport = computeWizardDna(profile, [makeTestMatch(reaperMoves, 'w')]);
   assert.equal(reaperReport.strongestAxis, 'endgame');
-  assert.equal(reaperReport.archetype.title, 'Endgame Reaper');
+  assert.equal(reaperReport.archetype.title, 'The finisher');
 });
 
 test('Endgame Dojo has 22 valid FIDE drills with live Coach Overlay squares and tactical tips', () => {

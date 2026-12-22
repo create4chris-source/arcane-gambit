@@ -57,8 +57,7 @@ export const RivalryScoreboard: React.FC<RivalryScoreboardProps> = ({
           </button>
         ) : matchedRival ? (
           <span className="text-[13px] tabular-nums text-[#9AA3B5] whitespace-nowrap shrink-0">
-            {matchedRival.gamesPlayed}{' '}
-            {matchedRival.gamesPlayed === 1 ? 'Match' : 'Matches'}
+            {matchedRival.gamesPlayed === 1 ? '1 game' : `${matchedRival.gamesPlayed} games`}
           </span>
         ) : null}
       </div>
@@ -68,7 +67,7 @@ export const RivalryScoreboard: React.FC<RivalryScoreboardProps> = ({
         <div
           className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"
           role="group"
-          aria-label="Saved Friends"
+          aria-label="Saved friends"
         >
           {rivals.slice(0, 8).map((rival) => {
             const isSelected = normalizeRivalKey(rival.name) === activeKey;
@@ -104,18 +103,18 @@ export const RivalryScoreboard: React.FC<RivalryScoreboardProps> = ({
           className="grid grid-cols-3 gap-2.5 rounded-xl bg-[#0B0D14]/80 ring-1 ring-white/[0.08] p-3.5"
         >
           <div className="min-w-0">
-            <div className="text-[12px] text-[#9AA3B5]">Record</div>
+            <div className="text-[12px] text-[#9AA3B5]">Won, lost, drawn</div>
             <div className="mt-1 tabular-nums text-[14px] font-semibold text-[#F4EFE6] whitespace-nowrap">
-              <span className="text-[#34D399]">{matchedRival.wins}W</span>
+              <span className="text-[#34D399]">{matchedRival.wins}</span>
               <span className="text-white/25 mx-1">/</span>
-              <span className="text-[#F87171]">{matchedRival.losses}L</span>
+              <span className="text-[#F87171]">{matchedRival.losses}</span>
               <span className="text-white/25 mx-1">/</span>
-              <span className="text-[#D4AF37]">{matchedRival.draws}D</span>
+              <span className="text-[#D4AF37]">{matchedRival.draws}</span>
             </div>
           </div>
 
           <div className="min-w-0">
-            <div className="text-[12px] text-[#9AA3B5]">Avg Accuracy</div>
+            <div className="text-[12px] text-[#9AA3B5]">Accuracy</div>
             <div className="mt-1 tabular-nums text-[14px] font-semibold text-[#F4EFE6] whitespace-nowrap">
               {matchedRival.gamesPlayed > 0 ? `${avgAcc.toFixed(1)}%` : '—'}
             </div>
@@ -124,7 +123,7 @@ export const RivalryScoreboard: React.FC<RivalryScoreboardProps> = ({
           <div className="min-w-0">
             <div className="text-[12px] text-[#9AA3B5]">Brilliant</div>
             <div className="mt-1 tabular-nums text-[14px] font-semibold text-[#D4AF37] whitespace-nowrap">
-              {matchedRival.brilliantMoves} !!
+              {matchedRival.brilliantMoves}
             </div>
           </div>
         </div>
@@ -132,8 +131,8 @@ export const RivalryScoreboard: React.FC<RivalryScoreboardProps> = ({
         <div className="rounded-xl bg-[#0B0D14]/75 ring-1 ring-white/[0.08] p-4">
           <p className="text-[13px] text-[#9AA3B5] leading-relaxed">
             {cleanFriend
-              ? `No matches played against ${cleanFriend} yet. Save their profile or finish a game to track head-to-head accuracy and brilliant moves.`
-              : 'Enter a friend’s name to save their profile locally and track your head-to-head rivalry.'}
+              ? `You have not finished a game against ${cleanFriend} yet.`
+              : 'Type a friend’s name to keep your score against them on this phone.'}
           </p>
         </div>
       )}

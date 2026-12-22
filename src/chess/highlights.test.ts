@@ -105,7 +105,7 @@ test('extractHighlightMoments detects Royal Fork motif and Queen Capture automat
   const qCap = highlights.find((h) => h.category === 'queen_capture');
   assert.ok(qCap, 'Expected Queen Capture highlight');
   assert.equal(qCap.ply, 8);
-  assert.match(qCap.subtitle, /Queen Falls/i);
+  assert.match(qCap.subtitle, /queen is taken/i);
 
   // Now verify Royal Fork detection from an explicit legal position
   const forkChess = new Chess('r3k2r/ppp2ppp/2n5/3N4/8/8/PPP2PPP/R3K2R w KQkq - 0 10');
@@ -143,7 +143,7 @@ test('extractHighlightMoments detects Royal Fork motif and Queen Capture automat
   assert.equal(forkHighlights.length, 1);
   assert.equal(forkHighlights[0].category, 'royal_fork');
   assert.equal(forkHighlights[0].motif?.type, 'royal_fork');
-  assert.match(forkHighlights[0].subtitle, /Royal Fork/i);
+  assert.match(forkHighlights[0].subtitle, /fork/i);
 });
 
 test('extractHighlightMoments labels Brilliant Queen sacrifices vividly and handles quiet fallback games', () => {

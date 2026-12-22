@@ -1,3 +1,4 @@
+import { say } from '../i18n/language';
 import { shouldAwardIronmanLaurel } from '../chess/competitiveRules';
 import type { MatchSummary } from '../chess/types';
 import { getResultTitle } from '../chess/review';
@@ -186,11 +187,11 @@ export function renderWhatsAppBattleCardCanvas(
   ctx.textAlign = 'center';
   ctx.fillStyle = '#D4AF37';
   ctx.font = '700 26px "Cinzel", Georgia, serif';
-  ctx.fillText('ARCANE GAMBIT  ·  BATTLE CARD', W / 2, 118);
+  ctx.fillText('ARCANE GAMBIT CHESS', W / 2, 118);
 
   // Result Headline
   const headline =
-    summary.result === 'draw' ? 'DRAWN DUEL' : getResultTitle(summary).toUpperCase();
+    summary.result === 'draw' ? 'DRAW' : getResultTitle(summary).toUpperCase();
   ctx.fillStyle =
     summary.result === 'win' ? '#F4EFE6' : summary.result === 'draw' ? '#D6DBE6' : '#FCA5A5';
   ctx.font = '700 80px "Cinzel", Georgia, serif';
@@ -199,7 +200,7 @@ export function renderWhatsAppBattleCardCanvas(
   // Result Reason subtitle
   ctx.fillStyle = '#9AA3B5';
   ctx.font = '600 28px "Inter", system-ui, sans-serif';
-  ctx.fillText(summary.resultReason || 'Completed Match', W / 2, 264);
+  ctx.fillText(summary.resultReason || 'Game over', W / 2, 264);
 
   // Honors stack: Commemorative Arcane Grand Prix Champion Banner & Ironman Laurel Badge
   let nextY = 300;
@@ -228,12 +229,12 @@ export function renderWhatsAppBattleCardCanvas(
     ctx.textAlign = 'left';
     ctx.fillStyle = '#FCE694';
     ctx.font = `700 ${bothBanners ? 24 : 27}px "Cinzel", Georgia, serif`;
-    ctx.fillText('ARCANE GRAND PRIX CHAMPION', bx + 106, by + (bothBanners ? 36 : 42));
+    ctx.fillText('TOURNAMENT WINNER', bx + 106, by + (bothBanners ? 36 : 42));
 
     ctx.fillStyle = '#E5DFD0';
     ctx.font = `500 ${bothBanners ? 19 : 21}px "Inter", system-ui, sans-serif`;
     ctx.fillText(
-      `${trophyCount}× Gold Trophy · 6-Wizard Offline Round-Robin`,
+      trophyCount === 1 ? '1 trophy' : `${trophyCount} trophies`,
       bx + 106,
       by + (bothBanners ? 63 : 72),
     );
@@ -263,11 +264,11 @@ export function renderWhatsAppBattleCardCanvas(
     ctx.textAlign = 'left';
     ctx.fillStyle = '#F5DC87';
     ctx.font = `700 ${bothBanners ? 24 : 28}px "Cinzel", Georgia, serif`;
-    ctx.fillText('IRONMAN LAUREL', bx + 106, by + (bothBanners ? 36 : 42));
+    ctx.fillText('TOUCH-MOVE WIN', bx + 106, by + (bothBanners ? 36 : 42));
 
     ctx.fillStyle = '#CBD3E1';
     ctx.font = `500 ${bothBanners ? 19 : 21}px "Inter", system-ui, sans-serif`;
-    ctx.fillText('Won under strict Touch-Move rules', bx + 106, by + (bothBanners ? 62 : 72));
+    ctx.fillText('Every piece touched was moved', bx + 106, by + (bothBanners ? 62 : 72));
 
     nextY = by + badgeH + (bothBanners ? 26 : 38);
   }
@@ -298,7 +299,7 @@ export function renderWhatsAppBattleCardCanvas(
   ctx.fillText(playerLabel.slice(0, 16), cardX + 42, nextY + 108);
   ctx.fillStyle = '#D4AF37';
   ctx.font = '600 24px "Inter", system-ui, sans-serif';
-  ctx.fillText(`${playerAcc}% Accuracy`, cardX + 42, nextY + 154);
+  ctx.fillText(`${playerAcc}% accuracy`, cardX + 42, nextY + 154);
 
   ctx.textAlign = 'center';
   ctx.fillStyle = '#D4AF37';
@@ -314,7 +315,7 @@ export function renderWhatsAppBattleCardCanvas(
   ctx.fillText(opponentLabel.slice(0, 16), cardX + cardW - 42, nextY + 108);
   ctx.fillStyle = '#9AA3B5';
   ctx.font = '600 24px "Inter", system-ui, sans-serif';
-  ctx.fillText(`${oppAcc}% Accuracy`, cardX + cardW - 42, nextY + 154);
+  ctx.fillText(`${oppAcc}% accuracy`, cardX + cardW - 42, nextY + 154);
 
   // 3-Column Metrics Row
   const statsY = nextY + 236;
@@ -322,22 +323,22 @@ export function renderWhatsAppBattleCardCanvas(
   const colW = (cardW - colGap * 2) / 3;
   const eloDeltaStr = `${summary.eloDelta >= 0 ? '+' : ''}${summary.eloDelta}`;
   const statItems = [
-    { label: 'RATING', value: `${summary.eloAfter}`, sub: `${eloDeltaStr} ELO` },
-    { label: 'MOVES', value: `${moveCount}`, sub: `${summary.totalPlies} plies` },
+    { label: 'RATING', value: `${summary.eloAfter}`, sub: eloDeltaStr },
+    { label: 'MOVES', value: `${moveCount}`, sub: '' },
     {
-      label: 'MODE',
+      label: 'GAME',
       value: summary.grandPrixRound
-        ? `GP Rd ${summary.grandPrixRound}`
+        ? `Round ${summary.grandPrixRound}`
         : summary.towerFloor
           ? `Floor ${summary.towerFloor}`
           : summary.mode === 'whatsapp_rivalry' || summary.mode === 'live'
-            ? 'Rivalry'
-            : 'Duel',
+            ? 'Friend'
+            : 'Bot',
       sub: summary.grandPrixWonTournament
-        ? '1st Champion'
+        ? 'Winner'
         : isIronmanWin
-          ? 'Ironman'
-          : 'Standard',
+          ? 'Touch-move'
+          : '',
     },
   ];
 
@@ -376,16 +377,16 @@ export function renderWhatsAppBattleCardCanvas(
   ctx.textAlign = 'center';
   ctx.fillStyle = '#9AA3B5';
   ctx.font = '600 20px "Inter", system-ui, sans-serif';
-  ctx.fillText('OPENING PLAYED', W / 2, openY + 48);
+  ctx.fillText('OPENING', W / 2, openY + 48);
   ctx.fillStyle = '#F4EFE6';
   ctx.font = '600 32px "Inter", system-ui, sans-serif';
-  ctx.fillText((summary.openingName || 'Classical Opening').slice(0, 40), W / 2, openY + 98);
+  ctx.fillText((summary.openingName || 'Own opening').slice(0, 40), W / 2, openY + 98);
 
   // Footer
   ctx.textAlign = 'center';
   ctx.fillStyle = '#6E788E';
   ctx.font = '600 22px "Inter", system-ui, sans-serif';
-  ctx.fillText('ARCANE GAMBIT  ·  3D WIZARD\'S CHESS', W / 2, H - 92);
+  ctx.fillText('FREE CHESS, ONLINE AND OFFLINE', W / 2, H - 92);
 
   return canvas;
 }
@@ -415,16 +416,20 @@ export async function shareOrDownloadBattleCard(
   const totalTrophies = Math.max(summary.grandPrixTrophiesTotal ?? 0, grandPrixTrophies);
   const isChampion = Boolean(summary.grandPrixWonTournament || totalTrophies > 0);
   const filename = isChampion
-    ? 'arcane-gambit-grand-prix-champion-card.png'
+    ? 'arcane-gambit-tournament.png'
     : isIronmanWin
-      ? 'arcane-gambit-ironman-battle-card.png'
-      : 'arcane-gambit-battle-card.png';
+      ? 'arcane-gambit-touch-move.png'
+      : 'arcane-gambit-game.png';
 
   const playerAcc = summary.playerColor === 'w' ? summary.whiteAccuracy : summary.blackAccuracy;
   const opp = summary.rivalName || summary.botName;
-  const gpLine = isChampion ? ' [Arcane Grand Prix Champion]' : '';
-  const ironmanLine = isIronmanWin ? ' [Ironman Touch-Move Laurel]' : '';
-  const shareText = `Arcane Gambit Battle Card: ${summary.result.toUpperCase()} vs ${opp} (${playerAcc}% accuracy)${gpLine}${ironmanLine}${summary.shareHashUrl ? `\n${summary.shareHashUrl}` : ''}`;
+  const line =
+    summary.result === 'win'
+      ? say('I won against {0} on Arcane Gambit, with {1}% accuracy.', opp, playerAcc)
+      : summary.result === 'draw'
+        ? say('I drew with {0} on Arcane Gambit, with {1}% accuracy.', opp, playerAcc)
+        : say('I lost to {0} on Arcane Gambit, with {1}% accuracy.', opp, playerAcc);
+  const shareText = `${line}${summary.shareHashUrl ? `\n${summary.shareHashUrl}` : ''}`;
 
   if (blob && typeof File !== 'undefined' && typeof navigator !== 'undefined' && navigator.share) {
     try {
@@ -434,7 +439,7 @@ export async function shareOrDownloadBattleCard(
 
       if (canShareFiles) {
         await navigator.share({
-          title: isIronmanWin ? 'Arcane Gambit · Ironman Victory' : 'Arcane Gambit · Battle Card',
+          title: 'Arcane Gambit',
           text: shareText,
           files: [file],
         });

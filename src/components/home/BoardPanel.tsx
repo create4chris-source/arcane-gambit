@@ -151,7 +151,7 @@ export const BoardPanel: React.FC<HomeProps> = ({ board, profile, onStartRush, o
       }
     >
       <Section title="This week’s best" note="A new list starts every Monday. You only need the internet to look at it or join it." aside={timeLeft(week)}>
-        <Choice label="Which list" value={id} options={BOARD_IDS.map((b) => ({ id: b, ...TABS[b] }))} onChange={setId} testId="board-choice" />
+        <Choice label="Which list" value={id} options={BOARD_IDS.map((b) => ({ id: b, label: TABS[b].label }))} onChange={setId} testId="board-choice" />
         {line && <p className="mt-3 text-[14px] leading-snug text-[#C8CFDC]" data-testid="board-own">{line}</p>}
         <div className="mt-3">
           {status === 'failed' && (

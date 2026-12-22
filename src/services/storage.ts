@@ -50,6 +50,8 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   timeControl: 'none',
   liveTimeControl: '10+0',
   vibration: true,
+  confirmMoves: false,
+  autoQueen: false,
 };
 
 export const DEFAULT_PUZZLE_STATS: PuzzleStats = {

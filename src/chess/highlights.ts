@@ -52,46 +52,46 @@ function buildSubtitle(
 
   switch (category) {
     case 'checkmate':
-      return `Move ${n}: Checkmate with ${move.san}`;
+      return `Move ${n}: checkmate with ${move.san}`;
     case 'brilliant':
       if (isLikelyQueenSacrifice(move)) {
-        return `Move ${n}: The Queen Sacrifice`;
+        return `Move ${n}: the queen sacrifice`;
       }
       if (motif?.type === 'royal_fork') {
-        return `Move ${n}: Brilliant Royal Fork (${move.san})`;
+        return `Move ${n}: a brilliant fork (${move.san})`;
       }
       if (move.captured === 'q') {
-        return `Move ${n}: Brilliant Queen Hunt (${move.san})`;
+        return `Move ${n}: a brilliant way to win the queen (${move.san})`;
       }
-      return `Move ${n}: Brilliant Masterstroke (${move.san})`;
+      return `Move ${n}: a brilliant move (${move.san})`;
     case 'royal_fork':
-      return `Move ${n}: The Royal Fork (${move.san})`;
+      return `Move ${n}: king and queen forked (${move.san})`;
     case 'queen_capture':
-      return `Move ${n}: The Queen Falls (${move.san})`;
+      return `Move ${n}: the queen is taken (${move.san})`;
     case 'great':
       if (move.isCheck) {
-        return `Move ${n}: Great Checking Strike (${move.san})`;
+        return `Move ${n}: a great check (${move.san})`;
       }
-      return `Move ${n}: Great Tactical Find (${move.san})`;
+      return `Move ${n}: a great move (${move.san})`;
     case 'blunder':
       if (move.captured) {
-        return `Move ${n}: Costly Blunder (${move.san})`;
+        return `Move ${n}: a bad capture (${move.san})`;
       }
-      return `Move ${n}: Turning Point Blunder (${move.san})`;
+      return `Move ${n}: the big mistake (${move.san})`;
     case 'final_check':
-      return `Move ${n}: Final Check (${move.san})`;
+      return `Move ${n}: the last check (${move.san})`;
     case 'turning_point':
     default:
       if (move.promotion) {
-        return `Move ${n}: Pawn Promotion (${move.san})`;
+        return `Move ${n}: a pawn promotes (${move.san})`;
       }
       if (move.captured) {
-        return `Move ${n}: Decisive Capture (${move.san})`;
+        return `Move ${n}: the capture that decided it (${move.san})`;
       }
       if (move.isCheck) {
-        return `Move ${n}: Sharp Check (${move.san})`;
+        return `Move ${n}: an important check (${move.san})`;
       }
-      return `Move ${n}: Key Turning Point (${move.san})`;
+      return `Move ${n}: the turning point (${move.san})`;
   }
 }
 
@@ -117,7 +117,7 @@ function getBadgeVisuals(
   if (category === 'royal_fork') {
     return {
       badgeSymbol: '!!',
-      badgeLabel: 'Royal Fork',
+      badgeLabel: 'Fork',
       badgeColor: '#5CF6EE',
       badgeBg: '#1BADA6',
       badgeTextColor: '#0B0D14',
@@ -126,7 +126,7 @@ function getBadgeVisuals(
   if (category === 'queen_capture' && move.classification !== 'blunder' && move.classification !== 'brilliant') {
     return {
       badgeSymbol: '♛',
-      badgeLabel: 'Queen Capture',
+      badgeLabel: 'Queen taken',
       badgeColor: '#F5DC87',
       badgeBg: '#D4AF37',
       badgeTextColor: '#0B0D14',

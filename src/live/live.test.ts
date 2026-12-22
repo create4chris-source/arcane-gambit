@@ -102,6 +102,18 @@ test('lost, repeated and out-of-order messages do not break the game', { timeout
   guest.close();
 });
 
+test('a move lost on the way is sent again within seconds', async () => {
+  const { host, guest, hostLink } = await startGame();
+  hostLink.setOnline(false);
+  assert.equal(host.play('e2e4'), true);
+  await wait(50);
+  assert.equal(guest.getSnapshot().moves.length, 0);
+  hostLink.setOnline(true);
+  await until(() => guest.getSnapshot().moves.length === 1, 'the repeat', 4000);
+  host.close();
+  guest.close();
+});
+
 test('a phone that restarts picks the game up, even if its last move was not saved', async () => {
   const { room, host, guest, saved } = await startGame({ tc: '5+0' });
   host.play('e2e4');

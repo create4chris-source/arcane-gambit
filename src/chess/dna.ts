@@ -81,36 +81,36 @@ export interface WizardDnaReport {
 const ARCHETYPES_BY_AXIS: Record<DnaAxisId, WizardArchetype> = {
   opening: {
     id: 'grandmaster_architect',
-    title: 'Grandmaster Architect',
-    subtitle: 'Builds disciplined positional foundations straight from Move 1.',
+    title: 'The builder',
+    subtitle: 'Strong openings and sound positions from move one.',
     dominantAxis: 'opening',
     accentHex: '#D4AF37',
   },
   tactics: {
     id: 'chaos_tactician',
-    title: 'Chaos Tactician',
-    subtitle: 'Thrives in sharp combinations, hidden forks, and tactical storms.',
+    title: 'The tactician',
+    subtitle: 'Finds forks, pins and combinations in sharp positions.',
     dominantAxis: 'tactics',
     accentHex: '#1BADA6',
   },
   endgame: {
     id: 'endgame_reaper',
-    title: 'Endgame Reaper',
-    subtitle: 'Outlasts rivals and converts late-game technical edges cleanly.',
+    title: 'The finisher',
+    subtitle: 'Turns a small advantage into a win in the endgame.',
     dominantAxis: 'endgame',
     accentHex: '#A78BFA',
   },
   blunderResistance: {
     id: 'iron_fortress',
-    title: 'Iron Fortress',
-    subtitle: 'Calm under pressure, denying counterplay with airtight defense.',
+    title: 'The defender',
+    subtitle: 'Stays calm under pressure and gives little away.',
     dominantAxis: 'blunderResistance',
     accentHex: '#5C8BB0',
   },
   aggression: {
     id: 'gambit_trickster',
-    title: 'Gambit Trickster',
-    subtitle: 'Relentless forward pressure with fearless checks, raids, and captures.',
+    title: 'The attacker',
+    subtitle: 'Goes straight for the king with checks and captures.',
     dominantAxis: 'aggression',
     accentHex: '#E58F2A',
   },
@@ -118,7 +118,7 @@ const ARCHETYPES_BY_AXIS: Record<DnaAxisId, WizardArchetype> = {
 
 const UNCHARTED_ARCHETYPE: WizardArchetype = {
   id: 'uncharted_initiate',
-  title: 'Uncharted Initiate',
+  title: 'New player',
   subtitle: 'Finish a game to see your strengths here.',
   dominantAxis: null,
   accentHex: '#D4AF37',
@@ -341,7 +341,7 @@ export function computeWizardDna(
         score: 50,
         sampleCount: 0,
         hasDirectSample: false,
-        detail: 'Moves 1–10 accuracy · no games yet',
+        detail: 'No games yet',
       },
       {
         id: 'tactics',
@@ -350,7 +350,7 @@ export function computeWizardDna(
         score: 50,
         sampleCount: 0,
         hasDirectSample: false,
-        detail: 'Best / Great / Brilliant rate · no games yet',
+        detail: 'No games yet',
       },
       {
         id: 'endgame',
@@ -359,7 +359,7 @@ export function computeWizardDna(
         score: 50,
         sampleCount: 0,
         hasDirectSample: false,
-        detail: 'Accuracy past move 30 · no games yet',
+        detail: 'No games yet',
       },
       {
         id: 'blunderResistance',
@@ -368,7 +368,7 @@ export function computeWizardDna(
         score: 50,
         sampleCount: 0,
         hasDirectSample: false,
-        detail: 'Inverse blunder rate · no games yet',
+        detail: 'No games yet',
       },
       {
         id: 'aggression',
@@ -377,7 +377,7 @@ export function computeWizardDna(
         score: 50,
         sampleCount: 0,
         hasDirectSample: false,
-        detail: 'Checks, captures & forward raids · no games yet',
+        detail: 'No games yet',
       },
     ];
 
@@ -490,8 +490,8 @@ export function computeWizardDna(
       hasDirectSample: openingMoves.length > 0,
       detail:
         openingMoves.length > 0
-          ? `${openingScore}% avg · ${openingMoves.length} opening moves`
-          : `${openingScore}% baseline`,
+          ? `${openingScore}% accurate over ${openingMoves.length} opening moves`
+          : 'An estimate, no opening moves yet',
     },
     {
       id: 'tactics',
@@ -500,10 +500,7 @@ export function computeWizardDna(
       score: tacticsScore,
       sampleCount: totalMoves,
       hasDirectSample: true,
-      detail:
-        brilliantCount > 0
-          ? `${tacticsScore}% Best/Great/Brilliant · ${brilliantCount} !!`
-          : `${tacticsScore}% Best/Great/Brilliant (${tacticalHits}/${totalMoves})`,
+      detail: `${tacticsScore}% of your moves were the best on the board`,
     },
     {
       id: 'endgame',
@@ -513,8 +510,8 @@ export function computeWizardDna(
       sampleCount: endgameMoves.length,
       hasDirectSample: hasDirectEndgame,
       detail: hasDirectEndgame
-        ? `${endgameScore}% avg · ${endgameMoves.length} moves past move 30`
-        : 'Est. from late moves (no move 30+ yet)',
+        ? `${endgameScore}% accurate over ${endgameMoves.length} moves after move 30`
+        : 'An estimate, no endgames yet',
     },
     {
       id: 'blunderResistance',
@@ -525,8 +522,8 @@ export function computeWizardDna(
       hasDirectSample: true,
       detail:
         blunderCount === 0
-          ? `0.0% blunder rate · spotless defense`
-          : `${blunderRatePct.toFixed(1)}% blunder rate · ${blunderCount} ${blunderCount === 1 ? 'blunder' : 'blunders'}`,
+          ? 'No blunders'
+          : `${blunderRatePct.toFixed(1)}% of your moves were blunders`,
     },
     {
       id: 'aggression',
@@ -535,7 +532,7 @@ export function computeWizardDna(
       score: aggressionScore,
       sampleCount: totalMoves,
       hasDirectSample: true,
-      detail: `${checkCount} checks · ${captureCount} captures · ${forwardAttackCount} raids`,
+      detail: `${checkCount} checks, ${captureCount} captures, ${forwardAttackCount} attacking moves`,
     },
   ];
 

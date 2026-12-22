@@ -48,8 +48,8 @@ export const VoiceCommandHud: React.FC<VoiceCommandHudProps> = ({
     feedbackMessage
       ? feedbackMessage
       : liveTranscript
-        ? `Listening… '${liveTranscript}'`
-        : "Listening… say a move (e.g. 'Knight to F3')";
+        ? `Listening: ${liveTranscript}`
+        : 'Listening. Say a move, like "knight f3"';
 
   return (
     <div

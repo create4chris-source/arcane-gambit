@@ -34,7 +34,7 @@ export const BoardKeyboard: React.FC<BoardKeyboardProps> = ({
     const hidden = Boolean(visibleSquares && !visibleSquares.has(square));
     return [
       square,
-      hidden ? 'hidden in mist' : piece ? describePiece(piece) : 'empty',
+      hidden ? 'hidden in the fog' : piece ? describePiece(piece) : 'empty',
       selectedSquare === square ? 'selected' : '',
       legalTargetSquares.includes(square) ? (piece && !hidden ? 'can capture' : 'can move here') : '',
     ]

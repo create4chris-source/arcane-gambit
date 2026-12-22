@@ -46,6 +46,29 @@ const isLanguage = (id: string | null | undefined): id is LanguageId => LANGUAGE
 /** The app is in English until the player picks another language, whatever the phone is set to. */
 export const chooseLanguage = (saved: string | null): LanguageId => (isLanguage(saved) ? saved : 'en');
 
+/** The phone's language, when the app has it and nobody has chosen one or turned the offer down. */
+export function findLanguageOffer(saved: string | null, phoneLanguages: readonly string[]): Exclude<LanguageId, 'en'> | null {
+  if (saved !== null) return null;
+  const id = phoneLanguages[0]?.slice(0, 2).toLowerCase();
+  return isLanguage(id) && id !== 'en' ? id : null;
+}
+
+export function getLanguageOffer(): Exclude<LanguageId, 'en'> | null {
+  try {
+    return findLanguageOffer(localStorage.getItem(STORAGE_KEY), navigator.languages ?? [navigator.language]);
+  } catch {
+    return null; // without storage the choice could not be kept
+  }
+}
+
+export function dismissLanguageOffer(): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, 'en');
+  } catch {
+    // asked again next time
+  }
+}
+
 export const getLanguage = (): LanguageId => current;
 export const getLocale = (): string => LANGUAGES.find((l) => l.id === current)!.locale;
 export const isTranslating = (): boolean => texts !== null;

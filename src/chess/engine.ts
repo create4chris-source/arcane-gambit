@@ -568,12 +568,12 @@ function detectTacticalMotifs(
   const pieceName = PIECE_NAMES[playedMove.piece];
 
   if (chessAfter.isCheckmate()) {
-    return `Checkmate with ${playedMove.san}! The ${opp === 'w' ? 'White' : 'Black'} King has no escape squares.`;
+    return `Checkmate with ${playedMove.san}! The ${opp === 'w' ? 'White' : 'Black'} king has no escape squares.`;
   }
 
   if (classification === 'book') {
     return openingName
-      ? `Follows established theory in the ${openingName}, developing smoothly toward the center.`
+      ? `Follows established theory in the ${openingName}, developing smoothly toward the centre.`
       : `Solid classical opening book move preparing rapid development.`;
   }
 
@@ -645,16 +645,16 @@ function detectTacticalMotifs(
 
   // Positive moves: Best / Excellent / Good
   if (playedMove.flags.includes('k') || playedMove.flags.includes('q')) {
-    return `Castles the King to safety while activating the Rook toward the center files.`;
+    return `Castles the king to safety while activating the rook toward the centre files.`;
   }
   if (playedMove.promotion) {
-    return `Promotes the Pawn to a ${PIECE_NAMES[playedMove.promotion]} on ${playedMove.to}, transforming the endgame.`;
+    return `Promotes the pawn to a ${PIECE_NAMES[playedMove.promotion]} on ${playedMove.to}, transforming the endgame.`;
   }
   if (attackedValuable.length >= 2) {
     return `Sharp tactical fork! The ${pieceName} on ${playedMove.to} simultaneously targets the ${attackedValuable[0]} and ${attackedValuable[1]}.`;
   }
   if (chessAfter.isCheck()) {
-    return `Forces the enemy King to react with a strong check from ${playedMove.to}.`;
+    return `Forces the enemy king to react with a strong check from ${playedMove.to}.`;
   }
   if (playedMove.captured) {
     const capName = PIECE_NAMES[playedMove.captured];
@@ -669,7 +669,7 @@ function detectTacticalMotifs(
       if (sq && sq.type === 'p') pawnsOnFile++;
     }
     if (pawnsOnFile === 0) {
-      return `Seizes control of the open ${fileChar}-file with the Rook.`;
+      return `Seizes control of the open ${fileChar}-file with the rook.`;
     }
   }
   if ((playedMove.piece === 'n' || playedMove.piece === 'b') && ['d4', 'e4', 'd5', 'e5', 'c4', 'f4', 'c5', 'f5'].includes(playedMove.to)) {

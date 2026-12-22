@@ -30,8 +30,8 @@ export const CriticalPositionPill: React.FC<CriticalPositionPillProps> = ({
         ) : (
           <Eye className="w-3.5 h-3.5 text-[#F7DF84] shrink-0" aria-hidden="true" />
         )}
-        <span className="text-[11px] sm:text-[12px] font-bold tracking-[0.06em] uppercase text-[#F7DF84] whitespace-nowrap">
-          CRITICAL POSITION — THINK TWICE
+        <span className="text-[13px] font-semibold text-[#F7DF84] whitespace-nowrap">
+          Important moment. Take your time
         </span>
       </div>
     </div>

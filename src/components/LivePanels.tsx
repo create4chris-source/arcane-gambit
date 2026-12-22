@@ -354,7 +354,7 @@ export const LiveGameBar: React.FC<LiveGameBarProps> = ({ snapshot, isMyTurn, ga
     : theirOffer
       ? `${friendName} offers a draw`
       : !friendOnline
-        ? `${friendName} is away${friendAlert === 'sent' ? ' · alert sent' : ''}`
+        ? `${friendName} is away${friendAlert === 'sent' ? ', alert sent' : ''}`
         : drawOffer === 'mine'
           ? 'Draw offered'
           : isMyTurn
@@ -436,7 +436,9 @@ export const LiveRematchBar: React.FC<{ snapshot: LiveSnapshot; game: LiveGame |
               ? `${friendName} has left`
               : rematch === 'mine'
                 ? `Waiting for ${friendName}…`
-                : `Play ${friendName} again?`}
+                : snapshot.stranger
+                  ? 'Play them again?'
+                  : `Play ${friendName} again?`}
         </span>
         {rematch !== 'mine' && (
           <button type="button" className={GOLD_BUTTON} data-testid="live-rematch" onClick={() => game?.requestRematch()}>

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { chooseLanguage, LANGUAGES, say, translate, useDictionary } from './language.ts';
+import { chooseLanguage, findLanguageOffer, LANGUAGES, say, translate, useDictionary } from './language.ts';
 import es from './es.json' with { type: 'json' };
 import fr from './fr.json' with { type: 'json' };
 import hi from './hi.json' with { type: 'json' };
@@ -15,6 +15,10 @@ test('the app is in English until the player picks another language', () => {
   assert.equal(chooseLanguage('xx'), 'en');
   assert.equal(chooseLanguage('en'), 'en');
   assert.equal(chooseLanguage('hi'), 'hi');
+  assert.equal(findLanguageOffer(null, ['es-MX', 'en']), 'es');
+  assert.equal(findLanguageOffer(null, ['en-NG', 'fr']), null);
+  assert.equal(findLanguageOffer(null, ['de-DE']), null);
+  assert.equal(findLanguageOffer('en', ['es']), null, 'already chose English');
 });
 
 test('every language has the same texts and only fills gaps the English has', () => {

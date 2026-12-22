@@ -127,7 +127,7 @@ export const PuzzleBanner: React.FC<PuzzleBannerProps> = ({
           <button
             type="button"
             onClick={onToggleMute}
-            aria-label={muted ? 'Unmute Sound' : 'Mute Sound'}
+            aria-label={muted ? 'Turn sound on' : 'Turn sound off'}
             className="ui-press min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-[#141824] border border-white/[0.08] text-[#9AA3B5] hover:text-[#F4EFE6] hover:bg-[#1B2133] cursor-pointer"
           >
             {muted ? (
@@ -214,14 +214,14 @@ export const PuzzleBanner: React.FC<PuzzleBannerProps> = ({
                   : feedbackStatus === 'solved'
                     ? puzzle.motif
                     : hintLevel === 2
-                      ? 'Follow the highlighted arrow to play the winning move.'
+                      ? 'Follow the arrow.'
                       : hintLevel === 1
-                        ? 'Hint active: move the highlighted piece.'
+                        ? 'Move the highlighted piece.'
                         : totalPlayerMoves > 1
                           ? `Step ${currentPlayerMoveNum} of ${totalPlayerMoves}`
                           : puzzle.mistake
                             ? `${sideLabel} to move · any good move counts`
-                            : '1-move tactical strike'}
+                            : 'One move to find'}
               </p>
             </div>
           </div>
@@ -259,7 +259,7 @@ export const PuzzleBanner: React.FC<PuzzleBannerProps> = ({
                 onClick={onRevealStep}
                 data-testid="puzzle-reveal-step"
                 className="ui-press min-h-[44px] px-3 rounded-xl text-[13px] font-semibold bg-[#1B2133] border border-white/[0.08] text-[#F4EFE6] hover:border-[#D4AF37]/40 flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
-                title="Play the solution move for this step"
+                title="Play the right move for me"
               >
                 <Eye className="w-4 h-4 text-[#D4AF37]" />
                 <span>Reveal</span>

@@ -35,7 +35,7 @@ export const PuzzleBottomDock: React.FC<PuzzleBottomDockProps> = ({
           onClick={onHint}
           disabled={!canHint}
           data-testid="puzzle-dock-hint"
-          aria-label={hintLevel === 0 ? 'Show piece hint' : 'Show solution move arrow'}
+          aria-label={hintLevel === 0 ? 'Show which piece to move' : 'Show the move'}
           className={`ui-press flex flex-col items-center justify-center gap-1 min-h-[52px] min-w-[44px] rounded-xl text-[12px] max-[350px]:text-[11px] max-[350px]:tracking-tight font-medium cursor-pointer ${
             !canHint
               ? 'text-[#9AA3B5]/40 cursor-not-allowed'
@@ -98,8 +98,8 @@ export const PuzzleBottomDock: React.FC<PuzzleBottomDockProps> = ({
         <button
           type="button"
           onClick={onResetCamera}
-          aria-label="Reset 3D Camera"
-          title="Reset 3D Camera"
+          aria-label="Reset the camera"
+          title="Reset the camera"
           className="ui-press flex flex-col items-center justify-center gap-1 min-w-[56px] min-h-[60px] rounded-2xl bg-[#141824] border border-white/[0.08] shadow-[0_12px_32px_rgba(0,0,0,0.55)] text-[#9AA3B5] hover:text-[#D4AF37] hover:bg-[#1B2133] shrink-0 cursor-pointer"
         >
           <Compass className="w-[18px] h-[18px]" />

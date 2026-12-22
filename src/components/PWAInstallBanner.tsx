@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CheckCircle2, Download, Share, Smartphone, WifiOff, X } from 'lucide-react';
+import { CheckCircle2, Download, Smartphone, WifiOff, X } from 'lucide-react';
 import { useAnimatedPresence } from '../hooks/useAnimatedPresence';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 
@@ -26,19 +26,16 @@ export const PWAInstallBanner: React.FC<PWAInstallBannerProps> = ({ compact = fa
         {/* Offline Ready Status Badge */}
         <div
           className="inline-flex items-center gap-1.5 text-xs text-[#A9B1C2]"
-          aria-label={isOnline ? 'Offline Ready cached app' : 'Running Offline'}
         >
           {!isOnline ? (
             <>
               <WifiOff className="w-3.5 h-3.5 text-[#F0C15C]" />
-              <span className="text-[#F0C15C] font-medium whitespace-nowrap">Offline Mode Active</span>
+              <span className="text-[#F0C15C] font-medium">You are offline. Everything still works</span>
             </>
           ) : (
             <>
               <CheckCircle2 className="w-3.5 h-3.5 text-[#96BC4B]" />
-              <span className="whitespace-nowrap">
-                {offlineReady ? 'Offline Ready' : '100% Local Engine'}
-              </span>
+              <span>{offlineReady ? 'Ready to play offline' : 'Getting ready for offline play'}</span>
             </>
           )}
         </div>
@@ -48,10 +45,10 @@ export const PWAInstallBanner: React.FC<PWAInstallBannerProps> = ({ compact = fa
           <button
             type="button"
             onClick={handleInstallClick}
-            className="ui-press inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[40px] rounded-lg bg-[#D4AF37]/15 border border-[#D4AF37]/40 text-[#E8C967] hover:bg-[#D4AF37]/25 text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer"
+            className="ui-press inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] rounded-lg bg-[#D4AF37]/15 border border-[#D4AF37]/40 text-[#E8C967] hover:bg-[#D4AF37]/25 text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer"
           >
             {isIOS ? <Smartphone className="w-3.5 h-3.5" /> : <Download className="w-3.5 h-3.5" />}
-            <span>{isIOS ? 'Add to Home Screen' : 'Install to Phone'}</span>
+            <span>{isIOS ? 'Add to Home Screen' : 'Install the app'}</span>
           </button>
         )}
       </div>
@@ -78,7 +75,7 @@ export const PWAInstallBanner: React.FC<PWAInstallBannerProps> = ({ compact = fa
                   Install Arcane Gambit
                 </h3>
                 <p className="text-xs text-[#A9B1C2] mt-0.5">
-                  Play 100% offline with zero internet connection
+                  Open it from your home screen, with or without internet.
                 </p>
               </div>
               <button
@@ -91,41 +88,21 @@ export const PWAInstallBanner: React.FC<PWAInstallBannerProps> = ({ compact = fa
               </button>
             </div>
 
-            {isIOS ? (
-              <ol className="mt-4 space-y-3 text-sm text-[#F3EFE6]">
-                <li className="flex items-start gap-2.5">
-                  <span className="font-mono-chess text-xs text-[#D4AF37] font-bold mt-0.5">01.</span>
-                  <span>
-                    Tap the <strong className="text-[#E8C967] inline-flex items-center gap-1"><Share className="w-3.5 h-3.5 inline" /> Share</strong> icon in Safari&apos;s toolbar.
-                  </span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <span className="font-mono-chess text-xs text-[#D4AF37] font-bold mt-0.5">02.</span>
-                  <span>
-                    Scroll down and select <strong className="text-[#E8C967]">Add to Home Screen</strong>.
-                  </span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <span className="font-mono-chess text-xs text-[#D4AF37] font-bold mt-0.5">03.</span>
-                  <span>
-                    Tap <strong className="text-[#E8C967]">Add</strong> to launch fullscreen offline anytime.
-                  </span>
-                </li>
-              </ol>
-            ) : (
-              <p className="mt-4 text-sm text-[#A9B1C2] leading-relaxed">
-                Open your browser menu (Chrome / Edge / Safari) and select{' '}
-                <strong className="text-[#F3EFE6]">Install App</strong> or{' '}
-                <strong className="text-[#F3EFE6]">Add to Home Screen</strong>. All 6 AI tiers, 3D models, and procedural audio run completely offline.
-              </p>
-            )}
+            <ol className="mt-4 space-y-3 text-[15px] text-[#F3EFE6] list-decimal pl-5">
+              {(isIOS
+                ? ['Tap the Share button in Safari', 'Scroll down and tap “Add to Home Screen”', 'Tap “Add”']
+                : ['Open the menu of your browser', 'Tap “Install app” or “Add to Home Screen”']
+              ).map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ol>
 
             <button
               type="button"
               onClick={() => setShowGuide(false)}
               className="ui-press mt-5 w-full min-h-[48px] rounded-xl bg-[#D4AF37] text-[#0B0D14] font-semibold text-sm hover:bg-[#E8C967] cursor-pointer"
             >
-              Got It
+              Got it
             </button>
           </div>
         </div>

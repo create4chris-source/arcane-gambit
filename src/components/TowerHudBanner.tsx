@@ -1,5 +1,5 @@
 import React from 'react';
-import { CloudFog, EyeOff, Flame, Lock, ShieldAlert, Timer } from 'lucide-react';
+import { CloudFog, EyeOff, Flame, Lock, Timer } from 'lucide-react';
 import { formatClockMs, type TowerFloorSpec } from '../chess/tower';
 
 interface TowerHudBannerProps {
@@ -10,8 +10,7 @@ interface TowerHudBannerProps {
 }
 
 /**
- * Slim single-row Wizard's Tower campaign strip rendered above the board during Tower runs.
- * Displays active floor, optional Tower Trial modifier, and burning fuse / rapid clock countdown.
+ * One row above the board in a Tower game: the floor, the harder rule if it is on, and its clock.
  */
 export const TowerHudBanner: React.FC<TowerHudBannerProps> = ({
   floorSpec,
@@ -57,7 +56,7 @@ export const TowerHudBanner: React.FC<TowerHudBannerProps> = ({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          {trial ? (
+          {trial && (
             <span
               data-testid="active-tower-trial"
               className="inline-flex items-center gap-1 text-[12px] font-medium whitespace-nowrap"
@@ -65,11 +64,6 @@ export const TowerHudBanner: React.FC<TowerHudBannerProps> = ({
             >
               {TrialIcon && <TrialIcon className="w-3.5 h-3.5 shrink-0" />}
               <span>{trial.name}</span>
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1 text-[12px] text-[#9AA3B5] whitespace-nowrap">
-              <ShieldAlert className="w-3.5 h-3.5 text-[#D4AF37]/80 shrink-0" />
-              <span>Standard Ascent</span>
             </span>
           )}
 
@@ -83,7 +77,7 @@ export const TowerHudBanner: React.FC<TowerHudBannerProps> = ({
                     ? 'bg-[#D4AF37]/20 text-[#D4AF37]'
                     : 'bg-white/6 text-[#9AA3B5]'
               }`}
-              aria-label={`Remaining trial time ${formatClockMs(clockMs)}`}
+              aria-label={`${formatClockMs(clockMs)} left`}
             >
               {formatClockMs(clockMs)}
             </span>
@@ -91,7 +85,7 @@ export const TowerHudBanner: React.FC<TowerHudBannerProps> = ({
         </div>
       </div>
 
-      {/* GPU scaleX burning fuse / rapid clock progress bar */}
+      {/* Time left */}
       {ratio !== null && (
         <div className="h-[3px] w-full bg-white/[0.08] overflow-hidden" aria-hidden="true">
           <div

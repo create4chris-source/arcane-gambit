@@ -2,6 +2,7 @@ import React from 'react';
 import { Check, Lock } from 'lucide-react';
 import { PIECE_FINISHES } from '../../chess/tower';
 import type { PlayerProfile, UserPreferences } from '../../chess/types';
+import { say } from '../../i18n/language';
 import { BOARD_COLORS, THEME_LIST } from '../../services/themes';
 import { MiniBoard } from '../MiniBoard';
 import { Choice, List, Row, Section } from './ui';
@@ -117,7 +118,7 @@ export const LookPanel: React.FC<LookPanelProps> = ({ profile, onUpdatePrefs, co
                   detail={open ? finish.subtitle : `Beat Tower floor ${finish.unlockFloor} to unlock`}
                   trail={
                     !open ? (
-                      <Lock className="w-4 h-4 text-[#8B94A7]" aria-label="Locked" />
+                      <Lock className="w-4 h-4 text-[#8B94A7]" aria-label={say('Locked')} />
                     ) : finish.id === pieceFinish ? (
                       <Check className="w-5 h-5 text-[#D4AF37]" aria-hidden="true" />
                     ) : (

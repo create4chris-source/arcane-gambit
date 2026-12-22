@@ -4,7 +4,7 @@ import { getCustomStart } from '../chess/startPositions';
 import type { ClockTimes, TimeControlId } from '../chess/clock';
 import type { DnaTargetAction } from '../chess/dna';
 import { CURATED_PUZZLES, pickNextPracticePuzzle } from '../chess/puzzles';
-import { extractCompactMovetext, sanitizePlayerName, upsertRivalProfile } from '../chess/rivalry';
+import { extractCompactMovetext, isRealName, sanitizePlayerName, upsertRivalProfile } from '../chess/rivalry';
 import { getTowerFloor } from '../chess/tower';
 import type {
   EvaluatedMove,
@@ -194,8 +194,9 @@ export function useModeLaunchers({
   // Start a game in any mode, optionally from another position than the usual one
   const namePassAndPlay = useCallback(() => {
     const cleanMe = sanitizePlayerName(playerName, profile.displayName || 'You');
-    const cleanFriend = sanitizePlayerName(friendName, 'Black Player');
-    setRivalryWhiteName(cleanMe);
+    const cleanFriend = sanitizePlayerName(friendName, 'Black');
+    // Both players look at the same screen, so "You" would mean either of them
+    setRivalryWhiteName(isRealName(cleanMe) ? cleanMe : 'White');
     setRivalryBlackName(cleanFriend);
     if (friendName.trim()) {
       setProfile((prev) => {

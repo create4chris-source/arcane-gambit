@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { getLocale } from '../../i18n/language';
 import { Check, Flame, RotateCcw, Search, Trophy } from 'lucide-react';
 import {
   createPuzzleStartPosition,
@@ -40,11 +39,11 @@ const PastDays: React.FC<Pick<HomeProps, 'profile' | 'onOpenPuzzle'>> = ({ profi
               <button
                 type="button"
                 onClick={() => onOpenPuzzle(puzzle, false)}
-                aria-label={`${date.toLocaleDateString(getLocale(), { weekday: 'long' })}’s puzzle, ${solved ? 'solved' : 'not solved'}`}
                 data-testid="past-daily"
                 className="ui-press w-full min-h-[60px] rounded-xl bg-[#141824] hover:bg-[#1B2133] flex flex-col items-center justify-center gap-1 cursor-pointer"
               >
                 <span className="text-[13px] font-semibold text-[#C8CFDC]">{DAY_NAMES[date.getDay()]}</span>
+                <span className="sr-only">{solved ? 'solved' : 'not solved'}</span>
                 {solved ? (
                   <Check className="w-4 h-4 text-[#8CE8C2]" aria-hidden="true" />
                 ) : (

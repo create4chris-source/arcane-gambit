@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Chess } from 'chess.js';
 import {
   ArrowRight,
   ChevronLeft,
@@ -19,7 +20,8 @@ import {
 } from 'lucide-react';
 import { shouldAwardIronmanLaurel } from '../chess/competitiveRules';
 import { buildWhatsAppDeepLink, buildWhatsAppShareText } from '../chess/rivalry';
-import { CAMPAIGN_COMPLETION_BADGE_NAME, getPieceFinish } from '../chess/tower';
+import { getBotById } from '../chess/bots';
+import { getPieceFinish } from '../chess/tower';
 import {
   CLASSIFICATION_META,
   type MatchSummary,
@@ -42,6 +44,14 @@ const CLASS_ORDER: MoveClassification[] = [
   'blunder',
 ];
 
+const Side: React.FC<{ color: 'w' | 'b' }> = ({ color }) => (
+  <span
+    role="img"
+    aria-label={color === 'w' ? 'White' : 'Black'}
+    className={`inline-block w-3 h-3 shrink-0 rounded-full ring-1 ring-white/40 ${color === 'w' ? 'bg-[#F4EFE6]' : 'bg-[#0B0D14]'}`}
+  />
+);
+
 interface PostGameReviewProps {
   summary: MatchSummary | null;
   hidden?: boolean;
@@ -58,6 +68,7 @@ interface PostGameReviewProps {
   mistakeCount: number;
   onPractiseMistakes: () => void;
   onPlayAgain: () => void;
+  onPlayFromHere: (fen: string) => void;
   onCloseReview: () => void;
 }
 
@@ -77,6 +88,7 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
   mistakeCount,
   onPractiseMistakes,
   onPlayAgain,
+  onPlayFromHere,
   onCloseReview,
 }) => {
   /** On a phone: the sheet is folded down to the move controls. */
@@ -118,6 +130,12 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
 
   const activeMove = replayPly > 0 ? activeSummary.moves[replayPly - 1] : null;
   const totalPlies = activeSummary.moves.length;
+  const nameOf = (color: 'w' | 'b'): string => {
+    const given = color === 'w' ? activeSummary.whiteName : activeSummary.blackName;
+    if (given) return given;
+    if (activeSummary.botId) return color === activeSummary.playerColor ? 'You' : getBotById(activeSummary.botId).name;
+    return color === 'w' ? 'White' : 'Black';
+  };
   const isIronmanWin = shouldAwardIronmanLaurel(
     activeSummary.result,
     activeSummary.ironmanTouchMove,
@@ -162,7 +180,7 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
             max={totalPlies}
             value={replayPly}
             onChange={(e) => step(Number(e.target.value))}
-            aria-label="Replay move scrubber"
+            aria-label="Go to a move"
             className="w-full accent-[#D4AF37] cursor-pointer"
           />
 
@@ -232,26 +250,41 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
             </div>
   );
 
+  const hereFen = activeMove?.fenAfter ?? activeSummary.moves[0]?.fenBefore;
+  const playFromHere = hereFen && replayPly > 0 && !new Chess(hereFen).isGameOver() && (
+    <button
+      type="button"
+      onClick={() => onPlayFromHere(hereFen)}
+      data-testid="play-from-here"
+      className="ui-press flex-1 w-full min-h-[44px] px-3 rounded-xl bg-[#2A3249] hover:bg-[#343C52] text-[14px] font-semibold text-[#F4EFE6] cursor-pointer"
+    >
+      Play from here
+    </button>
+  );
+
   return (
     <div
       data-state={shown ? 'open' : 'closed'}
       className={`ui-review-sheet fixed inset-x-0 bottom-0 sm:inset-auto sm:right-4 sm:top-4 sm:bottom-4 z-40 w-full sm:w-[400px] max-h-[72vh] sm:max-h-none flex flex-col rounded-t-3xl sm:rounded-2xl bg-[#141824] border border-[#D4AF37]/30 shadow-2xl overflow-hidden ${onBoard ? 'short:right-auto short:left-[max(0.5rem,env(safe-area-inset-left))] short:top-2 short:bottom-auto short:w-[248px]' : ''}`}
       role="dialog"
-      aria-label="Post-Game Review and Replay"
+      aria-label="Review of the game"
       data-testid="post-game-review"
     >
       {onBoard && (
         <div ref={foldedRef} className="roomy:hidden px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] space-y-2" data-testid="review-on-board">
           <div className="h-[64px] overflow-y-auto">{moveNote || <p className="text-[13px] text-[#A9B1C2]">The starting position. Tap the right arrow for the first move.</p>}</div>
           {controls}
-          <button
-            type="button"
-            onClick={() => setOnBoard(false)}
-            data-testid="review-report"
-            className="ui-press w-full min-h-[44px] rounded-xl text-[14px] font-semibold text-[#F0D27A] cursor-pointer"
-          >
-            Back to the report
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setOnBoard(false)}
+              data-testid="review-report"
+              className="ui-press flex-1 min-h-[44px] rounded-xl text-[14px] font-semibold text-[#F0D27A] cursor-pointer"
+            >
+              Back to the report
+            </button>
+            {playFromHere}
+          </div>
         </div>
       )}
       {/* Header Banner */}
@@ -271,9 +304,9 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
               {getResultTitle(activeSummary)}
             </h2>
             <p className="text-xs text-[#A9B1C2]">
-              {activeSummary.resultReason}
+              {activeSummary.resultReason !== getResultTitle(activeSummary) && activeSummary.resultReason}
               {activeSummary.unrated && (
-                <span className="text-[#9AA3B5]">&nbsp;(unrated)</span>
+                <span className="ml-1 text-[#9AA3B5]">(unrated)</span>
               )}
               {activeSummary.eloDelta !== 0 && (
                 <span
@@ -281,7 +314,7 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
                     activeSummary.eloDelta > 0 ? 'text-[#96BC4B]' : 'text-[#CA3431]'
                   }`}
                 >
-                  ({activeSummary.eloDelta > 0 ? '+' : ''}{activeSummary.eloDelta} Elo)
+                  {activeSummary.eloDelta > 0 ? '+' : ''}{activeSummary.eloDelta}
                 </span>
               )}
             </p>
@@ -291,7 +324,7 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
         <button
           type="button"
           onClick={onCloseReview}
-          aria-label="Close Post-Game Review"
+          aria-label="Close the review"
           className="ui-press min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-[#A9B1C2] hover:text-white hover:bg-white/10 cursor-pointer"
         >
           <X className="w-4 h-4" />
@@ -300,7 +333,7 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
 
       {/* Scrollable Review Content */}
       <div className={`flex-1 overflow-y-auto p-4 space-y-4 ${onBoard ? 'fold:hidden' : ''}`}>
-        {/* Arcane Grand Prix Round / Champion Banner */}
+        {/* Tournament round or trophy */}
         {activeSummary.grandPrixRound && (
           <div
             data-testid="review-grand-prix-banner"
@@ -347,11 +380,11 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
           </div>
         )}
 
-        {/* Ironman Touch-Move Laurel Badge (awarded on victory with Touch-Move Ironman enabled) */}
+        {/* Won with the touch-move rule on */}
         {isIronmanWin && (
           <div
             data-testid="ironman-laurel-badge"
-            className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl bg-gradient-to-r from-[#231D11] via-[#1B2030] to-[#231D11] ring-1 ring-[#D4AF37]/55"
+            className="flex items-center gap-3 px-3.5 py-2.5 rounded-2xl bg-gradient-to-r from-[#231D11] via-[#1B2030] to-[#231D11] ring-1 ring-[#D4AF37]/55"
           >
             <div className="flex items-center gap-2.5 min-w-0">
               <svg
@@ -380,21 +413,14 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
                 />
               </svg>
               <div className="min-w-0">
-                <div className="text-[13px] font-bold text-[#F5DC87] tracking-wide truncate">
-                  Ironman Laurel
-                </div>
-                <div className="text-[12px] text-[#CBD3E1] truncate">
-                  Won under strict Touch-Move rules
-                </div>
+                <div className="text-[13px] font-bold text-[#F5DC87]">Touch-move win</div>
+                <div className="text-[12px] text-[#CBD3E1]">Every piece you touched, you moved.</div>
               </div>
             </div>
-            <span className="shrink-0 px-2 py-0.5 rounded-lg bg-[#D4AF37]/20 text-[#F5DC87] ring-1 ring-[#D4AF37]/40 text-[12px] font-semibold">
-              Ironman
-            </span>
           </div>
         )}
 
-        {/* Wizard's Tower Victory Reward Banner */}
+        {/* What a Tower win unlocked */}
         {activeSummary.mode === 'tower' &&
           activeSummary.result === 'win' &&
           (activeSummary.newlyUnlockedFinish ||
@@ -410,15 +436,12 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
                 data-testid="tower-victory-reward"
                 className="p-3.5 rounded-2xl bg-gradient-to-br from-[#1C2236] to-[#111524] border border-[#D4AF37]/45 space-y-2.5"
               >
-                <div className="flex items-center gap-2 text-xs font-display font-bold text-[#F6D365] tracking-wide">
+                <div className="flex items-center gap-2 text-[14px] font-semibold text-[#F6D365]">
                   <Sparkles className="w-4 h-4 text-[#D4AF37] shrink-0" />
                   <span>
-                    FLOOR {activeSummary.towerFloor} CONQUERED
                     {activeSummary.newlyUnlockedFloor
-                      ? ` · FLOOR ${activeSummary.newlyUnlockedFloor} UNLOCKED`
-                      : activeSummary.newlyUnlockedCampaignBadge
-                        ? ' · TOWER APEX MASTERED'
-                        : ''}
+                      ? `Floor ${activeSummary.towerFloor} beaten. Floor ${activeSummary.newlyUnlockedFloor} is open.`
+                      : `Floor ${activeSummary.towerFloor} beaten`}
                   </span>
                 </div>
 
@@ -430,15 +453,11 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
                   >
                     <Crown className="w-5 h-5 text-[#F6D365] shrink-0" />
                     <div className="min-w-0">
-                      <div className="text-xs font-semibold text-[#F6D365] truncate">
-                        {activeSummary.newlyUnlockedCampaignBadge
-                          ? `${CAMPAIGN_COMPLETION_BADGE_NAME} Badge Earned`
-                          : 'Archmage Profile Border Unlocked'}
-                      </div>
-                      <div className="text-[12px] text-[#D6DBE6]/90 truncate">
+                      <div className="text-[13px] font-semibold text-[#F6D365]">You beat the whole Tower</div>
+                      <div className="text-[12px] text-[#D6DBE6]/90">
                         {activeSummary.newlyUnlockedProfileBorder
-                          ? 'Exclusive Archmage profile border unlocked & equipped'
-                          : 'One-time Tower Campaign mastery honor recorded'}
+                          ? 'Your profile now has a gold border.'
+                          : 'The Tower badge is on your profile.'}
                       </div>
                     </div>
                   </div>
@@ -452,10 +471,8 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
                         style={{ background: rewardSpec.swatchGradient }}
                       />
                       <div className="min-w-0">
-                        <div className="text-xs font-semibold text-[#F3EFE6] truncate">
-                          Unlocked: {rewardSpec.name}
-                        </div>
-                        <div className="text-[12px] text-[#A9B1C2] truncate">
+                        <div className="text-[13px] font-semibold text-[#F3EFE6]">New 3D pieces: {rewardSpec.name}</div>
+                        <div className="text-[12px] text-[#A9B1C2]">
                           {rewardSpec.subtitle}
                         </div>
                       </div>
@@ -465,13 +482,13 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
                       <button
                         type="button"
                         onClick={() => onEquipFinish(rewardSpec.id)}
-                        className={`ui-press min-h-[40px] px-3 rounded-xl text-xs font-semibold shrink-0 whitespace-nowrap cursor-pointer ${
+                        className={`ui-press min-h-[44px] px-3 rounded-xl text-xs font-semibold shrink-0 whitespace-nowrap cursor-pointer ${
                           isEquipped
                             ? 'bg-[#96BC4B]/20 text-[#C7E78B] border border-[#96BC4B]/45'
                             : 'bg-[#D4AF37] hover:bg-[#E8C967] text-[#0B0D14]'
                         }`}
                       >
-                        {isEquipped ? 'Equipped' : 'Equip 3D'}
+                        {isEquipped ? 'In use' : 'Use them'}
                       </button>
                     )}
                   </div>
@@ -499,7 +516,6 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
             classification: lastMove?.classification,
             isGameOver: true,
             resultReason: activeSummary.resultReason,
-            ironmanWin: isIronmanWin,
             url: activeSummary.shareHashUrl,
           });
           const waHref = buildWhatsAppDeepLink(shareText);
@@ -508,12 +524,8 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
           return (
             <div className="p-3 rounded-xl bg-[#0F131E] border border-[#D4AF37]/35 flex items-center justify-between gap-2.5">
               <div className="min-w-0">
-                <div className="text-xs font-semibold text-[#F3EFE6] truncate">
-                  Share Final Move with {receiverName}
-                </div>
-                <div className="text-[12px] text-[#A9B1C2] truncate">
-                  Rivalry scoreboard updated locally
-                </div>
+                <div className="text-[13px] font-semibold text-[#F3EFE6]">Send the last move to {receiverName}</div>
+                <div className="text-[12px] text-[#A9B1C2]">So the game ends on their phone too.</div>
               </div>
               {canShare ? (
                 <button
@@ -527,7 +539,7 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
                       })
                       .catch(() => {});
                   }}
-                  className="ui-press min-h-[40px] px-3 rounded-lg bg-[#D4AF37] hover:bg-[#E8C967] text-[#0B0D14] text-xs font-bold inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer"
+                  className="ui-press min-h-[44px] px-3 rounded-xl bg-[#D4AF37] hover:bg-[#E8C967] text-[#0B0D14] text-xs font-bold inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer"
                 >
                   <Send className="w-3.5 h-3.5 shrink-0" />
                   <span>Send on WhatsApp</span>
@@ -537,7 +549,7 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
                   href={waHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="ui-press min-h-[40px] px-3 rounded-lg bg-[#D4AF37] hover:bg-[#E8C967] text-[#0B0D14] text-xs font-bold inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer"
+                  className="ui-press min-h-[44px] px-3 rounded-xl bg-[#D4AF37] hover:bg-[#E8C967] text-[#0B0D14] text-xs font-bold inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer"
                 >
                   <Send className="w-3.5 h-3.5 shrink-0" />
                   <span>Send on WhatsApp</span>
@@ -547,20 +559,21 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
           );
         })()}
 
-        {/* Accuracy Percentage Cards */}
         <div className="grid grid-cols-2 gap-2.5">
-          <div className="p-3 rounded-xl bg-[#0F131E] border border-white/8 text-center">
-            <div className="text-[12px] text-[#A9B1C2]">White’s accuracy</div>
-            <div className="mt-1 font-mono-chess text-2xl font-bold text-[#F3EFE6]">
-              {analytics.whiteAccuracy}%
+          {(['w', 'b'] as const).map((color) => (
+            <div key={color} className="min-w-0 p-3 rounded-xl bg-[#0F131E] border border-white/8 text-center">
+              <div className="flex items-center justify-center gap-1.5 text-[13px] text-[#A9B1C2]">
+                <Side color={color} />
+                <span className="truncate">{nameOf(color)}</span>
+              </div>
+              <div className="mt-1 font-mono-chess text-2xl font-bold text-[#F3EFE6]">
+                {(color === 'w' ? analytics.whiteMoves : analytics.blackMoves) === 0
+                  ? '–'
+                  : `${color === 'w' ? analytics.whiteAccuracy : analytics.blackAccuracy}%`}
+              </div>
+              <div className="text-[12px] text-[#A9B1C2]">accuracy</div>
             </div>
-          </div>
-          <div className="p-3 rounded-xl bg-[#0F131E] border border-white/8 text-center">
-            <div className="text-[12px] text-[#A9B1C2]">Black’s accuracy</div>
-            <div className="mt-1 font-mono-chess text-2xl font-bold text-[#F3EFE6]">
-              {analytics.blackAccuracy}%
-            </div>
-          </div>
+          ))}
         </div>
 
         {/* Replay Scrubber (high-frequency board stepping remains instant / zero artificial delay) */}
@@ -568,7 +581,7 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
           <div className="flex items-center justify-between text-xs">
             <span className="font-semibold text-[#F3EFE6]">Move by move</span>
             <span className="font-mono-chess text-[#D4AF37]">
-              Move {replayPly} / {totalPlies}
+              {replayPly} / {totalPlies}
             </span>
           </div>
 
@@ -593,10 +606,10 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
             >
               <span className="inline-flex items-center gap-2 min-w-0">
                 <Film className="w-4 h-4 text-[#D4AF37] shrink-0" />
-                <span className="truncate">Watch the highlights</span>
+                <span className="text-left">Watch the highlights</span>
               </span>
               <span className="text-[12px] text-[#D4AF37] tabular-nums whitespace-nowrap shrink-0">
-                {highlightCount} {highlightCount === 1 ? 'moment' : 'moments'}
+                {highlightCount === 1 ? '1 moment' : `${highlightCount} moments`}
               </span>
             </button>
           )}
@@ -613,14 +626,19 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
             </button>
           )}
 
-          <div className="fold:hidden">{moveNote}</div>
+          <div className="fold:hidden space-y-2.5">
+            {moveNote}
+            {playFromHere}
+          </div>
         </div>
 
         {/* How good the moves were Chart (GPU scaleX bars — zero width animation) */}
         <div>
-          <h3 className="text-xs font-semibold text-[#A9B1C2] mb-2">
-            How good the moves were
-          </h3>
+          <div className="flex items-center justify-between mb-2">
+            <Side color="w" />
+            <h3 className="text-xs font-semibold text-[#A9B1C2]">How good the moves were</h3>
+            <Side color="b" />
+          </div>
           <div className="space-y-1.5">
             {CLASS_ORDER.map((cls) => {
               const meta = CLASSIFICATION_META[cls];
@@ -704,13 +722,12 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
       </div>
 
       {/* Footer CTAs */}
-      <div className={`p-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] bg-[#0F131E] border-t border-white/10 flex items-center gap-2 ${onBoard ? 'fold:hidden' : ''}`}>
+      <div className={`p-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] bg-[#0F131E] border-t border-white/10 flex flex-wrap items-center gap-2 ${onBoard ? 'fold:hidden' : ''}`}>
         <button
           type="button"
           onClick={handleShareBattleCard}
           data-testid="share-battle-card-btn"
-          aria-label="Share WhatsApp Battle Card"
-          className="ui-press min-h-[48px] px-3 rounded-xl bg-[#1A1F2E] hover:bg-[#232A3E] border border-[#D4AF37]/30 text-xs font-semibold text-[#F5DC87] flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+          className="ui-press flex-auto justify-center min-h-[48px] px-3 rounded-xl bg-[#1A1F2E] hover:bg-[#232A3E] border border-[#D4AF37]/30 text-xs font-semibold text-[#F5DC87] flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
         >
           {cardShareState === 'done' ? (
             <Check className="w-4 h-4 text-[#34D399]" />
@@ -722,17 +739,18 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
               ? 'Saving…'
               : cardShareState === 'done'
                 ? 'Saved'
-                : 'Battle Card'}
+                : 'Share'}
           </span>
         </button>
 
         <button
           type="button"
           onClick={handleCopy}
-          className="ui-press min-h-[48px] px-3 rounded-xl bg-[#1A1F2E] hover:bg-[#232A3E] border border-white/10 text-xs font-medium text-[#F3EFE6] flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+          aria-label={copiedPgn ? 'Copied' : 'Copy the moves (PGN)'}
+          className="ui-press flex-auto justify-center min-h-[48px] px-3 rounded-xl bg-[#1A1F2E] hover:bg-[#232A3E] border border-white/10 text-xs font-medium text-[#F3EFE6] flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
         >
           {copiedPgn ? <Check className="w-4 h-4 text-[#96BC4B]" /> : <Copy className="w-4 h-4" />}
-          <span>{copiedPgn ? 'Copied' : 'PGN'}</span>
+          <span aria-hidden="true">{copiedPgn ? 'Copied' : 'PGN'}</span>
         </button>
 
         {activeSummary.mode === 'tower' &&
@@ -744,9 +762,9 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
             type="button"
             data-start="true"
             onClick={() => onAscendTowerFloor(activeSummary.towerFloor! + 1)}
-            className="ui-press flex-1 min-h-[48px] px-4 rounded-xl bg-[#D4AF37] hover:bg-[#E8C967] text-[#0B0D14] font-semibold text-sm flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="ui-press flex-[1000_1_auto] min-h-[48px] px-4 rounded-xl bg-[#D4AF37] hover:bg-[#E8C967] text-[#0B0D14] font-semibold text-sm flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
-            <span>Ascend Floor {activeSummary.towerFloor + 1}</span>
+            <span>{`Go to floor ${activeSummary.towerFloor + 1}`}</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         ) : (
@@ -754,7 +772,7 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
             type="button"
             data-start="true"
             onClick={onPlayAgain}
-            className="ui-press flex-1 min-h-[48px] px-4 rounded-xl bg-[#D4AF37] hover:bg-[#E8C967] text-[#0B0D14] font-semibold text-sm flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="ui-press flex-[1000_1_auto] min-h-[48px] px-4 rounded-xl bg-[#D4AF37] hover:bg-[#E8C967] text-[#0B0D14] font-semibold text-sm flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
             <RotateCcw className="w-4 h-4" />
             <span>Play again</span>

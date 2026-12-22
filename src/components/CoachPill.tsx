@@ -174,7 +174,7 @@ export const CoachPill: React.FC<CoachPillProps> = ({
             ? openingName
             : latestMove && !latestMove.pending && !evalSealed
               ? `Eval ${formatEvalLabel(latestMove.evalAfterCp, latestMove.mateIn ?? null)}`
-              : 'Live tactical move breakdown'
+              : 'About this move'
         }
       >
         <div className="space-y-4">

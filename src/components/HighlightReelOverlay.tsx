@@ -87,7 +87,7 @@ export const HighlightReelOverlay: React.FC<HighlightReelOverlayProps> = ({
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5 text-[12px] text-[#9AA3B5]">
               <Film className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
-              <span className="font-medium text-[#E8C967]">Highlight Reel</span>
+              <span className="font-medium text-[#E8C967]">Highlights</span>
               <span aria-hidden="true">·</span>
               <span
                 className="font-semibold truncate"
@@ -115,7 +115,7 @@ export const HighlightReelOverlay: React.FC<HighlightReelOverlayProps> = ({
           className="pointer-events-auto ui-press min-h-[44px] px-4 rounded-full bg-[#141824]/95 hover:bg-[#1B2133] border border-[#D4AF37]/45 text-[#F4EFE6] text-[13px] font-semibold shadow-[0_10px_30px_rgba(0,0,0,0.65)] inline-flex items-center gap-2 whitespace-nowrap cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4 text-[#D4AF37] shrink-0" />
-          <span>Skip / Back to Review</span>
+          <span>Back to the review</span>
         </button>
       </div>
     </div>

@@ -9,6 +9,8 @@ import {
   encodeWhatsAppMatchPayload,
   extractCompactMovetext,
   sanitizePlayerName,
+  isRealName,
+  namesFromLink,
   upsertRivalProfile,
 } from '../chess/rivalry';
 import {
@@ -281,16 +283,16 @@ export function useWhatsAppRivalry({
       const verboseHistory = fullChess.history({ verbose: true });
       const turnColor = fullChess.turn();
       const localColor: Color = turnColor;
-      const opponentName = localColor === 'w' ? payload.b : payload.w;
-      const localNameFromLink = localColor === 'w' ? payload.w : payload.b;
+      const names = namesFromLink(payload, localColor, playerName);
+      const opponentName = names[localColor === 'w' ? 'b' : 'w'];
+      const myName = names[localColor];
 
       // Sync theme, displayName, and local rival record in IndexedDB
       setProfile((prev) => {
-        const { rivals } = upsertRivalProfile(prev.rivals, opponentName);
+        const rivals = isRealName(opponentName) ? upsertRivalProfile(prev.rivals, opponentName).rivals : prev.rivals;
         const next: PlayerProfile = {
           ...prev,
-          displayName:
-            prev.displayName === 'You' && localNameFromLink ? localNameFromLink : prev.displayName,
+          displayName: prev.displayName === 'You' ? myName : prev.displayName,
           preferences: {
             ...prev.preferences,
             theme: payload.t,
@@ -300,10 +302,8 @@ export function useWhatsAppRivalry({
         saveProfile(next).catch(() => {});
         return next;
       });
-      setFriendName(opponentName);
-      if (localNameFromLink && playerName === 'You') {
-        setPlayerName(localNameFromLink);
-      }
+      setFriendName(isRealName(opponentName) ? opponentName : '');
+      if (playerName === 'You') setPlayerName(myName);
 
       // Rebuild move list with per-ply FENs and opening detection
       const replayChess = new Chess();
@@ -347,8 +347,8 @@ export function useWhatsAppRivalry({
           bestMoveUci: null,
           bestMoveSan: null,
           explanation: isLast
-            ? `${opponentName} played ${applied.san}. Evaluating move quality…`
-            : `${applied.san} played in match.`,
+            ? `${opponentName} played ${applied.san}. Checking the move…`
+            : `${applied.san} was played.`,
           openingName: detectedOpening,
           isCheck: replayChess.isCheck(),
           isCheckmate: replayChess.isCheckmate(),
@@ -362,8 +362,8 @@ export function useWhatsAppRivalry({
       setMode('whatsapp_rivalry');
       setPlayerColor(localColor);
       setOrientation(localColor);
-      setRivalryWhiteName(payload.w);
-      setRivalryBlackName(payload.b);
+      setRivalryWhiteName(names.w);
+      setRivalryBlackName(names.b);
       setRivalryMatchId(payload.id);
       setRivalryLastMoveTs(payload.ts);
       setRivalryMinPlyForUndo(rebuiltMoves.length);

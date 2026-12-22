@@ -18,7 +18,7 @@ import {
   type DnaTargetAction,
   type WizardArchetypeId,
 } from '../chess/dna';
-import { ARCHMAGE_PROFILE_BORDER_ID, CAMPAIGN_COMPLETION_BADGE_ID } from '../chess/tower';
+import { ARCHMAGE_PROFILE_BORDER_ID } from '../chess/tower';
 import type { MatchSummary, PlayerProfile } from '../chess/types';
 import { shareOrDownloadDnaCard } from '../services/dnaCardExport';
 import { BottomSheet } from './BottomSheet';
@@ -92,7 +92,7 @@ const TacticalRadarSvg: React.FC<RadarChartProps> = ({
     <svg
       viewBox="-22 0 364 282"
       role="img"
-      aria-label={`5-Axis Tactical Radar Chart: ${axes.map((a) => `${a.shortLabel} ${a.score}`).join(', ')}`}
+      aria-label={`Your strengths: ${axes.map((a) => `${a.shortLabel} ${a.score}`).join(', ')}`}
       data-testid="wizard-dna-radar-svg"
       className="w-full max-w-[350px] mx-auto block select-none overflow-visible"
     >
@@ -229,7 +229,6 @@ export const WizardDnaDrawer: React.FC<WizardDnaDrawerProps> = ({
   );
 
   const hasArchmageBorder = profile.profileBorder === ARCHMAGE_PROFILE_BORDER_ID;
-  const hasCampaignBadge = profile.unlockedBadges.includes(CAMPAIGN_COMPLETION_BADGE_ID);
 
   const handleShareCard = async () => {
     if (shareState === 'working') return;
@@ -284,10 +283,7 @@ export const WizardDnaDrawer: React.FC<WizardDnaDrawerProps> = ({
       testId="wizard-dna-drawer"
       title="Your strengths"
       subtitle={
-        <span className="font-mono-chess tabular-nums">
-          {profile.displayName || 'You'} · {profile.elo} Elo · {profile.wins}W–{profile.draws}D–{profile.losses}L
-          {hasArchmageBorder || hasCampaignBadge ? ' · Archmage' : ''}
-        </span>
+        <span className="tabular-nums">{`${profile.wins} won, ${profile.draws} drawn, ${profile.losses} lost`}</span>
       }
       headerLeft={
         <div
@@ -323,7 +319,7 @@ export const WizardDnaDrawer: React.FC<WizardDnaDrawerProps> = ({
           </p>
           <p className="pt-1 font-mono-chess tabular-nums text-[12px] text-[#9AA3B5]">
             {report.hasData
-              ? `${report.matchesAnalyzed} ${report.matchesAnalyzed === 1 ? 'match' : 'matches'} · ${report.playerMovesAnalyzed} moves · ${report.overallAccuracy}% accuracy`
+              ? `${report.matchesAnalyzed} ${report.matchesAnalyzed === 1 ? 'game' : 'games'} · ${report.playerMovesAnalyzed} moves · ${report.overallAccuracy}% accuracy`
               : 'Worked out on your phone from the games you play'}
           </p>
         </section>

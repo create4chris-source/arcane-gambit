@@ -80,7 +80,7 @@ export const WhatsAppTurnBanner: React.FC<WhatsAppTurnBannerProps> = ({
         text: shareText.replace(`\n${shareUrl}`, ''),
         url: shareUrl,
       });
-      setShareFeedback('Turn shared');
+      setShareFeedback('Sent');
       setTimeout(() => setShareFeedback(null), 2000);
     } catch {
       // User dismissed native share sheet — keep link & wa.me fallback ready
@@ -98,39 +98,33 @@ export const WhatsAppTurnBanner: React.FC<WhatsAppTurnBannerProps> = ({
         <div className="min-w-0">
           {isMyTurn && totalPlies === 0 ? (
             <div className="text-[13px] text-[#F4EFE6] font-medium truncate">
-              Play Move 1 as White to challenge{' '}
-              <span className="text-[#D4AF37] font-semibold">{friendName}</span>
+              {`Make the first move, then send it to ${friendName}`}
             </div>
           ) : isMyTurn && latestMove ? (
             <div className="flex items-center gap-1.5 text-[13px] min-w-0">
               <span className="text-[#F4EFE6] font-medium truncate">
-                {friendName} played{' '}
-                <span className="tabular-nums font-semibold text-[#D4AF37]">
-                  {moveNumber}.{latestMove.color === 'b' ? '..' : ''} {latestMove.san}
-                </span>
+                {`${friendName} played ${latestMove.san}. Your move`}
               </span>
               <span className="text-[#9AA3B5] hidden sm:inline shrink-0" aria-hidden="true">
                 ·
               </span>
               <span className="text-[12px] text-[#9AA3B5] hidden sm:inline whitespace-nowrap shrink-0">
-                Your reply ({formatRelativeMoveTime(lastMoveTimestamp)})
+                {formatRelativeMoveTime(lastMoveTimestamp)}
               </span>
             </div>
           ) : (
             <div className="text-[13px] text-[#F4EFE6] font-medium truncate">
               {totalPlies === 0 ? (
                 <>
-                  Invite ready for <span className="text-[#D4AF37]">{friendName}</span> (White to play)
+                  {`Send the invite to ${friendName}. They play White and start`}
                 </>
               ) : isGameOver ? (
                 <>
-                  Match complete · Send final move to{' '}
-                  <span className="text-[#D4AF37]">{friendName}</span>
+                  {`Game over. Send the last move to ${friendName}`}
                 </>
               ) : (
                 <>
-                  Turn locked ({latestMove?.san}) · Send to{' '}
-                  <span className="text-[#D4AF37]">{friendName}</span>
+                  {`You played ${latestMove?.san}. Now send it to ${friendName}`}
                 </>
               )}
             </div>
@@ -169,7 +163,7 @@ export const WhatsAppTurnBanner: React.FC<WhatsAppTurnBannerProps> = ({
             ) : (
               <>
                 <Copy className="w-3.5 h-3.5 text-[#9AA3B5] shrink-0" />
-                <span>Copy Link</span>
+                <span>Copy link</span>
               </>
             )}
           </button>

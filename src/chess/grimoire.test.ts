@@ -142,7 +142,7 @@ test('Openings are named by their defining move, and shared-phone games name the
   assert.equal(nameAfter('e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Nf6', 'Ng5'), 'Italian Game: Two Knights Defense');
 
   assert.equal(getResultTitle({ mode: 'pass_and_play', result: 'loss' }), 'Black wins');
-  assert.equal(getResultTitle({ mode: 'bot', result: 'loss' }), 'Defeat');
+  assert.equal(getResultTitle({ mode: 'bot', result: 'loss' }), 'You lost');
 });
 
 test('Fog of War: hidden enemy moves stay secret, visible ones are named', () => {

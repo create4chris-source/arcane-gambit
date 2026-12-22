@@ -25,7 +25,7 @@ const KEEP_FOR_S = 10 * 24 * 3600;
 const RETRY_MIN_MS = 1000;
 const RETRY_MAX_MS = 20_000;
 /** A relay that usually confirms messages and has not for this long is a dead connection. */
-const UNANSWERED_MS = 9000;
+const UNANSWERED_MS = 6000;
 /** After this long in the background, connections are opened afresh instead of trusted. */
 const STALE_AFTER_MS = 20_000;
 const MAX_MESSAGE_CHARS = 16_000;

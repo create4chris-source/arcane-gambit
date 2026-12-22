@@ -1,5 +1,5 @@
 import { say } from '../i18n/language';
-import { Chess } from 'chess.js';
+import { Chess, type Color } from 'chess.js';
 import {
   CLASSIFICATION_META,
   type MoveClassification,
@@ -27,6 +27,26 @@ export function sanitizePlayerName(raw: unknown, fallback: string): string {
     .trim()
     .slice(0, MAX_NAME_LEN);
   return cleaned || fallback;
+}
+
+/** True for a name someone typed, false for the ones the app fills in itself. */
+export function isRealName(name: unknown): name is string {
+  return !['', 'you', 'friend', 'white', 'black', 'black player', 'opponent'].includes(sanitizePlayerName(name, '').toLowerCase());
+}
+
+/** "You win" or "Ada wins". */
+export const winsText = (name: string): string => (name === 'You' ? 'You win' : `${name} wins`);
+
+/** Who is who on the phone that opens a turn link. `myName` is the name saved on that phone. */
+export function namesFromLink(
+  payload: Pick<WhatsAppMatchPayload, 'w' | 'b'>,
+  myColor: Color,
+  myName: string,
+): { w: string; b: string } {
+  const [mine, theirs] = myColor === 'w' ? [payload.w, payload.b] : [payload.b, payload.w];
+  const me = isRealName(mine) ? mine : sanitizePlayerName(myName, 'You');
+  const friend = isRealName(theirs) ? theirs : 'Friend';
+  return myColor === 'w' ? { w: me, b: friend } : { w: friend, b: me };
 }
 
 export function normalizeRivalKey(name: string): string {
@@ -108,8 +128,9 @@ export function encodeWhatsAppMatchPayload(payload: WhatsAppMatchPayload): strin
         ? payload.id.trim().slice(0, 40)
         : createRivalryMatchId(),
     pgn: extractCompactMovetext(payload.pgn),
-    w: sanitizePlayerName(payload.w, 'White'),
-    b: sanitizePlayerName(payload.b, 'Black'),
+    // A name nobody typed stays out of the link, or the friend would play against "You"
+    w: isRealName(payload.w) ? sanitizePlayerName(payload.w, '') : '',
+    b: isRealName(payload.b) ? sanitizePlayerName(payload.b, '') : '',
     t: VALID_THEMES.has(payload.t) ? payload.t : 'gothic',
     ts: Number.isFinite(payload.ts) ? Math.floor(payload.ts) : Date.now(),
     ...(payload.lc && VALID_CLASSIFICATIONS.has(payload.lc) ? { lc: payload.lc } : {}),
@@ -189,8 +210,8 @@ export function decodeWhatsAppMatchPayload(hashOrToken: string): WhatsAppMatchPa
     v: 1,
     id,
     pgn: extractCompactMovetext(validator),
-    w: sanitizePlayerName(obj.w, 'White'),
-    b: sanitizePlayerName(obj.b, 'Black'),
+    w: sanitizePlayerName(obj.w, ''),
+    b: sanitizePlayerName(obj.b, ''),
     t: theme,
     ts,
     ...(lc ? { lc } : {}),
@@ -221,29 +242,34 @@ export function buildWhatsAppShareText(params: {
   classification?: MoveClassification;
   isGameOver?: boolean;
   resultReason?: string;
-  ironmanWin?: boolean;
   url: string;
 }): string {
-  const sender = sanitizePlayerName(params.senderName, 'Your rival');
-  const receiver = sanitizePlayerName(params.receiverName, 'friend');
+  const sender = isRealName(params.senderName) ? sanitizePlayerName(params.senderName, '') : say('Your friend');
+  const receiver = isRealName(params.receiverName) ? sanitizePlayerName(params.receiverName, '') : '';
   const badge =
     params.classification && CLASSIFICATION_META[params.classification]
       ? ` (${CLASSIFICATION_META[params.classification].label} ${CLASSIFICATION_META[params.classification].symbol})`
       : '';
-  const ironmanTag = params.ironmanWin ? ' [Ironman Touch-Move Victory]' : '';
 
   if (params.isGameOver && params.lastMoveSan) {
     const moveText = params.moveNumber ? `${params.moveNumber}. ${params.lastMoveSan}` : params.lastMoveSan;
-    const suffix = params.resultReason ? ` — ${params.resultReason}` : '';
-    return `${say('Arcane Gambit Chess: {0} played {1}. Replay our match:', sender, `${moveText}${badge}${suffix}${ironmanTag}`)}\n${params.url}`;
+    const suffix = params.resultReason ? `; ${say(params.resultReason)}` : '';
+    return `${say('Arcane Gambit Chess: {0} played {1}. Replay our match:', sender, `${moveText}${badge}${suffix}`)}\n${params.url}`;
   }
 
   if (params.lastMoveSan) {
     const moveText = params.moveNumber ? `${params.moveNumber}. ${params.lastMoveSan}` : params.lastMoveSan;
-    return `${say('Arcane Gambit Chess: {0} played {1}. Your move, {2}:', sender, `${moveText}${badge}`, receiver)}\n${params.url}`;
+    const move = `${moveText}${badge}`;
+    const text = receiver
+      ? say('Arcane Gambit Chess: {0} played {1}. Your move, {2}:', sender, move, receiver)
+      : say('Arcane Gambit Chess: {0} played {1}. Your move:', sender, move);
+    return `${text}\n${params.url}`;
   }
 
-  return `${say('Arcane Gambit Chess: {0} challenged you to a match, {1}! Make Move 1 as White:', sender, receiver)}\n${params.url}`;
+  const invite = receiver
+    ? say('Arcane Gambit Chess: {0} wants to play chess with you, {1}. You are White, make the first move:', sender, receiver)
+    : say('Arcane Gambit Chess: {0} wants to play chess with you. You are White, make the first move:', sender);
+  return `${invite}\n${params.url}`;
 }
 
 export function buildWhatsAppDeepLink(shareText: string): string {

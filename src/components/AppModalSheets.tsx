@@ -72,6 +72,7 @@ export interface AppModalSheetsProps {
   onLaunchLesson: (lesson: TrapSpell, stage?: GrimoireStage) => void;
   onFlipBoard: () => void;
   onStartNewMatch: () => void;
+  onPlayFromHere: (fen: string) => void;
   onStartTowerFloor: (floor: number, trial: boolean) => void;
   onResignAndReview: () => void;
   onSetReplayPly: (ply: number) => void;
@@ -117,6 +118,7 @@ export const AppModalSheets: React.FC<AppModalSheetsProps> = ({
   onLaunchLesson,
   onFlipBoard,
   onStartNewMatch,
+  onPlayFromHere,
   onStartTowerFloor,
   onResignAndReview,
   onSetReplayPly,
@@ -208,6 +210,8 @@ export const AppModalSheets: React.FC<AppModalSheetsProps> = ({
       <PromotionModal
         open={Boolean(pendingPromotion)}
         color={currentChessTurn}
+        theme={profile.preferences.theme}
+        boardColor={profile.preferences.boardColor}
         isAcross={mode === 'pass_and_play' && profile.preferences.facePlayers && currentChessTurn !== orientation}
         anchorOrigin={!pendingPromotion || (pendingPromotion.to[1] === '8') === (orientation === 'w') ? 'top' : 'bottom'}
         onChoose={(piece) => {
@@ -265,6 +269,7 @@ export const AppModalSheets: React.FC<AppModalSheetsProps> = ({
           mistakeCount={reviewMistakes}
           onPractiseMistakes={onPractiseReviewMistakes}
           onPlayAgain={onStartNewMatch}
+          onPlayFromHere={onPlayFromHere}
           onCloseReview={onCloseReview}
         />
       </LazyMount>

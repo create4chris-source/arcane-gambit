@@ -405,6 +405,10 @@ export interface UserPreferences {
   liveTimeControl: TimeControlId;
   /** Short buzzes on moves, on phones that have them. */
   vibration: boolean;
+  /** Ask before each move in a live game, so a slip of the finger does no harm. */
+  confirmMoves: boolean;
+  /** A pawn that reaches the last row becomes a queen without asking. */
+  autoQueen: boolean;
 }
 
 export interface TowerProgress {

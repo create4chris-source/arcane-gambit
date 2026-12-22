@@ -1,10 +1,15 @@
 import React, { useRef } from 'react';
 import type { Color, PieceSymbol } from 'chess.js';
+import type { BoardColorId, ThemeId } from '../chess/types';
 import { useAnimatedPresence } from '../hooks/useAnimatedPresence';
+import { getBoardTheme } from '../services/themes';
+import { ChessPieceSvg } from './ChessPieceSvg';
 
 interface PromotionModalProps {
   open: boolean;
   color: Color;
+  theme: ThemeId;
+  boardColor: BoardColorId;
   anchorOrigin?: 'top' | 'bottom';
   /** The player who promotes sits across the table. */
   isAcross?: boolean;
@@ -12,16 +17,18 @@ interface PromotionModalProps {
   onCancel: () => void;
 }
 
-const OPTIONS: { piece: PieceSymbol; label: string; glyphW: string; glyphB: string }[] = [
-  { piece: 'q', label: 'Queen', glyphW: '♕', glyphB: '♛' },
-  { piece: 'r', label: 'Rook', glyphW: '♖', glyphB: '♜' },
-  { piece: 'b', label: 'Bishop', glyphW: '♗', glyphB: '♝' },
-  { piece: 'n', label: 'Knight', glyphW: '♘', glyphB: '♞' },
+const OPTIONS: { piece: PieceSymbol; label: string }[] = [
+  { piece: 'q', label: 'Queen' },
+  { piece: 'r', label: 'Rook' },
+  { piece: 'b', label: 'Bishop' },
+  { piece: 'n', label: 'Knight' },
 ];
 
 export const PromotionModal: React.FC<PromotionModalProps> = ({
   open,
   color,
+  theme,
+  boardColor,
   anchorOrigin = 'top',
   isAcross = false,
   onChoose,
@@ -33,53 +40,57 @@ export const PromotionModal: React.FC<PromotionModalProps> = ({
   const activeColor = open ? color : lastColorRef.current;
 
   if (!mounted) return null;
+  const look = getBoardTheme(theme, boardColor);
 
   return (
     <div
       data-state={shown ? 'open' : 'closed'}
-      className={`ui-backdrop-fast fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 ${isAcross ? 'rotate-180' : ''}`}
+      className={`ui-backdrop-fast fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 ${isAcross ? 'rotate-180' : ''}`}
       role="dialog"
       aria-modal="true"
-      aria-label="Choose Pawn Promotion Piece"
+      aria-labelledby="promotion-title"
       onClick={onCancel}
     >
       <div
         data-state={shown ? 'open' : 'closed'}
-        style={
-          {
-            '--popover-offset-y': anchorOrigin === 'top' ? '-8px' : '8px',
-          } as React.CSSProperties
-        }
+        style={{ '--popover-offset-y': anchorOrigin === 'top' ? '-8px' : '8px' } as React.CSSProperties}
         className={`ui-popover ${
           anchorOrigin === 'top' ? 'origin-top' : 'origin-bottom'
-        } w-full max-w-xs rounded-2xl bg-[#141824] border border-[#D4AF37]/40 p-5 shadow-2xl text-center`}
+        } w-full max-w-[360px] rounded-3xl bg-[#141824] ring-1 ring-[#D4AF37]/40 p-4 shadow-2xl`}
         onClick={(e) => e.stopPropagation()}
       >
-        <h3 className="font-display text-lg text-[#F3EFE6]">Promote Pawn</h3>
-        <p className="text-xs text-[#A9B1C2] mt-1">Select a piece to crown your promotion</p>
-
-        <div className="mt-4 grid grid-cols-2 gap-2.5">
-          {OPTIONS.map((opt) => (
+        <h2 id="promotion-title" className="text-center text-[18px] font-bold text-[#F4EFE6]">
+          Turn your pawn into
+        </h2>
+        <div className="mt-3 grid grid-cols-4 gap-2">
+          {OPTIONS.map(({ piece, label }) => (
             <button
-              key={opt.piece}
+              key={piece}
               type="button"
-              onClick={() => onChoose(opt.piece)}
-              className="ui-press flex flex-col items-center justify-center min-h-[76px] rounded-xl bg-[#1A1F2E] hover:bg-[#252C42] border border-white/10 hover:border-[#D4AF37]/60 text-[#F3EFE6] cursor-pointer"
+              autoFocus={piece === 'q'}
+              data-testid={`promote-${piece}`}
+              onClick={() => onChoose(piece)}
+              className="ui-press min-w-0 rounded-xl overflow-hidden bg-[#1B2133] hover:bg-[#232B42] text-[#F4EFE6] cursor-pointer focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
             >
-              <span className="text-3xl leading-none">
-                {activeColor === 'w' ? opt.glyphW : opt.glyphB}
+              <span className="block aspect-square p-1" style={{ background: activeColor === 'w' ? look.board2dDark : look.board2dLight }}>
+                <ChessPieceSvg
+                  type={piece}
+                  color={activeColor}
+                  fill={activeColor === 'w' ? look.piece2dWhiteFill : look.piece2dBlackFill}
+                  stroke={activeColor === 'w' ? look.piece2dWhiteStroke : look.piece2dBlackStroke}
+                  className="w-full h-full pointer-events-none"
+                />
               </span>
-              <span className="text-xs font-medium mt-1.5">{opt.label}</span>
+              <span className="block py-2 text-[14px] font-semibold">{label}</span>
             </button>
           ))}
         </div>
-
         <button
           type="button"
           onClick={onCancel}
-          className="ui-press mt-3 w-full min-h-[48px] rounded-xl text-xs text-[#A9B1C2] hover:text-white cursor-pointer"
+          className="ui-press mt-2 w-full min-h-[44px] rounded-xl text-[14px] font-medium text-[#9AA3B5] hover:text-[#F4EFE6] cursor-pointer"
         >
-          Cancel
+          Take the move back
         </button>
       </div>
     </div>

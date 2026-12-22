@@ -178,7 +178,9 @@ export function gradeMove(input: GradeInput): Grade {
     !(chess.isCheckmate() && legalCount < 3)
   ) {
     const sacrifice = chess.isGameOver() ? null : detectSacrifice(chess, played);
-    if (sacrifice) return result('brilliant', sacrifice);
+    // Leaving something behind while getting out of check is not an offer
+    const wasInCheck = new Chess(fenBefore).isCheck();
+    if (sacrifice && !(wasInCheck && sacrifice.square !== played.to)) return result('brilliant', sacrifice);
   }
 
   if (isTop || cpLoss <= 5) {

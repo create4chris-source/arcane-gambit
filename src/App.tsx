@@ -17,7 +17,9 @@ import { calculateNewElo, computeReviewAnalytics } from './chess/review';
 import {
   decodeWhatsAppMatchPayload,
   extractCompactMovetext,
+  isRealName,
   recordRivalryMatchResult,
+  winsText,
 } from './chess/rivalry';
 import {
   buildLastMoveVisual,
@@ -229,6 +231,8 @@ export default function App() {
   const [safetyWarning, setSafetyWarning] = useState<(SafetyWarning & { arrow: { from: Square; to: Square } | null }) | null>(null);
   /** Whether a move that gives a piece away is asked about first. Read when a move is made. */
   const safetyOnRef = useRef(false);
+  const confirmMovesRef = useRef(false);
+  confirmMovesRef.current = profile.preferences.confirmMoves;
   const profileRef = useRef(profile);
   profileRef.current = profile;
   const [dnaDrawerOpen, setDnaDrawerOpen] = useState(false);
@@ -932,6 +936,24 @@ export default function App() {
     profile.preferences.guidedPlayMode,
   ]);
 
+  // Moves are graded as they are played, but a position of one's own needs a first look
+  const isFreshCustomStart = screen === 'playing' && moves.length === 0 && fen !== DEFAULT_POSITION;
+  useEffect(() => {
+    if (!isFreshCustomStart) return;
+    let cancelled = false;
+    engineClient
+      .evaluatePosition(fen)
+      .then((found) => {
+        if (cancelled) return;
+        setEvalCp(found.evalCp);
+        setMateIn(found.mateIn);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isFreshCustomStart, fen]);
+
   // Move suggestions, only where they are allowed and only once the player has turned them on
   useEffect(() => {
     if (!suggestionsOn || screen !== 'playing' || isBotThinking || chessRef.current.isGameOver()) return;
@@ -1061,26 +1083,23 @@ export default function App() {
           } else {
             result = winner === 'w' ? 'win' : 'loss';
           }
-          const winnerLabel = isRivalryMode
-            ? winner === 'w'
-              ? rivalry.rivalryWhiteName
-              : rivalry.rivalryBlackName
-            : winner === 'w'
-              ? 'White'
-              : 'Black';
-          reason = `Checkmate · ${winnerLabel} wins`;
+          // The heading above already says who won, except by name when two people share the phone
+          reason =
+            mode === 'pass_and_play'
+              ? `Checkmate · ${winsText(winner === 'w' ? rivalry.rivalryWhiteName : rivalry.rivalryBlackName)}`
+              : 'Checkmate';
         } else if (chess.isStalemate()) {
           result = 'draw';
-          reason = 'Draw by Stalemate';
+          reason = 'Stalemate';
         } else if (chess.isThreefoldRepetition()) {
           result = 'draw';
-          reason = 'Draw by Threefold Repetition';
+          reason = 'The same position came up three times';
         } else if (chess.isInsufficientMaterial()) {
           result = 'draw';
-          reason = 'Draw by Insufficient Material';
+          reason = 'Not enough pieces to win';
         } else if (chess.isDraw()) {
           result = 'draw';
-          reason = 'Draw by 50-Move Rule';
+          reason = '50 moves without a capture or pawn move';
         }
       }
 
@@ -1179,7 +1198,7 @@ export default function App() {
         };
         setProfile(updatedProfile);
         await saveProfile(updatedProfile);
-      } else if (isRivalryMode && activeRivalName && finalMoves.length > 0 && !isStranger) {
+      } else if (isRivalryMode && isRealName(activeRivalName) && finalMoves.length > 0 && !isStranger) {
         const localColor: Color = mode === 'pass_and_play' ? 'w' : playerColor;
         const localAccuracy =
           localColor === 'w' ? analytics.whiteAccuracy : analytics.blackAccuracy;
@@ -1229,7 +1248,7 @@ export default function App() {
             ? `Floor ${tower.towerFloor} · ${activeBot.name}`
             : mode === 'bot'
               ? grandPrixRound
-                ? `GP Rd ${grandPrixRound} · ${activeBot.name}`
+                ? `Tournament ${grandPrixRound} · ${activeBot.name}`
                 : activeBot.name
               : mode === 'whatsapp_rivalry'
                 ? `${activeRivalName || 'Friend'} (WhatsApp)`
@@ -1237,9 +1256,9 @@ export default function App() {
                   ? `${activeRivalName || 'Friend'} (Live)`
                 : mode === 'pass_and_play'
                   ? activeRivalName
-                    ? `${activeRivalName} (Pass & Play)`
-                    : 'Pass & Play'
-                  : 'Analysis Board',
+                    ? `${activeRivalName} (same phone)`
+                    : 'Same phone'
+                  : 'Practice board',
         botElo: isVsBot ? activeBot.elo : profile.elo,
         playerColor,
         result,
@@ -1252,7 +1271,7 @@ export default function App() {
         eloDelta,
         unrated: isVsBot && rewindUsedRef.current,
         totalPlies: finalMoves.length,
-        openingName: getCustomStart(finalMoves) ? 'Custom start' : openingName || 'Classical Opening',
+        openingName: getCustomStart(finalMoves) ? 'Custom start' : openingName,
         moves: finalMoves,
         towerFloor: mode === 'tower' ? tower.towerFloor : undefined,
         towerTrialId: tower.activeTowerTrial?.id ?? null,
@@ -1408,8 +1427,10 @@ export default function App() {
           bestMoveUci: res.uci,
           bestMoveSan: executed.san,
           explanation: res.isBook
-            ? `${effBot.title} follows opening theory (${detectedOpening || 'Classical line'}).`
-            : `${effBot.title} plays ${executed.san}.`,
+            ? detectedOpening
+              ? `${effBot.name} plays a known opening move (${detectedOpening}).`
+              : `${effBot.name} plays a known opening move.`
+            : `${effBot.name} plays ${executed.san}.`,
           pending: !res.isBook,
           openingName: detectedOpening,
           isCheck: chess.isCheck(),
@@ -1576,6 +1597,22 @@ export default function App() {
             return;
           }
         }
+      }
+
+      if ((options?.modeOverride ?? mode) === 'live' && confirmMovesRef.current && !options?.isRemote && !options?.isConfirmed) {
+        let san: string;
+        try {
+          san = new Chess(fenBefore).move({ from, to, promotion }).san;
+        } catch {
+          return;
+        }
+        setPendingPromotion(null);
+        setSafetyWarning({
+          title: `Play ${san}?`,
+          arrow: { from, to },
+          onPlay: () => void executePlayerMoveRef.current(from, to, promotion, { ...options, isConfirmed: true }),
+        });
+        return;
       }
 
       // The live game has the final say on whether it is my turn and I still have time
@@ -2053,7 +2090,8 @@ export default function App() {
         }
         if (tm.kind === 'move') {
           if (tm.needsPromotion) {
-            setPendingPromotion({ from: tm.from, to: tm.to });
+            if (profile.preferences.autoQueen) executePlayerMove(tm.from, tm.to, 'q');
+            else setPendingPromotion({ from: tm.from, to: tm.to });
             return;
           }
           executePlayerMove(tm.from, tm.to);
@@ -2074,7 +2112,8 @@ export default function App() {
           piece?.type === 'p' &&
           ((piece.color === 'w' && sq[1] === '8') || (piece.color === 'b' && sq[1] === '1'));
         if (isPromo) {
-          setPendingPromotion({ from: selectedSquare, to: sq });
+          if (profile.preferences.autoQueen) executePlayerMove(selectedSquare, sq, 'q');
+          else setPendingPromotion({ from: selectedSquare, to: sq });
           return;
         }
         executePlayerMove(selectedSquare, sq);
@@ -2117,6 +2156,7 @@ export default function App() {
       playerColor,
       profile.preferences.instantPremoves,
       profile.preferences.touchMoveIronman,
+      profile.preferences.autoQueen,
       touchMoveLockedSquare,
       selectedSquare,
       legalTargetSquares,
@@ -2385,11 +2425,7 @@ export default function App() {
       cancelLabel: 'Keep playing',
       onConfirm: () => {
         const reason =
-          mode === 'tower'
-            ? `Resigned Floor ${tower.towerFloor}`
-            : mode === 'bot'
-              ? 'Resigned Match'
-              : 'Match Ended for Review';
+          isVsBot ? 'You resigned' : 'Ended early';
         void finalizeGameRef.current(movesRef.current, reason, isVsBot ? 'loss' : 'draw');
       },
     });
@@ -2432,7 +2468,7 @@ export default function App() {
         dateIso: now,
         mode: game.mode,
         botId: bot.id,
-        botName: game.mode === 'tower' ? `Floor ${game.towerFloor ?? 1} · ${bot.title}` : bot.title,
+        botName: game.mode === 'tower' ? `Floor ${game.towerFloor ?? 1} · ${bot.name}` : bot.name,
         botElo: bot.elo,
         playerColor: game.playerColor,
         result: 'loss',
@@ -2445,7 +2481,7 @@ export default function App() {
         eloDelta: delta,
         unrated: Boolean(game.rewindUsed),
         totalPlies: game.moves.length,
-        openingName: game.openingName || 'Classical Opening',
+        openingName: game.openingName,
         moves: game.moves,
         towerFloor: game.mode === 'tower' ? game.towerFloor : undefined,
         grandPrixRound: isOpenRound ? round : null,
@@ -2630,15 +2666,15 @@ export default function App() {
     screen === 'playing' && hasOwnSide
       ? mateWinner === playerColor
         ? `You win in ${Math.ceil(moves.length / 2)} moves`
-        : `${
+        : winsText(
             mode === 'bot' || mode === 'tower'
               ? activeBot.name
               : mateWinner === 'w'
                 ? rivalry.rivalryWhiteName
-                : rivalry.rivalryBlackName
-          } wins`
+                : rivalry.rivalryBlackName,
+          )
       : screen === 'playing' && mode === 'pass_and_play'
-        ? `${mateWinner === 'w' ? rivalry.rivalryWhiteName : rivalry.rivalryBlackName} wins`
+        ? winsText(mateWinner === 'w' ? rivalry.rivalryWhiteName : rivalry.rivalryBlackName)
         : screen === 'playing'
           ? `${mateWinner === 'w' ? 'White' : 'Black'} wins`
           : 'Well done';
@@ -2657,7 +2693,12 @@ export default function App() {
       {/* Main Interactive Workspace */}
       <div className="relative flex-1 min-h-0 flex flex-col lg:flex-row">
         {/* Center Game Column: Top Coach Pill + Dominant Board + Bottom Dock */}
-        <div className="game-column relative flex-1 min-w-0 min-h-0 flex flex-col short:flex-row">
+        {/* On wide screens the review stands beside the board, not on it */}
+        <div
+          className={`game-column relative flex-1 min-w-0 min-h-0 flex flex-col short:flex-row ${
+            reviewSummary && !highlightReel.isPlaying ? 'md:roomy:pr-[424px]' : ''
+          }`}
+        >
           {/* Top Compact HUD Bar: Match Coach vs Puzzle Banner vs Endgame Dojo Banner */}
           {screen === 'puzzle' && puzzle.rush ? (
             <RushHud run={puzzle.rush} playerColor={puzzle.puzzlePlayerColor} onQuit={() => puzzle.stopRush() || handleReturnToTitle(true)} />
@@ -3001,7 +3042,7 @@ export default function App() {
               <p className="sr-only" aria-live="polite" data-testid="move-announcer">
                 {screen === 'playing' && latestMove
                   ? fogState && latestMove.color !== playerColor && !fogState.visibleSquares.has(latestMove.to)
-                    ? 'Your opponent moved in the mist'
+                    ? 'Your opponent moved in the fog'
                     : describeMove(latestMove)
                   : ''}
               </p>
@@ -3096,7 +3137,7 @@ export default function App() {
                   ) : touchMoveLockedSquare ? (
                     <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#19160E]/92 ring-1 ring-[#D4AF37]/55 text-[12px] font-semibold text-[#F5DC87] whitespace-nowrap shadow-[0_6px_20px_rgba(0,0,0,0.55)]">
                       <Shield className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
-                      <span>Touch-Move Locked: {touchMoveLockedSquare}</span>
+                      <span>Touch-move: you must move {touchMoveLockedSquare}</span>
                     </div>
                   ) : null}
                 </div>
@@ -3478,6 +3519,13 @@ export default function App() {
           startOverSaved(() => {
             activeGrandPrixRoundRef.current = null;
             launchers.handleStartNewMatch();
+          });
+        }}
+        onPlayFromHere={(from) => {
+          const color = reviewSummary?.playerColor ?? playerColor;
+          startOverSaved(() => {
+            activeGrandPrixRoundRef.current = null;
+            launchers.handleSwitchGameMode('bot', botId, color, from === DEFAULT_POSITION ? null : from);
           });
         }}
         onStartTowerFloor={startTower}
