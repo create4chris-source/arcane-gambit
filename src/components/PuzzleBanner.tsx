@@ -176,7 +176,7 @@ export const PuzzleBanner: React.FC<PuzzleBannerProps> = ({
                 }`}
                 aria-hidden="true"
               >
-                <span className="text-[13px] font-bold">{playerColor === 'w' ? '♔' : '♚'}</span>
+                <span className={`w-3.5 h-3.5 rounded-full ring-1 ${playerColor === 'w' ? 'bg-white ring-black/30' : 'bg-black ring-white/50'}`} />
               </span>
             )}
 

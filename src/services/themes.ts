@@ -1,4 +1,4 @@
-import type { ThemeId } from '../chess/types';
+import type { BoardColorId, ThemeId } from '../chess/types';
 
 export interface ThemeConfig {
   id: ThemeId;
@@ -183,3 +183,53 @@ export const THEME_LIST: ThemeConfig[] = [
   THEMES.ice,
   THEMES.cardboard,
 ];
+
+export interface BoardColor {
+  id: BoardColorId;
+  name: string;
+  light: string;
+  dark: string;
+  frame: string;
+}
+
+/** Square colours that can be combined with any theme. The first entry follows the theme. */
+export const BOARD_COLORS: BoardColor[] = [
+  { id: 'theme', name: 'Theme', light: '', dark: '', frame: '' },
+  { id: 'green', name: 'Tournament green', light: '#EBECD0', dark: '#6E9150', frame: '#2B3A22' },
+  { id: 'walnut', name: 'Walnut', light: '#EFD9B4', dark: '#A9774F', frame: '#3E2818' },
+  { id: 'blue', name: 'Blue', light: '#E2E8F0', dark: '#6487AB', frame: '#1E3148' },
+  { id: 'sand', name: 'Sandstone', light: '#F0E4CC', dark: '#C1A27A', frame: '#4B3B27' },
+  { id: 'grey', name: 'Slate', light: '#D9DCE1', dark: '#7C8593', frame: '#2A2F38' },
+  { id: 'purple', name: 'Amethyst', light: '#E9E0F3', dark: '#8268AB', frame: '#2D2142' },
+  { id: 'emerald', name: 'Emerald', light: '#D8EBDD', dark: '#2F7A59', frame: '#12301F' },
+  { id: 'cherry', name: 'Cherry', light: '#F3DDD3', dark: '#A8503F', frame: '#3D1A14' },
+  { id: 'ocean', name: 'Ocean', light: '#CFE6EA', dark: '#2E7C8C', frame: '#10323A' },
+  { id: 'rose', name: 'Rose', light: '#F9E3EA', dark: '#CC7F98', frame: '#4A2431' },
+  { id: 'marble', name: 'Marble', light: '#F1F1EE', dark: '#A7ACB0', frame: '#3B3F43' },
+  { id: 'midnight', name: 'Midnight', light: '#8E9BB8', dark: '#36425F', frame: '#121828' },
+  { id: 'amber', name: 'Amber', light: '#FAE7B0', dark: '#CC8B2D', frame: '#46300E' },
+  { id: 'mint', name: 'Mint', light: '#E8F6EE', dark: '#7DB9A2', frame: '#1F3B32' },
+  { id: 'contrast', name: 'High contrast', light: '#FFFFFF', dark: '#5A5F66', frame: '#0D0E10' },
+];
+
+export const isBoardColorId = (id: unknown): id is BoardColorId => BOARD_COLORS.some((c) => c.id === id);
+
+/** The chosen square colours, or null when the theme decides. */
+export function getBoardColor(id: BoardColorId): BoardColor | null {
+  return id === 'theme' ? null : (BOARD_COLORS.find((c) => c.id === id) ?? null);
+}
+
+/** The theme with the player's square colours applied to the flat board. */
+export function getBoardTheme(themeId: ThemeId, boardColor: BoardColorId): ThemeConfig {
+  const theme = THEMES[themeId];
+  const color = getBoardColor(boardColor);
+  if (!color) return theme;
+  return {
+    ...theme,
+    board2dLight: color.light,
+    board2dDark: color.dark,
+    board2dFrame: color.frame,
+    board2dCoordLight: color.frame,
+    board2dCoordDark: color.light,
+  };
+}

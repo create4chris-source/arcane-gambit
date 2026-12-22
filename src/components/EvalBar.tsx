@@ -7,6 +7,8 @@ interface EvalBarProps {
   mateIn: number | null;
   orientation: Color;
   visible: boolean;
+  /** Lies flat above the board, for narrow screens. */
+  horizontal?: boolean;
 }
 
 export const EvalBar: React.FC<EvalBarProps> = ({
@@ -14,6 +16,7 @@ export const EvalBar: React.FC<EvalBarProps> = ({
   mateIn,
   orientation,
   visible,
+  horizontal = false,
 }) => {
   if (!visible) return null;
 
@@ -25,6 +28,31 @@ export const EvalBar: React.FC<EvalBarProps> = ({
   // When flipped to Black's side, White occupies the top portion
   const bottomWhite = orientation === 'w';
   const whiteScale = Math.max(0.04, Math.min(0.96, whitePct / 100));
+
+  if (horizontal) {
+    return (
+      <div
+        className="relative w-full h-[18px] rounded-md overflow-hidden bg-[#1B2133] select-none"
+        aria-label={`Position evaluation ${label}`}
+        data-testid="eval-bar-wide"
+      >
+        <div
+          className={`absolute inset-0 bg-[#EDE5D3] transition-transform duration-[420ms] [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+            bottomWhite ? 'origin-left' : 'origin-right'
+          }`}
+          style={{ transform: `scaleX(${whiteScale})` }}
+        />
+        <div className="absolute inset-y-0 left-1/2 w-px bg-[#D4AF37]" />
+        <span
+          className={`absolute inset-y-0 flex items-center px-2 tabular-nums text-[12px] font-bold ${
+            whiteAdvantage === bottomWhite ? 'left-0' : 'right-0'
+          } ${whiteAdvantage ? 'text-[#0B0D14]' : 'text-[#F4EFE6]'}`}
+        >
+          {label}
+        </span>
+      </div>
+    );
+  }
 
   return (
     <div

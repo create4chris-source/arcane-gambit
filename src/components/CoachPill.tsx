@@ -52,7 +52,7 @@ export const CoachPill: React.FC<CoachPillProps> = ({
     ? `${botName} calculating…`
     : isEvaluating
       ? 'Analyzing…'
-      : openingName || (latestMove ? meta?.label ?? 'Move played' : 'Arcane Coach · Tap for insights');
+      : openingName || (latestMove ? latestMove.explanation : 'Arcane Coach · Tap for insights');
 
   return (
     <div className="relative z-20 w-full max-w-2xl mx-auto">

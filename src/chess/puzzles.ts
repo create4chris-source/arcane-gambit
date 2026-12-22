@@ -1,8 +1,8 @@
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
-import { LICHESS_PUZZLES } from './lichessPuzzles';
 import type { PuzzleStats, TacticalPuzzle } from './types';
 
-const LICHESS_MOTIF_NOTES: Record<string, string> = {
+/** The kinds of puzzle in the large set, and what each one is about. */
+export const LICHESS_MOTIF_NOTES: Record<string, string> = {
   'Smothered Mate': 'the king is boxed in by its own pieces, so the knight check cannot be escaped.',
   'Back-Rank Mate': 'the king is trapped on its back rank by its own pawns.',
   'Mate in 3': 'every reply is forced, and the third move is checkmate.',
@@ -17,27 +17,8 @@ const LICHESS_MOTIF_NOTES: Record<string, string> = {
   Fork: 'one piece attacks two targets, and only one can be saved.',
 };
 
-const motifCounters: Record<string, number> = {};
-
-/** Community puzzles from Lichess (CC0), easiest first. */
-const FROM_LICHESS: TacticalPuzzle[] = LICHESS_PUZZLES.map(([id, motif, rating, fen, moves]) => {
-  const [setupMoveUci, ...solutionUci] = moves.split(' ');
-  motifCounters[motif] = (motifCounters[motif] ?? 0) + 1;
-  return {
-    id: `lichess-${id}`,
-    title: `${motif} #${motifCounters[motif]}`,
-    motif,
-    rating,
-    fen,
-    setupMoveUci,
-    solutionUci,
-    explanation: `${motif}: ${LICHESS_MOTIF_NOTES[motif]}`,
-  };
-});
-
 /**
- * Hand-picked puzzles, followed by the Lichess set.
- * 24 Verified Curated Offline Tactical Puzzles (Beginner ~820 to Master ~2150).
+ * Hand-picked puzzles. loadPuzzlePack() adds the large Lichess set behind them.
  * Every puzzle is verified by automated unit tests for 100% FIDE legality across
  * FEN, optional setupMoveUci, and every ply of solutionUci.
  */
@@ -258,8 +239,40 @@ export const CURATED_PUZZLES: TacticalPuzzle[] = [
     solutionUci: ['g5f7', 'h8g8', 'f7h6', 'g8h8', 'b3g8', 'a8g8', 'h6f7'],
     explanation: 'The complete 4-move Philidor Legacy: Nf7+ Kg8 Nh6++ (double check, f8 covered by Bb4!) Kh8 Qg8+! Rxg8 Nf7#.',
   },
-  ...FROM_LICHESS,
 ];
+
+let packLoad: Promise<void> | null = null;
+let packReady = false;
+export const isPuzzlePackReady = (): boolean => packReady;
+
+/** Fetches the community puzzles from Lichess (CC0), easiest first. Kept out of the first download. */
+export function loadPuzzlePack(): Promise<void> {
+  packLoad ??= import('./lichessPuzzles').then(
+    ({ LICHESS_PUZZLES }) => {
+      const counters: Record<string, number> = {};
+      for (const [id, motif, rating, fen, moves] of LICHESS_PUZZLES) {
+        const [setupMoveUci, ...solutionUci] = moves.split(' ');
+        counters[motif] = (counters[motif] ?? 0) + 1;
+        CURATED_PUZZLES.push({
+          id: `lichess-${id}`,
+          title: `${motif} #${counters[motif]}`,
+          motif,
+          rating,
+          fen,
+          setupMoveUci,
+          solutionUci,
+          explanation: `${motif}: ${LICHESS_MOTIF_NOTES[motif]}`,
+        });
+      }
+      packReady = true;
+    },
+    (error) => {
+      packLoad = null; // offline before the first full download: try again next time
+      throw error;
+    },
+  );
+  return packLoad;
+}
 
 export type PuzzleDifficulty = 'easy' | 'medium' | 'hard';
 
@@ -326,6 +339,18 @@ export function getPreviousDateKey(dateKey: string): string {
   return getLocalDateKey(dt);
 }
 
+/** The daily puzzle is for everyone, so it is never at the very easy or very hard end. */
+let dailyPool: { from: number; puzzles: TacticalPuzzle[] } | null = null;
+function getDailyPool(): TacticalPuzzle[] {
+  if (dailyPool?.from !== CURATED_PUZZLES.length) {
+    dailyPool = {
+      from: CURATED_PUZZLES.length,
+      puzzles: CURATED_PUZZLES.filter((p) => p.rating >= 900 && p.rating <= 1600),
+    };
+  }
+  return dailyPool.puzzles;
+}
+
 /**
  * Deterministically selects today's Daily Puzzle from the offline curated pack using local calendar date.
  */
@@ -335,9 +360,9 @@ export function getDailyPuzzleForDate(dateKey: string = getLocalDateKey()): Tact
   const dayNumber = Math.floor(Date.UTC(y, m - 1, d) / 86_400_000);
   // 211 is prime and does not divide the pack size, so every puzzle comes up once per cycle and
   // neighbouring days differ in difficulty
-  const size = CURATED_PUZZLES.length;
-  const index = (((dayNumber * 211) % size) + size) % size;
-  return CURATED_PUZZLES[index];
+  const pool = getDailyPool();
+  const size = pool.length;
+  return pool[(((dayNumber * 211) % size) + size) % size];
 }
 
 /**
@@ -499,6 +524,7 @@ export function recordPuzzleSolve(
   const bestStreak = Math.max(prev.bestStreak, nextStreak);
 
   return {
+    ...prev,
     currentStreak: nextStreak,
     bestStreak,
     lastSolvedDailyDate: todayKey,
@@ -517,24 +543,59 @@ export function getActiveStreak(stats: PuzzleStats, todayKey: string = getLocalD
   return 0;
 }
 
-/**
- * Picks the next unsolved practice puzzle (excluding currentId if possible).
- */
+export interface PracticeFilter {
+  /** Only this kind of puzzle. */
+  motif?: string;
+  /** Close to this strength, with some variety. */
+  rating?: number;
+}
+
+/** Picks the next unsolved practice puzzle, starting over once everything that fits is solved. */
 export function pickNextPracticePuzzle(
   solvedIds: string[],
   currentId?: string,
+  { motif, rating }: PracticeFilter = {},
 ): TacticalPuzzle {
-  const unsolved = CURATED_PUZZLES.filter(
-    (p) => !solvedIds.includes(p.id) && p.id !== currentId,
-  );
-  if (unsolved.length > 0) return unsolved[0];
-
-  const others = CURATED_PUZZLES.filter((p) => p.id !== currentId);
-  if (others.length > 0) {
-    const idx = currentId
-      ? (CURATED_PUZZLES.findIndex((p) => p.id === currentId) + 1) % CURATED_PUZZLES.length
-      : 0;
-    return CURATED_PUZZLES[idx];
+  const others = CURATED_PUZZLES.filter((p) => p.id !== currentId && (!motif || p.motif === motif));
+  const pool = others.length > 0 ? others : CURATED_PUZZLES;
+  const solved = new Set(solvedIds);
+  const unsolved = pool.filter((p) => !solved.has(p.id));
+  if (rating !== undefined) {
+    const near = [...(unsolved.length > 0 ? unsolved : pool)]
+      .sort((a, b) => Math.abs(a.rating - rating) - Math.abs(b.rating - rating))
+      .slice(0, 12);
+    return near[Math.floor(Math.random() * near.length)];
   }
-  return CURATED_PUZZLES[0];
+  if (unsolved.length > 0) return unsolved[0];
+  const after = pool.findIndex((p) => p.rating >= (CURATED_PUZZLES.find((c) => c.id === currentId)?.rating ?? 0));
+  return pool[Math.max(0, after)];
+}
+
+export interface ThemeProgress {
+  motif: string;
+  solved: number;
+  total: number;
+}
+
+/** The kinds of puzzle there are, with how many of each are solved. */
+export function getThemeProgress(solvedIds: string[]): ThemeProgress[] {
+  const solved = new Set(solvedIds);
+  const themes = new Map<string, ThemeProgress>();
+  for (const puzzle of CURATED_PUZZLES) {
+    if (!(puzzle.motif in LICHESS_MOTIF_NOTES)) continue;
+    const entry = themes.get(puzzle.motif) ?? { motif: puzzle.motif, solved: 0, total: 0 };
+    entry.total++;
+    if (solved.has(puzzle.id)) entry.solved++;
+    themes.set(puzzle.motif, entry);
+  }
+  return [...themes.values()];
+}
+
+export const START_PUZZLE_RATING = 900;
+
+/** Elo step after one puzzle. The first twenty move faster so the level is found quickly. */
+export function nextPuzzleRating(rating: number, played: number, puzzleRating: number, won: boolean): number {
+  const expected = 1 / (1 + 10 ** ((puzzleRating - rating) / 400));
+  const step = (played < 20 ? 48 : 20) * ((won ? 1 : 0) - expected);
+  return Math.max(300, Math.min(3000, Math.round(rating + step)));
 }

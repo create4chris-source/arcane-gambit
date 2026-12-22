@@ -5,6 +5,28 @@ export type GameMode = 'bot' | 'tower' | 'whatsapp_rivalry' | 'pass_and_play' | 
 
 export type ThemeId = 'gothic' | 'ice' | 'cardboard';
 
+/** 'theme' keeps the colours that belong to the chosen setting. */
+export type BoardColorId =
+  | 'theme'
+  | 'green'
+  | 'walnut'
+  | 'blue'
+  | 'sand'
+  | 'grey'
+  | 'purple'
+  | 'emerald'
+  | 'cherry'
+  | 'ocean'
+  | 'rose'
+  | 'marble'
+  | 'midnight'
+  | 'amber'
+  | 'mint'
+  | 'contrast';
+
+export type RushMode = 'three' | 'five' | 'survival';
+export type RushBests = Record<RushMode, number>;
+
 export type PieceFinishId =
   | 'theme_default'
   | 'weathered_marble'
@@ -135,7 +157,7 @@ export const CLASSIFICATION_META: Record<MoveClassification, ClassificationMeta>
   book: {
     id: 'book',
     label: 'Book',
-    symbol: '📖',
+    symbol: 'B',
     color: '#A88865',
     bgColor: '#A88865',
     textColor: '#171009',
@@ -327,7 +349,7 @@ export interface MatchSummary {
   grandPrixRank?: number | null;
   grandPrixWonTournament?: boolean;
   grandPrixTrophiesTotal?: number;
-  /** Rewind was used, so the result did not count towards Elo. */
+  /** Rewind or suggestions were used, so the result did not count towards Elo. */
   unrated?: boolean;
 }
 
@@ -369,6 +391,9 @@ export interface UserPreferences {
   instantPremoves: boolean;
   touchMoveIronman: boolean;
   guidedPlayMode: GuidedPlayMode;
+  boardColor: BoardColorId;
+  /** Shows the engine's move before you play. Only ever used against bots and on the free board. */
+  moveSuggestions: boolean;
   timeControl: TimeControlId;
   liveTimeControl: TimeControlId;
 }
@@ -387,6 +412,10 @@ export interface PuzzleStats {
   lastSolvedDailyDate: string | null; // Local YYYY-MM-DD
   solvedIds: string[];
   totalSolved: number;
+  rating: number;
+  /** Puzzles that moved the rating. */
+  rated: number;
+  rushBest: RushBests;
 }
 
 export interface TacticalPuzzle {
@@ -603,6 +632,8 @@ export interface PlayerProfile {
   grandPrixTrophies: number;
   /** Mistakes from the player's own games that they have since solved. */
   practicedMistakes: string[];
+  /** Most squares found in one round of board vision. */
+  visionBest: number;
 }
 
 export interface WorkerBestMoveRequest {

@@ -19,6 +19,9 @@ import { normalizeRivals, sanitizePlayerName } from '../chess/rivalry';
 import { normalizeDojoProgress } from '../chess/dojo';
 import { normalizeGrimoireProgress } from '../chess/grimoire';
 import { normalizeGrandPrixState } from '../chess/grandPrix';
+import { START_PUZZLE_RATING } from '../chess/puzzles';
+import { EMPTY_RUSH_BESTS } from '../chess/rush';
+import { isBoardColorId } from './themes';
 
 const DB_NAME = 'arcane_gambit_offline_db';
 const DB_VERSION = 1;
@@ -37,6 +40,8 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   instantPremoves: true,
   touchMoveIronman: false,
   guidedPlayMode: 'off',
+  boardColor: 'theme',
+  moveSuggestions: false,
   timeControl: 'none',
   liveTimeControl: '10+0',
 };
@@ -47,6 +52,9 @@ export const DEFAULT_PUZZLE_STATS: PuzzleStats = {
   lastSolvedDailyDate: null,
   solvedIds: [],
   totalSolved: 0,
+  rating: START_PUZZLE_RATING,
+  rated: 0,
+  rushBest: EMPTY_RUSH_BESTS,
 };
 
 export const DEFAULT_PROFILE: PlayerProfile = {
@@ -69,6 +77,7 @@ export const DEFAULT_PROFILE: PlayerProfile = {
   grandPrix: null,
   grandPrixTrophies: 0,
   practicedMistakes: [],
+  visionBest: 0,
 };
 
 let dbPromise: Promise<IDBDatabase | null> | null = null;
@@ -260,6 +269,7 @@ export async function loadProfile(): Promise<PlayerProfile> {
       ...(stored.preferences ?? {}),
       pieceFinish: safeFinish,
       guidedPlayMode: safeGuidedPlayMode,
+      boardColor: isBoardColorId(stored.preferences?.boardColor) ? stored.preferences.boardColor : 'theme',
     },
     puzzleStats: {
       ...DEFAULT_PUZZLE_STATS,
@@ -267,6 +277,7 @@ export async function loadProfile(): Promise<PlayerProfile> {
       solvedIds: Array.isArray(stored.puzzleStats?.solvedIds)
         ? stored.puzzleStats.solvedIds
         : [],
+      rushBest: { ...EMPTY_RUSH_BESTS, ...(stored.puzzleStats?.rushBest ?? {}) },
     },
     towerProgress: normalizedTower,
     rivals: normalizeRivals(stored.rivals),

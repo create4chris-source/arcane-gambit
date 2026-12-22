@@ -570,14 +570,25 @@
   animation: move-callout var(--callout-ms) linear var(--verdict-delay) both;
 }
 
-/* Checkmate cinematic. Impact lands at about 1.8s, matching the slowed mating move. */
+/* Checkmate finale. The strike lands at --mate-hit, matching the slowed mating move. */
+.mate-cinematic {
+  --mate-hit: 1.8s;
+  --mate-ink: #f6d365;
+  --mate-glow: rgba(246, 211, 101, 0.55);
+  --mate-flash: #fff3c4;
+}
+.mate-cinematic[data-tone='loss'] {
+  --mate-ink: #f0605a;
+  --mate-glow: rgba(202, 52, 49, 0.6);
+  --mate-flash: #ffb3a8;
+}
 @keyframes mate-fade {
   0%,
   100% {
     opacity: 0;
   }
   18%,
-  88% {
+  92% {
     opacity: 1;
   }
 }
@@ -587,57 +598,196 @@
     transform: translateY(var(--bar-off, -100%));
   }
   14%,
-  90% {
+  93% {
     transform: none;
+  }
+}
+@keyframes mate-heartbeat {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.75;
   }
 }
 @keyframes mate-flash {
   0% {
     opacity: 0;
   }
-  12% {
-    opacity: 0.32;
+  10% {
+    opacity: 0.85;
   }
   100% {
     opacity: 0;
   }
 }
-@keyframes mate-title {
+@keyframes mate-rays {
   0% {
     opacity: 0;
-    letter-spacing: 0.5em;
-    transform: scale(1.25);
+    transform: translate(-50%, -50%) scale(0.2) rotate(0);
   }
-  28%,
-  86% {
-    opacity: 1;
-    letter-spacing: 0.08em;
-    transform: none;
+  18% {
+    opacity: 0.5;
   }
   100% {
     opacity: 0;
-    letter-spacing: 0.08em;
+    transform: translate(-50%, -50%) scale(1.5) rotate(50deg);
+  }
+}
+@keyframes mate-letter {
+  0% {
+    opacity: 0;
+    transform: translateY(-0.5em) scale(3.2);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(0.9);
+  }
+  75% {
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes mate-thud {
+  0%,
+  100% {
+    transform: none;
+  }
+  25% {
+    transform: translateY(5px);
+  }
+  60% {
+    transform: translateY(-2px);
+  }
+}
+@keyframes mate-line {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes mate-sub {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
   }
 }
 .mate-vignette {
-  background: radial-gradient(circle at 50% 50%, transparent 42%, rgba(4, 5, 10, 0.78) 100%);
-  animation: mate-fade 5.6s ease both;
+  background: radial-gradient(circle at 50% 46%, transparent 36%, rgba(4, 5, 10, 0.86) 100%);
+  animation: mate-fade 6.6s ease both;
+}
+.mate-heartbeat {
+  opacity: 0;
+  box-shadow: inset 0 0 90px 24px var(--mate-glow);
+  animation: mate-heartbeat 0.58s ease-out 0.35s 2 both;
 }
 .mate-bar {
-  animation: mate-bar 5.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: mate-bar 6.6s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .mate-bar-bottom {
   --bar-off: 100%;
 }
 .mate-flash {
   opacity: 0;
-  animation: mate-flash 520ms ease-out 1.8s both;
+  background: var(--mate-flash);
+  animation: mate-flash 620ms ease-out var(--mate-hit) both;
+}
+.mate-rays {
+  opacity: 0;
+  width: 150vmax;
+  height: 150vmax;
+  background: repeating-conic-gradient(var(--mate-glow) 0 5deg, transparent 5deg 18deg);
+  mask-image: radial-gradient(circle, #000 5%, transparent 58%);
+  animation: mate-rays 3.4s ease-out var(--mate-hit) both;
 }
 .mate-title {
-  padding: 1.1rem 0;
-  background: linear-gradient(transparent, rgba(6, 7, 12, 0.88) 24%, rgba(6, 7, 12, 0.88) 76%, transparent);
-  text-shadow: 0 4px 22px rgba(0, 0, 0, 0.95);
-  animation: mate-title 3.1s cubic-bezier(0.16, 1, 0.3, 1) 2.4s both;
+  padding: 1.4rem 0 1.2rem;
+  background: linear-gradient(transparent, rgba(6, 7, 12, 0.86) 28%, rgba(6, 7, 12, 0.86) 74%, transparent);
+  animation: mate-fade 3.7s ease calc(var(--mate-hit) + 1.05s) both;
+}
+.mate-word {
+  color: var(--mate-ink);
+  font-size: clamp(36px, 11.5vw, 84px);
+  letter-spacing: 0.03em;
+  text-shadow:
+    0 2px 0 rgba(0, 0, 0, 0.6),
+    0 0 28px var(--mate-glow);
+  animation: mate-thud 0.12s linear calc(var(--mate-hit) + 1.35s) 6;
+}
+.mate-letter {
+  display: inline-block;
+  animation: mate-letter 0.36s cubic-bezier(0.2, 0.9, 0.3, 1) calc(var(--mate-hit) + 1.2s + var(--i) * 75ms) both;
+}
+.mate-line {
+  margin: 0.7rem 0 0.6rem;
+  height: 2px;
+  width: min(64%, 420px);
+  background: linear-gradient(90deg, transparent, var(--mate-ink), transparent);
+  animation: mate-line 0.5s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--mate-hit) + 2.15s) both;
+}
+.mate-sub {
+  display: flex;
+  gap: 0.6rem;
+  animation: mate-sub 0.45s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--mate-hit) + 2.35s) both;
+}
+.mate-sub b {
+  color: var(--mate-ink);
+}
+.mate-skip {
+  animation: mate-fade 6.6s ease both;
+}
+
+/* Emblem for a strong move: a medal that flips in, with a light passing over it */
+@keyframes grade-medal {
+  0% {
+    transform: scale(0) rotateY(-540deg);
+  }
+  60% {
+    transform: scale(1.18) rotateY(20deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes grade-shine {
+  from {
+    transform: translateX(-160%) skewX(-20deg);
+  }
+  to {
+    transform: translateX(260%) skewX(-20deg);
+  }
+}
+@keyframes grade-edge {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+}
+.grade-medal {
+  background: radial-gradient(circle at 32% 26%, #fff8, transparent 46%), var(--grade);
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 255, 255, 0.45),
+    0 0 22px var(--grade);
+  animation: grade-medal 0.72s cubic-bezier(0.2, 0.9, 0.3, 1) calc(var(--verdict-delay) + 60ms) both;
+}
+.grade-shine::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  animation: grade-shine 0.9s ease-in-out calc(var(--verdict-delay) + 0.5s) both;
+}
+.grade-edge {
+  opacity: 0;
+  box-shadow: inset 0 0 70px 10px color-mix(in srgb, var(--grade) 60%, transparent);
+  animation: grade-edge 1.6s ease-out var(--verdict-delay) both;
 }
 
 /* ==========================================================================
@@ -685,12 +835,18 @@
   }
 
   .move-callout,
-  .mate-title {
+  .grade-medal,
+  .mate-title,
+  .mate-title * {
     animation: none !important;
   }
 
   .mate-bar,
   .mate-flash,
+  .mate-rays,
+  .mate-heartbeat,
+  .grade-edge,
+  .grade-shine::after,
   .badge-shimmer-sweep {
     display: none !important;
   }
@@ -715,4 +871,63 @@
   transform-origin: 50% 40%;
   mask-image: linear-gradient(to bottom, transparent, #000 45%);
   opacity: 0.55;
+}
+
+/* Home screens */
+.home-page {
+  animation: home-page-in 200ms var(--ease-out-quint);
+}
+@keyframes home-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.bot-arrive {
+  transform-origin: 50% 100%;
+  animation: bot-arrive 320ms var(--ease-out-expo);
+}
+@keyframes bot-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.96);
+  }
+}
+.vision-flash {
+  opacity: 0;
+  animation: vision-flash 420ms ease-out;
+}
+@keyframes vision-flash {
+  from {
+    opacity: 0.85;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-page,
+  .bot-arrive {
+    animation: none;
+  }
+}
+.rush-score {
+  animation: rush-score 260ms var(--ease-out-quint);
+}
+@keyframes rush-score {
+  from {
+    transform: scale(1.28);
+  }
+}
+.rush-total {
+  animation: rush-total 520ms var(--ease-out-expo) 120ms backwards;
+}
+@keyframes rush-total {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rush-score,
+  .rush-total {
+    animation: none;
+  }
 }

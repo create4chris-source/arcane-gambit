@@ -1,5 +1,6 @@
-import { useCallback, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
+import { useCallback, useRef, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
 import { Chess, type Color, type Square } from 'chess.js';
+import { getCustomStart } from '../chess/startPositions';
 import type { ClockTimes, TimeControlId } from '../chess/clock';
 import type { DnaTargetAction } from '../chess/dna';
 import { CURATED_PUZZLES, pickNextPracticePuzzle } from '../chess/puzzles';
@@ -43,7 +44,7 @@ export interface UseModeLaunchersParams {
   savedGame: SavedGameState | null;
   moves: EvaluatedMove[];
   reviewSummary: MatchSummary | null;
-  dailyPuzzleId: string;
+  dailyPuzzleId: string | null;
   setProfile: Dispatch<SetStateAction<PlayerProfile>>;
   setMode: Dispatch<SetStateAction<GameMode>>;
   setBotId: Dispatch<SetStateAction<string>>;
@@ -156,6 +157,8 @@ export function useModeLaunchers({
   resetClock,
   clockForSave,
 }: UseModeLaunchersParams) {
+  const launchGameRef = useRef<(mode: GameMode, botId: string, color: Color, startFen?: string | null) => void>(() => {});
+
   // Start a fresh match
   const handleStartNewMatch = useCallback(() => {
     if (mode === 'tower') {
@@ -170,100 +173,51 @@ export function useModeLaunchers({
     if (document.activeElement instanceof HTMLElement) {
       document.activeElement.blur();
     }
-    if (mode === 'pass_and_play') {
-      const cleanMe = sanitizePlayerName(playerName, profile.displayName || 'You');
-      const cleanFriend = sanitizePlayerName(friendName, 'Black Player');
-      setRivalryWhiteName(cleanMe);
-      setRivalryBlackName(cleanFriend);
-      if (friendName.trim()) {
-        setProfile((prev) => {
-          const { rivals } = upsertRivalProfile(prev.rivals, cleanFriend);
-          const next: PlayerProfile = { ...prev, displayName: cleanMe, rivals };
-          saveProfile(next).catch(() => {});
-          return next;
-        });
-      }
-    }
-    gameSessionIdRef.current++;
-    const fresh = new Chess();
-    chessRef.current = fresh;
-    setTowerClockMs(null);
-    resetClock(mode === 'analysis' ? 'none' : profile.preferences.timeControl);
-    setFen(fresh.fen());
-    setMoves([]);
-    setOpeningName('');
-    setEvalCp(15);
-    setMateIn(null);
-    setSelectedSquare(null);
-    onClearCompetitiveState();
-    onRestoreIronman(profile.preferences.touchMoveIronman);
-    setLastMoveVisual(null);
-    setPendingPromotion(null);
-    setIsBotThinking(false);
-    setIsEvaluating(false);
-    setCoachExpanded(false);
-    setShowBestMoveArrow(false);
-    setReviewSummary(null);
-    setOrientation(mode === 'bot' ? playerColor : 'w');
-    setScreen('playing');
-    clearActiveGame().catch(() => {});
-    setSavedGame(null);
-
-    // If playing vs Bot as Black, Bot makes the opening move immediately
-    if (mode === 'bot' && playerColor === 'b') {
-      const sid = gameSessionIdRef.current;
-      setTimeout(() => triggerBotTurn(sid, []), 320);
-    }
+    launchGameRef.current(mode, botId, playerColor, getCustomStart(moves));
   }, [
-    chessRef,
+    moves,
+    botId,
     friendName,
-    gameSessionIdRef,
     handleStartTowerFloor,
     handleStartWhatsAppRivalry,
     mode,
     playerColor,
     playerName,
     profile.displayName,
-    profile.preferences.touchMoveIronman,
-    onClearCompetitiveState,
-    onRestoreIronman,
-    setCoachExpanded,
-    setEvalCp,
-    setFen,
-    setIsBotThinking,
-    setIsEvaluating,
-    setLastMoveVisual,
-    setMateIn,
-    setMoves,
-    setOpeningName,
-    setOrientation,
-    setPendingPromotion,
     setProfile,
-    setReviewSummary,
     setRivalryBlackName,
     setRivalryWhiteName,
-    setSavedGame,
-    setScreen,
-    setSelectedSquare,
-    setShowBestMoveArrow,
-    setTowerClockMs,
     towerFloor,
     towerTrialEnabled,
-    triggerBotTurn,
-    resetClock,
-    profile.preferences.timeControl,
   ]);
 
-  // Switch Game Mode / Bot Tier / Color directly from the in-game Modes Bottom Sheet
+  // Start a game in any mode, optionally from another position than the usual one
+  const namePassAndPlay = useCallback(() => {
+    const cleanMe = sanitizePlayerName(playerName, profile.displayName || 'You');
+    const cleanFriend = sanitizePlayerName(friendName, 'Black Player');
+    setRivalryWhiteName(cleanMe);
+    setRivalryBlackName(cleanFriend);
+    if (friendName.trim()) {
+      setProfile((prev) => {
+        const { rivals } = upsertRivalProfile(prev.rivals, cleanFriend);
+        const next: PlayerProfile = { ...prev, displayName: cleanMe, rivals };
+        saveProfile(next).catch(() => {});
+        return next;
+      });
+    }
+  }, [friendName, playerName, profile.displayName, setProfile, setRivalryBlackName, setRivalryWhiteName]);
+
   const handleSwitchGameMode = useCallback(
-    (nextMode: GameMode, nextBotId: string, nextColor: Color) => {
+    (nextMode: GameMode, nextBotId: string, nextColor: Color, startFen: string | null = null) => {
       audioEngine.playUiClick();
       if (document.activeElement instanceof HTMLElement) {
         document.activeElement.blur();
       }
+      if (nextMode === 'pass_and_play') namePassAndPlay();
       gameSessionIdRef.current++;
-      const fresh = new Chess();
+      const fresh = startFen ? new Chess(startFen) : new Chess();
       chessRef.current = fresh;
+      rewindUsedRef.current = Boolean(startFen); // only normal games are rated
       setMode(nextMode);
       setBotId(nextBotId);
       setPlayerColor(nextColor);
@@ -284,12 +238,12 @@ export function useModeLaunchers({
       setCoachExpanded(false);
       setShowBestMoveArrow(false);
       setReviewSummary(null);
-      setOrientation(nextMode === 'bot' ? nextColor : 'w');
+      setOrientation(nextMode === 'bot' ? nextColor : fresh.turn());
       setScreen('playing');
       clearActiveGame().catch(() => {});
       setSavedGame(null);
 
-      if (nextMode === 'bot' && nextColor === 'b') {
+      if (nextMode === 'bot' && fresh.turn() !== nextColor) {
         const sid = gameSessionIdRef.current;
         setTimeout(
           () =>
@@ -303,6 +257,7 @@ export function useModeLaunchers({
       }
     },
     [
+      namePassAndPlay,
       chessRef,
       gameSessionIdRef,
       setBotId,
@@ -333,6 +288,8 @@ export function useModeLaunchers({
       profile.preferences.timeControl,
     ],
   );
+
+  launchGameRef.current = handleSwitchGameMode;
 
   // Jump directly into a targeted practice match or curated tactical puzzle from Wizard's DNA
   const handleLaunchDnaTarget = useCallback(
@@ -501,7 +458,7 @@ export function useModeLaunchers({
     }
 
     const remaining = moves.slice(0, Math.max(0, moves.length - pliesToUndo));
-    const rebuilt = new Chess();
+    const rebuilt = new Chess(getCustomStart(moves) ?? undefined);
     for (const m of remaining) {
       try {
         rebuilt.move({ from: m.from, to: m.to, promotion: m.promotion });
@@ -537,7 +494,6 @@ export function useModeLaunchers({
         b: rivalryBlackName,
         t: profile.preferences.theme,
         ts: Date.now(),
-        lc: last?.classification,
       });
     }
 

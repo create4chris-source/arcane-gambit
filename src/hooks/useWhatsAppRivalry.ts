@@ -338,7 +338,7 @@ export function useWhatsAppRivalry({
           promotion: applied.promotion,
           fenBefore,
           fenAfter,
-          classification: isLast && payload.lc ? payload.lc : 'good',
+          classification: 'good',
           evalBeforeCp: 15,
           evalAfterCp: 15,
           mateIn: null,
@@ -447,12 +447,11 @@ export function useWhatsAppRivalry({
           defeatedKingSquare: lastEvalMove.isCheckmate
             ? findKingSquareOnBoard(fullChess, fullChess.turn())
             : null,
-          classification: payload.lc,
           nonce: ++moveNonceRef.current,
         };
         setLastMoveVisual(baseReplayVisual);
 
-        // Stage 3: Evaluate opponent's move in Web Worker for live classification popup (!!, !, ?, ??) & Coach explanation
+        // Stage 3: grade the move quietly for the review after the game. Nothing is shown before that.
         setIsEvaluating(true);
         let finalMoves = rebuiltMoves;
         try {
@@ -483,16 +482,8 @@ export function useWhatsAppRivalry({
           if (evalRes.openingName) setOpeningName(evalRes.openingName);
           setEvalCp(evalRes.evalAfterCp);
           setMateIn(evalRes.mateIn);
-
-          audioEngine.playGrade(evalRes.classification);
-
-          setLastMoveVisual({
-            ...baseReplayVisual,
-            classification: evalRes.classification,
-            nonce: ++moveNonceRef.current,
-          });
         } catch {
-          // Keep encoded classification if worker unavailable
+          // The review grades it later
         } finally {
           if (gameSessionIdRef.current === sessionId) {
             setIsEvaluating(false);
@@ -561,7 +552,6 @@ export function useWhatsAppRivalry({
 
   const whatsAppShareUrl = useMemo(() => {
     if (mode !== 'whatsapp_rivalry') return '';
-    const last = moves[moves.length - 1];
     const payload: WhatsAppMatchPayload = {
       v: 1,
       id: rivalryMatchId,
@@ -570,7 +560,6 @@ export function useWhatsAppRivalry({
       b: rivalryBlackName,
       t: profile.preferences.theme,
       ts: rivalryLastMoveTs,
-      lc: last?.classification,
     };
     const baseHref =
       typeof window !== 'undefined' ? window.location.href : 'https://arcanegambit.app/';

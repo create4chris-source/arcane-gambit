@@ -5,8 +5,10 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
 import {
   CLASSIFICATION_META,
+  type BoardColorId,
   type DojoCoachGuide,
   type LastMoveVisual,
+  type MoveClassification,
   type PieceFinishId,
   type TacticalMotif,
   type ThemeId,
@@ -16,7 +18,7 @@ import {
   deriveCastlingRookSquares,
   deriveEnPassantCapturedSquare,
 } from '../chess/specialMoves';
-import { THEMES } from '../services/themes';
+import { getBoardColor, THEMES } from '../services/themes';
 import {
   createFogMistTexture,
   createPieceFinishBundle,
@@ -80,6 +82,7 @@ export interface ChessScene3DProps {
   fen: string;
   orientation: Color;
   themeId: ThemeId;
+  boardColor?: BoardColorId;
   pieceFinish?: PieceFinishId;
   fogOfWarEnabled?: boolean;
   fogViewerColor?: Color;
@@ -222,6 +225,13 @@ interface PromoDissolveEffect {
   z: number;
 }
 
+const GRADE_LIFT: Partial<Record<MoveClassification, { duration: number; height: number; turns: number }>> = {
+  brilliant: { duration: 1.3, height: 1.15, turns: 2 },
+  great: { duration: 0.95, height: 0.7, turns: 1 },
+  best: { duration: 0.75, height: 0.42, turns: 1 },
+  excellent: { duration: 0.65, height: 0.3, turns: 0 },
+};
+
 type CinematicCamPhase = 'idle' | 'mate_approach' | 'zoom_in' | 'hold' | 'checkmate_orbit' | 'return';
 
 export const ChessScene3D: React.FC<ChessScene3DProps> = ({
@@ -248,6 +258,7 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
   voiceAmbiguousSquares = [],
   voiceConfirmSquare = null,
   guidedAuraSquare = null,
+  boardColor = 'theme',
   isTitleMode,
   resetCameraNonce,
   onSquareClick,
@@ -269,6 +280,7 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
     fen,
     orientation,
     themeId,
+    boardColor,
     pieceFinish,
     fogOfWarEnabled,
     fogViewerColor,
@@ -295,6 +307,7 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
     fen,
     orientation,
     themeId,
+    boardColor,
     pieceFinish,
     fogOfWarEnabled,
     fogViewerColor,
@@ -1589,6 +1602,9 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
     let cameraTrauma = 0;
     let hitStopRemaining = 0;
     let checkmateSlowMoRemaining = 0;
+    /** Aftershocks that keep the checkmate going while the army falls. */
+    let mateBursts: { at: number; sq: Square }[] = [];
+    let mateClock = 0;
     let mateApproach = false;
     let userOrbited = false;
     let checkmateMoodTarget = 0;
@@ -1787,6 +1803,8 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
       duration: number;
       slide: number;
       vanish: boolean;
+      /** The king: his fall shakes the camera. */
+      heavy: boolean;
       landed: boolean;
     }
     const fallingPieces: FallingPiece[] = [];
@@ -1800,6 +1818,7 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
       duration: number,
       slide: number,
       vanish: boolean,
+      delay = 0,
     ) {
       standingVictims.delete(group);
       fallingPieces.push({
@@ -1808,10 +1827,11 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
         baseZ: group.position.z,
         dirX,
         dirZ,
-        life: 0,
+        life: -delay,
         duration,
         slide,
         vanish,
+        heavy: !vanish && delay === 0,
         landed: false,
       });
       ensureLoopRunning();
@@ -1828,6 +1848,7 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
       for (let i = fallingPieces.length - 1; i >= 0; i--) {
         const item = fallingPieces[i];
         item.life += dt;
+        if (item.life < 0) continue;
         const u = Math.min(1, item.life / item.duration);
         // Accelerate into the board, then one small bounce
         const tip = u < 0.78 ? Math.pow(u / 0.78, 2.4) : 1 - Math.sin(((u - 0.78) / 0.22) * Math.PI) * 0.07;
@@ -1844,7 +1865,7 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
           const tx = item.group.position.x + item.dirX * 0.7;
           const tz = item.group.position.z + item.dirZ * 0.7;
           spawnParticles(tx, 0.08, tz, 0xb8a88c, item.vanish ? 6 : 16, 1.5, 1.0, 0, 0, 0, 0.5, 5, 0.5);
-          if (!item.vanish) cameraTrauma = Math.max(cameraTrauma, 0.45);
+          if (!item.vanish) cameraTrauma = Math.max(cameraTrauma, item.heavy ? 0.45 : 0.16);
         }
         if (item.vanish && u > 0.7) item.group.scale.setScalar(Math.max(0.01, 1 - (u - 0.7) / 0.3));
         if (u >= 1) {
@@ -1896,6 +1917,8 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
 
     /** Live verdict on the move, played on the board itself the moment the grade is known. */
     let queuedGrade: LastMoveVisual | null = null;
+    /** The piece that earned a strong grade rises and turns above its square. */
+    let gradeLift: { group: THREE.Group; life: number; duration: number; height: number; turns: number } | null = null;
     function triggerGradeEffect(mv: LastMoveVisual) {
       if (!mv.classification || mv.isCheckmate) return;
       // Let the piece arrive first
@@ -1905,6 +1928,12 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
       }
       queuedGrade = null;
       const { x, z } = squareToWorld(mv.to, _vec3A, 0);
+      const mover = pieceMeshes.get(mv.to);
+      const lift = GRADE_LIFT[mv.classification];
+      if (mover && lift && !prefersReducedMotion) {
+        gradeLift = { group: mover, life: 0, ...lift };
+        ensureLoopRunning();
+      }
       switch (mv.classification) {
         case 'brilliant':
           triggerEnergyBeam(mv.to, 0x1bada6, 0xe6fffc, 0xf6d365, 0.95);
@@ -1918,12 +1947,12 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
           spawnParticles(x, 0.35, z, 0x8cc4f2, 22, 2.4, 2.8, 0, 0, 0, 0.6, 3.4, 0.85);
           break;
         case 'best':
-          triggerShockwave(mv.to, 0x96bc4b, 1.9, 0.52, 0xe4f7b8);
-          spawnParticles(x, 0.3, z, 0xb6dc6a, 14, 1.7, 2.1, 0, 0, 0, 0.5, 3.2, 0.7);
+          triggerShockwave(mv.to, 0x96bc4b, 2.4, 0.62, 0xe4f7b8);
+          spawnParticles(x, 0.3, z, 0xf6d365, 22, 2.0, 2.8, 0, 0, 0, 0.55, 3.0, 0.9);
           break;
         case 'excellent':
-          triggerShockwave(mv.to, 0x7fa33d, 1.5, 0.46, 0xcfe39a);
-          spawnParticles(x, 0.3, z, 0x9cc455, 6, 1.2, 1.7, 0, 0, 0, 0.42, 3.2, 0.55);
+          triggerShockwave(mv.to, 0x9ccc4a, 2.4, 0.62, 0xe6f7bd);
+          spawnParticles(x, 0.3, z, 0xb4e05c, 20, 1.6, 3.0, 0, 0, 0, 0.55, 3.0, 0.9);
           break;
         case 'good':
           triggerShockwave(mv.to, 0x96af8b, 1.1, 0.42, 0xc8d6c0);
@@ -2165,7 +2194,7 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
 
       mateApproach = false;
       // 0.35x time dilation while the king falls
-      checkmateSlowMoRemaining = 2.1;
+      checkmateSlowMoRemaining = 1.5;
       hitStopRemaining = 0;
 
       // Golden-crimson shockwave ring expanding from the winning piece
@@ -2179,6 +2208,22 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
         const away = Math.hypot(b.x - a.x, b.z - a.z) || 1;
         knockOver(king, (b.x - a.x) / away, (b.z - a.z) / away, 0.85, 0.12, false);
       }
+      // The rest of the beaten army goes down behind its king, nearest first, like dominoes
+      const { x: kx, z: kz } = squareToWorld(kingSq, _vec3A, 0);
+      const loser = king?.userData.pieceColor;
+      pieceMeshes.forEach((mesh, sq) => {
+        if (sq === kingSq || mesh.userData.pieceColor !== loser || !mesh.visible) return;
+        const outX = mesh.position.x - kx;
+        const outZ = mesh.position.z - kz;
+        const distance = Math.hypot(outX, outZ) || 1;
+        knockOver(mesh, outX / distance, outZ / distance, 0.62, 0.1, false, 0.55 + distance * 0.13);
+      });
+      mateBursts = [
+        { at: 0.55, sq: kingSq },
+        { at: 1.15, sq: matingSq },
+        { at: 1.7, sq: kingSq },
+      ];
+      mateClock = 0;
       cameraTrauma = 0.95;
 
       // Camera glide closer + subtle orbital sweep around the mated King
@@ -2338,11 +2383,16 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
 
     function applyTheme(id: ThemeId) {
       const t = THEMES[id];
+      const squares = getBoardColor(stateRef.current.boardColor);
       scene.background = new THREE.Color(t.bg3dHex);
       scene.fog = new THREE.FogExp2(t.fogHex, 0.032);
 
       if (currentTextures) currentTextures.dispose();
-      currentTextures = createThemeTextures(id, renderer.capabilities.getMaxAnisotropy());
+      currentTextures = createThemeTextures(
+        id,
+        renderer.capabilities.getMaxAnisotropy(),
+        squares,
+      );
 
       lightTileMat.map = currentTextures.lightTileMap;
       lightTileMat.bumpMap = currentTextures.stoneBumpMap;
@@ -2362,7 +2412,7 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
       contactShadowMat.map = currentTextures.contactShadowMap;
       contactShadowMat.needsUpdate = true;
 
-      frameMat.color.setHex(t.frameHex);
+      frameMat.color.set(squares ? squares.frame : t.frameHex);
       trimMat.color.setHex(t.trimHex);
       trimMat.roughness = id === 'cardboard' ? 0.72 : 0.25;
       trimMat.metalness = id === 'cardboard' ? 0.08 : 0.84;
@@ -2534,6 +2584,8 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
       trailMesh.visible = false;
       mateApproach = false;
       queuedGrade = null;
+      gradeLift = null;
+      mateBursts = [];
       // A new game may end with the same mate as the last one; let it play again
       if (chess.moveNumber() === 1 && chess.turn() === 'w') lastCheckmateKey = '';
 
@@ -3553,6 +3605,35 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
 
       if (stepFallingPieces(simDt)) keepAnimating = true;
 
+      if (mateBursts.length > 0) {
+        mateClock += simDt;
+        keepAnimating = true;
+        if (mateClock >= mateBursts[0].at) {
+          const { sq } = mateBursts.shift()!;
+          const { x, z } = squareToWorld(sq, _vec3A, 0);
+          const winner = mateBursts.length === 1;
+          triggerShockwave(sq, winner ? 0xffd75e : 0xe0432e, winner ? 5.2 : 6.4, 1.1, 0xffe9a8);
+          spawnParticles(x, 0.3, z, winner ? 0xffd75e : 0xff7a3c, 26, 3.4, 4.2, 0, 0, 0, 0.7, 2.4, 1.6);
+          if (winner) triggerEnergyBeam(sq, 0xd4af37, 0xfff5cf, 0xf6d365, 1.1);
+          cameraTrauma = Math.max(cameraTrauma, 0.5);
+        }
+      }
+
+      if (gradeLift) {
+        gradeLift.life += simDt;
+        const u = Math.min(1, gradeLift.life / gradeLift.duration);
+        const { group, height, turns } = gradeLift;
+        group.position.y = Math.sin(u * Math.PI) * height;
+        group.rotation.y = (1 - Math.pow(1 - u, 3)) * Math.PI * 2 * turns;
+        if (u >= 1) {
+          group.position.y = 0;
+          group.rotation.y = 0;
+          gradeLift = null;
+        } else {
+          keepAnimating = true;
+        }
+      }
+
       if (trailMesh.visible && trail.fading) {
         trailMat.opacity -= simDt * 2.6;
         if (trailMat.opacity <= 0) trailMesh.visible = false;
@@ -3783,16 +3864,18 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
       if (cinematicPhase !== 'idle') {
         if (cinematicPhase === 'checkmate_orbit') {
           cinematicOrbitElapsed += rawDt;
+          // Close on the king first, then up and back to watch the rest of the army fall
+          const reveal = Math.min(1, Math.max(0, (cinematicOrbitElapsed - 1.1) / 1.6));
           const angle = cinematicOrbitBaseAngle + cinematicOrbitElapsed * 0.24;
           _camZoomPos.set(
-            _camZoomTarget.x + Math.sin(angle) * cinematicOrbitRadius,
-            cinematicOrbitY,
-            _camZoomTarget.z + Math.cos(angle) * cinematicOrbitRadius,
+            _camZoomTarget.x + Math.sin(angle) * cinematicOrbitRadius * (1 + reveal * 0.55),
+            cinematicOrbitY * (1 + reveal * 0.75),
+            _camZoomTarget.z + Math.cos(angle) * cinematicOrbitRadius * (1 + reveal * 0.55),
           );
           const dampAlpha = 1 - Math.exp(-3.4 * rawDt);
           camera.position.lerp(_camZoomPos, dampAlpha);
           controls.target.lerp(_camZoomTarget, dampAlpha);
-          if (cinematicOrbitElapsed >= 3.6) {
+          if (cinematicOrbitElapsed >= 4.4) {
             cinematicPhase = 'return';
           }
           keepAnimating = true;
@@ -4080,7 +4163,7 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
   // Reactive sync effects (never tear down WebGL!)
   useEffect(() => {
     controllerRef.current?.applyTheme(themeId);
-  }, [themeId]);
+  }, [themeId, boardColor]);
 
   useEffect(() => {
     controllerRef.current?.applyPieceFinish(pieceFinish);

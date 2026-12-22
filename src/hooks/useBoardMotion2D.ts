@@ -168,20 +168,30 @@ function gradeEffect(layer: HTMLElement, board: HTMLElement, grade: MoveClassifi
   const color = CLASSIFICATION_META[grade].color;
   switch (grade) {
     case 'brilliant':
-      ring(layer, sq, o, '#38E8DA', 4.4, 900);
-      ring(layer, sq, o, '#F6D365', 3, 800, 130);
-      shards(layer, sq, o, ['#38E8DA', '#F6D365', '#E6FFFC'], 26, 110, 1000);
+      hoist(board, sq, 1.5, 360, 1250);
+      beam(layer, sq, o, '#38E8DA', 1150);
+      sweep(layer, 'rgba(56,232,218,0.34)', 900);
+      ring(layer, sq, o, '#38E8DA', 5.2, 1000, 420);
+      ring(layer, sq, o, '#F6D365', 3.6, 900, 560);
+      ring(layer, sq, o, '#E6FFFC', 2.2, 800, 700);
+      stars(layer, sq, o, ['#38E8DA', '#F6D365', '#E6FFFC'], 22, 135, 1300, 420);
       break;
     case 'great':
-      ring(layer, sq, o, '#8CC4F2', 3, 700);
-      shards(layer, sq, o, ['#8CC4F2', '#FFFFFF'], 14, 70, 780);
+      hoist(board, sq, 1.32, 0, 850);
+      beam(layer, sq, o, '#8CC4F2', 800);
+      ring(layer, sq, o, '#8CC4F2', 3.6, 800, 260);
+      ring(layer, sq, o, '#FFFFFF', 2.2, 700, 380);
+      stars(layer, sq, o, ['#8CC4F2', '#FFFFFF'], 14, 90, 950, 260);
       break;
     case 'best':
-      ring(layer, sq, o, color, 2.2, 560);
-      shards(layer, sq, o, ['#B6DC6A', '#E4F7B8'], 9, 48, 620);
+      hoist(board, sq, 1.24, 0, 640);
+      ring(layer, sq, o, color, 2.8, 640, 160);
+      stars(layer, sq, o, ['#F6D365', '#B6DC6A', '#E4F7B8'], 12, 66, 800, 160);
       break;
     case 'excellent':
-      ring(layer, sq, o, color, 1.8, 480);
+      hoist(board, sq, 1.18, 0, 560);
+      ring(layer, sq, o, '#B4E05C', 2.4, 600, 140);
+      stars(layer, sq, o, ['#B4E05C', '#E6F7BD'], 8, 52, 720, 140);
       break;
     case 'good':
       ring(layer, sq, o, color, 1.4, 420);
@@ -201,6 +211,140 @@ function gradeEffect(layer: HTMLElement, board: HTMLElement, grade: MoveClassifi
   }
 }
 
+/** The piece that earned the grade jumps, turns and lands again. */
+function hoist(board: HTMLElement, sq: Square, scale: number, turn: number, ms: number) {
+  const el = board.querySelector<HTMLElement>(`[data-piece-on="${sq}"]`);
+  el?.animate(
+    [
+      { transform: 'none', offset: 0 },
+      { transform: 'scale(1.08, 0.86)', offset: 0.12 },
+      { transform: `translateY(-34%) scale(${scale}) rotateY(${turn / 2}deg)`, offset: 0.45 },
+      { transform: `translateY(-30%) scale(${scale}) rotateY(${turn}deg)`, offset: 0.68 },
+      { transform: `rotateY(${turn}deg) scale(1.1, 0.88)`, offset: 0.88 },
+      { transform: `rotateY(${turn}deg)`, offset: 1 },
+    ],
+    { duration: ms, easing: 'cubic-bezier(0.33,1,0.68,1)' },
+  );
+}
+
+/** A column of light over the square. */
+function beam(layer: HTMLElement, sq: Square, o: Color, color: string, ms: number) {
+  const { left, top } = centre(sq, o);
+  spawn(
+    layer,
+    {
+      left,
+      top: '0',
+      width: '10%',
+      height: top,
+      transformOrigin: '50% 100%',
+      background: `linear-gradient(to top, ${color}, transparent)`,
+      mixBlendMode: 'screen',
+      borderRadius: '99px 99px 0 0',
+    },
+    [
+      { transform: 'translateX(-50%) scale(0.2, 0)', opacity: 0 },
+      { transform: 'translateX(-50%) scale(1, 1)', opacity: 0.9, offset: 0.28 },
+      { transform: 'translateX(-50%) scale(0.7, 1)', opacity: 0.6, offset: 0.65 },
+      { transform: 'translateX(-50%) scale(0, 1)', opacity: 0 },
+    ],
+    { duration: ms, easing: 'ease-out' },
+  );
+}
+
+/** One band of light travelling over the whole board. */
+function sweep(layer: HTMLElement, color: string, ms: number) {
+  spawn(
+    layer,
+    {
+      top: '-25%',
+      left: '0',
+      width: '34%',
+      height: '150%',
+      background: `linear-gradient(90deg, transparent, ${color}, transparent)`,
+      mixBlendMode: 'screen',
+    },
+    [{ transform: 'translateX(-140%) rotate(18deg)' }, { transform: 'translateX(340%) rotate(18deg)' }],
+    { duration: ms, easing: 'cubic-bezier(0.45,0,0.55,1)' },
+  );
+}
+
+const STAR = 'polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%)';
+
+/** Four-pointed sparkles thrown out from a square. */
+function stars(
+  layer: HTMLElement, sq: Square, o: Color, colors: string[], count: number, spread: number, ms: number, delay = 0,
+) {
+  for (let i = 0; i < count; i++) {
+    const angle = (i / count) * Math.PI * 2 + Math.random() * 0.4;
+    const reach = spread * (0.5 + Math.random() * 0.6);
+    const size = 7 + Math.random() * 11;
+    const x = Math.cos(angle) * reach;
+    const y = Math.sin(angle) * reach;
+    spawn(
+      layer,
+      {
+        ...centre(sq, o),
+        width: `${size}px`,
+        height: `${size}px`,
+        background: colors[i % colors.length],
+        clipPath: STAR,
+      },
+      [
+        { transform: 'translate(-50%,-50%) scale(0)', opacity: 1 },
+        { transform: `translate(calc(-50% + ${x * 0.8}px), calc(-50% + ${y * 0.8}px)) rotate(90deg) scale(1.2)`, opacity: 1, offset: 0.45 },
+        { transform: `translate(calc(-50% + ${x}px), calc(-50% + ${y + 16}px)) rotate(200deg) scale(0)`, opacity: 0 },
+      ],
+      { duration: ms, delay, easing: 'cubic-bezier(0.12,0.8,0.3,1)' },
+    );
+  }
+}
+
+/** Fracture lines running out from the king, as if the board were glass. */
+function crack(layer: HTMLElement, sq: Square, o: Color, delay: number) {
+  const { col, row } = square(sq, o);
+  const cx = col * 12.5 + 6.25;
+  const cy = row * 12.5 + 6.25;
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 100 100');
+  Object.assign(svg.style, { position: 'absolute', inset: '0', width: '100%', height: '100%' });
+  const arms = 11;
+  for (let i = 0; i < arms; i++) {
+    const angle = (i / arms) * Math.PI * 2 + Math.random() * 0.35;
+    const length = 34 + Math.random() * 60;
+    let d = `M${cx} ${cy}`;
+    for (let step = 1; step <= 5; step++) {
+      const reach = (length * step) / 5;
+      const bend = angle + (Math.random() - 0.5) * 0.34;
+      d += `L${(cx + Math.cos(bend) * reach).toFixed(1)} ${(cy + Math.sin(bend) * reach).toFixed(1)}`;
+    }
+    for (const [stroke, width] of [['rgba(12,8,6,0.75)', 0.9], ['rgba(255,244,214,0.95)', 0.35]] as const) {
+      const path = document.createElementNS(ns, 'path');
+      path.setAttribute('d', d);
+      path.setAttribute('fill', 'none');
+      path.setAttribute('stroke', stroke);
+      path.setAttribute('stroke-width', String(width));
+      path.setAttribute('pathLength', '1');
+      path.setAttribute('stroke-dasharray', '1');
+      svg.appendChild(path);
+      path.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], {
+        duration: 420,
+        delay: delay + Math.random() * 90,
+        easing: 'cubic-bezier(0.1,0.9,0.3,1)',
+        fill: 'both',
+      });
+    }
+  }
+  layer.appendChild(svg);
+  const fade = svg.animate([{ opacity: 1 }, { opacity: 1, offset: 0.6 }, { opacity: 0 }], {
+    duration: delay + 3400,
+    fill: 'both',
+  });
+  fade.onfinish = () => svg.remove();
+  fade.oncancel = () => svg.remove();
+}
+
 function shake(board: HTMLElement, px: number) {
   board.animate(
     [0, 1, -1, 0.7, -0.5, 0].map((n) => ({ transform: `translateX(${n * px}px)` })),
@@ -215,6 +359,8 @@ export function useBoardMotion2D(
   lastMove: LastMoveVisual | null,
   orientation: Color,
   hiddenSquares: (sq: Square) => boolean,
+  /** "e2e4" right after a piece was dropped there by hand */
+  lastDrop?: RefObject<string>,
 ) {
   const previousFen = useRef(fen);
   const landsAt = useRef(0);
@@ -254,7 +400,10 @@ export function useBoardMotion2D(
     const { dx, dy } = offset(from, to);
     const distance = Math.hypot(dx, dy);
     const mate = Boolean(lastMove.isCheckmate);
-    const duration = mate
+    const dropped = lastDrop?.current === `${from}${to}` && !mate;
+    const duration = dropped
+      ? 1
+      : mate
       ? MATE_SLIDE_MS
       : DURATION[piece] * (piece === 'n' ? 1 : 0.84 + Math.min(7, distance) * 0.05);
     const impact = duration * (piece === 'n' ? 0.84 : piece === 'r' ? 0.84 : 0.88);
@@ -263,7 +412,7 @@ export function useBoardMotion2D(
     run(pieceEl(to), travelFrames(piece, dx, dy), { duration, easing: 'linear' });
 
     const trail = TRAIL[piece];
-    if (trail) {
+    if (trail && !dropped) {
       const start = square(from, orientation);
       const length = distance * 12.5;
       spawn(
@@ -328,10 +477,12 @@ export function useBoardMotion2D(
         [
           { transform: 'scale(1)', offset: 0, easing: 'cubic-bezier(0.4,0,0.2,1)' },
           { transform: 'scale(1.32)', offset: 0.4 },
-          { transform: 'scale(1.38)', offset: 0.85, easing: 'ease-in-out' },
+          { transform: 'scale(1.42)', offset: 0.5, easing: 'cubic-bezier(0.4,0,0.2,1)' },
+          { transform: 'scale(1.04)', offset: 0.68 },
+          { transform: 'scale(1.04)', offset: 0.92, easing: 'ease-in-out' },
           { transform: 'scale(1)', offset: 1 },
         ],
-        { duration: 5000 },
+        { duration: 5400 },
       );
       run(
         pieceEl(kingSq),
@@ -344,6 +495,30 @@ export function useBoardMotion2D(
         ],
         { duration: 1300, delay: duration + 120, fill: 'forwards' },
       );
+      crack(layer, kingSq, orientation, duration);
+      // The beaten army falls after its king, nearest first
+      const loser = lastMove.color === 'w' ? 'b' : 'w';
+      for (const row of new Chess(fen).board()) {
+        for (const other of row) {
+          if (!other || other.color !== loser || other.type === 'k') continue;
+          const away = offset(other.square, kingSq);
+          const reach = Math.hypot(away.dx, away.dy) || 1;
+          const side = away.dx < 0 ? -1 : 1;
+          run(
+            pieceEl(other.square),
+            [
+              { transform: 'none', offset: 0 },
+              { transform: `rotate(${side * -8}deg)`, offset: 0.25, easing: 'ease-in' },
+              { transform: `translate(${side * 12}%, 16%) rotate(${side * 96}deg)`, offset: 0.82, opacity: 1 },
+              { transform: `translate(${side * 12}%, 16%) rotate(${side * 86}deg)`, offset: 0.92 },
+              { transform: `translate(${side * 12}%, 16%) rotate(${side * 90}deg)`, offset: 1, opacity: 0.62 },
+            ],
+            { duration: 620, delay: duration + 900 + reach * 170, fill: 'forwards' },
+          );
+        }
+      }
+      ring(layer, to, orientation, '#F6D365', 7, 1300, duration + 1500);
+      stars(layer, to, orientation, ['#F6D365', '#FFF3C4'], 20, 150, 1700, duration + 1500);
       ring(layer, kingSq, orientation, '#F6D365', 5, 1500, duration);
       ring(layer, kingSq, orientation, '#CA3431', 3.4, 1300, duration + 180);
       shards(layer, kingSq, orientation, ['#F6D365', '#D4AF37', '#FFF3C4'], 30, 150, 2100, duration + 80);

@@ -6,7 +6,7 @@ import {
   buildWhatsAppShareText,
   formatRelativeMoveTime,
 } from '../chess/rivalry';
-import { CLASSIFICATION_META, type EvaluatedMove } from '../chess/types';
+import type { EvaluatedMove } from '../chess/types';
 
 interface WhatsAppTurnBannerProps {
   whiteName: string;
@@ -57,7 +57,6 @@ export const WhatsAppTurnBanner: React.FC<WhatsAppTurnBannerProps> = ({
     receiverName: friendName,
     lastMoveSan: latestMove?.san ?? null,
     moveNumber,
-    classification: latestMove?.classification,
     isGameOver,
     resultReason,
     url: shareUrl,
@@ -88,8 +87,6 @@ export const WhatsAppTurnBanner: React.FC<WhatsAppTurnBannerProps> = ({
     }
   };
 
-  const classMeta = latestMove ? CLASSIFICATION_META[latestMove.classification] : null;
-
   return (
     <div
       data-testid="whatsapp-turn-banner"
@@ -112,15 +109,6 @@ export const WhatsAppTurnBanner: React.FC<WhatsAppTurnBannerProps> = ({
                   {moveNumber}.{latestMove.color === 'b' ? '..' : ''} {latestMove.san}
                 </span>
               </span>
-              {classMeta && (
-                <span
-                  data-testid="incoming-move-classification"
-                  className="tabular-nums font-bold text-[12px] shrink-0"
-                  style={{ color: classMeta.color }}
-                >
-                  {classMeta.symbol}
-                </span>
-              )}
               <span className="text-[#9AA3B5] hidden sm:inline shrink-0" aria-hidden="true">
                 ·
               </span>

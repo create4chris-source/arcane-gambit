@@ -21,7 +21,6 @@ import {
   CURATED_PUZZLES,
   getPuzzleDifficulty,
   getPuzzlePlayerColor,
-  pickNextPracticePuzzle,
 } from '../chess/puzzles';
 import {
   CLASSIFICATION_META,
@@ -43,8 +42,7 @@ export interface PuzzleChronicleSidebarProps {
   activeStreak: number;
   solvedIds: string[];
   puzzleMovesSan: string[];
-  dailyPuzzleId: string;
-  onLaunchPuzzle: (puzzle: TacticalPuzzle, isDaily: boolean) => void;
+  onNext: () => void;
   onOpenLibrary: () => void;
 }
 
@@ -54,8 +52,7 @@ export const PuzzleChronicleSidebar: React.FC<PuzzleChronicleSidebarProps> = ({
   activeStreak,
   solvedIds,
   puzzleMovesSan,
-  dailyPuzzleId,
-  onLaunchPuzzle,
+  onNext,
   onOpenLibrary,
 }) => {
   const diff = getPuzzleDifficulty(activePuzzle.rating);
@@ -139,10 +136,7 @@ export const PuzzleChronicleSidebar: React.FC<PuzzleChronicleSidebarProps> = ({
       <div className="pt-3 border-t border-white/8 flex flex-col gap-2">
         <button
           type="button"
-          onClick={() => {
-            const next = pickNextPracticePuzzle(solvedIds, activePuzzle.id);
-            onLaunchPuzzle(next, next.id === dailyPuzzleId);
-          }}
+          onClick={onNext}
           className="ui-press w-full min-h-[44px] px-3 rounded-xl bg-[#1D2438] hover:bg-[#252E47] border border-[#D4AF37]/40 text-[#F3EFE6] text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer"
         >
           <span>Next Practice Puzzle</span>

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react';
-import { Chess, type Color, type Move, type PieceSymbol, type Square } from 'chess.js';
+import { Chess, DEFAULT_POSITION, type Color, type Move, type PieceSymbol, type Square } from 'chess.js';
 import { Crosshair, Shield, Sparkles, Zap } from 'lucide-react';
 import { getBotById, suggestBotId } from './chess/bots';
 import {
@@ -28,6 +28,7 @@ import {
   getGameEndDelayMs,
   getSpecialMoveSfxKind,
 } from './chess/specialMoves';
+import { canSuggestMoves, isFriendMode } from './chess/help';
 import { computeFogOfWarVisibility, concealMoveInFog, recordTowerVictory } from './chess/tower';
 import type {
   CriticalPositionHint,
@@ -53,7 +54,6 @@ import { BottomDock } from './components/BottomDock';
 import { ChessBoard2D } from './components/ChessBoard2D';
 import type { LastMoveVisual } from './chess/types';
 import { CheckmateCinematic } from './components/CheckmateCinematic';
-import { LobbyBackdrop } from './components/LobbyBackdrop';
 import { MoveCallout } from './components/MoveCallout';
 import { CoachPill } from './components/CoachPill';
 import { CriticalPositionPill } from './components/CriticalPositionPill';
@@ -72,7 +72,12 @@ import { HighlightReelOverlay } from './components/HighlightReelOverlay';
 import { OpponentStrip } from './components/OpponentStrip';
 import { PuzzleBanner } from './components/PuzzleBanner';
 import { PuzzleBottomDock } from './components/PuzzleBottomDock';
-import type { TrainingLibraryTab } from './components/PuzzleLibraryModal';
+import { getCustomStart } from './chess/startPositions';
+import { HomeScreen } from './components/home/HomeScreen';
+import { goTo, START_PLACE, type HomePlace, type HomeSegment, type HomeTab } from './components/home/places';
+import { useMediaQuery } from './hooks/useMediaQuery';
+import { MoveStrip } from './components/MoveStrip';
+import { RushHud } from './components/RushPanels';
 import { TowerHudBanner } from './components/TowerHudBanner';
 import { VoiceCommandHud } from './components/VoiceCommandHud';
 import { WhatsAppTurnBanner } from './components/WhatsAppTurnBanner';
@@ -102,9 +107,8 @@ import {
 } from './services/storage';
 
 // Three.js is the largest part of the app, so it loads separately from the interface
-const ChessScene3D = lazy(() =>
-  import('./components/ChessScene3D').then((m) => ({ default: m.ChessScene3D })),
-);
+const loadScene3D = () => import('./components/ChessScene3D');
+const ChessScene3D = lazy(() => loadScene3D().then((m) => ({ default: m.ChessScene3D })));
 
 export default function App() {
   // Core chess instance managed via ref + synced fen string for React renders
@@ -153,6 +157,20 @@ export default function App() {
   const ironmanEligibleRef = useRef<boolean>(false);
   // Rewinding makes a bot game unrated
   const rewindUsedRef = useRef<boolean>(false);
+  const pendingEndRef = useRef<{ run: () => void; timer: number } | null>(null);
+  /** Opens the result once the final animation has played, or at once when it is skipped. */
+  const scheduleGameEnd = useCallback((run: () => void, delayMs: number) => {
+    const end = () => {
+      pendingEndRef.current = null;
+      run();
+    };
+    pendingEndRef.current = { run: end, timer: window.setTimeout(end, delayMs) };
+  }, []);
+  const skipGameEnd = useCallback(() => {
+    if (!pendingEndRef.current) return;
+    window.clearTimeout(pendingEndRef.current.timer);
+    pendingEndRef.current.run();
+  }, []);
   // Bot moves are graded in the background while the player thinks
   const botGradesRef = useRef<Map<string, Partial<EvaluatedMove>>>(new Map());
   const pendingBotGradeRef = useRef<Promise<void> | null>(null);
@@ -188,7 +206,14 @@ export default function App() {
   const profileRef = useRef(profile);
   profileRef.current = profile;
   const [dnaDrawerOpen, setDnaDrawerOpen] = useState(false);
-  const [grandPrixOpen, setGrandPrixOpen] = useState(false);
+  const isNarrow = useMediaQuery('(max-width: 639px) and (orientation: portrait)');
+  const [homePlace, setHomePlace] = useState<HomePlace>(START_PLACE);
+  const goHomeTab = useCallback((tab: HomeTab, segment?: HomeSegment) => {
+    audioEngine.playUiClick();
+    setHomePlace((prev) => goTo(prev, tab, segment));
+  }, []);
+  /** An earlier position being looked at during a game, or null for the live one. */
+  const [peekPly, setPeekPly] = useState<number | null>(null);
   const activeGrandPrixRoundRef = useRef<number | null>(null);
   const [criticalHint, setCriticalHint] = useState<CriticalPositionHint | null>(null);
   const [resetCameraNonce, setResetCameraNonce] = useState(0);
@@ -386,8 +411,9 @@ export default function App() {
     rivalry.setPlayerName(synced.displayName || 'You');
     tower.setTowerFloor(synced.towerProgress.highestUnlockedFloor);
   });
-  // No engine help of any kind while two people are playing each other live
+  // No engine help of any kind while two people are playing each other
   const liveSealed = mode === 'live' && !reviewSummary;
+  const friendSealed = isFriendMode(mode) && !reviewSummary;
 
   const clock = useGameClock({
     chessRef,
@@ -406,7 +432,7 @@ export default function App() {
         mode === 'bot'
           ? loser === playerColor
             ? 'You'
-            : activeBot.title
+            : activeBot.name
           : winnerIsWhite
             ? rivalry.rivalryBlackName
             : rivalry.rivalryWhiteName;
@@ -418,7 +444,11 @@ export default function App() {
     },
   });
 
-  const [trainingLibraryTab, setTrainingLibraryTab] = useState<TrainingLibraryTab>('puzzles');
+  const inTournament = activeGrandPrixRoundRef.current !== null;
+  const suggestionsAllowed = !reviewSummary && canSuggestMoves(mode, inTournament);
+  const suggestionsOn = suggestionsAllowed && profile.preferences.moveSuggestions;
+  const [suggestion, setSuggestion] = useState<{ fen: string; from: Square; to: Square } | null>(null);
+  const [helpNote, setHelpNote] = useState<string | null>(null);
 
   // Modular Offline Endgame Dojo Session hook (drills played out against Stockfish)
   const dojo = useDojoSession({
@@ -437,7 +467,6 @@ export default function App() {
     setShowBestMoveArrow,
     setLastMoveVisual,
     setScreen,
-    setPuzzleLibraryOpen: puzzle.setPuzzleLibraryOpen,
     onMoveCommitted: detectAndTriggerMotif,
   });
 
@@ -458,20 +487,10 @@ export default function App() {
     setShowBestMoveArrow,
     setLastMoveVisual,
     setScreen,
-    setPuzzleLibraryOpen: puzzle.setPuzzleLibraryOpen,
     onMoveCommitted: detectAndTriggerMotif,
   });
 
-  const openTrainingLibrary = useCallback(
-    (tab: TrainingLibraryTab) => {
-      audioEngine.playUiClick();
-      setTrainingLibraryTab(tab);
-      puzzle.setPuzzleLibraryOpen(true);
-    },
-    [puzzle.setPuzzleLibraryOpen],
-  );
-
-  const engineHelpSealed = tower.trialSealsRadarAndEval || liveSealed;
+  const engineHelpSealed = tower.trialSealsRadarAndEval || friendSealed;
   const effectiveThreatRadar = !engineHelpSealed && profile.preferences.threatRadar;
   const effectiveShowEvalBar = !engineHelpSealed && profile.preferences.showEvalBar;
 
@@ -593,22 +612,31 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const peekedMove = useMemo(() => {
+    if (peekPly === null || screen !== 'playing' || reviewSummary || peekPly >= moves.length) return null;
+    const move = peekPly > 0 ? moves[peekPly - 1] : null;
+    return { fen: move ? move.fenAfter : moves[0].fenBefore, move };
+  }, [peekPly, screen, reviewSummary, moves]);
+  useEffect(() => setPeekPly(null), [moves.length, screen]);
+
   // Compute displayed FEN (Highlight Reel, Post-Game Review scrubber, or live match)
   const displayedFen = useMemo(() => {
     if (highlightReel.isPlaying && highlightReel.activeFen) {
       return highlightReel.activeFen;
     }
     if (reviewSummary) {
-      if (replayPly === 0) return new Chess().fen();
+      if (replayPly === 0) return reviewSummary.moves[0]?.fenBefore ?? DEFAULT_POSITION;
       const target = reviewSummary.moves[replayPly - 1];
       return target ? target.fenAfter : fen;
     }
+    if (peekedMove) return peekedMove.fen;
     return fen;
-  }, [highlightReel.isPlaying, highlightReel.activeFen, reviewSummary, replayPly, fen]);
+  }, [highlightReel.isPlaying, highlightReel.activeFen, reviewSummary, replayPly, peekedMove, fen]);
 
   // Tactical Threat Radar, Floor 5 Fog of War visibility, & live captured material derived purely from displayed FEN
   const allThreats = useMemo(() => computeThreatRadar(displayedFen), [displayedFen]);
-  const material = useMemo(() => computeMaterialState(displayedFen), [displayedFen]);
+  const startFen = moves.length > 0 ? moves[0].fenBefore : fen;
+  const material = useMemo(() => computeMaterialState(displayedFen, startFen), [displayedFen, startFen]);
   const fogState = useMemo(() => {
     if (!tower.trialEnablesFogOfWar || screen !== 'playing' || reviewSummary) return null;
     return computeFogOfWarVisibility(displayedFen, playerColor);
@@ -687,7 +715,7 @@ export default function App() {
 
   // Best Move / Puzzle Hint Stage-2 / Trap Grimoire Learn Stage translucent arrow (from -> to)
   const bestMoveArrow = useMemo(() => {
-    if (highlightReel.isPlaying) {
+    if (highlightReel.isPlaying || peekedMove) {
       return null;
     }
     if (screen === 'grimoire') {
@@ -714,6 +742,8 @@ export default function App() {
       return null;
     }
 
+    if (suggestionsOn && suggestion?.fen === fen) return suggestion;
+
     if (
       !showBestMoveArrow ||
       engineHelpSealed ||
@@ -728,6 +758,7 @@ export default function App() {
     };
   }, [
     highlightReel.isPlaying,
+    peekedMove,
     screen,
     grimoire.grimoireArrow,
     dojo.dojoHint,
@@ -739,6 +770,9 @@ export default function App() {
     showBestMoveArrow,
     engineHelpSealed,
     coachMove,
+    suggestionsOn,
+    suggestion,
+    fen,
   ]);
 
   // Displayed LastMoveVisual (supports Highlight Reel and review scrubber too)
@@ -775,8 +809,13 @@ export default function App() {
         nonce: replayPly,
       };
     }
+    if (peekedMove) {
+      const { move } = peekedMove;
+      return move ? { from: move.from, to: move.to, color: move.color, piece: move.piece, nonce: -move.ply } : null;
+    }
     return lastMoveVisual;
   }, [
+    peekedMove,
     highlightReel.isPlaying,
     highlightReel.activeLastMove,
     reviewSummary,
@@ -809,7 +848,7 @@ export default function App() {
       reviewSummary ||
       highlightReel.isPlaying ||
       guidedMode === 'off' ||
-      mode === 'live' ||
+      isFriendMode(mode) ||
       isBotThinking ||
       chessRef.current.isGameOver()
     ) {
@@ -850,6 +889,47 @@ export default function App() {
     profile.preferences.guidedPlayMode,
   ]);
 
+  // Move suggestions, only where they are allowed and only once the player has turned them on
+  useEffect(() => {
+    if (!suggestionsOn || screen !== 'playing' || isBotThinking || chessRef.current.isGameOver()) return;
+    if (mode === 'bot' && chessRef.current.turn() !== playerColor) return;
+    let cancelled = false;
+    engineClient
+      .evaluatePosition(fen)
+      .then(({ bestMoveUci }) => {
+        if (cancelled || !bestMoveUci) return;
+        if (mode === 'bot') rewindUsedRef.current = true; // a game with help is never rated
+        setSuggestion({
+          fen,
+          from: bestMoveUci.slice(0, 2) as Square,
+          to: bestMoveUci.slice(2, 4) as Square,
+        });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [suggestionsOn, fen, screen, mode, playerColor, isBotThinking]);
+
+  useEffect(() => {
+    if (!helpNote) return;
+    const timer = window.setTimeout(() => setHelpNote(null), 3200);
+    return () => window.clearTimeout(timer);
+  }, [helpNote]);
+
+  const toggleSuggestions = () => {
+    audioEngine.playUiClick();
+    const on = !profile.preferences.moveSuggestions;
+    updatePrefs({ moveSuggestions: on });
+    setHelpNote(
+      on
+        ? mode === 'bot'
+          ? 'Suggestions on. This game will not change your rating.'
+          : 'Suggestions on'
+        : 'Suggestions off',
+    );
+  };
+
   // Load the engine early, then let it study each position while the player is thinking so that
   // their move can be graded the moment it lands.
   useEffect(() => {
@@ -867,7 +947,8 @@ export default function App() {
 
   useEffect(() => {
     if (moves.length === 0) {
-      rewindUsedRef.current = false;
+      // A game from another starting position is never rated
+      rewindUsedRef.current = chessRef.current.fen() !== DEFAULT_POSITION;
       botGradesRef.current.clear();
     }
   }, [moves.length]);
@@ -1078,7 +1159,6 @@ export default function App() {
 
       let shareHashUrl: string | undefined;
       if (mode === 'whatsapp_rivalry') {
-        const lastMove = finalMoves[finalMoves.length - 1];
         const ts = Date.now();
         rivalry.setRivalryLastMoveTs(ts);
         shareHashUrl = rivalry.syncWhatsAppHash({
@@ -1089,7 +1169,6 @@ export default function App() {
           b: rivalry.rivalryBlackName,
           t: profile.preferences.theme,
           ts,
-          lc: lastMove?.classification,
         });
       }
 
@@ -1100,11 +1179,11 @@ export default function App() {
         botId: isVsBot ? activeBot.id : null,
         botName:
           mode === 'tower'
-            ? `Floor ${tower.towerFloor} · ${activeBot.title}`
+            ? `Floor ${tower.towerFloor} · ${activeBot.name}`
             : mode === 'bot'
               ? grandPrixRound
-                ? `GP Rd ${grandPrixRound} · ${activeBot.title}`
-                : activeBot.title
+                ? `GP Rd ${grandPrixRound} · ${activeBot.name}`
+                : activeBot.name
               : mode === 'whatsapp_rivalry'
                 ? `${activeRivalName || 'Friend'} (WhatsApp)`
                 : mode === 'live'
@@ -1126,7 +1205,7 @@ export default function App() {
         eloDelta,
         unrated: isVsBot && rewindUsedRef.current,
         totalPlies: finalMoves.length,
-        openingName: openingName || 'Classical Opening',
+        openingName: getCustomStart(finalMoves) ? 'Custom start' : openingName || 'Classical Opening',
         moves: finalMoves,
         towerFloor: mode === 'tower' ? tower.towerFloor : undefined,
         towerTrialId: tower.activeTowerTrial?.id ?? null,
@@ -1235,9 +1314,11 @@ export default function App() {
 
         const fenAfter = chess.fen();
         const ply = currentMoves.length + 1;
-        const uciList = [...currentMoves.map((m) => m.uci), res.uci];
-        const detectedOpening =
-          res.openingName || identifyOpening(fenAfter, uciList) || openingName;
+        const custom = Boolean(getCustomStart(currentMoves));
+        const uciList = custom ? [] : [...currentMoves.map((m) => m.uci), res.uci];
+        const detectedOpening = custom
+          ? ''
+          : res.openingName || identifyOpening(fenAfter, uciList) || openingName;
         if (detectedOpening) setOpeningName(detectedOpening);
 
         const isCheckmate = chess.isCheckmate();
@@ -1355,10 +1436,8 @@ export default function App() {
             typeof window !== 'undefined' &&
             Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
           const delayMs = getGameEndDelayMs(isCheckmate, isDraw, reducedMotion);
-          setTimeout(() => {
-            if (gameSessionIdRef.current === sessionId) {
-              finalizeGame(nextMoves);
-            }
+          scheduleGameEnd(() => {
+            if (gameSessionIdRef.current === sessionId) finalizeGame(nextMoves);
           }, delayMs);
           return;
         }
@@ -1498,8 +1577,9 @@ export default function App() {
         );
       }
 
-      const uciHistory = [...baseMoves.map((m) => m.uci), moveUci];
-      const detectedOpening = identifyOpening(fenAfter, uciHistory) || openingName;
+      const custom = fenBefore !== DEFAULT_POSITION && (baseMoves.length === 0 || Boolean(getCustomStart(baseMoves)));
+      const uciHistory = custom ? [] : [...baseMoves.map((m) => m.uci), moveUci];
+      const detectedOpening = custom ? '' : identifyOpening(fenAfter, uciHistory) || openingName;
       if (detectedOpening) setOpeningName(detectedOpening);
 
       const provisionalMove: EvaluatedMove = {
@@ -1536,7 +1616,7 @@ export default function App() {
       setMoves(provisionalList);
       setFen(fenAfter);
       setLastMoveVisual(buildLastMoveVisual(chess, executed, ++moveNonceRef.current));
-      if (effMode !== 'live') detectAndTriggerMotif(fenBefore, moveUci, fenAfter, sessionId);
+      if (!isFriendMode(effMode)) detectAndTriggerMotif(fenBefore, moveUci, fenAfter, sessionId);
 
       // Auto-flip in Pass & Play mode
       if (effMode === 'pass_and_play' && profile.preferences.autoFlipPassAndPlay && !chess.isGameOver()) {
@@ -1592,27 +1672,11 @@ export default function App() {
         setEvalCp(evalRes.evalAfterCp);
         setMateIn(evalRes.mateIn);
 
-        if (effMode !== 'live') {
+        if (!isFriendMode(effMode)) {
           if (!isCheckmate) audioEngine.playGrade(evalRes.classification);
           setLastMoveVisual(
             buildLastMoveVisual(chess, executed, ++moveNonceRef.current, evalRes.classification),
           );
-        }
-
-        // Refresh #match= hash with the evaluated move classification so the friend sees the exact badge popup!
-        if (mode === 'whatsapp_rivalry') {
-          const nowTs = Date.now();
-          rivalry.setRivalryLastMoveTs(nowTs);
-          rivalry.syncWhatsAppHash({
-            v: 1,
-            id: rivalry.rivalryMatchId,
-            pgn: extractCompactMovetext(chess),
-            w: rivalry.rivalryWhiteName,
-            b: rivalry.rivalryBlackName,
-            t: profile.preferences.theme,
-            ts: nowTs,
-            lc: evalRes.classification,
-          });
         }
       } catch {
         // Keep provisional move if worker errored
@@ -1678,10 +1742,8 @@ export default function App() {
           typeof window !== 'undefined' &&
           Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
         const delayMs = getGameEndDelayMs(isCheckmate, isDraw, reducedMotion);
-        setTimeout(() => {
-          if (gameSessionIdRef.current === sessionId) {
-            finalizeGame(evaluatedList);
-          }
+        scheduleGameEnd(() => {
+          if (gameSessionIdRef.current === sessionId) finalizeGame(evaluatedList);
         }, delayMs);
         return;
       }
@@ -1752,6 +1814,10 @@ export default function App() {
   // Handle square tap/click on either 3D or 2D board
   const handleSquareClick = useCallback(
     (sq: Square) => {
+      if (peekedMove) {
+        setPeekPly(null); // back to the game first
+        return;
+      }
       if (screen === 'puzzle') {
         if (!puzzle.activePuzzle || puzzle.isPuzzleReplying || puzzle.puzzleFeedback === 'solved') {
           return;
@@ -2006,7 +2072,7 @@ export default function App() {
     savedGame,
     moves,
     reviewSummary,
-    dailyPuzzleId: puzzle.dailyPuzzle.id,
+    dailyPuzzleId: puzzle.dailyPuzzle?.id ?? null,
     setProfile,
     setMode,
     setBotId,
@@ -2171,22 +2237,6 @@ export default function App() {
     setDnaDrawerOpen(true);
   }, []);
 
-  // Offline Arcane Grand Prix modal open / reset / round launch (reuses existing handleSwitchGameMode!)
-  const handleOpenGrandPrix = useCallback(() => {
-    audioEngine.playUiClick();
-    setProfile((prev) => {
-      if (prev.grandPrix) return prev;
-      const freshGp = createGrandPrixTournament(
-        rivalry.playerName || prev.displayName,
-        prev.elo,
-      );
-      const updated = { ...prev, grandPrix: freshGp };
-      saveProfile(updated);
-      return updated;
-    });
-    setGrandPrixOpen(true);
-  }, [rivalry.playerName]);
-
   const handleStartNewGrandPrix = useCallback(() => {
     audioEngine.playUiClick();
     activeGrandPrixRoundRef.current = null;
@@ -2206,13 +2256,11 @@ export default function App() {
       audioEngine.playUiClick();
       if (savedGame && savedGame.grandPrixRound === round) {
         // This round was already begun, so it goes on from where it stood
-        setGrandPrixOpen(false);
         activeGrandPrixRoundRef.current = round;
         launchers.handleResumeSavedMatch();
         return;
       }
       startOverSavedRef.current(() => {
-        setGrandPrixOpen(false);
         setReviewSummary(null);
         activeGrandPrixRoundRef.current = round;
         launchers.handleSwitchGameMode('bot', opponentBotId, color);
@@ -2229,9 +2277,10 @@ export default function App() {
       clearCompetitiveTurnState();
       setIsBotThinking(false);
       setReviewSummary(null);
+      puzzle.endRush();
       setScreen('title');
     },
-    [clearCompetitiveTurnState],
+    [clearCompetitiveTurnState, puzzle.endRush],
   );
 
   const handleResignAndReview = useCallback(() => {
@@ -2249,7 +2298,7 @@ export default function App() {
       body: !isVsBot
         ? 'It counts as a draw on your scoreboard, and you can review the moves.'
         : rewindUsedRef.current
-          ? 'It counts as a loss, but your rating stays the same because you used Rewind.'
+          ? 'It counts as a loss, but your rating stays the same because you used Rewind or suggestions.'
           : 'It counts as a loss and lowers your rating. You can then review the moves.',
       confirmLabel: isVsBot ? 'Resign' : 'End game',
       cancelLabel: 'Keep playing',
@@ -2338,7 +2387,7 @@ export default function App() {
       body: !isVsBot
         ? `Your unfinished game (${length}) will be deleted.`
         : unfinished.rewindUsed
-          ? `Your unfinished game (${length}) will count as a loss. Your rating stays the same because you used Rewind.`
+          ? `Your unfinished game (${length}) will count as a loss. Your rating stays the same because you used Rewind or suggestions.`
           : `Your unfinished game (${length}) will count as a loss and lower your rating.`,
       confirmLabel: 'Start new',
       cancelLabel: 'Keep it',
@@ -2350,6 +2399,32 @@ export default function App() {
   };
   const startOverSavedRef = useRef(startOverSaved);
   startOverSavedRef.current = startOverSaved;
+
+  const startTower = (floor: number, trial: boolean) =>
+    startOverSaved(() => {
+      activeGrandPrixRoundRef.current = null;
+      tower.handleStartTowerFloor(floor, trial);
+    });
+
+  /** Leaves whatever is open for one section of the home screen. */
+  const openHome = (tab: HomeTab, segment?: HomeSegment) => {
+    setHomePlace((prev) => goTo(prev, tab, segment));
+    handleReturnToTitle(true);
+  };
+
+  const updatePrefsWithClick = (patch: Partial<PlayerProfile['preferences']>) => {
+    updatePrefs(patch);
+    audioEngine.playUiClick();
+  };
+
+  const handleVisionScore = (score: number) => {
+    if (score <= profileRef.current.visionBest) return;
+    setProfile((prev) => {
+      const next: PlayerProfile = { ...prev, visionBest: Math.max(prev.visionBest, score) };
+      saveProfile(next).catch(() => {});
+      return next;
+    });
+  };
 
   // The phone's Back button closes what is on top, then leaves the game, and only then the app
   useBackLayer(screen !== 'title', () => {
@@ -2369,20 +2444,19 @@ export default function App() {
     }
     handleReturnToTitle();
   });
-  useBackLayer(grandPrixOpen, () => setGrandPrixOpen(false));
   useBackLayer(Boolean(pendingPromotion), () => setPendingPromotion(null));
   useBackLayer(highlightReel.isPlaying, () => highlightReel.stopReel(true));
   useBackLayer(Boolean(live.search), live.stopSearch);
   // A link from the player's other phone opens the sync settings
   useEffect(() => {
-    if (sync.incoming && profileLoaded) setMenuOpen(true);
+    if (sync.incoming && profileLoaded) setHomePlace((prev) => goTo(prev, 'you', 'settings'));
   }, [sync.incoming, profileLoaded]);
   useBackLayer(Boolean(live.invite) && live.invite !== live.secret && profileLoaded, live.dismissInvite);
   useScreenAwake(
     screen === 'playing' && !reviewSummary && (mode === 'live' || clock.hasClock || tower.towerClockMs !== null),
   );
 
-  // Keyboard shortcuts: Enter/Space on Title starts game; Escape exits Highlight Reel or toggles Menu / Library
+  // Keyboard shortcuts: Escape exits Highlight Reel or toggles Menu / Library
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (highlightReel.isPlaying && e.key === 'Escape') {
@@ -2390,13 +2464,7 @@ export default function App() {
         highlightReel.stopReel(true);
         return;
       }
-      if (screen === 'title' && (e.key === 'Enter' || e.key === ' ')) {
-        const tag = document.activeElement?.tagName;
-        if (tag !== 'BUTTON' && tag !== 'INPUT' && tag !== 'TEXTAREA') {
-          e.preventDefault();
-          startOverSavedRef.current(launchers.handleStartNewMatch);
-        }
-      } else if (screen === 'playing' && e.key === 'Escape') {
+      if (screen === 'playing' && e.key === 'Escape') {
         if (queuedPremoveRef.current || premoveOriginRef.current) {
           clearPremoveState();
         } else {
@@ -2406,12 +2474,7 @@ export default function App() {
         (screen === 'puzzle' || screen === 'dojo' || screen === 'grimoire') &&
         e.key === 'Escape'
       ) {
-        if (puzzle.puzzleLibraryOpen) {
-          puzzle.setPuzzleLibraryOpen(false);
-        } else {
-          gameSessionIdRef.current++;
-          setScreen('title');
-        }
+        handleReturnToTitle();
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -2420,9 +2483,7 @@ export default function App() {
     highlightReel.isPlaying,
     highlightReel.stopReel,
     screen,
-    launchers.handleStartNewMatch,
-    puzzle.puzzleLibraryOpen,
-    puzzle.setPuzzleLibraryOpen,
+    handleReturnToTitle,
     clearPremoveState,
   ]);
 
@@ -2432,7 +2493,7 @@ export default function App() {
       ? reviewSummary.moves
       : fogState
         ? moves.map((m) => concealMoveInFog(m, playerColor))
-        : liveSealed
+        : friendSealed
           ? moves.map((m): EvaluatedMove => ({ ...m, classification: 'good' }))
           : moves;
     const rows: { num: number; white?: EvaluatedMove; black?: EvaluatedMove }[] = [];
@@ -2444,7 +2505,7 @@ export default function App() {
       });
     }
     return rows;
-  }, [moves, reviewSummary, fogState, liveSealed, playerColor]);
+  }, [moves, reviewSummary, fogState, friendSealed, playerColor]);
 
   const canUndo =
     !reviewSummary &&
@@ -2455,7 +2516,36 @@ export default function App() {
       ? moves.length > rivalry.rivalryMinPlyForUndo
       : (mode !== 'bot' && mode !== 'tower') || profile.preferences.trainingMode);
 
-  const currentTurn = new Chess(displayedFen).turn();
+  const currentTurn = new Chess(peekedMove ? fen : displayedFen).turn();
+
+  const mateWinner = displayedLastMove?.color ?? 'w';
+  const hasOwnSide = screen !== 'playing' || (mode !== 'pass_and_play' && mode !== 'analysis');
+  const mateTone = hasOwnSide && screen === 'playing' && mateWinner !== playerColor ? 'loss' : 'win';
+  const mateHeadline =
+    screen === 'playing' && hasOwnSide
+      ? mateWinner === playerColor
+        ? `You win in ${Math.ceil(moves.length / 2)} moves`
+        : `${
+            mode === 'bot' || mode === 'tower'
+              ? activeBot.name
+              : mateWinner === 'w'
+                ? rivalry.rivalryWhiteName
+                : rivalry.rivalryBlackName
+          } wins`
+      : screen === 'playing' && mode === 'pass_and_play'
+        ? `${mateWinner === 'w' ? rivalry.rivalryWhiteName : rivalry.rivalryBlackName} wins`
+        : screen === 'playing'
+          ? `${mateWinner === 'w' ? 'White' : 'Black'} wins`
+          : 'Well done';
+  // Whose pieces can be picked up by dragging
+  const dragColor: Color | null =
+    reviewSummary || highlightReel.isPlaying
+      ? null
+      : screen === 'puzzle'
+        ? puzzle.puzzlePlayerColor
+        : screen === 'playing' && !(mode === 'pass_and_play' || mode === 'analysis')
+          ? playerColor
+          : currentTurn;
 
   return (
     <div className="relative w-full h-[100dvh] overflow-hidden bg-[#0B0D14] text-[#F3EFE6] flex flex-col">
@@ -2464,7 +2554,9 @@ export default function App() {
         {/* Center Game Column: Top Coach Pill + Dominant Board + Bottom Dock */}
         <div className="game-column relative flex-1 min-w-0 min-h-0 flex flex-col short:flex-row">
           {/* Top Compact HUD Bar: Match Coach vs Puzzle Banner vs Endgame Dojo Banner */}
-          {screen === 'puzzle' && puzzle.activePuzzle ? (
+          {screen === 'puzzle' && puzzle.rush ? (
+            <RushHud run={puzzle.rush} playerColor={puzzle.puzzlePlayerColor} onQuit={() => handleReturnToTitle(true)} />
+          ) : screen === 'puzzle' && puzzle.activePuzzle ? (
             <PuzzleBanner
               puzzle={puzzle.activePuzzle}
               isDaily={puzzle.isDailySession}
@@ -2595,8 +2687,8 @@ export default function App() {
                 )}
                 {!reviewSummary && clock.hasClock && (mode === 'bot' || mode === 'pass_and_play') && (
                   <GameClocks
-                    whiteName={mode === 'bot' ? (playerColor === 'w' ? 'You' : activeBot.title) : rivalry.rivalryWhiteName}
-                    blackName={mode === 'bot' ? (playerColor === 'b' ? 'You' : activeBot.title) : rivalry.rivalryBlackName}
+                    whiteName={mode === 'bot' ? (playerColor === 'w' ? 'You' : activeBot.name) : rivalry.rivalryWhiteName}
+                    blackName={mode === 'bot' ? (playerColor === 'b' ? 'You' : activeBot.name) : rivalry.rivalryBlackName}
                     orientation={orientation}
                     running={clock.running}
                     version={clock.version}
@@ -2612,15 +2704,17 @@ export default function App() {
                   />
                 )}
 
+                {!reviewSummary && !fogState && <MoveStrip moves={moves} ply={peekedMove ? peekPly : null} onLook={setPeekPly} />}
+
                 {/* Compact Single-Line Translucent Coach Pill -> Swipeable Coach Bottom Sheet */}
-                {!liveSealed && (
+                {!friendSealed && (
                 <CoachPill
                   latestMove={coachMove}
                   evalSealed={tower.trialSealsRadarAndEval && !reviewSummary}
                   openingName={shownOpeningName}
                   isEvaluating={isEvaluating}
                   isBotThinking={isBotThinking}
-                  botName={activeBot.title}
+                  botName={activeBot.name}
                   expanded={coachExpanded}
                   onToggleExpand={() => setCoachExpanded((p) => !p)}
                   onCloseExpand={() => setCoachExpanded(false)}
@@ -2636,10 +2730,10 @@ export default function App() {
 
           {/* Board Stage (edge-to-edge full bleed on Title Screen & Highlight Reel, clean framed stage in Match/Puzzle) */}
           <div
-            className={`relative flex-1 min-h-0 flex items-stretch ${
+            className={`relative flex-1 min-h-0 flex items-stretch ${isNarrow ? 'flex-col' : ''} ${
               screen === 'title' || highlightReel.isPlaying
                 ? 'p-0'
-                : 'gap-1.5 sm:gap-2 px-1.5 sm:px-3 py-1'
+                : 'gap-1 sm:gap-2 px-0.5 sm:px-3 py-1'
             }`}
           >
             {screen !== 'title' &&
@@ -2647,13 +2741,14 @@ export default function App() {
               screen !== 'dojo' &&
               screen !== 'grimoire' &&
               !highlightReel.isPlaying && (
-                <div className="py-2 sm:py-4 flex items-stretch">
-                  <EvalBar
-                    evalCp={latestMove ? latestMove.evalAfterCp : evalCp}
-                    mateIn={latestMove ? latestMove.mateIn ?? null : mateIn}
-                    orientation={orientation}
-                    visible={effectiveShowEvalBar}
-                  />
+                <div className={isNarrow ? 'px-0.5 pb-1' : 'py-4 flex items-stretch'}>
+                    <EvalBar
+                      evalCp={latestMove ? latestMove.evalAfterCp : evalCp}
+                      mateIn={latestMove ? latestMove.mateIn ?? null : mateIn}
+                      orientation={orientation}
+                      visible={effectiveShowEvalBar}
+                      horizontal={isNarrow}
+                    />
                 </div>
               )}
 
@@ -2662,14 +2757,14 @@ export default function App() {
                 screen === 'title' || highlightReel.isPlaying ? '' : 'rounded-2xl'
               }`}
             >
-              {!profileLoaded ? null : screen === 'title' && profile.preferences.viewMode === '2d' ? (
-                <LobbyBackdrop />
-              ) : profile.preferences.viewMode === '3d' || highlightReel.isPlaying ? (
+              {!profileLoaded || screen === 'title' ? null : profile.preferences.viewMode === '3d' || highlightReel.isPlaying ? (
                 <Suspense fallback={null}>
                   <ChessScene3D
+                    isTitleMode={false}
                     fen={displayedFen}
                     orientation={orientation}
                     themeId={profile.preferences.theme}
+                    boardColor={profile.preferences.boardColor}
                     pieceFinish={profile.preferences.pieceFinish}
                     fogOfWarEnabled={Boolean(fogState)}
                     fogViewerColor={playerColor}
@@ -2698,7 +2793,7 @@ export default function App() {
                     tacticalMotif={
                       highlightReel.isPlaying
                         ? highlightReel.activeMotif
-                        : screen !== 'title' && !reviewSummary
+                        : !reviewSummary
                           ? shownMotif
                           : null
                     }
@@ -2722,7 +2817,6 @@ export default function App() {
                         ? criticalHint.keyPieceSquare
                         : null
                     }
-                    isTitleMode={screen === 'title'}
                     resetCameraNonce={resetCameraNonce}
                     onSquareClick={handleSquareClick}
                   />
@@ -2732,6 +2826,8 @@ export default function App() {
                   fen={displayedFen}
                   orientation={orientation}
                   themeId={profile.preferences.theme}
+                    boardColor={profile.preferences.boardColor}
+                  dragColor={dragColor}
                   fogOfWarEnabled={Boolean(fogState)}
                   fogViewerColor={playerColor}
                   visibleSquares={fogState?.visibleSquares ?? null}
@@ -2806,12 +2902,13 @@ export default function App() {
                 latestMove={latestMove}
                 enabled={
                   screen === 'playing' &&
-                  !liveSealed &&
+                  !friendSealed &&
                   !reviewSummary &&
                   !highlightReel.isPlaying &&
                   !(fogState && latestMove && latestMove.color !== playerColor)
                 }
-                humanColor={mode === 'pass_and_play' || mode === 'analysis' ? null : playerColor}
+                humanColor={mode === 'analysis' ? null : playerColor}
+                orientation={orientation}
               />
 
               <CheckmateCinematic
@@ -2823,7 +2920,10 @@ export default function App() {
                     ? displayedFen
                     : null
                 }
-                headline={`${displayedLastMove?.color === 'b' ? 'Black' : 'White'} wins`}
+                tone={mateTone}
+                move={latestMove?.isCheckmate ? latestMove.san : ''}
+                headline={mateHeadline}
+                onSkip={skipGameEnd}
               />
 
               {/* Guided Play "Sixth-Sense" Critical Turning Point Alert Pill (above board, zero blur over WebGL) */}
@@ -2846,6 +2946,15 @@ export default function App() {
                   feedbackMessage={voiceCommand.feedbackMessage}
                   onStopListening={() => voiceCommand.stopListening(false)}
                 />
+              )}
+
+              {helpNote && screen === 'playing' && (
+                <div
+                  role="status"
+                  className="pointer-events-none absolute bottom-2.5 left-1/2 -translate-x-1/2 z-30 w-max max-w-[92%] px-3.5 py-2 rounded-xl bg-[#0B0D14]/94 ring-1 ring-[#D4AF37]/45 text-[13px] text-center text-[#F4EFE6]"
+                >
+                  {helpNote}
+                </div>
               )}
 
               {/* Subtle Competitive Micro-Status Indicator (Premove Queued / Touch-Move Locked) */}
@@ -2945,7 +3054,7 @@ export default function App() {
           </div>
 
           {/* Sleek Mobile-First Bottom Dock (Match vs Puzzle vs Endgame Dojo) */}
-          {screen === 'puzzle' && puzzle.activePuzzle ? (
+          {screen === 'puzzle' && puzzle.rush ? null : screen === 'puzzle' && puzzle.activePuzzle ? (
             <footer className="relative z-20 shrink-0 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1">
               <PuzzleBottomDock
                 viewMode={profile.preferences.viewMode}
@@ -2965,7 +3074,7 @@ export default function App() {
                     viewMode: profile.preferences.viewMode === '3d' ? '2d' : '3d',
                   });
                 }}
-                onOpenLibrary={() => openTrainingLibrary('puzzles')}
+                onOpenLibrary={() => openHome('puzzles')}
                 onResetCamera={() => {
                   audioEngine.playUiClick();
                   setResetCameraNonce((n) => n + 1);
@@ -2990,7 +3099,7 @@ export default function App() {
                     viewMode: profile.preferences.viewMode === '3d' ? '2d' : '3d',
                   });
                 }}
-                onOpenDojoLibrary={() => openTrainingLibrary('dojo')}
+                onOpenDojoLibrary={() => openHome('learn', 'endgames')}
                 onResetCamera={() => {
                   audioEngine.playUiClick();
                   setResetCameraNonce((n) => n + 1);
@@ -3010,7 +3119,7 @@ export default function App() {
                     viewMode: profile.preferences.viewMode === '3d' ? '2d' : '3d',
                   });
                 }}
-                onOpenGrimoireLibrary={() => openTrainingLibrary('grimoire')}
+                onOpenGrimoireLibrary={() => openHome('learn', grimoire.activeTrap?.section === 'attack' ? 'attacks' : 'openings')}
                 onResetCamera={() => {
                   audioEngine.playUiClick();
                   setResetCameraNonce((n) => n + 1);
@@ -3025,8 +3134,11 @@ export default function App() {
                   viewMode={profile.preferences.viewMode}
                   threatRadar={effectiveThreatRadar}
                   canUndo={canUndo}
+                  friendGame={friendSealed}
                   rewindSealed={tower.trialDisablesRewind || liveSealed}
                   radarSealed={engineHelpSealed}
+                  suggestions={suggestionsAllowed ? profile.preferences.moveSuggestions : null}
+                  onToggleSuggestions={toggleSuggestions}
                   onUndo={launchers.handleUndo}
                   onToggleRadar={() => {
                     if (engineHelpSealed) return;
@@ -3054,16 +3166,15 @@ export default function App() {
         </div>
 
         {/* Desktop-only Compact Tactical Chronicle Sidebar in Puzzle Mode */}
-        {screen === 'puzzle' && puzzle.activePuzzle && !puzzle.activePuzzle.mistake && (
+        {screen === 'puzzle' && puzzle.activePuzzle && !puzzle.activePuzzle.mistake && !puzzle.rush && (
           <PuzzleChronicleSidebar
             activePuzzle={puzzle.activePuzzle}
             isDailySession={puzzle.isDailySession}
             activeStreak={puzzle.activeStreak}
             solvedIds={profile.puzzleStats.solvedIds}
             puzzleMovesSan={puzzle.puzzleMovesSan}
-            dailyPuzzleId={puzzle.dailyPuzzle.id}
-            onLaunchPuzzle={puzzle.launchPuzzle}
-            onOpenLibrary={() => openTrainingLibrary('puzzles')}
+            onNext={() => void puzzle.launchPractice(puzzle.isDailySession ? null : puzzle.practiceMotif)}
+            onOpenLibrary={() => openHome('puzzles')}
           />
         )}
 
@@ -3077,7 +3188,7 @@ export default function App() {
             dojoGuide={dojo.dojoGuide}
             onToggleCoachOverlay={dojo.toggleCoachOverlay}
             onLaunchDojoDrill={dojo.launchDojoDrill}
-            onOpenDojoLibrary={() => openTrainingLibrary('dojo')}
+            onOpenDojoLibrary={() => openHome('learn', 'endgames')}
           />
         )}
 
@@ -3090,7 +3201,7 @@ export default function App() {
             movesSan={grimoire.movesSan}
             onSwitchStage={grimoire.switchStage}
             onLaunchTrap={grimoire.launchTrap}
-            onOpenGrimoireLibrary={() => openTrainingLibrary('grimoire')}
+            onOpenGrimoireLibrary={() => openHome('learn', grimoire.activeTrap?.section === 'attack' ? 'attacks' : 'openings')}
           />
         )}
 
@@ -3116,72 +3227,122 @@ export default function App() {
         onSkipToReview={() => highlightReel.stopReel(true)}
       />
 
-      {/* Modular Title Overlay, Modals, Bottom Sheets & Drawers */}
+      {screen === 'title' && profileLoaded && (
+        <HomeScreen
+          place={homePlace}
+          onGo={goHomeTab}
+          profile={profile}
+          matchHistory={matchHistory}
+          onUpdatePrefs={updatePrefsWithClick}
+          savedGame={savedGame}
+          onResumeGame={() => {
+            activeGrandPrixRoundRef.current = savedGame?.grandPrixRound ?? null;
+            launchers.handleResumeSavedMatch();
+          }}
+          savedLiveFriend={live.saved ? (live.saved.friendId ? live.saved.friendName : '') : null}
+          isLiveFriendWaiting={live.isWaitedFor}
+          onRejoinLive={() => void live.rejoin()}
+          botId={botId}
+          onSelectBot={(id) => {
+            audioEngine.playUiClick();
+            setBotId(id);
+          }}
+          playerColor={playerColor}
+          onSelectColor={setPlayerColor}
+          onStartGame={(nextMode, color, startFen) =>
+            startOverSaved(() => {
+              activeGrandPrixRoundRef.current = null;
+              launchers.handleSwitchGameMode(nextMode, botId, color, startFen);
+            })
+          }
+          towerFloor={tower.towerFloor}
+          onSelectTowerFloor={(floor) => {
+            audioEngine.playUiClick();
+            tower.setTowerFloor(floor);
+          }}
+          onStartTower={startTower}
+          onStartTournament={handleStartNewGrandPrix}
+          onPlayTournamentRound={handleLaunchGrandPrixRound}
+          dailyPuzzle={puzzle.dailyPuzzle}
+          dailySolvedToday={puzzle.dailySolvedToday}
+          activeStreak={puzzle.activeStreak}
+          onOpenPuzzle={puzzle.launchPuzzle}
+          onPractise={(motif) => void puzzle.launchPractice(motif)}
+          onStartRush={(rushMode) => void puzzle.launchRush(rushMode)}
+          mistakes={openMistakes}
+          onPractiseMistakes={() => handlePractiseMistakes(openMistakes)}
+          onOpenDrill={dojo.launchDojoDrill}
+          onOpenLesson={grimoire.launchTrap}
+          onVisionScore={handleVisionScore}
+          playerName={rivalry.playerName}
+          onChangePlayerName={rivalry.handleChangePlayerName}
+          friendName={rivalry.friendName}
+          onChangeFriendName={rivalry.setFriendName}
+          onSaveFriend={rivalry.handleSaveFriend}
+          onStartLive={(color) => live.host(rivalry.playerName, color, profile.preferences.liveTimeControl)}
+          onFindOpponent={() => void live.findOpponent(profile.elo)}
+          liveError={live.error}
+          onStartWhatsApp={(color) =>
+            startOverSaved(() => {
+              activeGrandPrixRoundRef.current = null;
+              rivalry.handleStartWhatsAppRivalry(color);
+            })
+          }
+          onOpenDna={handleOpenDnaDrawer}
+          onOpenReview={(summary) => {
+            setOrientation(summary.playerColor);
+            setReviewSummary(summary);
+            setReplayPly(summary.moves.length);
+            setScreen('gameover');
+          }}
+          onImported={(summary) => {
+            saveMatchSummary(summary).then(setMatchHistory).catch(() => {});
+            setOrientation(summary.playerColor);
+            setReviewSummary(summary);
+            setReplayPly(summary.moves.length);
+            setScreen('gameover');
+          }}
+          onSelectProfileBorder={handleSelectProfileBorder}
+          sync={sync}
+        />
+      )}
+
       <AppModalSheets
         screen={screen}
         profile={profile}
         mode={mode}
-        botId={botId}
-        playerColor={playerColor}
         orientation={orientation}
         currentChessTurn={chessRef.current.turn()}
         playerName={rivalry.playerName}
-        friendName={rivalry.friendName}
-        towerFloor={tower.towerFloor}
-        towerTrialEnabled={tower.towerTrialEnabled}
-        trialDisablesRewind={tower.trialDisablesRewind}
-        trialSealsRadarAndEval={tower.trialSealsRadarAndEval}
-        savedGame={savedGame}
         matchHistory={matchHistory}
+        puzzle={puzzle}
+        dojo={dojo}
+        grimoire={grimoire}
+        suggestionsAllowed={suggestionsAllowed}
+        rewindSealed={tower.trialDisablesRewind}
+        radarSealed={tower.trialSealsRadarAndEval}
         mistakesLeft={openMistakes.length}
         reviewMistakes={reviewMistakes.length}
-        onPractiseMistakes={() => handlePractiseMistakes(openMistakes)}
-        onPractiseReviewMistakes={() => handlePractiseMistakes(reviewMistakes)}
-        liveError={live.error}
-        savedLiveFriend={live.saved ? (live.saved.friendId ? live.saved.friendName : '') : null}
-        onStartLive={(color) => live.host(rivalry.playerName, color, profile.preferences.liveTimeControl)}
-        onRejoinLive={() => void live.rejoin()}
-        onFindOpponent={() => void live.findOpponent(profile.elo)}
-        isLiveFriendWaiting={live.isWaitedFor}
-        sync={sync}
-        moves={moves}
-        dailyPuzzle={puzzle.dailyPuzzle}
-        dailySolvedToday={puzzle.dailySolvedToday}
-        activeStreak={puzzle.activeStreak}
-        activePuzzle={puzzle.activePuzzle}
-        isDailySession={puzzle.isDailySession}
-        puzzleFeedback={puzzle.puzzleFeedback}
-        puzzleWrongCount={puzzle.puzzleWrongCount}
-        puzzleHintsUsed={puzzle.puzzleHintsUsed}
-        puzzleLibraryOpen={puzzle.puzzleLibraryOpen}
-        trainingLibraryTab={trainingLibraryTab}
-        activeDojoDrill={dojo.activeDrill}
-        dojoStatus={dojo.dojoStatus}
-        dojoResultReason={dojo.dojoResultReason}
-        dojoPlayerMoves={dojo.dojoPlayerMoves}
-        dojoEarnedStars={dojo.dojoEarnedStars}
-        activeTrapSpell={grimoire.activeTrap}
-        grimoireStatus={grimoire.status}
-        grimoireWrongCount={grimoire.wrongAttemptCount}
         pendingPromotion={pendingPromotion}
         menuOpen={menuOpen}
         dnaDrawerOpen={dnaDrawerOpen}
-        grandPrixOpen={grandPrixOpen}
         reviewSummary={reviewSummary}
         replayPly={replayPly}
         highlightReelPlaying={highlightReel.isPlaying}
         highlightCount={highlightReel.highlightCount}
-        onWatchHighlightReel={highlightReel.startReel}
-        onSelectMode={setMode}
-        onSelectBot={setBotId}
-        onSelectTowerFloor={tower.setTowerFloor}
-        onToggleTowerTrial={tower.setTowerTrialEnabled}
-        onSelectColor={setPlayerColor}
-        onChangePlayerName={rivalry.handleChangePlayerName}
-        onChangeFriendName={rivalry.setFriendName}
-        onSaveFriend={rivalry.handleSaveFriend}
-        onUpdatePrefs={updatePrefs}
-        onSelectProfileBorder={handleSelectProfileBorder}
+        onGoHome={openHome}
+        onLeaveGame={() => handleReturnToTitle(false)}
+        onUpdatePrefs={updatePrefsWithClick}
+        onPractiseMistakes={() => handlePractiseMistakes(openMistakes)}
+        onPractiseReviewMistakes={() => handlePractiseMistakes(reviewMistakes)}
+        onExecutePlayerMove={executePlayerMove}
+        onCancelPromotion={() => setPendingPromotion(null)}
+        onCloseMenu={() => setMenuOpen(false)}
+        onCloseDnaDrawer={() => setDnaDrawerOpen(false)}
+        onLaunchDnaTarget={launchers.handleLaunchDnaTarget}
+        onLaunchDrill={dojo.launchDojoDrill}
+        onLaunchLesson={grimoire.launchTrap}
+        onFlipBoard={() => setOrientation((o) => (o === 'w' ? 'b' : 'w'))}
         onStartNewMatch={() => {
           if (mode === 'live') {
             live.gameRef.current?.requestRematch();
@@ -3192,70 +3353,10 @@ export default function App() {
             launchers.handleStartNewMatch();
           });
         }}
-        onStartTowerFloor={(fl, tr) => {
-          startOverSaved(() => {
-            activeGrandPrixRoundRef.current = null;
-            tower.handleStartTowerFloor(fl, tr);
-          });
-        }}
-        onStartWhatsAppRivalry={(c) => {
-          startOverSaved(() => {
-            activeGrandPrixRoundRef.current = null;
-            rivalry.handleStartWhatsAppRivalry(c);
-          });
-        }}
-        onResumeSavedMatch={() => {
-          activeGrandPrixRoundRef.current = savedGame?.grandPrixRound ?? null;
-          launchers.handleResumeSavedMatch();
-        }}
-        onSwitchGameMode={(nextMode, nextBotId, nextColor) => {
-          startOverSaved(() => {
-            activeGrandPrixRoundRef.current = null;
-            launchers.handleSwitchGameMode(nextMode, nextBotId, nextColor);
-          });
-        }}
-        onLaunchPuzzle={puzzle.launchPuzzle}
-        onLaunchDojoDrill={dojo.launchDojoDrill}
-        onOpenEndgameDojo={() => openTrainingLibrary('dojo')}
-        onOpenGrandPrix={handleOpenGrandPrix}
-        onCloseGrandPrix={() => setGrandPrixOpen(false)}
-        onLaunchGrandPrixRound={handleLaunchGrandPrixRound}
-        onStartNewGrandPrix={handleStartNewGrandPrix}
-        onRetryDojoDrill={dojo.resetDojoDrill}
-        onLaunchTrapSpell={grimoire.launchTrap}
-        onStartGrimoireCastLive={() => grimoire.switchStage('cast')}
-        onRetryGrimoireTrap={grimoire.resetTrap}
-        onOpenTrapGrimoire={() => openTrainingLibrary('grimoire')}
-        onExecutePuzzleAttempt={puzzle.executePuzzleAttempt}
-        onExecuteDojoPlayerMove={dojo.executeDojoPlayerMove}
-        onExecuteGrimoireMove={grimoire.executeGrimoireMove}
-        onExecutePlayerMove={executePlayerMove}
-        onClosePuzzleLibrary={() => puzzle.setPuzzleLibraryOpen(false)}
-        onCancelPromotion={() => setPendingPromotion(null)}
-        onOpenMenu={() => {
-          audioEngine.playUiClick();
-          setMenuOpen(true);
-        }}
-        onCloseMenu={() => setMenuOpen(false)}
-        onOpenDnaDrawer={handleOpenDnaDrawer}
-        onCloseDnaDrawer={() => setDnaDrawerOpen(false)}
-        onLaunchDnaTarget={launchers.handleLaunchDnaTarget}
-        onFlipBoard={() => setOrientation((o) => (o === 'w' ? 'b' : 'w'))}
-        onReturnToTitle={handleReturnToTitle}
+        onStartTowerFloor={startTower}
         onResignAndReview={handleResignAndReview}
-        onOpenHistoryReview={(summary) => {
-          setReviewSummary(summary);
-          setReplayPly(summary.moves.length);
-          setScreen('gameover');
-        }}
-        onImportReviewed={(summary) => {
-          saveMatchSummary(summary).then(setMatchHistory).catch(() => {});
-          setOrientation(summary.playerColor);
-          setReviewSummary(summary);
-          setReplayPly(summary.moves.length);
-          setScreen('gameover');
-        }}
         onSetReplayPly={setReplayPly}
+        onWatchHighlightReel={highlightReel.startReel}
         onCloseReview={() => {
           setReviewSummary(null);
           setScreen('title');

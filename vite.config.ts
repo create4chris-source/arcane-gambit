@@ -79,7 +79,7 @@ export default defineConfig(() => {
         workbox: {
           clientsClaim: true,
           importScripts: ['sw-update.js'],
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+          globPatterns: ['**/*.{js,css,html,ico,png,webp,svg,woff,woff2}'],
           // Stockfish is most of the download; keeping it out lets updates install on slow networks
           globIgnores: ['engine/**', 'sw-update.js', 'assets/aistudio/**'],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,

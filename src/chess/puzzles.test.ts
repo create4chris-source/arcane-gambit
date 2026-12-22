@@ -7,14 +7,16 @@ import {
   getActiveStreak,
   getDailyPuzzleForDate,
   getPuzzleDifficulty,
+  loadPuzzlePack,
   pickNextPracticePuzzle,
   recordPuzzleSolve,
   validatePuzzleMove,
 } from './puzzles';
 import type { PuzzleStats } from './types';
 
-test('All puzzles have valid FENs and 100% legal winning lines', () => {
-  assert.ok(CURATED_PUZZLES.length >= 500);
+test('All puzzles have valid FENs and 100% legal winning lines', async () => {
+  await loadPuzzlePack();
+  assert.ok(CURATED_PUZZLES.length > 2000);
   const seenIds = new Set<string>();
 
   for (const p of CURATED_PUZZLES) {
@@ -52,11 +54,13 @@ test('Deterministic daily puzzle selection rotates across consecutive dates', ()
   assert.notEqual(d1.id, d2.id);
 
   const seen = new Set<string>();
-  for (let i = 0; i < CURATED_PUZZLES.length; i++) {
+  for (let i = 0; i < 1000; i++) {
     const day = new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10);
-    seen.add(getDailyPuzzleForDate(day).id);
+    const puzzle = getDailyPuzzleForDate(day);
+    assert.ok(puzzle.rating >= 900 && puzzle.rating <= 1600, 'a daily puzzle suits most players');
+    seen.add(puzzle.id);
   }
-  assert.equal(seen.size, CURATED_PUZZLES.length, 'no daily repeats until the pack is used up');
+  assert.equal(seen.size, 1000, 'no daily repeats for years');
 });
 
 test('Puzzle move validator handles exact moves, wrong moves, and alternate checkmates', () => {
@@ -104,6 +108,9 @@ test('Daily streak increments on consecutive days, stays idempotent same day, an
     lastSolvedDailyDate: null,
     solvedIds: [],
     totalSolved: 0,
+    rating: 900,
+    rated: 0,
+    rushBest: { three: 0, five: 0, survival: 0 },
   };
 
   // Day 1 solve

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import type { Color } from 'chess.js';
 import { Flag, MessageCircle, Mic, MicOff, Microscope, Users, Volume2, VolumeX } from 'lucide-react';
 import type { CapturablePiece, MaterialState } from '../chess/material';
@@ -93,6 +93,14 @@ export const OpponentStrip: React.FC<OpponentStripProps> = ({
   onToggleMute,
   onFinishAndReview,
 }) => {
+  // Resigning takes a second tap, so a slip of the thumb never loses a game
+  const [sure, setSure] = useState(false);
+  useEffect(() => {
+    if (!sure) return;
+    const timer = window.setTimeout(() => setSure(false), 3000);
+    return () => window.clearTimeout(timer);
+  }, [sure]);
+
   // Top side represents whichever color sits at the top of the current board orientation
   const topColor: Color = orientation === 'w' ? 'b' : 'w';
   const bottomColor: Color = orientation;
@@ -111,12 +119,12 @@ export const OpponentStrip: React.FC<OpponentStripProps> = ({
 
   const displayName =
     isVsBot
-      ? bot.title
+      ? bot.name
       : mode === 'whatsapp_rivalry' || mode === 'pass_and_play' || mode === 'live'
         ? topColor === 'b'
           ? blackName || 'Black Player'
           : whiteName || 'White Player'
-        : 'Free Analysis';
+        : 'Practice board';
 
   const isTopTurn = currentTurn === topColor;
 
@@ -268,7 +276,7 @@ export const OpponentStrip: React.FC<OpponentStripProps> = ({
           type="button"
           onClick={onToggleMute}
           aria-label={muted ? 'Unmute Sound Effects' : 'Mute Sound Effects'}
-          className="ui-press min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-[#141824] hover:bg-[#1B2133] ring-1 ring-white/[0.08] text-[#9AA3B5] hover:text-[#F4EFE6] cursor-pointer"
+          className="ui-press min-w-[44px] min-h-[44px] hidden sm:flex short:flex items-center justify-center rounded-xl bg-[#141824] hover:bg-[#1B2133] ring-1 ring-white/[0.08] text-[#9AA3B5] hover:text-[#F4EFE6] cursor-pointer"
         >
           {muted ? (
             <VolumeX className="w-4 h-4 text-[#F87171]" />
@@ -280,12 +288,13 @@ export const OpponentStrip: React.FC<OpponentStripProps> = ({
         {canReview && (
           <button
             type="button"
-            onClick={onFinishAndReview}
+            onClick={() => (isVsBot && !sure ? setSure(true) : onFinishAndReview())}
+            onBlur={() => setSure(false)}
             data-testid="end-game"
             className="ui-press min-h-[44px] px-3 rounded-xl bg-[#141824] hover:bg-[#1B2133] ring-1 ring-white/[0.08] text-[#F4EFE6] hover:text-[#D4AF37] text-[13px] font-medium flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
           >
             <Flag className="w-3.5 h-3.5 shrink-0" />
-            <span>{isVsBot ? 'Resign' : mode === 'analysis' ? 'Review' : 'End'}</span>
+            <span>{isVsBot ? (sure ? 'Really resign?' : 'Resign') : mode === 'analysis' ? 'Review' : 'End'}</span>
           </button>
         )}
       </div>

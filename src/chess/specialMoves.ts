@@ -3,20 +3,24 @@ import type { LastMoveVisual, MoveClassification } from './types';
 
 const BOARD_FILES = 'abcdefgh';
 
-/** Length of the full checkmate sequence: slow final approach, impact, falling king, title card. */
-export const CHECKMATE_CINEMATIC_MS = 5200;
+/** Length of the full checkmate sequence: slow final approach, strike, falling army, title card. */
+export const CHECKMATE_CINEMATIC_MS = 6300;
+/** When the mating piece arrives, on both boards. The CSS uses the same moment. */
+export const CHECKMATE_IMPACT_MS = 1800;
 
 /** How long a bot waits before replying so the grade of the player's move can be seen. */
 export function getGradeHoldMs(classification: MoveClassification | undefined): number {
   switch (classification) {
     case 'brilliant':
-      return 2100;
+      return 2300;
     case 'great':
     case 'blunder':
       return 1500;
     case 'mistake':
       return 1200;
     case 'best':
+    case 'excellent':
+      return 1050;
     case 'inaccuracy':
       return 950;
     default:

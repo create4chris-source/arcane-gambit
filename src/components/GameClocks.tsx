@@ -42,9 +42,10 @@ const ClockFace: React.FC<ClockFaceProps> = ({ color, name, running, version, ge
       }`}
     >
       <span className="min-w-0 flex items-center gap-1.5 text-[13px] font-medium">
-        <span aria-hidden="true" className="text-[14px] leading-none">
-          {color === 'w' ? '♔' : '♚'}
-        </span>
+        <span
+          aria-hidden="true"
+          className={`w-3 h-3 shrink-0 rounded-full ring-1 ring-white/40 ${color === 'w' ? 'bg-[#F4EFE6]' : 'bg-[#0B0D14]'}`}
+        />
         <span className="truncate">{name}</span>
       </span>
       <span

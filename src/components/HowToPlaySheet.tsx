@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Chess, type Square } from 'chess.js';
 import { describePiece } from '../chess/describe';
+import { ChessPieceSvg } from './ChessPieceSvg';
 import { BottomSheet } from './BottomSheet';
 
 interface Lesson {
@@ -85,7 +86,6 @@ const LESSONS: Lesson[] = [
   },
 ];
 
-const GLYPHS = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' } as const;
 const SQUARES = [8, 7, 6, 5, 4, 3, 2, 1].flatMap((rank) =>
   ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map((file) => `${file}${rank}` as Square),
 );
@@ -165,16 +165,12 @@ export const HowToPlaySheet: React.FC<{ open: boolean; onClose: () => void; onPl
                 style={{ background: isActive ? '#B99A3A' : isDark ? '#3A4058' : '#C9BFA8' }}
               >
                 {piece && (
-                  <span
-                    aria-hidden="true"
-                    style={{
-                      color: piece.color === 'w' ? '#FFFDF6' : '#12141C',
-                      WebkitTextStroke: piece.color === 'w' ? '1px #12141C' : '0.6px #D4AF37',
-                    }}
-                  >
-                    {GLYPHS[piece.type]}
-                    {'\uFE0E'}
-                  </span>
+                  <ChessPieceSvg
+                    type={piece.type}
+                    color={piece.color}
+                    fill={piece.color === 'w' ? '#FFFDF6' : '#1B1F2C'}
+                    stroke={piece.color === 'w' ? '#12141C' : '#E9DFC6'}
+                  />
                 )}
                 {canMove && (
                   <span

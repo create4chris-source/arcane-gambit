@@ -6,14 +6,20 @@ import {
   getActiveStreak,
   getDailyPuzzleForDate,
   getLocalDateKey,
+  isPuzzlePackReady,
+  loadPuzzlePack,
+  nextPuzzleRating,
+  pickNextPracticePuzzle,
   recordPuzzleSolve,
   validatePuzzleMove,
 } from '../chess/puzzles';
+import { pickRushPuzzle, recordRushResult, startRush, type RushRun } from '../chess/rush';
 import { buildLastMoveVisual, getSpecialMoveSfxKind } from '../chess/specialMoves';
 import type {
   LastMoveVisual,
   MatchSummary,
   PlayerProfile,
+  RushMode,
   TacticalPuzzle,
 } from '../chess/types';
 import type { PuzzleFeedbackStatus } from '../components/PuzzleBanner';
@@ -75,7 +81,21 @@ export function usePuzzleSession({
   }, []);
   /** The day the open daily puzzle belongs to, which can be yesterday just after midnight. */
   const dailyKeyRef = useRef(todayKey);
-  const dailyPuzzle = useMemo(() => getDailyPuzzleForDate(todayKey), [todayKey]);
+  // The day's puzzle is drawn from the full set, so everyone gets the same one. It loads just after
+  // the app opens; without a connection the first time, the built-in puzzles fill in.
+  const [packSettled, setPackSettled] = useState(isPuzzlePackReady);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      loadPuzzlePack()
+        .catch(() => {})
+        .finally(() => setPackSettled(true));
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, []);
+  const dailyPuzzle = useMemo(
+    () => (packSettled ? getDailyPuzzleForDate(todayKey) : null),
+    [packSettled, todayKey],
+  );
 
   const [activePuzzle, setActivePuzzle] = useState<TacticalPuzzle | null>(null);
   const activePuzzleRef = useRef<TacticalPuzzle | null>(null);
@@ -93,7 +113,16 @@ export function usePuzzleSession({
   const [puzzleFeedbackNote, setPuzzleFeedbackNote] = useState<string>('');
   const [isPuzzleReplying, setIsPuzzleReplying] = useState<boolean>(false);
   const [puzzleMovesSan, setPuzzleMovesSan] = useState<string[]>([]);
-  const [puzzleLibraryOpen, setPuzzleLibraryOpen] = useState<boolean>(false);
+  /** The kind of puzzle being practised, or null for a mix at the player's level. */
+  const [practiceMotif, setPracticeMotif] = useState<string | null>(null);
+  const [rush, setRush] = useState<RushRun | null>(null);
+  const rushRef = useRef<RushRun | null>(null);
+  rushRef.current = rush;
+  /** 'open' until the first wrong move, hint or solve settles whether the rating goes up or down. */
+  const ratingStateRef = useRef<'open' | 'settled'>('settled');
+  const [ratingChange, setRatingChange] = useState<number>(0);
+  const profileRef = useRef(profile);
+  profileRef.current = profile;
 
   const dailySolvedToday = profile.puzzleStats.lastSolvedDailyDate === todayKey;
   const activeStreak = useMemo(
@@ -101,14 +130,15 @@ export function usePuzzleSession({
     [profile.puzzleStats, todayKey],
   );
 
-  // Launch Daily or Practice Puzzle
-  const launchPuzzle = useCallback(
+  const openPuzzle = useCallback(
     (puzzle: TacticalPuzzle, isDaily: boolean) => {
-      audioEngine.playUiClick();
       if (document.activeElement instanceof HTMLElement) {
         document.activeElement.blur();
       }
       gameSessionIdRef.current++;
+      const counts = !puzzle.mistake && !rushRef.current && !profileRef.current.puzzleStats.solvedIds.includes(puzzle.id);
+      ratingStateRef.current = counts ? 'open' : 'settled';
+      setRatingChange(0);
       const { chess, playerColor: pColor, setupFrom, setupTo } = createPuzzleStartPosition(puzzle);
       chessRef.current = chess;
 
@@ -124,7 +154,6 @@ export function usePuzzleSession({
       setPuzzleFeedbackNote('');
       setIsPuzzleReplying(false);
       setPuzzleMovesSan([]);
-      setPuzzleLibraryOpen(false);
 
       setFen(chess.fen());
       setOrientation(pColor);
@@ -161,8 +190,135 @@ export function usePuzzleSession({
       setScreen,
       setSelectedSquare,
       setShowBestMoveArrow,
+      todayKey,
     ],
   );
+
+  /** Opens one chosen puzzle. */
+  const launchPuzzle = useCallback(
+    (puzzle: TacticalPuzzle, isDaily: boolean) => {
+      audioEngine.playUiClick();
+      rushRef.current = null;
+      setRush(null);
+      openPuzzle(puzzle, isDaily);
+    },
+    [openPuzzle],
+  );
+
+  /** Opens the next unsolved puzzle near the player's rating, of one kind if a motif is given. */
+  const launchPractice = useCallback(
+    async (motif: string | null) => {
+      audioEngine.playUiClick();
+      const sid = gameSessionIdRef.current;
+      await loadPuzzlePack().catch(() => {}); // offline: the built-in puzzles still work
+      if (gameSessionIdRef.current !== sid) return;
+      rushRef.current = null;
+      setRush(null);
+      setPracticeMotif(motif);
+      const { solvedIds, rating } = profileRef.current.puzzleStats;
+      openPuzzle(pickNextPracticePuzzle(solvedIds, activePuzzleRef.current?.id, { motif: motif ?? undefined, rating }), false);
+    },
+    [gameSessionIdRef, openPuzzle],
+  );
+
+  const settleRating = useCallback(
+    (won: boolean) => {
+      const puzzle = activePuzzleRef.current;
+      if (ratingStateRef.current === 'settled' || !puzzle) return;
+      ratingStateRef.current = 'settled';
+      const { rating, rated } = profileRef.current.puzzleStats;
+      const updated = nextPuzzleRating(rating, rated, puzzle.rating, won);
+      setRatingChange(updated - rating);
+      setProfile((prev) => {
+        const next: PlayerProfile = {
+          ...prev,
+          puzzleStats: { ...prev.puzzleStats, rating: updated, rated: rated + 1 },
+        };
+        saveProfile(next).catch(() => {});
+        return next;
+      });
+    },
+    [setProfile],
+  );
+
+  const finishRush = useCallback(
+    (run: RushRun) => {
+      gameSessionIdRef.current++; // a reply or the next puzzle may still be on its way
+      rushRef.current = { ...run, finished: true };
+      setRush(rushRef.current);
+      setIsPuzzleReplying(false);
+      if (run.score > run.previousBest) {
+        setProfile((prev) => {
+          const rushBest = { ...prev.puzzleStats.rushBest, [run.mode]: run.score };
+          const next: PlayerProfile = { ...prev, puzzleStats: { ...prev.puzzleStats, rushBest } };
+          saveProfile(next).catch(() => {});
+          return next;
+        });
+      }
+    },
+    [gameSessionIdRef, setProfile],
+  );
+
+  const openNextRushPuzzle = useCallback(
+    (run: RushRun) => {
+      openPuzzle(pickRushPuzzle(run.results.length, new Set(run.results.map((r) => r.puzzle.id))), false);
+    },
+    [openPuzzle],
+  );
+
+  const launchRush = useCallback(
+    async (mode: RushMode) => {
+      audioEngine.playUiClick();
+      const sid = gameSessionIdRef.current;
+      await loadPuzzlePack().catch(() => {});
+      if (gameSessionIdRef.current !== sid) return;
+      const run = startRush(mode, profileRef.current.puzzleStats.rushBest[mode]);
+      rushRef.current = run;
+      setRush(run);
+      openNextRushPuzzle(run);
+    },
+    [gameSessionIdRef, openNextRushPuzzle],
+  );
+
+  const endRush = useCallback(() => {
+    rushRef.current = null;
+    setRush(null);
+  }, []);
+
+  /** Books the current rush puzzle as solved or missed and moves on after a short beat. */
+  const advanceRush = useCallback(
+    (solved: boolean) => {
+      const run = rushRef.current;
+      const puzzle = activePuzzleRef.current;
+      if (!run || !puzzle) return;
+      const next = recordRushResult(run, puzzle, solved);
+      rushRef.current = next;
+      setRush(next);
+      setPuzzleFeedback(solved ? 'solved' : 'wrong');
+      setIsPuzzleReplying(true);
+      const sid = gameSessionIdRef.current;
+      window.setTimeout(
+        () => {
+          if (gameSessionIdRef.current !== sid) return;
+          if (next.finished) finishRush(next);
+          else openNextRushPuzzle(next);
+        },
+        solved ? 420 : 650,
+      );
+    },
+    [finishRush, gameSessionIdRef, openNextRushPuzzle],
+  );
+
+  // The bell
+  const rushEndsAt = rush && !rush.finished ? rush.endsAt : null;
+  useEffect(() => {
+    if (rushEndsAt === null) return;
+    const timer = window.setTimeout(
+      () => rushRef.current && !rushRef.current.finished && finishRush(rushRef.current),
+      Math.max(0, rushEndsAt - Date.now()),
+    );
+    return () => window.clearTimeout(timer);
+  }, [rushEndsAt, finishRush]);
 
   /** Any sound move solves one of the player's own positions, not only the engine's first choice. */
   const gradeOwnMistake = useCallback(
@@ -206,6 +362,7 @@ export function usePuzzleSession({
   const executePuzzleAttempt = useCallback(
     (from: Square, to: Square, promotion?: PieceSymbol, isKnownGood = false) => {
       if (!activePuzzle || (isPuzzleReplying && !isKnownGood) || puzzleFeedback === 'solved') return;
+      if (rushRef.current?.finished) return;
       const chess = chessRef.current;
       const check = validatePuzzleMove(
         chess.fen(),
@@ -227,6 +384,11 @@ export function usePuzzleSession({
 
       if (!check.accepted && !isKnownGood) {
         audioEngine.playBlunder();
+        if (rushRef.current) {
+          advanceRush(false);
+          return;
+        }
+        settleRating(false);
         setPuzzleWrongCount((c) => c + 1);
         setPuzzleFeedback('wrong');
         setPuzzleFeedbackNote(
@@ -278,12 +440,19 @@ export function usePuzzleSession({
         );
       }
 
-      setLastMoveVisual(buildLastMoveVisual(chess, executed, ++moveNonceRef.current, badgeClass));
+      const visual = buildLastMoveVisual(chess, executed, ++moveNonceRef.current, badgeClass);
+      // The mate finale would eat the clock in a rush
+      setLastMoveVisual(rushRef.current ? { ...visual, isCheckmate: false } : visual);
 
       if (check.isSolved || isKnownGood) {
         setPuzzleStepIndex(activePuzzle.solutionUci.length);
         setPuzzleFeedback('solved');
         setIsPuzzleReplying(false);
+        if (rushRef.current) {
+          advanceRush(true);
+          return;
+        }
+        settleRating(true);
         setProfile((prev) => {
           if (mistake) {
             // These are extra practice, so they stay out of the puzzle count and streak
@@ -356,10 +525,12 @@ export function usePuzzleSession({
         }
         setIsPuzzleReplying(false);
         setPuzzleFeedback('idle');
-      }, 460);
+      }, rushRef.current ? 260 : 460);
     },
     [
       activePuzzle,
+      advanceRush,
+      settleRating,
       chessRef,
       gameSessionIdRef,
       gradeOwnMistake,
@@ -381,7 +552,8 @@ export function usePuzzleSession({
 
   // Progressive 2-stage Puzzle Hint (Stage 1: highlight source piece, Stage 2: green arrow)
   const handlePuzzleHint = useCallback(() => {
-    if (!activePuzzle || isPuzzleReplying || puzzleFeedback === 'solved') return;
+    if (!activePuzzle || isPuzzleReplying || puzzleFeedback === 'solved' || rushRef.current) return;
+    settleRating(false);
     const expected = activePuzzle.solutionUci[puzzleStepIndex];
     if (!expected || expected.length < 4) return;
     const fromSq = expected.slice(0, 2) as Square;
@@ -397,11 +569,12 @@ export function usePuzzleSession({
       setPuzzleHintsUsed((h) => h + 1);
       if (puzzleFeedback === 'wrong') setPuzzleFeedback('idle');
     }
-  }, [activePuzzle, isPuzzleReplying, puzzleFeedback, puzzleStepIndex, puzzleHintLevel, setSelectedSquare]);
+  }, [activePuzzle, isPuzzleReplying, puzzleFeedback, puzzleStepIndex, puzzleHintLevel, setSelectedSquare, settleRating]);
 
   // Reveal current step's winning move if player is stuck
   const handlePuzzleRevealStep = useCallback(() => {
-    if (!activePuzzle || isPuzzleReplying || puzzleFeedback === 'solved') return;
+    if (!activePuzzle || isPuzzleReplying || puzzleFeedback === 'solved' || rushRef.current) return;
+    settleRating(false);
     const expected = activePuzzle.solutionUci[puzzleStepIndex];
     if (!expected || expected.length < 4) return;
     const from = expected.slice(0, 2) as Square;
@@ -409,7 +582,7 @@ export function usePuzzleSession({
     const promo = (expected[4] as PieceSymbol | undefined) ?? undefined;
     setPuzzleHintsUsed((h) => h + 1);
     executePuzzleAttempt(from, to, promo);
-  }, [activePuzzle, isPuzzleReplying, puzzleFeedback, puzzleStepIndex, executePuzzleAttempt]);
+  }, [activePuzzle, isPuzzleReplying, puzzleFeedback, puzzleStepIndex, executePuzzleAttempt, settleRating]);
 
   const clearWrongPuzzleFeedback = useCallback(() => {
     setPuzzleFeedback('idle');
@@ -432,9 +605,13 @@ export function usePuzzleSession({
     puzzleFeedbackNote,
     isPuzzleReplying,
     puzzleMovesSan,
-    puzzleLibraryOpen,
-    setPuzzleLibraryOpen,
+    practiceMotif,
+    ratingChange,
+    rush,
     launchPuzzle,
+    launchPractice,
+    launchRush,
+    endRush,
     executePuzzleAttempt,
     handlePuzzleHint,
     handlePuzzleRevealStep,

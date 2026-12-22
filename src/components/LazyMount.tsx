@@ -4,7 +4,7 @@ interface BoundaryState {
   failed: boolean;
 }
 
-class LoadErrorBoundary extends React.Component<{ children: React.ReactNode }, BoundaryState> {
+export class LoadErrorBoundary extends React.Component<{ children: React.ReactNode }, BoundaryState> {
   declare props: { children: React.ReactNode };
   state: BoundaryState = { failed: false };
 

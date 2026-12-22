@@ -1,6 +1,16 @@
 import type { Color } from 'chess.js';
 
-export type TimeControlId = 'none' | '3+2' | '5+0' | '10+0' | '15+10' | '30+0';
+export type TimeControlId =
+  | 'none'
+  | '1+0'
+  | '2+1'
+  | '3+0'
+  | '3+2'
+  | '5+0'
+  | '5+3'
+  | '10+0'
+  | '15+10'
+  | '30+0';
 
 export interface TimeControl {
   id: TimeControlId;
@@ -11,8 +21,12 @@ export interface TimeControl {
 
 export const TIME_CONTROLS: TimeControl[] = [
   { id: 'none', label: 'No clock', baseMs: 0, incrementMs: 0 },
+  { id: '1+0', label: '1 min', baseMs: 60_000, incrementMs: 0 },
+  { id: '2+1', label: '2 + 1', baseMs: 120_000, incrementMs: 1000 },
+  { id: '3+0', label: '3 min', baseMs: 180_000, incrementMs: 0 },
   { id: '3+2', label: '3 + 2', baseMs: 180_000, incrementMs: 2000 },
   { id: '5+0', label: '5 min', baseMs: 300_000, incrementMs: 0 },
+  { id: '5+3', label: '5 + 3', baseMs: 300_000, incrementMs: 3000 },
   { id: '10+0', label: '10 min', baseMs: 600_000, incrementMs: 0 },
   { id: '15+10', label: '15 + 10', baseMs: 900_000, incrementMs: 10_000 },
   { id: '30+0', label: '30 min', baseMs: 1_800_000, incrementMs: 0 },

@@ -51,7 +51,6 @@ export interface UseDojoSessionParams {
   setShowBestMoveArrow: Dispatch<SetStateAction<boolean>>;
   setLastMoveVisual: Dispatch<SetStateAction<LastMoveVisual | null>>;
   setScreen: Dispatch<SetStateAction<AppScreenState>>;
-  setPuzzleLibraryOpen: Dispatch<SetStateAction<boolean>>;
   onMoveCommitted?: (fenBefore: string, moveUci: string, fenAfter: string, sessionId: number) => void;
 }
 
@@ -71,7 +70,6 @@ export function useDojoSession({
   setShowBestMoveArrow,
   setLastMoveVisual,
   setScreen,
-  setPuzzleLibraryOpen,
   onMoveCommitted,
 }: UseDojoSessionParams) {
   const [activeDrill, setActiveDrill] = useState<EndgameDrill | null>(null);
@@ -151,7 +149,6 @@ export function useDojoSession({
       setIsEvaluating(false);
       setReviewSummary(null);
       setMenuOpen(false);
-      setPuzzleLibraryOpen(false);
       setShowBestMoveArrow(false);
       setLastMoveVisual(null);
       setScreen('dojo');
@@ -166,7 +163,6 @@ export function useDojoSession({
       setMenuOpen,
       setOrientation,
       setPendingPromotion,
-      setPuzzleLibraryOpen,
       setReviewSummary,
       setScreen,
       setSelectedSquare,

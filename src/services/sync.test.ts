@@ -68,3 +68,13 @@ test('settings stay with each phone, puzzles and streaks come together', () => {
   assert.equal(profile.puzzleStats.currentStreak, 4);
   assert.equal(profile.puzzleStats.bestStreak, 6);
 });
+
+test('puzzle rating and personal bests come from the phone that did better', () => {
+  const stats = DEFAULT_PROFILE.puzzleStats;
+  const a = phone('a', [], { visionBest: 9, puzzleStats: { ...stats, rating: 1100, rated: 30, rushBest: { three: 12, five: 0, survival: 4 } } });
+  const b = phone('b', [], { visionBest: 14, puzzleStats: { ...stats, rating: 950, rated: 3, rushBest: { three: 7, five: 9, survival: 0 } } });
+  const { profile } = mergeSaves(b, [a]);
+  assert.equal(profile.visionBest, 14);
+  assert.equal(profile.puzzleStats.rating, 1100);
+  assert.deepEqual(profile.puzzleStats.rushBest, { three: 12, five: 9, survival: 4 });
+});

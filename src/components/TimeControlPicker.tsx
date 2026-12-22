@@ -10,8 +10,12 @@ interface TimeControlPickerProps {
 
 const SHORT_LABELS: Record<TimeControlId, string> = {
   none: 'Off',
+  '1+0': '1',
+  '2+1': '2+1',
+  '3+0': '3',
   '3+2': '3+2',
   '5+0': '5',
+  '5+3': '5+3',
   '10+0': '10',
   '15+10': '15+10',
   '30+0': '30',
@@ -20,7 +24,7 @@ const SHORT_LABELS: Record<TimeControlId, string> = {
 const describe = (id: TimeControlId): string => {
   if (id === 'none') return 'No clock';
   const [minutes, bonus] = id.split('+');
-  return `${minutes} minutes each${bonus === '0' ? '' : `, plus ${bonus} seconds per move`}`;
+  return `${minutes} ${minutes === '1' ? 'minute' : 'minutes'} each${bonus === '0' ? '' : `, plus ${bonus} ${bonus === '1' ? 'second' : 'seconds'} per move`}`;
 };
 
 export const TimeControlPicker: React.FC<TimeControlPickerProps> = ({ value, onChange, testId }) => (
@@ -32,7 +36,7 @@ export const TimeControlPicker: React.FC<TimeControlPickerProps> = ({ value, onC
     <div
       role="group"
       aria-label="Clock"
-      className="grid grid-cols-6 gap-1 p-1 rounded-xl bg-[#0B0D14] ring-1 ring-white/[0.08]"
+      className="grid grid-cols-5 gap-1 p-1 rounded-xl bg-[#0B0D14] ring-1 ring-white/[0.08]"
     >
       {TIME_CONTROLS.map(({ id }) => (
         <button

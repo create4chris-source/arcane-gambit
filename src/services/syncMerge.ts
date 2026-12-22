@@ -1,3 +1,4 @@
+import { START_PUZZLE_RATING } from '../chess/puzzles';
 import type { MatchSummary, PlayerProfile } from '../chess/types';
 
 const HISTORY_LIMIT = 40;
@@ -82,7 +83,17 @@ function mergeTwo(base: PhoneSave, other: PhoneSave, joining: boolean): PhoneSav
         lastSolvedDailyDate: recentPuzzler.puzzleStats.lastSolvedDailyDate,
         solvedIds,
         totalSolved: Math.max(a.puzzleStats.totalSolved, b.puzzleStats.totalSolved, solvedIds.length),
+        // Another phone may still run a version without these
+        ...((b.puzzleStats.rated ?? 0) > (a.puzzleStats.rated ?? 0)
+          ? { rating: b.puzzleStats.rating, rated: b.puzzleStats.rated }
+          : { rating: a.puzzleStats.rating ?? START_PUZZLE_RATING, rated: a.puzzleStats.rated ?? 0 }),
+        rushBest: {
+          three: Math.max(a.puzzleStats.rushBest?.three ?? 0, b.puzzleStats.rushBest?.three ?? 0),
+          five: Math.max(a.puzzleStats.rushBest?.five ?? 0, b.puzzleStats.rushBest?.five ?? 0),
+          survival: Math.max(a.puzzleStats.rushBest?.survival ?? 0, b.puzzleStats.rushBest?.survival ?? 0),
+        },
       },
+      visionBest: Math.max(a.visionBest ?? 0, b.visionBest ?? 0),
       towerProgress: {
         highestUnlockedFloor: Math.max(a.towerProgress.highestUnlockedFloor, b.towerProgress.highestUnlockedFloor),
         clearedFloors: union(a.towerProgress.clearedFloors, b.towerProgress.clearedFloors),

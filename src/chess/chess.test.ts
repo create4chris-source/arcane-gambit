@@ -484,6 +484,7 @@ test('Special move visual & audio helpers handle Castling, Promotion, En Passant
 function makeTestProfile(): PlayerProfile {
   return {
     displayName: 'Test Wizard',
+    visionBest: 0,
     elo: 1320,
     eloHistory: [],
     unlockedBadges: [],
@@ -496,6 +497,8 @@ function makeTestProfile(): PlayerProfile {
     preferences: {
       theme: 'gothic',
       pieceFinish: 'theme_default',
+    boardColor: 'theme',
+    moveSuggestions: false,
       viewMode: '3d',
       muted: false,
       showEvalBar: true,
@@ -514,6 +517,9 @@ function makeTestProfile(): PlayerProfile {
       lastSolvedDailyDate: null,
       solvedIds: [],
       totalSolved: 0,
+      rating: 900,
+      rated: 0,
+      rushBest: { three: 0, five: 0, survival: 0 },
     },
     towerProgress: { ...DEFAULT_TOWER_PROGRESS },
     rivals: [],

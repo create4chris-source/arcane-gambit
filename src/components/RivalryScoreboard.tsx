@@ -42,7 +42,7 @@ export const RivalryScoreboard: React.FC<RivalryScoreboardProps> = ({
       {/* Header + Save Friend Action */}
       <div className="flex items-center justify-between gap-2 min-w-0">
         <span className="text-[13px] font-semibold text-[#F4EFE6] truncate">
-          Rivalry Scoreboard
+          Your score against friends
         </span>
 
         {canSaveNew ? (

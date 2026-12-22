@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { ThemeId } from '../chess/types';
+import type { BoardColor } from '../services/themes';
 
 export interface ThemeTextureBundle {
   lightTileMap: THREE.CanvasTexture;
@@ -116,9 +117,23 @@ function drawStoneVeins(
   ctx.strokeRect(7, 7, size - 14, size - 14);
 }
 
-export function createThemeTextures(themeId: ThemeId, maxAnisotropy: number): ThemeTextureBundle {
+/** Mixes a #RRGGBB colour towards black (amount below 0) or white (above 0). */
+function shade(hex: string, amount: number): string {
+  const target = amount < 0 ? 0 : 255;
+  const mixed = [1, 3, 5].map((i) => {
+    const value = parseInt(hex.slice(i, i + 2), 16);
+    return Math.round(value + (target - value) * Math.abs(amount)).toString(16).padStart(2, '0');
+  });
+  return `#${mixed.join('')}`;
+}
+
+export function createThemeTextures(
+  themeId: ThemeId,
+  maxAnisotropy: number,
+  boardColor: BoardColor | null = null,
+): ThemeTextureBundle {
   const isCardboard = themeId === 'cardboard';
-  const palette =
+  const themePalette =
     themeId === 'gothic'
       ? {
           lightBase: '#C4B79D',
@@ -145,6 +160,17 @@ export function createThemeTextures(themeId: ThemeId, maxAnisotropy: number): Th
             floorBase: '#26211D',
             floorLine: '#38302A',
           };
+
+  const palette = boardColor
+    ? {
+        ...themePalette,
+        // The room is lit warmly and brightly, so the squares start a little darker than on the flat board
+        lightBase: shade(boardColor.light, -0.12),
+        lightVein: shade(boardColor.light, -0.42),
+        darkBase: shade(boardColor.dark, -0.3),
+        darkVein: shade(boardColor.dark, 0.12),
+      }
+    : themePalette;
 
   const lightTileMap = createNoiseCanvas(
     256,

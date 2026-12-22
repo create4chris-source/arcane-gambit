@@ -1,0 +1,472 @@
+import React, { lazy, Suspense, useState } from 'react';
+import type { Color } from 'chess.js';
+import { Check, GraduationCap, Lock, RotateCcw, Trophy } from 'lucide-react';
+import stage from '../../art/stage.webp';
+import { BOT_TIERS, getBotById } from '../../chess/bots';
+import {
+  computeGrandPrixStandings,
+  formatGrandPrixPoints,
+  getNextPlayerPairing,
+  GRAND_PRIX_TOTAL_ROUNDS,
+} from '../../chess/grandPrix';
+import { buildStartFen, findPositionProblem, START_CHOICES, type StartId } from '../../chess/startPositions';
+import { getPieceFinish, getTowerFloor, TOWER_FLOORS } from '../../chess/tower';
+import { MiniBoard } from '../MiniBoard';
+import { TimeControlPicker } from '../TimeControlPicker';
+import { BOT_ART, WizardAvatar } from '../WizardAvatar';
+import type { HomeProps } from './types';
+import { Choice, FIELD_CLASS, List, Page, PlayButton, QUIET_BUTTON, Row, Section, Switch } from './ui';
+
+const HowToPlaySheet = lazy(() => import('../HowToPlaySheet').then((m) => ({ default: m.HowToPlaySheet })));
+
+const LEVELS = ['Beginner', 'Casual', 'Club player', 'Strong', 'Expert', 'Grandmaster'];
+const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+
+type Side = Color | 'random';
+const pickSide = (side: Side): Color => (side === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : side);
+
+const Dot: React.FC<{ fill: string }> = ({ fill }) => (
+  <span aria-hidden="true" className="w-3 h-3 rounded-full ring-1 ring-white/40 shrink-0" style={{ background: fill }} />
+);
+export const SIDE_OPTIONS = [
+  { id: 'w', name: 'Play White', label: <><Dot fill="#F4EFE6" />White</> },
+  { id: 'random', name: 'Random side', label: <><Dot fill="linear-gradient(90deg,#F4EFE6 50%,#0B0D14 50%)" />Random</> },
+  { id: 'b', name: 'Play Black', label: <><Dot fill="#0B0D14" />Black</> },
+] as const;
+
+/** Games that are still going, shown above everything else. */
+const Unfinished: React.FC<HomeProps> = ({ savedGame, onResumeGame, savedLiveFriend, isLiveFriendWaiting, onRejoinLive }) => {
+  if (!savedGame && savedLiveFriend === null) return null;
+  const count = savedGame ? Math.ceil(savedGame.moves.length / 2) : 0;
+  const against =
+    savedGame?.mode === 'bot' || savedGame?.mode === 'tower'
+      ? `against ${getBotById(savedGame.mode === 'tower' ? getTowerFloor(savedGame.towerFloor ?? 1).botId : savedGame.botId).name}`
+      : savedGame?.mode === 'analysis'
+        ? 'on the practice board'
+        : 'with a friend';
+  return (
+    <List>
+      {savedLiveFriend !== null && (
+        <Row
+          onClick={onRejoinLive}
+          testId="rejoin-live"
+          lead={<span className={`block w-2.5 h-2.5 rounded-full ${isLiveFriendWaiting ? 'bg-[#34D399]' : 'bg-[#D4AF37]'}`} />}
+          title={
+            isLiveFriendWaiting
+              ? `${savedLiveFriend || 'Your friend'} is waiting for you`
+              : savedLiveFriend
+                ? `Live game with ${savedLiveFriend}`
+                : 'Your live invite is still open'
+          }
+          detail="Go back to it"
+        />
+      )}
+      {savedGame && (
+        <Row
+          onClick={onResumeGame}
+          testId="resume-saved-match"
+          lead={<RotateCcw className="w-5 h-5 text-[#D4AF37]" aria-hidden="true" />}
+          title="Continue your game"
+          detail={`${count} ${count === 1 ? 'move' : 'moves'} played ${against}`}
+        />
+      )}
+    </List>
+  );
+};
+
+const Bots: React.FC<HomeProps> = (props) => {
+  const { profile, botId, onSelectBot, playerColor, onSelectColor, onStartGame, onUpdatePrefs } = props;
+  const [side, setSide] = useState<Side>(playerColor);
+  const [howTo, setHowTo] = useState(false);
+  const bot = getBotById(botId);
+  const { preferences } = profile;
+  const beaten = profile.unlockedBadges.includes(bot.id);
+  return (
+    <Page
+      action={
+        <PlayButton onClick={() => onStartGame('bot', pickSide(side))} testId="play-bot">
+          Play {bot.name}
+        </PlayButton>
+      }
+    >
+      <Unfinished {...props} />
+
+      {profile.gamesPlayed === 0 && (
+        <List>
+          <Row
+            onClick={() => setHowTo(true)}
+            testId="how-to-play"
+            lead={<GraduationCap className="w-5 h-5 text-[#D4AF37]" aria-hidden="true" />}
+            title="New to chess?"
+            detail="Learn how the pieces move first"
+          />
+        </List>
+      )}
+
+      <div>
+        <div className="relative h-[196px] sm:h-[300px] rounded-3xl overflow-hidden bg-[#0B0D14]" data-testid="bot-stage">
+          <img src={stage} alt="" className="absolute inset-0 w-full h-full object-cover object-[50%_72%]" />
+          <img
+            key={bot.id}
+            src={BOT_ART[bot.id]}
+            alt=""
+            className="bot-arrive absolute left-[4%] sm:left-[14%] bottom-[7%] h-[88%] drop-shadow-[0_14px_10px_rgba(0,0,0,0.65)]"
+          />
+          <div className="absolute inset-y-0 right-0 w-[50%] sm:w-[48%] pr-3 flex flex-col justify-center [text-shadow:0_1px_8px_#0B0D14,0_0_2px_#0B0D14]">
+            <h1 className="font-display text-[20px] sm:text-[24px] font-bold leading-tight text-[#F4EFE6] text-balance">{bot.name}</h1>
+            <p className="mt-1 text-[14px] font-semibold tabular-nums text-[#F0D27A]">
+              {LEVELS[bot.tier - 1]}, about {bot.elo}
+            </p>
+            {beaten && (
+              <p className="mt-1.5 text-[13px] font-medium text-[#8CE8C2] flex items-center gap-1">
+                <Check className="w-3.5 h-3.5" aria-hidden="true" /> Beaten
+              </p>
+            )}
+          </div>
+        </div>
+        <div role="group" aria-label="Choose a bot" className="mt-2.5 grid grid-cols-6 gap-1.5 sm:gap-2.5">
+          {BOT_TIERS.map((b) => (
+            <button
+              key={b.id}
+              type="button"
+              onClick={() => onSelectBot(b.id)}
+              aria-pressed={b.id === bot.id}
+              aria-label={`${b.name}, ${LEVELS[b.tier - 1]}, about ${b.elo}`}
+              data-testid={`bot-${b.id}`}
+              className={`ui-press min-w-0 pt-1 pb-1.5 rounded-xl flex flex-col items-center cursor-pointer ${
+                b.id === bot.id ? 'bg-[#2A3249] ring-2 ring-[#D4AF37]' : 'bg-[#141824] hover:bg-[#1B2133]'
+              }`}
+            >
+              <img src={BOT_ART[b.id]} alt="" className="h-11 sm:h-14 w-full object-contain" />
+              <span className="mt-0.5 text-[12px] font-semibold tabular-nums text-[#C8CFDC]">{b.elo}</span>
+            </button>
+          ))}
+        </div>
+        <p className="mt-3 text-[14px] leading-relaxed text-[#C8CFDC] text-pretty">{bot.description}</p>
+      </div>
+
+      <div className="space-y-3">
+        <Choice
+          label="Your side"
+          value={side}
+          options={SIDE_OPTIONS}
+          onChange={(next) => {
+            setSide(next);
+            if (next !== 'random') onSelectColor(next);
+          }}
+          testId="side"
+        />
+        <TimeControlPicker value={preferences.timeControl} onChange={(timeControl) => onUpdatePrefs({ timeControl })} testId="clock" />
+      </div>
+
+      <Section title="Help during the game" note="A game counts for your rating as long as you do not use suggestions or Rewind.">
+        <List>
+          <Switch
+            title="Suggest moves"
+            detail="Shows a good move with an arrow on your turn"
+            on={preferences.moveSuggestions}
+            onChange={(moveSuggestions) => onUpdatePrefs({ moveSuggestions })}
+            testId="toggle-suggestions"
+          />
+          <Switch
+            title="Allow Rewind"
+            detail="Take back a move and try again"
+            on={preferences.trainingMode}
+            onChange={(trainingMode) => onUpdatePrefs({ trainingMode })}
+            testId="toggle-rewind"
+          />
+        </List>
+      </Section>
+
+      {howTo && (
+        <Suspense fallback={null}>
+          <HowToPlaySheet
+            open
+            onClose={() => setHowTo(false)}
+            onPlay={() => {
+              setHowTo(false);
+              onSelectBot(BOT_TIERS[0].id);
+            }}
+          />
+        </Suspense>
+      )}
+    </Page>
+  );
+};
+
+const Tower: React.FC<HomeProps> = ({ profile, towerFloor, onSelectTowerFloor, onStartTower }) => {
+  const [trialOn, setTrialOn] = useState(false);
+  const { highestUnlockedFloor, clearedFloors, trialClearedFloors } = profile.towerProgress;
+  const floor = getTowerFloor(Math.min(towerFloor, highestUnlockedFloor));
+  const trial = trialOn && floor.trial ? floor.trial : null;
+  return (
+    <Page
+      action={
+        <PlayButton onClick={() => onStartTower(floor.floor, Boolean(trial))} testId="play-tower">
+          {trial ? `Start floor ${floor.floor} with ${trial.name}` : `Enter floor ${floor.floor}`}
+        </PlayButton>
+      }
+    >
+      <Section
+        title="Climb the Tower"
+        note="Six bots, each stronger than the last. Beat one to open the next floor and win a new look for your pieces."
+        aside={`${clearedFloors.length} of 6`}
+      >
+        <List>
+          {TOWER_FLOORS.map((f) => {
+            const locked = f.floor > highestUnlockedFloor;
+            const bot = getBotById(f.botId);
+            return (
+              <Row
+                key={f.floor}
+                onClick={() => onSelectTowerFloor(f.floor)}
+                disabled={locked}
+                selected={f.floor === floor.floor}
+                testId={`tower-floor-${f.floor}`}
+                lead={<WizardAvatar botId={bot.id} size={46} />}
+                title={`${f.floor}. ${f.realmTitle}`}
+                detail={`${bot.name}, ${bot.elo}. Wins you ${getPieceFinish(f.rewardFinishId).name}`}
+                trail={
+                  locked ? (
+                    <Lock className="w-4 h-4 text-[#8B94A7]" aria-label="Locked" />
+                  ) : clearedFloors.includes(f.floor) ? (
+                    <Check className="w-5 h-5 text-[#8CE8C2]" aria-label="Cleared" />
+                  ) : (
+                    ''
+                  )
+                }
+              />
+            );
+          })}
+        </List>
+      </Section>
+      {floor.trial && (
+        <List>
+          <Switch
+            title={`Harder: ${floor.trial.name}${trialClearedFloors.includes(floor.floor) ? ' (done)' : ''}`}
+            detail={floor.trial.description}
+            on={trialOn}
+            onChange={setTrialOn}
+            testId="toggle-trial"
+          />
+        </List>
+      )}
+    </Page>
+  );
+};
+
+const Tournament: React.FC<HomeProps> = ({ profile, onStartTournament, onPlayTournamentRound }) => {
+  const { grandPrix, grandPrixTrophies } = profile;
+  const next = grandPrix && grandPrix.status !== 'completed' ? getNextPlayerPairing(grandPrix) : null;
+  const standings = grandPrix ? computeGrandPrixStandings(grandPrix) : [];
+  const place = standings.find((row) => row.participant.isPlayer)?.rank ?? 0;
+  const won = grandPrix?.winnerId === 'player';
+  return (
+    <Page
+      action={
+        next ? (
+          <PlayButton onClick={() => onPlayTournamentRound(next.round, next.opponent.botId ?? 'novice', next.playerColor)} testId="play-round">
+            Play round {next.round}
+          </PlayButton>
+        ) : (
+          <PlayButton onClick={onStartTournament} testId="start-tournament">
+            {grandPrix ? 'Start a new tournament' : 'Start a tournament'}
+          </PlayButton>
+        )
+      }
+    >
+      <Section
+        title={
+          !grandPrix
+            ? 'Six players, five rounds'
+            : next
+              ? `Round ${next.round} of ${GRAND_PRIX_TOTAL_ROUNDS}`
+              : won
+                ? 'You won the tournament'
+                : `You finished in place ${place}`
+        }
+        note={
+          !grandPrix
+            ? 'You meet five bots once each. A win is 1 point and a draw is half. The most points wins the trophy.'
+            : next
+              ? `You play ${next.playerColor === 'w' ? 'White' : 'Black'} against ${next.opponent.name}, rated ${next.opponent.elo}.`
+              : 'Start another one whenever you like.'
+        }
+        aside={
+          grandPrixTrophies > 0 ? (
+            <span className="flex items-center gap-1 text-[#F0D27A]">
+              <Trophy className="w-4 h-4" aria-hidden="true" /> {grandPrixTrophies} won
+            </span>
+          ) : undefined
+        }
+      >
+        <List>
+          {grandPrix
+            ? standings.map((row) => (
+                <Row
+                  key={row.participant.id}
+                  selected={row.participant.isPlayer}
+                  lead={
+                    <span className="flex items-center gap-3">
+                      <span className="w-4 text-[15px] font-semibold tabular-nums text-[#9AA3B5]">{row.rank}</span>
+                      {row.participant.botId ? (
+                        <WizardAvatar botId={row.participant.botId} size={38} />
+                      ) : (
+                        <span className="w-[38px] h-[38px] rounded-xl bg-[#D4AF37] text-[#0B0D14] font-bold flex items-center justify-center">
+                          {row.participant.name.slice(0, 1).toUpperCase()}
+                        </span>
+                      )}
+                    </span>
+                  }
+                  title={<span className={row.participant.isPlayer ? 'text-[#F0D27A]' : ''}>{row.participant.name}</span>}
+                  detail={`${row.wins} won, ${row.draws} drawn, ${row.losses} lost`}
+                  trail={<strong className="text-[17px] text-[#F4EFE6]">{formatGrandPrixPoints(row.points)}</strong>}
+                />
+              ))
+            : BOT_TIERS.slice(0, 5).map((bot) => (
+                <Row key={bot.id} lead={<WizardAvatar botId={bot.id} size={42} />} title={bot.name} detail={LEVELS[bot.tier - 1]} trail={bot.elo} />
+              ))}
+        </List>
+      </Section>
+      {next && (
+        <button type="button" onClick={onStartTournament} className={`${QUIET_BUTTON} w-full`} data-testid="restart-tournament">
+          Start this tournament over
+        </button>
+      )}
+    </Page>
+  );
+};
+
+const Practice: React.FC<HomeProps> = ({ profile, botId, playerColor, onStartGame, onGo }) => {
+  const [against, setAgainst] = useState<'board' | 'bot'>('board');
+  const [start, setStart] = useState<StartId>('normal');
+  const [side, setSide] = useState<Side>(playerColor);
+  const [fen, setFen] = useState('');
+  const [problem, setProblem] = useState<string | null>(null);
+  const bot = getBotById(botId);
+  const { theme, boardColor } = profile.preferences;
+  const choices = START_CHOICES.filter((c) => against === 'bot' || !['no_queen', 'no_rook'].includes(c.id));
+  const chosen = choices.some((c) => c.id === start) ? start : 'normal';
+  const begin = () => {
+    const color = pickSide(side);
+    if (chosen === 'paste') {
+      const issue = findPositionProblem(fen);
+      setProblem(issue);
+      if (issue) return;
+    }
+    const startFen = chosen === 'paste' ? fen.trim() : buildStartFen(chosen, color);
+    onStartGame(against === 'bot' ? 'bot' : 'analysis', color, startFen);
+  };
+  return (
+    <Page
+      action={
+        <PlayButton onClick={begin} testId="play-practice">
+          {against === 'bot' ? `Play ${bot.name}` : 'Open the board'}
+        </PlayButton>
+      }
+    >
+      <Section
+        title="Practise freely"
+        note={
+          against === 'board'
+            ? 'Move both sides, get every move graded and see the best reply. Nothing here changes your rating.'
+            : 'Play a bot from an unusual start. Games from the normal position count for your rating, the others do not.'
+        }
+      >
+        <Choice
+          label="Practise against"
+          value={against}
+          options={[
+            { id: 'board', label: 'Free board' },
+            { id: 'bot', label: 'Against a bot' },
+          ]}
+          onChange={setAgainst}
+        />
+      </Section>
+      {against === 'bot' && (
+        <div className="space-y-3">
+          <List>
+            <Row
+              onClick={() => onGo('play', 'bots')}
+              lead={<WizardAvatar botId={bot.id} size={42} />}
+              title={bot.name}
+              detail={`${LEVELS[bot.tier - 1]}, about ${bot.elo}. Tap to change`}
+            />
+          </List>
+          <Choice label="Your side" value={side} options={SIDE_OPTIONS} onChange={setSide} />
+        </div>
+      )}
+      <Section title="Starting position">
+        <List>
+          {choices.map((choice) => (
+            <Row
+              key={choice.id}
+              onClick={() => {
+                setStart(choice.id);
+                setProblem(null);
+              }}
+              selected={choice.id === chosen}
+              testId={`start-${choice.id}`}
+              lead={
+                <MiniBoard
+                  fen={
+                    choice.id === 'shuffle'
+                      ? 'bqnnrkrb/pppppppp/8/8/8/8/PPPPPPPP/BQNNRKRB'
+                      : choice.id === 'paste'
+                        ? fen.trim() && !findPositionProblem(fen)
+                          ? fen.trim()
+                          : '8/8/8/8/8/8/8/8'
+                        : (buildStartFen(choice.id, 'w') ?? START_FEN)
+                  }
+                  theme={theme}
+                  boardColor={boardColor}
+                  size={52}
+                />
+              }
+              title={choice.name}
+              detail={choice.detail}
+              trail={choice.id === chosen ? <Check className="w-5 h-5 text-[#D4AF37]" aria-hidden="true" /> : ''}
+            />
+          ))}
+        </List>
+        {chosen === 'paste' && (
+          <label className="mt-3 block">
+            <span className="block mb-1.5 text-[13px] font-medium text-[#C8CFDC]">FEN code</span>
+            <input
+              type="text"
+              value={fen}
+              onChange={(e) => {
+                setFen(e.target.value);
+                setProblem(null);
+              }}
+              placeholder="8/8/4k3/8/4P3/4K3/8/8 w - - 0 1"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              data-testid="fen-input"
+              className={FIELD_CLASS}
+            />
+            {problem && (
+              <span role="alert" className="mt-1.5 block text-[13px] text-[#FCA5A5]">
+                {problem}
+              </span>
+            )}
+          </label>
+        )}
+      </Section>
+    </Page>
+  );
+};
+
+export const PlayTab: React.FC<HomeProps> = (props) => {
+  switch (props.place.segments.play) {
+    case 'tower':
+      return <Tower {...props} />;
+    case 'tournament':
+      return <Tournament {...props} />;
+    case 'practice':
+      return <Practice {...props} />;
+    default:
+      return <Bots {...props} />;
+  }
+};

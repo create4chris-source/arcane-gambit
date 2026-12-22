@@ -1,16 +1,9 @@
-import { Chess, type PieceSymbol } from 'chess.js';
+import { Chess, DEFAULT_POSITION, type PieceSymbol } from 'chess.js';
 
 export type CapturablePiece = Exclude<PieceSymbol, 'k'>;
 
 export const PIECE_ORDER: CapturablePiece[] = ['q', 'r', 'b', 'n', 'p'];
 
-const START_COUNTS: Record<CapturablePiece, number> = {
-  q: 1,
-  r: 2,
-  b: 2,
-  n: 2,
-  p: 8,
-};
 
 const PIECE_VALUES: Record<CapturablePiece, number> = {
   q: 9,
@@ -35,7 +28,9 @@ export interface MaterialState {
  * Computes captured piece silhouettes and live material balance purely from any FEN.
  * Handles pawn promotions gracefully without ever yielding negative capture counts.
  */
-export function computeMaterialState(fen: string): MaterialState {
+export function computeMaterialState(fen: string, startFen = DEFAULT_POSITION): MaterialState {
+  const pieces = startFen.split(' ')[0];
+  const startCount = (piece: string) => pieces.split(piece).length - 1;
   const chess = new Chess(fen);
   const board = chess.board();
 
@@ -64,11 +59,11 @@ export function computeMaterialState(fen: string): MaterialState {
   const capturedByBlack: CapturablePiece[] = [];
 
   for (const piece of PIECE_ORDER) {
-    const missingBlack = Math.max(0, START_COUNTS[piece] - onBoardB[piece]);
+    const missingBlack = Math.max(0, startCount(piece) - onBoardB[piece]);
     for (let i = 0; i < missingBlack; i++) {
       capturedByWhite.push(piece);
     }
-    const missingWhite = Math.max(0, START_COUNTS[piece] - onBoardW[piece]);
+    const missingWhite = Math.max(0, startCount(piece.toUpperCase()) - onBoardW[piece]);
     for (let i = 0; i < missingWhite; i++) {
       capturedByBlack.push(piece);
     }

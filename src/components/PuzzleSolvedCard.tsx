@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { ArrowRight, Flame, Home, RotateCcw, Sparkles } from 'lucide-react';
+import { ArrowRight, Flame } from 'lucide-react';
 import type { TacticalPuzzle } from '../chess/types';
 import { useAnimatedPresence } from '../hooks/useAnimatedPresence';
 
@@ -10,14 +10,17 @@ interface PuzzleSolvedCardProps {
   wrongCount: number;
   hintsUsed: number;
   currentStreak: number;
-  bestStreak: number;
-  totalSolved: number;
-  totalPackCount: number;
+  rating: number;
+  /** How far this puzzle moved the rating, 0 when it was not rated. */
+  ratingChange: number;
   mistakesLeft: number;
-  onNextPractice: () => void;
+  onNext: () => void;
   onReplay: () => void;
-  onReturnToTitle: () => void;
+  onHome: () => void;
 }
+
+const QUIET =
+  'ui-press min-h-[48px] px-3 rounded-xl bg-[#1B2133] hover:bg-[#232B42] text-[14px] font-semibold text-[#F4EFE6] cursor-pointer';
 
 export const PuzzleSolvedCard: React.FC<PuzzleSolvedCardProps> = ({
   open,
@@ -26,121 +29,81 @@ export const PuzzleSolvedCard: React.FC<PuzzleSolvedCardProps> = ({
   wrongCount,
   hintsUsed,
   currentStreak,
-  bestStreak,
-  totalSolved,
-  totalPackCount,
+  rating,
+  ratingChange,
   mistakesLeft,
-  onNextPractice,
+  onNext,
   onReplay,
-  onReturnToTitle,
+  onHome,
 }) => {
   const { mounted, shown } = useAnimatedPresence(open && Boolean(puzzle), 220);
   const lastPuzzleRef = useRef<TacticalPuzzle | null>(puzzle);
   if (puzzle) lastPuzzleRef.current = puzzle;
-  const activePuzzle = puzzle ?? lastPuzzleRef.current;
+  const solved = puzzle ?? lastPuzzleRef.current;
+  if (!mounted || !solved) return null;
 
-  if (!mounted || !activePuzzle) return null;
-
-  const cleanSolve = wrongCount === 0 && hintsUsed === 0;
+  const clean = wrongCount === 0 && hintsUsed === 0;
+  const effort = [
+    wrongCount > 0 && `${wrongCount} wrong ${wrongCount === 1 ? 'try' : 'tries'}`,
+    hintsUsed > 0 && `${hintsUsed} ${hintsUsed === 1 ? 'hint' : 'hints'}`,
+  ].filter(Boolean);
 
   return (
     <div
       data-testid="puzzle-solved-card"
-      className="fixed inset-x-0 bottom-[max(4.75rem,calc(env(safe-area-inset-bottom)+4.5rem))] z-30 px-3 sm:px-4 pointer-events-none flex justify-center"
+      className="fixed inset-x-0 bottom-0 z-30 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pointer-events-none flex justify-center"
     >
       <div
         data-state={shown ? 'open' : 'closed'}
-        className="ui-toast pointer-events-auto w-full max-w-lg rounded-2xl bg-[#141824] border border-[#D4AF37]/50 p-4 sm:p-5 shadow-2xl"
+        className="ui-toast pointer-events-auto w-full max-w-lg rounded-3xl bg-[#141824] ring-1 ring-white/[0.1] p-4 sm:p-5 shadow-[0_18px_50px_rgba(0,0,0,0.7)]"
       >
-        {/* Header Row */}
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#1BADA6]">
-              <Sparkles className="w-4 h-4 shrink-0" />
-              <span>{activePuzzle.mistake ? 'Mistake fixed' : isDaily ? 'Daily Puzzle Complete' : 'Tactic Solved'}</span>
-            </div>
-            <h2 className="mt-1 font-display text-lg sm:text-xl font-bold text-[#F3EFE6] leading-tight">
-              {activePuzzle.title}
+            <h2 className="text-[20px] font-bold leading-tight text-[#F4EFE6]">
+              {solved.mistake ? 'Mistake fixed' : isDaily ? 'Puzzle of the day solved' : clean ? 'Solved first time' : 'Solved'}
             </h2>
-            <p className="mt-0.5 text-xs text-[#A9B1C2]">
-              {activePuzzle.motif}
-              {activePuzzle.rating > 0 && (
-                <>
-                  {' '}· <span className="font-mono-chess text-[#D4AF37]">{activePuzzle.rating}</span>
-                </>
-              )}
+            <p className="mt-0.5 text-[13px] text-[#9AA3B5]">
+              {solved.motif}
+              {effort.length > 0 && `, with ${effort.join(' and ')}`}
             </p>
           </div>
-
-          {/* Streak / Progress Readout */}
-          <div className="shrink-0 text-right">
-            {isDaily ? (
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#0B0D14] border border-[#D4AF37]/35">
-                <Flame className="w-4 h-4 text-[#D4AF37]" />
-                <div className="leading-tight text-left">
-                  <div className="font-mono-chess text-xs font-bold text-[#F3EFE6]">
-                    {currentStreak} Day Streak
-                  </div>
-                  <div className="font-mono-chess text-[10px] text-[#A9B1C2]">
-                    Best {bestStreak}d
-                  </div>
+          <div className="shrink-0 text-right tabular-nums">
+            {solved.mistake ? (
+              <span className="text-[15px] font-semibold text-[#C8CFDC]">{mistakesLeft} left</span>
+            ) : ratingChange !== 0 ? (
+              <>
+                <div className="text-[20px] font-bold leading-tight text-[#F4EFE6]">{rating}</div>
+                <div data-testid="rating-change" className={`text-[13px] font-semibold ${ratingChange > 0 ? 'text-[#8CE8C2]' : 'text-[#FCA5A5]'}`}>
+                  {ratingChange > 0 ? `+${ratingChange}` : ratingChange}
                 </div>
-              </div>
-            ) : (
-              <div className="px-2.5 py-1.5 rounded-xl bg-[#0B0D14] border border-white/10 font-mono-chess text-xs text-[#E8C967]">
-                {activePuzzle.mistake ? `${mistakesLeft} left` : `${totalSolved}/${totalPackCount} Solved`}
+              </>
+            ) : null}
+            {isDaily && currentStreak > 0 && (
+              <div className="mt-0.5 flex items-center justify-end gap-1 text-[14px] font-semibold text-[#F0D27A]">
+                <Flame className="w-4 h-4" aria-hidden="true" /> {currentStreak} {currentStreak === 1 ? 'day' : 'days'}
               </div>
             )}
           </div>
         </div>
 
-        {/* Attempt Summary + Plain-English Explanation */}
-        <div className="mt-3 rounded-xl bg-[#0B0D14] border border-white/8 p-3">
-          <div className="text-[11px] font-mono-chess text-[#96BC4B] mb-1">
-            {cleanSolve
-              ? 'Flawless solve — zero retries, no hints'
-              : `${wrongCount === 0 ? 'No wrong moves' : `${wrongCount} ${wrongCount === 1 ? 'retry' : 'retries'}`}${
-                  hintsUsed > 0 ? ` · ${hintsUsed} ${hintsUsed === 1 ? 'hint' : 'hints'} used` : ''
-                }`}
-          </div>
-          <p className="text-xs sm:text-sm text-[#D6DBE6] leading-relaxed">
-            {activePuzzle.explanation}
-          </p>
-        </div>
+        <p className="mt-3 text-[14px] leading-relaxed text-[#D7DCE8]">{solved.explanation}</p>
 
-        {/* Action Buttons */}
-        <div className="mt-4 flex flex-col sm:flex-row gap-2">
-          <button
-            type="button"
-            onClick={onNextPractice}
-            data-testid="puzzle-next-practice"
-            className="ui-press flex-1 min-h-[48px] px-4 rounded-xl bg-[#D4AF37] hover:bg-[#E8C967] text-[#0B0D14] font-semibold text-sm flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
-          >
-            <span>{activePuzzle.mistake && mistakesLeft > 0 ? 'Next mistake' : 'Next Practice Puzzle'}</span>
-            <ArrowRight className="w-4 h-4" />
+        <button
+          type="button"
+          onClick={onNext}
+          data-testid="puzzle-next-practice"
+          className="ui-press mt-4 w-full min-h-[52px] px-4 rounded-2xl bg-[#D4AF37] hover:bg-[#E5C158] text-[#0B0D14] text-[16px] font-bold flex items-center justify-center gap-2 cursor-pointer"
+        >
+          {solved.mistake && mistakesLeft > 0 ? 'Next mistake' : 'Next puzzle'}
+          <ArrowRight className="w-4 h-4" aria-hidden="true" />
+        </button>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <button type="button" onClick={onReplay} data-testid="puzzle-replay-line" className={QUIET}>
+            Play it again
           </button>
-
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={onReplay}
-              data-testid="puzzle-replay-line"
-              className="ui-press flex-1 sm:flex-none min-h-[48px] px-3.5 rounded-xl bg-[#1A2032] hover:bg-[#232B42] border border-white/10 text-[#F3EFE6] text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
-            >
-              <RotateCcw className="w-4 h-4 text-[#D4AF37]" />
-              <span>Replay</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onReturnToTitle}
-              data-testid="puzzle-solved-title"
-              className="ui-press flex-1 sm:flex-none min-h-[48px] px-3.5 rounded-xl bg-[#0F131E] hover:bg-[#192033] border border-white/10 text-[#A9B1C2] hover:text-[#F3EFE6] text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
-            >
-              <Home className="w-4 h-4" />
-              <span>Title</span>
-            </button>
-          </div>
+          <button type="button" onClick={onHome} data-testid="puzzle-solved-title" className={QUIET}>
+            Back to puzzles
+          </button>
         </div>
       </div>
     </div>
