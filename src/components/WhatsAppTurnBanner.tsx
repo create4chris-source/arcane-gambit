@@ -96,7 +96,7 @@ export const WhatsAppTurnBanner: React.FC<WhatsAppTurnBannerProps> = ({
       className="w-full max-w-2xl mx-auto rounded-xl bg-[#141824] ring-1 ring-[#D4AF37]/30 px-3 py-2 flex flex-wrap items-center justify-between gap-2"
     >
       {/* Left Status Readout */}
-      <div className="min-w-0 flex-1 flex items-center gap-2">
+      <div className="min-w-0 basis-full sm:basis-0 grow flex items-center gap-2">
         <MessageCircle className="w-4 h-4 text-[#D4AF37] shrink-0" aria-hidden="true" />
         <div className="min-w-0">
           {isMyTurn && totalPlies === 0 ? (
@@ -152,7 +152,7 @@ export const WhatsAppTurnBanner: React.FC<WhatsAppTurnBannerProps> = ({
 
       {/* Right Action Buttons when Turn is Ready to Share */}
       {readyToSend && (
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="w-full sm:w-auto flex items-center justify-end gap-1.5 shrink-0">
           {canUndoBeforeSend && !isGameOver && (
             <button
               type="button"
