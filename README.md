@@ -16,7 +16,7 @@ A wizard-themed chess game you can play in 3D or 2D, in the browser or installed
 - **Opening trainer.** 16 openings, with the replies people play most in 243,000 Lichess games. A line is shown once, then played from memory and repeated just before it would be forgotten.
 - **Bots that play like people.** Three [Maia](https://maiachess.com) networks, trained on Lichess games, make the moves and mistakes a person would.
 - **A warning before you give a piece away** to a bot. It can be turned off.
-- **Six languages:** English, Spanish, Portuguese, French, Indonesian and Hindi. Most lessons are still in English.
+- **English, with five more languages to choose from** in Settings: Spanish, Portuguese, French, Indonesian and Hindi. Most lessons are still in English.
 - **2,400 puzzles** from the built-in set and the open Lichess database, picked for your puzzle rating or by theme, plus a puzzle of the day.
 - **Puzzle Rush** for 3 minutes, 5 minutes or until three mistakes. Send a friend a link with the same puzzles and compare scores.
 - **Weekly lists** of the best Rush scores and puzzle ratings. Optional, and the only part of puzzles that needs a connection.

@@ -10,14 +10,11 @@ import pt from './pt.json' with { type: 'json' };
 const files: Record<string, Record<string, string>> = { es, fr, hi, id, pt };
 const holes = (text: string) => [...new Set(text.match(/\{\d\}/g) ?? [])].sort().join();
 
-test('a new player gets the phone’s language and everyone else keeps English until they choose', () => {
-  assert.equal(chooseLanguage(null, true, ['pt-BR', 'en']), 'pt');
-  assert.equal(chooseLanguage(null, true, ['yo', 'fr-CA']), 'fr');
-  assert.equal(chooseLanguage(null, true, ['en-NG', 'fr']), 'en');
-  assert.equal(chooseLanguage(null, true, ['sw']), 'en');
-  assert.equal(chooseLanguage(null, false, ['es-MX']), 'en');
-  assert.equal(chooseLanguage('hi', false, ['es-MX']), 'hi');
-  assert.equal(chooseLanguage('xx', false, ['es-MX']), 'en');
+test('the app is in English until the player picks another language', () => {
+  assert.equal(chooseLanguage(null), 'en');
+  assert.equal(chooseLanguage('xx'), 'en');
+  assert.equal(chooseLanguage('en'), 'en');
+  assert.equal(chooseLanguage('hi'), 'hi');
 });
 
 test('every language has the same texts and only fills gaps the English has', () => {

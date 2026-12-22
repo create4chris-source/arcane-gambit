@@ -1,5 +1,13 @@
 [
   {
+    "version": "2.2.1",
+    "title": "English first",
+    "changes": [
+      "The app always opens in English now, whatever language your phone is set to.",
+      "To use another language, go to You, Settings, Language. If you had already picked one, please pick it again."
+    ]
+  },
+  {
     "version": "2.2.0",
     "title": "A daily plan, an opening trainer and six languages",
     "changes": [

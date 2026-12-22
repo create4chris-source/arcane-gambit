@@ -13,7 +13,9 @@ export const LANGUAGES = [
 ] as const;
 export type LanguageId = (typeof LANGUAGES)[number]['id'];
 
-const STORAGE_KEY = 'arcane_language';
+const STORAGE_KEY = 'arcane_language_choice';
+/** Version 2.2.0 also saved the phone's language here without asking, so it does not count as a choice. */
+const OLD_STORAGE_KEY = 'arcane_language';
 const LOADERS: Record<Exclude<LanguageId, 'en'>, () => Promise<{ default: Record<string, string> }>> = {
   es: () => import('./es.json'),
   pt: () => import('./pt.json'),
@@ -41,12 +43,8 @@ if (import.meta.env?.DEV && typeof window !== 'undefined') Object.assign(window,
 
 const isLanguage = (id: string | null | undefined): id is LanguageId => LANGUAGES.some((l) => l.id === id);
 
-/** The player's own choice, or the phone's language for someone new. People who already play keep English until they choose. */
-export function chooseLanguage(saved: string | null, isNew: boolean, preferred: readonly string[]): LanguageId {
-  if (isLanguage(saved)) return saved;
-  if (!isNew) return 'en';
-  return preferred.map((tag) => tag.slice(0, 2).toLowerCase()).find(isLanguage) ?? 'en';
-}
+/** The app is in English until the player picks another language, whatever the phone is set to. */
+export const chooseLanguage = (saved: string | null): LanguageId => (isLanguage(saved) ? saved : 'en');
 
 export const getLanguage = (): LanguageId => current;
 export const getLocale = (): string => LANGUAGES.find((l) => l.id === current)!.locale;
@@ -78,21 +76,19 @@ export function useDictionary(id: LanguageId, dictionary: Record<string, string>
     });
 }
 
-export async function loadLanguage(hasPlayed: () => Promise<boolean>): Promise<void> {
+export async function loadLanguage(): Promise<void> {
   let saved: string | null = null;
   try {
     saved = localStorage.getItem(STORAGE_KEY);
+    localStorage.removeItem(OLD_STORAGE_KEY);
   } catch {
-    // Private mode: the phone's language decides
+    // Private mode: English
   }
-  const preferred = navigator.languages ?? [navigator.language];
-  let id = chooseLanguage(saved, true, preferred);
-  if (!saved && id !== 'en') id = chooseLanguage(saved, !(await hasPlayed().catch(() => false)), preferred);
+  const id = chooseLanguage(saved);
   if (id === 'en') return;
   try {
     useDictionary(id, (await LOADERS[id]()).default);
     document.documentElement.lang = getLocale();
-    if (!saved) localStorage.setItem(STORAGE_KEY, id);
   } catch {
     // English is always there
   }

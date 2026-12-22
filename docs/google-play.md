@@ -66,7 +66,7 @@ AFTER THE GAME
 
 You can ask for a warning before you give a piece away, take moves back and see threats. All help is off when you play another person.
 
-In English, Spanish, Portuguese, French, Indonesian and Hindi. Most lessons are in English for now.
+The app is in English. You can switch to Spanish, Portuguese, French, Indonesian or Hindi in Settings. Most lessons are in English for now.
 
 **Category:** Games, Board. **Tags:** chess, board, puzzle.
 **Contact email:** required, and shown to everyone. Use an address made for the app.
