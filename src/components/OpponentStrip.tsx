@@ -9,7 +9,7 @@ import { WizardAvatar } from './WizardAvatar';
  * Crisp miniature Staunton SVG piece silhouettes for captured material display.
  * Renders cleanly across iOS, Android, and desktop without emoji font drift.
  */
-const CapturedSilhouette: React.FC<{
+export const CapturedSilhouette: React.FC<{
   piece: CapturablePiece;
   fill: string;
 }> = ({ piece, fill }) => (

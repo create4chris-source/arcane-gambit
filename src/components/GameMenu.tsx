@@ -2,6 +2,7 @@ import React from 'react';
 import { ArrowLeft, Flag, FlipVertical2, RefreshCw } from 'lucide-react';
 import type { GameMode, PlayerProfile, UserPreferences } from '../chess/types';
 import { isFriendMode } from '../chess/help';
+import { SeatingChoice } from './home/SeatingChoice';
 import { BottomSheet } from './BottomSheet';
 import { HelpSwitches } from './home/HelpSwitches';
 import { LookPanel } from './home/LookPanel';
@@ -94,14 +95,9 @@ export const GameMenu: React.FC<GameMenuProps> = ({
 
         <List>
           <Switch title="Sound" on={!preferences.muted} onChange={(on) => onUpdatePrefs({ muted: !on })} />
-          {mode === 'pass_and_play' && (
-            <Switch
-              title="Turn the board after each move"
-              on={preferences.autoFlipPassAndPlay}
-              onChange={(autoFlipPassAndPlay) => onUpdatePrefs({ autoFlipPassAndPlay })}
-            />
-          )}
         </List>
+
+        {mode === 'pass_and_play' && <SeatingChoice preferences={preferences} onUpdatePrefs={onUpdatePrefs} />}
 
         <LookPanel profile={profile} onUpdatePrefs={onUpdatePrefs} compact />
       </div>

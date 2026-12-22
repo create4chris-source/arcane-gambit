@@ -390,6 +390,8 @@ export interface UserPreferences {
   showEvalBar: boolean;
   threatRadar: boolean;
   autoFlipPassAndPlay: boolean;
+  /** Same phone, flat on the table: the far player's pieces and name are upside down for the near one. */
+  facePlayers: boolean;
   trainingMode: boolean;
   instantPremoves: boolean;
   touchMoveIronman: boolean;

@@ -4,6 +4,8 @@ import type { ViewMode } from '../chess/types';
 
 interface BottomDockProps {
   viewMode: ViewMode;
+  /** The board has to stay flat, so there is no switch to 3D. */
+  flatOnly?: boolean;
   /** Two people are playing: no engine tools at all. */
   friendGame: boolean;
   threatRadar: boolean;
@@ -55,6 +57,7 @@ const DockButton: React.FC<DockButtonProps> = ({ icon: Icon, text, label, testId
 
 export const BottomDock: React.FC<BottomDockProps> = ({
   viewMode,
+  flatOnly = false,
   friendGame,
   threatRadar,
   canUndo,
@@ -100,13 +103,15 @@ export const BottomDock: React.FC<BottomDockProps> = ({
           onClick={onToggleSuggestions}
         />
       )}
-      <DockButton
-        icon={viewMode === '3d' ? Grid2X2 : Box}
-        text={viewMode === '3d' ? '2D' : '3D'}
-        label={viewMode === '3d' ? 'Switch to the flat board' : 'Switch to the 3D board'}
-        testId="toggle-view-mode"
-        onClick={onToggleViewMode}
-      />
+      {!flatOnly && (
+        <DockButton
+          icon={viewMode === '3d' ? Grid2X2 : Box}
+          text={viewMode === '3d' ? '2D' : '3D'}
+          label={viewMode === '3d' ? 'Switch to the flat board' : 'Switch to the 3D board'}
+          testId="toggle-view-mode"
+          onClick={onToggleViewMode}
+        />
+      )}
       <DockButton icon={Menu} text="Menu" label="Open the game menu" testId="open-menu" onClick={onOpenMenu} />
     </div>
     {viewMode === '3d' && (

@@ -13,7 +13,7 @@ interface ClockFaceProps {
 }
 
 /** Ticks on its own so the rest of the screen does not redraw ten times a second. */
-const ClockFace: React.FC<ClockFaceProps> = ({ color, name, running, version, getMs }) => {
+export function useClockText(color: Color, running: boolean, version: number, getMs: (color: Color) => number) {
   const [text, setText] = useState(() => formatClock(getMs(color)));
   const [low, setLow] = useState(false);
 
@@ -28,7 +28,11 @@ const ClockFace: React.FC<ClockFaceProps> = ({ color, name, running, version, ge
     const timer = window.setInterval(update, 100);
     return () => window.clearInterval(timer);
   }, [color, running, version, getMs]);
+  return { text, isLow: low };
+}
 
+const ClockFace: React.FC<ClockFaceProps> = ({ color, name, running, version, getMs }) => {
+  const { text, isLow: low } = useClockText(color, running, version, getMs);
   return (
     <div
       data-testid={`clock-${color}`}

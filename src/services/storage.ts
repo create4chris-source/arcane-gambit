@@ -39,6 +39,7 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   showEvalBar: true,
   threatRadar: true,
   autoFlipPassAndPlay: true,
+  facePlayers: false,
   trainingMode: true,
   instantPremoves: true,
   touchMoveIronman: false,

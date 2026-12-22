@@ -49,6 +49,7 @@ import { noteToday } from './chess/todayRecord';
 import { rebuildLiveBoard } from './live/board';
 import { AppModalSheets } from './components/AppModalSheets';
 import { BoardKeyboard } from './components/BoardKeyboard';
+import { TablePlayer } from './components/TablePlayer';
 import { SafetyPrompt, type SafetyWarning } from './components/SafetyPrompt';
 import { ConfirmDialog, type ConfirmRequest } from './components/ConfirmDialog';
 import { GameClocks } from './components/GameClocks';
@@ -1685,7 +1686,7 @@ export default function App() {
       if (!isFriendMode(effMode)) detectAndTriggerMotif(fenBefore, moveUci, fenAfter, sessionId);
 
       // Auto-flip in Pass & Play mode
-      if (effMode === 'pass_and_play' && profile.preferences.autoFlipPassAndPlay && !chess.isGameOver()) {
+      if (effMode === 'pass_and_play' && profile.preferences.autoFlipPassAndPlay && !profile.preferences.facePlayers && !chess.isGameOver()) {
         setOrientation(chess.turn());
       }
 
@@ -1837,6 +1838,7 @@ export default function App() {
       tower.setTowerClockMs,
       playerColor,
       profile.preferences.autoFlipPassAndPlay,
+      profile.preferences.facePlayers,
       profile.preferences.trainingMode,
       profile.preferences.touchMoveIronman,
       profile.preferences.theme,
@@ -2606,6 +2608,21 @@ export default function App() {
 
   const currentTurn = new Chess(peekedMove ? fen : displayedFen).turn();
 
+  // The phone lies flat between two people, so each gets a strip of their own at their end
+  const faceToFace =
+    screen === 'playing' && mode === 'pass_and_play' && profile.preferences.facePlayers && !reviewSummary && !highlightReel.isPlaying;
+  const viewMode = faceToFace ? '2d' : profile.preferences.viewMode;
+  const tablePlayer = (color: Color) => (
+    <TablePlayer
+      color={color}
+      name={color === 'w' ? rivalry.rivalryWhiteName : rivalry.rivalryBlackName}
+      isAcross={color !== orientation}
+      isTurn={currentTurn === color}
+      material={material}
+      clock={clock.hasClock ? clock : null}
+    />
+  );
+
   const mateWinner = displayedLastMove?.color ?? 'w';
   const hasOwnSide = screen !== 'playing' || (mode !== 'pass_and_play' && mode !== 'analysis');
   const mateTone = hasOwnSide && screen === 'playing' && mateWinner !== playerColor ? 'loss' : 'win';
@@ -2699,6 +2716,11 @@ export default function App() {
               onToggleMute={() => updatePrefs({ muted: !profile.preferences.muted })}
               onBackToTitle={() => handleReturnToTitle(true)}
             />
+          ) : faceToFace ? (
+            <header className="relative z-20 shrink-0 px-2.5 pt-[max(0.5rem,env(safe-area-inset-top))] pb-1 flex flex-col gap-1.5 short:justify-between">
+              {tablePlayer(orientation === 'w' ? 'b' : 'w')}
+              <div className="hidden short:block">{tablePlayer(orientation)}</div>
+            </header>
           ) : (
             screen !== 'title' &&
             !highlightReel.isPlaying && (
@@ -2848,7 +2870,7 @@ export default function App() {
                 screen === 'title' || highlightReel.isPlaying ? '' : 'rounded-2xl'
               }`}
             >
-              {!profileLoaded || screen === 'title' ? null : profile.preferences.viewMode === '3d' || highlightReel.isPlaying ? (
+              {!profileLoaded || screen === 'title' ? null : viewMode === '3d' || highlightReel.isPlaying ? (
                 <Suspense
                   fallback={
                     <div className="absolute inset-0 grid place-items-center text-[15px] text-[#9AA3B5]">Setting up the board…</div>
@@ -2920,6 +2942,7 @@ export default function App() {
                 <ChessBoard2D
                   fen={displayedFen}
                   orientation={orientation}
+                  facePlayers={faceToFace}
                   themeId={profile.preferences.theme}
                     boardColor={profile.preferences.boardColor}
                   dragColor={dragColor}
@@ -2965,7 +2988,7 @@ export default function App() {
                 />
               )}
 
-              {profileLoaded && screen !== 'title' && profile.preferences.viewMode === '3d' && !highlightReel.isPlaying && (
+              {profileLoaded && screen !== 'title' && viewMode === '3d' && !highlightReel.isPlaying && (
                 <BoardKeyboard
                   fen={displayedFen}
                   orientation={orientation}
@@ -3225,8 +3248,10 @@ export default function App() {
             screen !== 'title' &&
             !highlightReel.isPlaying && (
               <footer className="relative z-20 shrink-0 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1">
+                {faceToFace && <div className="px-2.5 pb-1.5 short:hidden">{tablePlayer(orientation)}</div>}
                 <BottomDock
-                  viewMode={profile.preferences.viewMode}
+                  viewMode={viewMode}
+                  flatOnly={faceToFace}
                   threatRadar={effectiveThreatRadar}
                   canUndo={canUndo}
                   friendGame={friendSealed}

@@ -6,6 +6,8 @@ interface PromotionModalProps {
   open: boolean;
   color: Color;
   anchorOrigin?: 'top' | 'bottom';
+  /** The player who promotes sits across the table. */
+  isAcross?: boolean;
   onChoose: (piece: PieceSymbol) => void;
   onCancel: () => void;
 }
@@ -21,6 +23,7 @@ export const PromotionModal: React.FC<PromotionModalProps> = ({
   open,
   color,
   anchorOrigin = 'top',
+  isAcross = false,
   onChoose,
   onCancel,
 }) => {
@@ -34,7 +37,7 @@ export const PromotionModal: React.FC<PromotionModalProps> = ({
   return (
     <div
       data-state={shown ? 'open' : 'closed'}
-      className="ui-backdrop-fast fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+      className={`ui-backdrop-fast fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 ${isAcross ? 'rotate-180' : ''}`}
       role="dialog"
       aria-modal="true"
       aria-label="Choose Pawn Promotion Piece"

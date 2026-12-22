@@ -76,11 +76,11 @@ export const DojoBanner: React.FC<DojoBannerProps> = ({
               <span className="text-[15px] font-semibold text-[#F4EFE6] truncate">
                 {drill.title}
               </span>
-              <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-lg bg-[#D4AF37]/15 border border-[#D4AF37]/30 text-[12px] tabular-nums font-semibold text-[#D4AF37] whitespace-nowrap">
+              <span className="hidden roomy:inline-flex items-center px-2 py-0.5 rounded-lg bg-[#D4AF37]/15 border border-[#D4AF37]/30 text-[12px] tabular-nums font-semibold text-[#D4AF37] whitespace-nowrap">
                 {drill.objectiveLabel}
               </span>
             </div>
-            <div className="flex items-center gap-2 text-[12px] text-[#9AA3B5]">
+            <div className="flex items-center gap-2 text-[12px] text-[#9AA3B5] whitespace-nowrap overflow-hidden">
               <span className="tabular-nums">
                 Move <strong className="text-[#F4EFE6]">{playerMoves}</strong>/{drill.maxMoves}
               </span>
@@ -113,7 +113,7 @@ export const DojoBanner: React.FC<DojoBannerProps> = ({
             onClick={onToggleCoachOverlay}
             aria-pressed={coachOverlayEnabled}
             data-testid="dojo-coach-toggle"
-            className={`ui-press min-h-[44px] px-3 rounded-xl border text-[13px] font-medium flex items-center gap-1.5 cursor-pointer ${
+            className={`ui-press min-h-[44px] px-3 rounded-xl border text-[13px] font-medium flex short:hidden items-center gap-1.5 cursor-pointer ${
               coachOverlayEnabled
                 ? 'bg-[#34D399]/15 border-[#34D399]/40 text-[#34D399]'
                 : 'bg-[#1B2133] border-white/[0.08] text-[#9AA3B5] hover:text-[#F4EFE6]'

@@ -208,6 +208,7 @@ export const AppModalSheets: React.FC<AppModalSheetsProps> = ({
       <PromotionModal
         open={Boolean(pendingPromotion)}
         color={currentChessTurn}
+        isAcross={mode === 'pass_and_play' && profile.preferences.facePlayers && currentChessTurn !== orientation}
         anchorOrigin={!pendingPromotion || (pendingPromotion.to[1] === '8') === (orientation === 'w') ? 'top' : 'bottom'}
         onChoose={(piece) => {
           if (!pendingPromotion) return;

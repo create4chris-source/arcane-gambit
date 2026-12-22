@@ -79,14 +79,14 @@ export const GrimoireBanner: React.FC<GrimoireBannerProps> = ({
                 {trap.title}
               </span>
             </div>
-            <div className="flex items-center gap-2 text-[12px] text-[#9AA3B5] whitespace-nowrap">
+            <div className="flex items-center gap-2 text-[12px] text-[#9AA3B5] whitespace-nowrap overflow-hidden">
               {trap.line && (
                 <>
                   <span className="tabular-nums">Line {trap.line.index + 1} of {trap.line.total}</span>
-                  <span className="text-white/20">•</span>
+                  <span className="text-white/20 short:hidden">•</span>
                 </>
               )}
-              <span className="tabular-nums">
+              <span className={`tabular-nums ${trap.line ? 'short:hidden' : ''}`}>
                 Step <strong className="text-[#F4EFE6]">{completedMoves}</strong>/{totalMoves}
               </span>
               {!trap.line && (
@@ -111,7 +111,7 @@ export const GrimoireBanner: React.FC<GrimoireBannerProps> = ({
             type="button"
             onClick={() => onSwitchStage(isLearn ? 'cast' : 'learn')}
             data-testid="grimoire-stage-toggle"
-            className={`ui-press min-h-[44px] px-3 rounded-xl border hidden sm:flex text-[12px] font-semibold items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+            className={`ui-press min-h-[44px] px-3 rounded-xl border hidden roomy:flex text-[12px] font-semibold items-center gap-1.5 cursor-pointer whitespace-nowrap ${
               isLearn
                 ? 'bg-[#D4AF37]/15 border-[#D4AF37]/45 text-[#E8C967]'
                 : 'bg-[#2A1D12] border-[#D4AF37]/55 text-[#F5DC87]'

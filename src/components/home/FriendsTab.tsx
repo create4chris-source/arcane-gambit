@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import type { Color } from 'chess.js';
+import { SeatingChoice } from './SeatingChoice';
 import { MessageCircle, Smartphone, UserSearch } from 'lucide-react';
 import kings from '../../art/kings.webp';
 import { RivalryScoreboard } from '../RivalryScoreboard';
@@ -137,21 +138,14 @@ const SamePhone: React.FC<HomeProps> = (props) => {
         </PlayButton>
       }
     >
-      <Section title="Two players, one phone" note={`Pass the phone after each move. ${NO_HELP}`}>
+      <Section title="Two players, one phone" note={NO_HELP}>
         <div className="grid grid-cols-2 gap-3">
           <NameField label="White" value={playerName} onChange={onChangePlayerName} placeholder="Your name" />
           <NameField label="Black" value={friendName} onChange={onChangeFriendName} placeholder="Their name" />
         </div>
       </Section>
       <TimeControlPicker value={preferences.timeControl} onChange={(timeControl) => onUpdatePrefs({ timeControl })} testId="phone-clock" />
-      <List>
-        <Switch
-          title="Turn the board after each move"
-          detail="So the player to move always sits at the bottom"
-          on={preferences.autoFlipPassAndPlay}
-          onChange={(autoFlipPassAndPlay) => onUpdatePrefs({ autoFlipPassAndPlay })}
-        />
-      </List>
+      <SeatingChoice preferences={preferences} onUpdatePrefs={onUpdatePrefs} />
       <RivalryScoreboard rivals={profile.rivals} friendName={friendName} onSelectFriend={onChangeFriendName} onSaveFriend={onSaveFriend} />
       <p className="flex items-start gap-2 text-[13px] leading-snug text-[#9AA3B5]">
         <Smartphone className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" /> Works without internet.

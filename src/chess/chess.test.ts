@@ -506,6 +506,7 @@ function makeTestProfile(): PlayerProfile {
       showEvalBar: true,
       threatRadar: true,
       autoFlipPassAndPlay: false,
+      facePlayers: false,
       trainingMode: false,
       instantPremoves: true,
       touchMoveIronman: false,

@@ -29,6 +29,8 @@ interface ChessBoard2DProps {
   fogOfWarEnabled?: boolean;
   fogViewerColor?: Color;
   visibleSquares?: Set<Square> | null;
+  /** Turns the far side's pieces towards the player sitting there. */
+  facePlayers?: boolean;
   selectedSquare: Square | null;
   legalTargetSquares: Square[];
   captureTargetSquares: Square[];
@@ -46,6 +48,9 @@ interface ChessBoard2DProps {
   guidedAuraSquare?: Square | null;
   onSquareClick: (sq: Square) => void;
 }
+
+/** The far player's pieces when the phone lies between two people. */
+const FACING_AWAY = 'w-[84%] h-[84%] rotate-180 pointer-events-none select-none';
 
 const DOJO_TONE_STYLES: Record<
   DojoOverlaySquare['tone'],
@@ -93,6 +98,7 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
   fogOfWarEnabled = false,
   fogViewerColor = 'w',
   visibleSquares = null,
+  facePlayers = false,
   selectedSquare,
   legalTargetSquares,
   captureTargetSquares,
@@ -425,6 +431,7 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
                       className="absolute inset-0 z-10 flex items-center justify-center pointer-events-none opacity-0"
                     >
                       <ChessPieceSvg
+                        className={facePlayers && lastMove.color === orientation ? FACING_AWAY : undefined}
                         type={lastMove.capturedPiece}
                         color={lastMove.color === 'w' ? 'b' : 'w'}
                         fill={lastMove.color === 'w' ? theme.piece2dBlackFill : theme.piece2dWhiteFill}
@@ -443,6 +450,7 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
                       }`}
                     >
                       <ChessPieceSvg
+                        className={facePlayers && visiblePiece.color !== orientation ? FACING_AWAY : undefined}
                         type={visiblePiece.type}
                         color={visiblePiece.color}
                         fill={visiblePiece.color === 'w' ? theme.piece2dWhiteFill : theme.piece2dBlackFill}

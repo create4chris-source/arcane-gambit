@@ -49,6 +49,8 @@
   }
   .game-column > footer > nav > div {
     width: 100%;
+    flex: none;
+    flex-direction: column;
     grid-template-columns: minmax(0, 1fr);
   }
 }
