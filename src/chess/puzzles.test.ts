@@ -13,8 +13,8 @@ import {
 } from './puzzles';
 import type { PuzzleStats } from './types';
 
-test('All 24 curated puzzles have valid FENs and 100% legal winning lines', () => {
-  assert.ok(CURATED_PUZZLES.length >= 24);
+test('All puzzles have valid FENs and 100% legal winning lines', () => {
+  assert.ok(CURATED_PUZZLES.length >= 500);
   const seenIds = new Set<string>();
 
   for (const p of CURATED_PUZZLES) {
@@ -50,6 +50,13 @@ test('Deterministic daily puzzle selection rotates across consecutive dates', ()
 
   assert.equal(d1.id, d1Repeat.id);
   assert.notEqual(d1.id, d2.id);
+
+  const seen = new Set<string>();
+  for (let i = 0; i < CURATED_PUZZLES.length; i++) {
+    const day = new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10);
+    seen.add(getDailyPuzzleForDate(day).id);
+  }
+  assert.equal(seen.size, CURATED_PUZZLES.length, 'no daily repeats until the pack is used up');
 });
 
 test('Puzzle move validator handles exact moves, wrong moves, and alternate checkmates', () => {

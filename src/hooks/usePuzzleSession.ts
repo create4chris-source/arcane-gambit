@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
-import type { Chess, Color, PieceSymbol, Square } from 'chess.js';
+import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
+import { detectSacrifice } from '../chess/classify';
 import {
   createPuzzleStartPosition,
   getActiveStreak,
@@ -190,9 +191,8 @@ export function usePuzzleSession({
       setPuzzleFeedbackNote('');
       setPuzzleMovesSan((prev) => [...prev, executed.san]);
 
-      const isSacrificeMotif = /sacrifice/i.test(activePuzzle.motif);
-      const badgeClass =
-        check.isSolved || isSacrificeMotif || chess.isCheckmate() ? 'brilliant' : 'best';
+      // The puzzle line is known to win, so any genuine sacrifice in it is brilliant
+      const badgeClass = detectSacrifice(new Chess(fenBeforePlayer), executed) ? 'brilliant' : 'best';
 
       const puzzleIsMate = chess.isCheckmate();
       const puzzleIsDraw = !puzzleIsMate && chess.isDraw();

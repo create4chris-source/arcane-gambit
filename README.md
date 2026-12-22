@@ -68,3 +68,5 @@ I built Arcane Gambit to learn how to build and ship a full app from start to fi
 [MIT](LICENSE) © 2026 Christian Ekong
 
 The files in `public/engine/` are an unmodified build of [Stockfish.js](https://github.com/nmrugg/stockfish.js), licensed under the GNU GPL v3. See `public/engine/README.md`.
+
+Most puzzles come from the [Lichess puzzle database](https://database.lichess.org/#puzzles), which is in the public domain (CC0).

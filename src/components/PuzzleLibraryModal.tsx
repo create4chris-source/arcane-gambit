@@ -383,7 +383,7 @@ export const PuzzleLibraryModal: React.FC<PuzzleLibraryModalProps> = ({
                 }`}
               >
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <span className="tabular-nums text-xs text-[#768096] w-5 shrink-0">
+                  <span className="tabular-nums text-xs text-[#768096] w-7 shrink-0">
                     {String(index + 1).padStart(2, '0')}
                   </span>
                   <div className="min-w-0">

@@ -1,7 +1,42 @@
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
+import { LICHESS_PUZZLES } from './lichessPuzzles';
 import type { PuzzleStats, TacticalPuzzle } from './types';
 
+const LICHESS_MOTIF_NOTES: Record<string, string> = {
+  'Smothered Mate': 'the king is boxed in by its own pieces, so the knight check cannot be escaped.',
+  'Back-Rank Mate': 'the king is trapped on its back rank by its own pawns.',
+  'Mate in 3': 'every reply is forced, and the third move is checkmate.',
+  'Mate in 2': 'the first move leaves no way to stop checkmate on the next.',
+  'Mate in 1': 'checkmate on the spot.',
+  'Trapped Piece': 'the enemy piece has no safe square left.',
+  Sacrifice: 'giving up material is worth it because the follow-up is forced.',
+  'Discovered Attack': 'moving one piece opens the line of another, creating two threats at once.',
+  Deflection: 'a key defender is dragged away from its job.',
+  Skewer: 'the more valuable piece has to move and exposes the one behind it.',
+  Pin: 'the pinned piece cannot move without exposing something bigger.',
+  Fork: 'one piece attacks two targets, and only one can be saved.',
+};
+
+const motifCounters: Record<string, number> = {};
+
+/** Community puzzles from Lichess (CC0), easiest first. */
+const FROM_LICHESS: TacticalPuzzle[] = LICHESS_PUZZLES.map(([id, motif, rating, fen, moves]) => {
+  const [setupMoveUci, ...solutionUci] = moves.split(' ');
+  motifCounters[motif] = (motifCounters[motif] ?? 0) + 1;
+  return {
+    id: `lichess-${id}`,
+    title: `${motif} #${motifCounters[motif]}`,
+    motif,
+    rating,
+    fen,
+    setupMoveUci,
+    solutionUci,
+    explanation: `${motif}: ${LICHESS_MOTIF_NOTES[motif]}`,
+  };
+});
+
 /**
+ * Hand-picked puzzles, followed by the Lichess set.
  * 24 Verified Curated Offline Tactical Puzzles (Beginner ~820 to Master ~2150).
  * Every puzzle is verified by automated unit tests for 100% FIDE legality across
  * FEN, optional setupMoveUci, and every ply of solutionUci.
@@ -223,6 +258,7 @@ export const CURATED_PUZZLES: TacticalPuzzle[] = [
     solutionUci: ['g5f7', 'h8g8', 'f7h6', 'g8h8', 'b3g8', 'a8g8', 'h6f7'],
     explanation: 'The complete 4-move Philidor Legacy: Nf7+ Kg8 Nh6++ (double check, f8 covered by Bb4!) Kh8 Qg8+! Rxg8 Nf7#.',
   },
+  ...FROM_LICHESS,
 ];
 
 export type PuzzleDifficulty = 'easy' | 'medium' | 'hard';
@@ -297,7 +333,10 @@ export function getDailyPuzzleForDate(dateKey: string = getLocalDateKey()): Tact
   // Stable integer hash of YYYY-MM-DD so consecutive days step smoothly without clumping
   const [y, m, d] = dateKey.split('-').map(Number);
   const dayNumber = Math.floor(Date.UTC(y, m - 1, d) / 86_400_000);
-  const index = ((dayNumber % CURATED_PUZZLES.length) + CURATED_PUZZLES.length) % CURATED_PUZZLES.length;
+  // 211 is prime and does not divide the pack size, so every puzzle comes up once per cycle and
+  // neighbouring days differ in difficulty
+  const size = CURATED_PUZZLES.length;
+  const index = (((dayNumber * 211) % size) + size) % size;
   return CURATED_PUZZLES[index];
 }
 
@@ -305,15 +344,10 @@ export function getDailyPuzzleForDate(dateKey: string = getLocalDateKey()): Tact
  * Returns the side the player solves as (after optional setupMoveUci).
  */
 export function getPuzzlePlayerColor(puzzle: TacticalPuzzle): Color {
-  const chess = new Chess(puzzle.fen);
-  if (puzzle.setupMoveUci) {
-    chess.move({
-      from: puzzle.setupMoveUci.slice(0, 2) as Square,
-      to: puzzle.setupMoveUci.slice(2, 4) as Square,
-      promotion: (puzzle.setupMoveUci[4] as PieceSymbol | undefined) ?? undefined,
-    });
-  }
-  return chess.turn();
+  // Read straight from the FEN: the library calls this for hundreds of puzzles at once
+  const toMove = puzzle.fen.split(' ')[1] as Color;
+  if (!puzzle.setupMoveUci) return toMove;
+  return toMove === 'w' ? 'b' : 'w';
 }
 
 /**

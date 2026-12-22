@@ -85,7 +85,7 @@ export const PuzzleBottomDock: React.FC<PuzzleBottomDockProps> = ({
           type="button"
           onClick={onOpenLibrary}
           data-testid="puzzle-open-library"
-          aria-label="Browse all 24 offline practice puzzles"
+          aria-label="Browse all offline practice puzzles"
           className="ui-press flex flex-col items-center justify-center gap-1 min-h-[52px] min-w-[44px] rounded-xl text-[12px] font-medium text-[#F4EFE6] hover:bg-[#1B2133] cursor-pointer"
         >
           <Library className="w-[18px] h-[18px]" />
