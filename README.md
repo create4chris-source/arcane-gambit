@@ -70,7 +70,7 @@ There is no game server. Both phones connect to a few public [Nostr](https://nos
 
 - **Friends** also get a direct phone-to-phone connection when their networks allow one, so a game survives losing every relay. It shows each phone's internet address to the other, so it is never used with strangers.
 - **Strangers** meet in a shared lobby room. The key for their game comes from a key exchange, so nobody else in the lobby can read or join it.
-- **Alerts** go through the phone maker's push service. Web pages may not call it, so `api/push.ts` on Vercel passes the signed request on. It stores nothing.
+- **Alerts** go through the phone maker's push service. Web pages may not call it, so `api/push.ts` passes the signed request on. It runs on Netlify, with Vercel as a backup. It stores nothing.
 - **Phone sync** leaves encrypted copies on the same kind of relays. Each phone writes its own copy and merges the others.
 
 The game needs no API keys.

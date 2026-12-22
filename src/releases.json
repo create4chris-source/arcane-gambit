@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.6.1",
+    "title": "Alerts on more networks",
+    "changes": [
+      "\"Your move\" alerts now go out from networks that cannot reach Vercel"
+    ]
+  },
+  {
     "version": "1.6.0",
     "title": "Find opponents, play over days, sync your phones",
     "changes": [

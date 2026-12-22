@@ -191,6 +191,16 @@ test('alerts are signed correctly and go only to push services', async () => {
     globalThis.fetch = (async (url: string | URL, init: RequestInit) =>
       String(url).endsWith('/api/push') ? POST(new Request(url, { method: 'POST', body: init.body })) : new Response(null, { status: 201 })) as unknown as typeof fetch;
     assert.equal(await sendAlert(address), true);
+
+    // A network that cuts off the first relay still gets the alert out through the second
+    const relay = globalThis.fetch;
+    const tried: string[] = [];
+    globalThis.fetch = (async (url: string | URL, init: RequestInit) => {
+      if (String(url).endsWith('/api/push') && tried.push(String(url)) === 1) throw new TypeError('Failed to fetch');
+      return relay(url, init);
+    }) as typeof fetch;
+    assert.equal(await sendAlert(address), true);
+    assert.equal(new Set(tried).size, 2);
   } finally {
     globalThis.fetch = original;
   }

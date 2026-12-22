@@ -12,7 +12,9 @@ export interface PushTarget {
   secret: string;
 }
 
-const SITE = 'https://arcane-gambit.vercel.app';
+const SITE = 'https://create4chris-source.github.io/arcane-gambit/';
+/** Copies of api/push.ts, tried in order. Some networks cut off Vercel. */
+const RELAYS = ['https://arcane-gambit-alerts.netlify.app/api/push', 'https://arcane-gambit.vercel.app/api/push'];
 const PUSH_HOSTS = /^(fcm\.googleapis\.com|jmt17\.google\.com|web\.push\.apple\.com|[a-z0-9.-]+\.push\.services\.mozilla\.com|[a-z0-9.-]+\.notify\.windows\.com)$/;
 
 export function isPushUrl(value: unknown): value is string {
@@ -68,19 +70,28 @@ export async function signPush(target: PushTarget, now = Date.now()): Promise<st
 
 /** Returns whether the push service took the alert. */
 export async function sendAlert(target: PushTarget): Promise<boolean> {
+  let body: string;
   try {
-    const response = await fetch(`${SITE}/api/push`, {
-      method: 'POST',
-      // Plain text needs no extra permission request, which there may be no time for
-      headers: { 'Content-Type': 'text/plain' },
-      body: JSON.stringify({ url: target.url, authorization: await signPush(target) }),
-      keepalive: true,
-      signal: AbortSignal.timeout(12_000),
-    });
-    return response.ok;
+    body = JSON.stringify({ url: target.url, authorization: await signPush(target) });
   } catch {
     return false;
   }
+  for (const relay of RELAYS) {
+    try {
+      const response = await fetch(relay, {
+        method: 'POST',
+        // Plain text needs no extra permission request, which there may be no time for
+        headers: { 'Content-Type': 'text/plain' },
+        body,
+        keepalive: true,
+        signal: AbortSignal.timeout(12_000),
+      });
+      if (response.ok) return true;
+    } catch {
+      // Out of reach on this network: try the next one
+    }
+  }
+  return false;
 }
 
 export const canAlert = (): boolean =>

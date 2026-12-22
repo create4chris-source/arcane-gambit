@@ -1,0 +1,7 @@
+# Netlify only runs the alert relay. The game itself is published by GitHub Pages and Vercel.
+[build]
+  command = ""
+  publish = "netlify/public"
+
+[functions]
+  directory = "netlify/functions"
