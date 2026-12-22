@@ -2,7 +2,7 @@
 
 A wizard-themed chess game you can play in 3D or 2D, in the browser or installed on your phone. It works offline.
 
-**Play it:** [arcane-gambit.vercel.app](https://arcane-gambit.vercel.app)
+**Play it:** [create4chris-source.github.io/arcane-gambit](https://create4chris-source.github.io/arcane-gambit/) or [arcane-gambit.vercel.app](https://arcane-gambit.vercel.app)
 
 ## Features
 
@@ -11,8 +11,12 @@ A wizard-themed chess game you can play in 3D or 2D, in the browser or installed
 - **A coach that talks in plain English.** It grades every move with Stockfish as you play it, from Brilliant to Blunder, says why, warns you about tactical threats and flags critical positions.
 - **Game modes:** a Tower climb, a Grand Prix, an Endgame Dojo, daily and practice puzzles, pass-and-play, and a rivalry mode you can play with a friend over WhatsApp.
 - **Post-game review** with a highlight reel and shareable cards.
+- **Review games from other apps.** Paste a PGN from Chess.com or Lichess and get the same review, free and with no daily limit.
+- **Lite graphics** for older phones: a flat board that never loads the 3D code.
+- **Backup and restore.** Save your progress to a file and load it on another device.
+- **Update notes in the app.** You see what is new and choose when to restart.
 - **Voice commands** to make moves by speaking.
-- **Works offline.** It's a Progressive Web App you can install, and it saves your progress on the device.
+- **Works offline.** It's a Progressive Web App you can install, and it saves your progress on the device. No account, no ads.
 - **Procedural sound** made with the Web Audio API, so it needs no audio files.
 
 ## Tech stack

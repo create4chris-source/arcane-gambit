@@ -1,0 +1,21 @@
+[
+  {
+    "version": "1.3.0",
+    "title": "Lighter, and nothing locked",
+    "changes": [
+      "Smoother 3D: about a quarter of the drawing work it needed before",
+      "New Lite graphics in Settings, for older phones and low battery",
+      "Review games from Chess.com or Lichess for free: paste the PGN in Settings, under Chronicle",
+      "Back up your progress to a file and restore it on another phone or link",
+      "You now see what is new before an update starts, and choose when to restart"
+    ]
+  },
+  {
+    "version": "1.2.0",
+    "title": "Install and update buttons",
+    "changes": [
+      "Install the app from the title screen",
+      "Check for updates from Settings"
+    ]
+  }
+]

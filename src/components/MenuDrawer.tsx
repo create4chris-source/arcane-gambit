@@ -46,11 +46,14 @@ import type {
   PlayerProfile,
   ProfileBorderId,
   ThemeId,
+  ViewMode,
 } from '../chess/types';
 import { getResultTitle } from '../chess/review';
 import { getRivalAverageAccuracy } from '../chess/rivalry';
 import { THEME_LIST } from '../services/themes';
+import { BackupPanel } from './BackupPanel';
 import { BottomSheet } from './BottomSheet';
+import { ImportGamePanel } from './ImportGamePanel';
 import { PWAInstallBanner } from './PWAInstallBanner';
 import { RivalryScoreboard } from './RivalryScoreboard';
 import { UpdateCheckButton } from './UpdateCheckButton';
@@ -91,6 +94,8 @@ interface MenuDrawerProps {
   onReturnToTitle: () => void;
   onResignAndReview: () => void;
   onOpenHistoryReview: (summary: MatchSummary) => void;
+  onSelectViewMode: (viewMode: ViewMode) => void;
+  onImportReviewed: (summary: MatchSummary) => void;
   onOpenDnaDrawer?: () => void;
 }
 
@@ -132,6 +137,8 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
   onReturnToTitle,
   onResignAndReview,
   onOpenHistoryReview,
+  onSelectViewMode,
+  onImportReviewed,
   onOpenDnaDrawer,
 }) => {
   const [tab, setTab] = useState<(typeof MENU_TABS)[number]>('settings');
@@ -294,6 +301,34 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
                 )}
                 <span>{rewindSealed ? 'Rewind: Sealed' : `Rewind: ${profile.preferences.trainingMode ? 'On' : 'Off'}`}</span>
               </button>
+            </div>
+
+            <div className="pt-2 border-t border-white/8 space-y-2">
+              <h3 className="text-[13px] font-semibold text-[#F4EFE6]">Graphics</h3>
+              <div role="group" aria-label="Graphics" className="grid grid-cols-2 gap-2.5">
+                {(
+                  [
+                    { id: '3d', label: '3D board', note: 'Full effects' },
+                    { id: '2d', label: 'Lite', note: 'Flat board, saves battery' },
+                  ] as const
+                ).map(({ id, label, note }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={profile.preferences.viewMode === id}
+                    onClick={() => onSelectViewMode(id)}
+                    data-testid={`graphics-${id}`}
+                    className={`ui-press min-h-[54px] px-3 py-2 rounded-xl text-left cursor-pointer ${
+                      profile.preferences.viewMode === id
+                        ? 'bg-[#D4AF37]/16 ring-1 ring-[#D4AF37]/50'
+                        : 'bg-[#1A1F2E] hover:bg-[#22293D] ring-1 ring-white/[0.08]'
+                    }`}
+                  >
+                    <div className="text-[14px] font-semibold text-[#F4EFE6]">{label}</div>
+                    <div className="text-[12px] text-[#9AA3B5]">{note}</div>
+                  </button>
+                ))}
+              </div>
             </div>
 
             {/* Guided Play — Sixth-Sense Training Dial */}
@@ -527,6 +562,7 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
             </div>
 
             <div className="pt-3 border-t border-white/8 space-y-3">
+              <BackupPanel currentElo={profile.elo} />
               <UpdateCheckButton />
               <PWAInstallBanner />
             </div>
@@ -930,6 +966,12 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
 
         {tab === 'history' && (
           <div className="space-y-4">
+            <ImportGamePanel
+              onReviewed={(summary) => {
+                onImportReviewed(summary);
+                onClose();
+              }}
+            />
             {/* Wizard's Tower Campaign Mastery & Exclusive Profile Border */}
             {(() => {
               const hasCampaignBadge = profile.unlockedBadges.includes(CAMPAIGN_COMPLETION_BADGE_ID);

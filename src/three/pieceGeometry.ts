@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Color, PieceSymbol } from 'chess.js';
 
 export interface PieceGeometryLibrary {
@@ -56,7 +57,7 @@ function createKnightHeadGeometry(): THREE.ExtrudeGeometry {
 
 /**
  * Shared procedural Staunton 3D geometry library.
- * Every piece is a composite 3-10 part THREE.Group grounded flush at y = 0 with distinct body + metallic trim parts.
+ * Every piece is a composite THREE.Group grounded flush at y = 0 with distinct body + metallic trim parts.
  */
 export function createPieceGeometryLibrary(): PieceGeometryLibrary {
   const geometries: THREE.BufferGeometry[] = [];
@@ -197,22 +198,14 @@ export function createPieceGeometryLibrary(): PieceGeometryLibrary {
   const kingCrossVertGeo = track(new THREE.BoxGeometry(0.068, 0.29, 0.068));
   const kingCrossHorizGeo = track(new THREE.BoxGeometry(0.21, 0.065, 0.068));
 
-  function buildPieceMesh(
-    type: PieceSymbol,
-    color: Color,
-    bodyMat: THREE.Material,
-    trimMat: THREE.Material,
-    contactShadowMat: THREE.Material,
-  ): THREE.Group {
-    const group = new THREE.Group();
-    group.userData = { pieceType: type, pieceColor: color };
+  // Placeholders that mark which parts end up in the body and which in the trim
+  const bodySlot = new THREE.MeshBasicMaterial();
+  const trimSlot = new THREE.MeshBasicMaterial();
 
-    // Grounded contact shadow disc
-    const shadow = new THREE.Mesh(shadowDiscGeo, contactShadowMat);
-    shadow.position.y = 0.008;
-    shadow.renderOrder = 1;
-    group.add(shadow);
-    group.userData.shadowMesh = shadow;
+  function buildParts(type: PieceSymbol, color: Color): THREE.Group {
+    const bodyMat = bodySlot;
+    const trimMat = trimSlot;
+    const group = new THREE.Group();
 
     // Weighted base accent ring
     const baseRing = new THREE.Mesh(baseRingGeo, trimMat);
@@ -306,6 +299,61 @@ export function createPieceGeometryLibrary(): PieceGeometryLibrary {
       group.add(crossH);
     }
 
+    return group;
+  }
+
+  function mergeSlot(parts: THREE.Group, slot: THREE.Material): THREE.BufferGeometry {
+    const baked = (parts.children as THREE.Mesh[])
+      .filter((mesh) => mesh.material === slot)
+      .map((mesh) => {
+        mesh.updateMatrix();
+        const geo = mesh.geometry.clone().applyMatrix4(mesh.matrix);
+        // Merging needs every part indexed, and extruded shapes are not
+        if (!geo.index) geo.setIndex([...Array(geo.attributes.position.count).keys()]);
+        return geo;
+      });
+    const merged = mergeGeometries(baked);
+    for (const geo of baked) geo.dispose();
+    return track(merged);
+  }
+
+  // Each piece draws as one body and one trim mesh instead of up to a dozen parts
+  const mergedPieces = new Map<string, { body: THREE.BufferGeometry; trim: THREE.BufferGeometry }>();
+
+  function getMergedPiece(type: PieceSymbol, color: Color) {
+    const key = type === 'n' ? type + color : type; // only the knight faces a direction
+    let merged = mergedPieces.get(key);
+    if (!merged) {
+      const parts = buildParts(type, color);
+      merged = { body: mergeSlot(parts, bodySlot), trim: mergeSlot(parts, trimSlot) };
+      mergedPieces.set(key, merged);
+    }
+    return merged;
+  }
+
+  function buildPieceMesh(
+    type: PieceSymbol,
+    color: Color,
+    bodyMat: THREE.Material,
+    trimMat: THREE.Material,
+    contactShadowMat: THREE.Material,
+  ): THREE.Group {
+    const group = new THREE.Group();
+    group.userData = { pieceType: type, pieceColor: color };
+
+    // Grounded contact shadow disc
+    const shadow = new THREE.Mesh(shadowDiscGeo, contactShadowMat);
+    shadow.position.y = 0.008;
+    shadow.renderOrder = 1;
+    group.add(shadow);
+    group.userData.shadowMesh = shadow;
+
+    const { body, trim } = getMergedPiece(type, color);
+    for (const mesh of [new THREE.Mesh(body, bodyMat), new THREE.Mesh(trim, trimMat)]) {
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      group.add(mesh);
+    }
     return group;
   }
 

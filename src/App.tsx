@@ -46,6 +46,7 @@ import { BottomDock } from './components/BottomDock';
 import { ChessBoard2D } from './components/ChessBoard2D';
 import type { LastMoveVisual } from './chess/types';
 import { CheckmateCinematic } from './components/CheckmateCinematic';
+import { LobbyBackdrop } from './components/LobbyBackdrop';
 import { MoveCallout } from './components/MoveCallout';
 import { CoachPill } from './components/CoachPill';
 import { CriticalPositionPill } from './components/CriticalPositionPill';
@@ -109,6 +110,7 @@ export default function App() {
 
   // Persistent Player Profile & Match History
   const [profile, setProfile] = useState<PlayerProfile>(DEFAULT_PROFILE);
+  const [profileLoaded, setProfileLoaded] = useState(false);
   const [matchHistory, setMatchHistory] = useState<MatchSummary[]>([]);
   const [savedGame, setSavedGame] = useState<SavedGameState | null>(null);
 
@@ -178,6 +180,7 @@ export default function App() {
 
   // Post-Game Review, Replay Scrubber & Cinematic Highlight Reel
   const [reviewSummary, setReviewSummary] = useState<MatchSummary | null>(null);
+  const importedGame = reviewSummary?.id.startsWith('import_') ? reviewSummary : null;
   const [replayPly, setReplayPly] = useState<number>(0);
 
   const highlightReel = useHighlightReel({
@@ -495,6 +498,9 @@ export default function App() {
       ]);
       if (cancelled) return;
       setProfile(loadedProfile);
+      setProfileLoaded(true);
+      // Asks the browser not to clear saved progress when the phone runs low on space
+      navigator.storage?.persist?.().catch(() => {});
       rivalry.setPlayerName(loadedProfile.displayName || 'You');
       if (loadedProfile.rivals.length > 0) {
         rivalry.setFriendName((prev) => prev || loadedProfile.rivals[0].name);
@@ -2152,18 +2158,22 @@ export default function App() {
 
                 {/* Slim Opponent Strip with live material advantage & captured piece silhouettes */}
                 <OpponentStrip
-                  mode={mode}
+                  mode={importedGame ? 'pass_and_play' : mode}
                   bot={activeBot}
                   towerFloor={mode === 'tower' ? tower.towerFloor : undefined}
                   whiteName={
-                    mode === 'whatsapp_rivalry' || mode === 'pass_and_play'
-                      ? rivalry.rivalryWhiteName
-                      : undefined
+                    importedGame
+                      ? importedGame.whiteName
+                      : mode === 'whatsapp_rivalry' || mode === 'pass_and_play'
+                        ? rivalry.rivalryWhiteName
+                        : undefined
                   }
                   blackName={
-                    mode === 'whatsapp_rivalry' || mode === 'pass_and_play'
-                      ? rivalry.rivalryBlackName
-                      : undefined
+                    importedGame
+                      ? importedGame.blackName
+                      : mode === 'whatsapp_rivalry' || mode === 'pass_and_play'
+                        ? rivalry.rivalryBlackName
+                        : undefined
                   }
                   orientation={orientation}
                   currentTurn={currentTurn}
@@ -2232,9 +2242,9 @@ export default function App() {
                 screen === 'title' || highlightReel.isPlaying ? '' : 'rounded-2xl'
               }`}
             >
-              {profile.preferences.viewMode === '3d' ||
-              screen === 'title' ||
-              highlightReel.isPlaying ? (
+              {!profileLoaded ? null : screen === 'title' && profile.preferences.viewMode === '2d' ? (
+                <LobbyBackdrop />
+              ) : profile.preferences.viewMode === '3d' || highlightReel.isPlaying ? (
                 <Suspense fallback={null}>
                   <ChessScene3D
                     fen={displayedFen}
@@ -2763,6 +2773,13 @@ export default function App() {
         onReturnToTitle={handleReturnToTitle}
         onResignAndReview={handleResignAndReview}
         onOpenHistoryReview={(summary) => {
+          setReviewSummary(summary);
+          setReplayPly(summary.moves.length);
+          setScreen('gameover');
+        }}
+        onImportReviewed={(summary) => {
+          saveMatchSummary(summary).then(setMatchHistory).catch(() => {});
+          setOrientation(summary.playerColor);
           setReviewSummary(summary);
           setReplayPly(summary.moves.length);
           setScreen('gameover');

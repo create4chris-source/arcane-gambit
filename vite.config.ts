@@ -20,7 +20,8 @@ export default defineConfig(() => {
       react(),
       tailwindcss(),
       VitePWA({
-        registerType: 'autoUpdate',
+        registerType: 'prompt',
+        injectRegister: false, // src/services/pwaUpdate.ts registers it
         includeAssets: [
           'icon.svg',
           'apple-touch-icon.png',
@@ -69,9 +70,11 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
+          clientsClaim: true,
+          importScripts: ['sw-update.js'],
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
           // Stockfish is most of the download; keeping it out lets updates install on slow networks
-          globIgnores: ['engine/**'],
+          globIgnores: ['engine/**', 'sw-update.js', 'assets/aistudio/**'],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           runtimeCaching: [
             {
@@ -114,11 +117,19 @@ export default defineConfig(() => {
             },
           ],
         },
-        devOptions: {
-          enabled: true,
-          type: 'module',
-        },
       }),
+      // Served beside the app so an older version can read what a waiting update brings
+      {
+        name: 'emit-release-notes',
+        apply: 'build' as const,
+        generateBundle() {
+          this.emitFile({
+            type: 'asset',
+            fileName: 'releases.json',
+            source: fs.readFileSync(path.resolve(import.meta.dirname, 'src/releases.json'), 'utf8'),
+          });
+        },
+      },
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
       // in production builds. Do not remove.

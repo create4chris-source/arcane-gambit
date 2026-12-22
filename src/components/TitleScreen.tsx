@@ -44,6 +44,7 @@ import type { GameMode, PlayerProfile, SavedGameState, TacticalPuzzle } from '..
 import { useAnimatedPresence } from '../hooks/useAnimatedPresence';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import { RivalryScoreboard } from './RivalryScoreboard';
+import { UpdateNotice } from './UpdateNotice';
 import { ArcaneTitleCrest, WizardAvatar } from './WizardAvatar';
 
 interface TitleScreenProps {
@@ -574,6 +575,8 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           </button>
         </div>
       </header>
+
+      <UpdateNotice isReturningPlayer={profile.gamesPlayed > 0 || profile.puzzleStats.totalSolved > 0} />
 
       {/* ===================================================================== */}
       {/* MOBILE-FIRST LOBBY (< lg): Open ~32% 3D Stage + Scrim + Command Deck  */}

@@ -261,6 +261,10 @@ export async function loadMatchHistory(): Promise<MatchSummary[]> {
   return Array.isArray(list) ? list : [];
 }
 
+export async function replaceMatchHistory(history: MatchSummary[]): Promise<void> {
+  await kvSet('match_history', history.slice(0, 40));
+}
+
 export async function saveMatchSummary(summary: MatchSummary): Promise<MatchSummary[]> {
   const existing = await loadMatchHistory();
   const next = [summary, ...existing.filter((m) => m.id !== summary.id)].slice(0, 40);

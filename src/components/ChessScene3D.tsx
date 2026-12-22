@@ -408,6 +408,7 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
     renderer.setPixelRatio(pixelRatio);
     renderer.shadowMap.enabled = !isSoftwareGl;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.autoUpdate = false; // redrawn only when something on the board moves
 
     const width = Math.max(container.clientWidth, 300);
     const height = Math.max(container.clientHeight, 300);
@@ -614,14 +615,24 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
     const hitMat = trackDisp(new THREE.MeshBasicMaterial({ visible: false }));
     const hitTargets: THREE.Mesh[] = [];
 
+    const lightTiles = new THREE.InstancedMesh(tileGeo, lightTileMat, 32);
+    const darkTiles = new THREE.InstancedMesh(tileGeo, darkTileMat, 32);
+    const tileMatrix = new THREE.Matrix4();
+    const tilePosition = new THREE.Vector3();
+    for (const tiles of [lightTiles, darkTiles]) {
+      tiles.count = 0;
+      tiles.receiveShadow = true;
+      tiles.frustumCulled = false;
+      boardGroup.add(tiles);
+    }
+
     for (let r = 0; r < 8; r++) {
       for (let c = 0; c < 8; c++) {
         const sqName = (FILES[c] + String(r + 1)) as Square;
         const isLight = (r + c) % 2 === 1;
-        const tile = new THREE.Mesh(tileGeo, isLight ? lightTileMat : darkTileMat);
-        squareToWorld(sqName, tile.position, -0.04);
-        tile.receiveShadow = true;
-        boardGroup.add(tile);
+        const tiles = isLight ? lightTiles : darkTiles;
+        squareToWorld(sqName, tilePosition, -0.04);
+        tiles.setMatrixAt(tiles.count++, tileMatrix.setPosition(tilePosition));
 
         const hit = new THREE.Mesh(hitGeo, hitMat);
         squareToWorld(sqName, hit.position, 0.01);
@@ -3140,7 +3151,7 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
       cinematicPhase = 'idle';
     };
     const onControlChange = () => {
-      requestRender();
+      requestRender(false); // moving the camera leaves the shadows as they are
     };
     controls.addEventListener('start', onControlStart);
     controls.addEventListener('change', onControlChange);
@@ -3156,6 +3167,8 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
     let lastTickMs = performance.now();
     let titleOrbitAngle = 0.42;
     let ambientOnly = false;
+    let shadowsDirty = true;
+    let wasAnimating = false;
     let fullRateUntil = 0;
     let paceFrames = 0;
     let paceSlowFrames = 0;
@@ -3843,6 +3856,10 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
 
       controls.update();
 
+      if (keepAnimating || wasAnimating || shadowsDirty) renderer.shadowMap.needsUpdate = true;
+      wasAnimating = keepAnimating;
+      shadowsDirty = false;
+
       if (shakeX !== 0 || shakeY !== 0) {
         camera.position.x += shakeX;
         camera.position.y += shakeY;
@@ -3872,8 +3889,9 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
       paceSlowFrames = 0;
     }
 
-    function requestRender() {
+    function requestRender(boardChanged = true) {
       if (disposed) return;
+      if (boardChanged) shadowsDirty = true;
       if (loopActive) {
         // Camera drags must stay smooth; the title orbit also lands here but stays at the ambient rate
         if (!stateRef.current.isTitleMode) fullRateUntil = performance.now() + FULL_RATE_HOLD_MS;
@@ -4044,6 +4062,8 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
       if (currentTextures) currentTextures.dispose();
       if (currentFinishBundle) currentFinishBundle.dispose();
       fogMistTex.dispose();
+      lightTiles.dispose();
+      darkTiles.dispose();
       pieceLib.dispose();
       envTex.dispose();
       for (const item of sharedDisposables) {

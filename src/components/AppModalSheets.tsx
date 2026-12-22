@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { lazy } from 'react';
 import type { Color, PieceSymbol, Square } from 'chess.js';
 import type { DnaTargetAction } from '../chess/dna';
 import { getNextDojoDrill, getTotalDojoStars, MAX_DOJO_STARS } from '../chess/dojo';
@@ -29,16 +29,20 @@ import type { GrimoireSessionStatus } from '../hooks/useGrimoireSession';
 import type { AppScreenState } from '../hooks/usePuzzleSession';
 import { audioEngine } from '../services/audio';
 import { DojoResultCard } from './DojoResultCard';
-import { GrandPrixModal } from './GrandPrixModal';
 import { GrimoireResultCard } from './GrimoireResultCard';
-import { MenuDrawer } from './MenuDrawer';
-import { PostGameReview } from './PostGameReview';
+import { LazyMount } from './LazyMount';
 import { PromotionModal } from './PromotionModal';
 import type { PuzzleFeedbackStatus } from './PuzzleBanner';
-import { PuzzleLibraryModal, type TrainingLibraryTab } from './PuzzleLibraryModal';
+import type { TrainingLibraryTab } from './PuzzleLibraryModal';
 import { PuzzleSolvedCard } from './PuzzleSolvedCard';
 import { TitleScreen } from './TitleScreen';
-import { WizardDnaDrawer } from './WizardDnaDrawer';
+
+// Sheets load the first time they open, which keeps startup light
+const GrandPrixModal = lazy(() => import('./GrandPrixModal').then((m) => ({ default: m.GrandPrixModal })));
+const MenuDrawer = lazy(() => import('./MenuDrawer').then((m) => ({ default: m.MenuDrawer })));
+const PostGameReview = lazy(() => import('./PostGameReview').then((m) => ({ default: m.PostGameReview })));
+const PuzzleLibraryModal = lazy(() => import('./PuzzleLibraryModal').then((m) => ({ default: m.PuzzleLibraryModal })));
+const WizardDnaDrawer = lazy(() => import('./WizardDnaDrawer').then((m) => ({ default: m.WizardDnaDrawer })));
 
 export interface AppModalSheetsProps {
   screen: AppScreenState;
@@ -125,6 +129,7 @@ export interface AppModalSheetsProps {
   onReturnToTitle: (playClick?: boolean) => void;
   onResignAndReview: () => void;
   onOpenHistoryReview: (summary: MatchSummary) => void;
+  onImportReviewed: (summary: MatchSummary) => void;
   onSetReplayPly: (ply: number) => void;
   onWatchHighlightReel: () => void;
   onCloseReview: () => void;
@@ -214,6 +219,7 @@ export const AppModalSheets: React.FC<AppModalSheetsProps> = ({
   onReturnToTitle,
   onResignAndReview,
   onOpenHistoryReview,
+  onImportReviewed,
   onSetReplayPly,
   onWatchHighlightReel,
   onCloseReview,
@@ -332,23 +338,25 @@ export const AppModalSheets: React.FC<AppModalSheetsProps> = ({
     />
 
     {/* Offline Tactical Practice Pack + Endgame Dojo + Trap Grimoire Library Modal */}
-    <PuzzleLibraryModal
-      open={puzzleLibraryOpen}
-      initialTab={trainingLibraryTab}
-      onClose={onClosePuzzleLibrary}
-      dailyPuzzle={dailyPuzzle}
-      dailySolvedToday={dailySolvedToday}
-      activeStreak={activeStreak}
-      solvedIds={profile.puzzleStats.solvedIds}
-      activePuzzleId={activePuzzle?.id ?? null}
-      dojoProgress={profile.dojoProgress}
-      activeDojoId={activeDojoDrill?.id ?? null}
-      grimoireProgress={profile.grimoireProgress}
-      activeTrapId={activeTrapSpell?.id ?? null}
-      onSelectPuzzle={(p, isDaily) => onLaunchPuzzle(p, isDaily)}
-      onSelectDojoDrill={onLaunchDojoDrill}
-      onSelectTrapSpell={onLaunchTrapSpell}
-    />
+    <LazyMount when={puzzleLibraryOpen}>
+      <PuzzleLibraryModal
+        open={puzzleLibraryOpen}
+        initialTab={trainingLibraryTab}
+        onClose={onClosePuzzleLibrary}
+        dailyPuzzle={dailyPuzzle}
+        dailySolvedToday={dailySolvedToday}
+        activeStreak={activeStreak}
+        solvedIds={profile.puzzleStats.solvedIds}
+        activePuzzleId={activePuzzle?.id ?? null}
+        dojoProgress={profile.dojoProgress}
+        activeDojoId={activeDojoDrill?.id ?? null}
+        grimoireProgress={profile.grimoireProgress}
+        activeTrapId={activeTrapSpell?.id ?? null}
+        onSelectPuzzle={(p, isDaily) => onLaunchPuzzle(p, isDaily)}
+        onSelectDojoDrill={onLaunchDojoDrill}
+        onSelectTrapSpell={onLaunchTrapSpell}
+      />
+    </LazyMount>
 
     {/* Pawn Promotion Picker Modal (scales from 0.95 anchored to promoting board edge) */}
     <PromotionModal
@@ -378,106 +386,119 @@ export const AppModalSheets: React.FC<AppModalSheetsProps> = ({
     />
 
     {/* Native Swipeable Settings, Modes, Themes & Chronicle Bottom Sheet */}
-    <MenuDrawer
-      open={menuOpen}
-      onClose={onCloseMenu}
-      profile={profile}
-      mode={mode}
-      botId={botId}
-      playerColor={playerColor}
-      playerName={playerName}
-      friendName={friendName}
-      onChangePlayerName={onChangePlayerName}
-      onChangeFriendName={onChangeFriendName}
-      onSaveFriend={onSaveFriend}
-      towerFloor={towerFloor}
-      towerTrialEnabled={towerTrialEnabled}
-      rewindSealed={trialDisablesRewind}
-      radarSealed={trialSealsRadarAndEval}
-      matchHistory={matchHistory}
-      onSelectTheme={(theme: ThemeId) => {
-        audioEngine.playUiClick();
-        onUpdatePrefs({ theme });
-      }}
-      onSelectPieceFinish={(pieceFinish: PieceFinishId) => {
-        audioEngine.playUiClick();
-        onUpdatePrefs({ pieceFinish });
-      }}
-      onSelectProfileBorder={onSelectProfileBorder}
-      onSwitchGameMode={onSwitchGameMode}
-      onStartTowerMode={(floor, trialOn) => onStartTowerFloor(floor, trialOn)}
-      onStartWhatsAppRivalry={(color) => onStartWhatsAppRivalry(color)}
-      onToggleMute={() => onUpdatePrefs({ muted: !profile.preferences.muted })}
-      onToggleEvalBar={() => {
-        if (trialSealsRadarAndEval) return;
-        onUpdatePrefs({ showEvalBar: !profile.preferences.showEvalBar });
-      }}
-      onToggleAutoFlip={() =>
-        onUpdatePrefs({ autoFlipPassAndPlay: !profile.preferences.autoFlipPassAndPlay })
-      }
-      onToggleTrainingMode={() => {
-        if (trialDisablesRewind) return;
-        onUpdatePrefs({ trainingMode: !profile.preferences.trainingMode });
-      }}
-      onToggleInstantPremoves={() =>
-        onUpdatePrefs({ instantPremoves: !profile.preferences.instantPremoves })
-      }
-      onToggleTouchMoveIronman={() =>
-        onUpdatePrefs({ touchMoveIronman: !profile.preferences.touchMoveIronman })
-      }
-      onChangeGuidedPlayMode={(guidedPlayMode: GuidedPlayMode) => {
-        audioEngine.playUiClick();
-        onUpdatePrefs({ guidedPlayMode });
-      }}
-      onFlipBoard={onFlipBoard}
-      onNewMatch={onStartNewMatch}
-      onReturnToTitle={() => onReturnToTitle(false)}
-      onResignAndReview={onResignAndReview}
-      onOpenHistoryReview={onOpenHistoryReview}
-      onOpenDnaDrawer={onOpenDnaDrawer}
-    />
+    <LazyMount when={menuOpen}>
+      <MenuDrawer
+        open={menuOpen}
+        onClose={onCloseMenu}
+        profile={profile}
+        mode={mode}
+        botId={botId}
+        playerColor={playerColor}
+        playerName={playerName}
+        friendName={friendName}
+        onChangePlayerName={onChangePlayerName}
+        onChangeFriendName={onChangeFriendName}
+        onSaveFriend={onSaveFriend}
+        towerFloor={towerFloor}
+        towerTrialEnabled={towerTrialEnabled}
+        rewindSealed={trialDisablesRewind}
+        radarSealed={trialSealsRadarAndEval}
+        matchHistory={matchHistory}
+        onSelectTheme={(theme: ThemeId) => {
+          audioEngine.playUiClick();
+          onUpdatePrefs({ theme });
+        }}
+        onSelectPieceFinish={(pieceFinish: PieceFinishId) => {
+          audioEngine.playUiClick();
+          onUpdatePrefs({ pieceFinish });
+        }}
+        onSelectProfileBorder={onSelectProfileBorder}
+        onSwitchGameMode={onSwitchGameMode}
+        onStartTowerMode={(floor, trialOn) => onStartTowerFloor(floor, trialOn)}
+        onStartWhatsAppRivalry={(color) => onStartWhatsAppRivalry(color)}
+        onToggleMute={() => onUpdatePrefs({ muted: !profile.preferences.muted })}
+        onToggleEvalBar={() => {
+          if (trialSealsRadarAndEval) return;
+          onUpdatePrefs({ showEvalBar: !profile.preferences.showEvalBar });
+        }}
+        onToggleAutoFlip={() =>
+          onUpdatePrefs({ autoFlipPassAndPlay: !profile.preferences.autoFlipPassAndPlay })
+        }
+        onToggleTrainingMode={() => {
+          if (trialDisablesRewind) return;
+          onUpdatePrefs({ trainingMode: !profile.preferences.trainingMode });
+        }}
+        onToggleInstantPremoves={() =>
+          onUpdatePrefs({ instantPremoves: !profile.preferences.instantPremoves })
+        }
+        onToggleTouchMoveIronman={() =>
+          onUpdatePrefs({ touchMoveIronman: !profile.preferences.touchMoveIronman })
+        }
+        onChangeGuidedPlayMode={(guidedPlayMode: GuidedPlayMode) => {
+          audioEngine.playUiClick();
+          onUpdatePrefs({ guidedPlayMode });
+        }}
+        onFlipBoard={onFlipBoard}
+        onNewMatch={onStartNewMatch}
+        onReturnToTitle={() => onReturnToTitle(false)}
+        onResignAndReview={onResignAndReview}
+        onOpenHistoryReview={onOpenHistoryReview}
+        onImportReviewed={onImportReviewed}
+        onSelectViewMode={(viewMode) => {
+          audioEngine.playUiClick();
+          onUpdatePrefs({ viewMode });
+        }}
+        onOpenDnaDrawer={onOpenDnaDrawer}
+      />
+    </LazyMount>
 
     {/* Offline Arcane Grand Prix 6-Wizard Round-Robin Crosstable Modal */}
-    <GrandPrixModal
-      open={grandPrixOpen}
-      onClose={onCloseGrandPrix}
-      tournament={profile.grandPrix}
-      trophies={profile.grandPrixTrophies}
-      onPlayRound={onLaunchGrandPrixRound}
-      onStartNewTournament={onStartNewGrandPrix}
-    />
+    <LazyMount when={grandPrixOpen}>
+      <GrandPrixModal
+        open={grandPrixOpen}
+        onClose={onCloseGrandPrix}
+        tournament={profile.grandPrix}
+        trophies={profile.grandPrixTrophies}
+        onPlayRound={onLaunchGrandPrixRound}
+        onStartNewTournament={onStartNewGrandPrix}
+      />
+    </LazyMount>
 
     {/* Wizard's DNA Offline 5-Axis Player Profile Drawer */}
-    <WizardDnaDrawer
-      open={dnaDrawerOpen}
-      onClose={onCloseDnaDrawer}
-      profile={profile}
-      matchHistory={matchHistory}
-      onLaunchTarget={onLaunchDnaTarget}
-    />
+    <LazyMount when={dnaDrawerOpen}>
+      <WizardDnaDrawer
+        open={dnaDrawerOpen}
+        onClose={onCloseDnaDrawer}
+        profile={profile}
+        matchHistory={matchHistory}
+        onLaunchTarget={onLaunchDnaTarget}
+      />
+    </LazyMount>
 
     {/* Post-Game Review Screen & Live Board Replay Scrubber (interruptible sheet) */}
-    <PostGameReview
-      summary={reviewSummary}
-      hidden={highlightReelPlaying}
-      replayPly={replayPly}
-      highlightCount={highlightCount}
-      playerDisplayName={playerName || profile.displayName}
-      grandPrixTrophies={profile.grandPrixTrophies}
-      equippedFinish={profile.preferences.pieceFinish}
-      onEquipFinish={(pieceFinish) => {
-        audioEngine.playUiClick();
-        onUpdatePrefs({ pieceFinish });
-      }}
-      onAscendTowerFloor={(nextFloor) => {
-        onStartTowerFloor(nextFloor, false);
-      }}
-      onOpenGrandPrix={onOpenGrandPrix}
-      onSetReplayPly={onSetReplayPly}
-      onWatchHighlightReel={onWatchHighlightReel}
-      onPlayAgain={onStartNewMatch}
-      onCloseReview={onCloseReview}
-    />
+    <LazyMount when={Boolean(reviewSummary)}>
+      <PostGameReview
+        summary={reviewSummary}
+        hidden={highlightReelPlaying}
+        replayPly={replayPly}
+        highlightCount={highlightCount}
+        playerDisplayName={playerName || profile.displayName}
+        grandPrixTrophies={profile.grandPrixTrophies}
+        equippedFinish={profile.preferences.pieceFinish}
+        onEquipFinish={(pieceFinish) => {
+          audioEngine.playUiClick();
+          onUpdatePrefs({ pieceFinish });
+        }}
+        onAscendTowerFloor={(nextFloor) => {
+          onStartTowerFloor(nextFloor, false);
+        }}
+        onOpenGrandPrix={onOpenGrandPrix}
+        onSetReplayPly={onSetReplayPly}
+        onWatchHighlightReel={onWatchHighlightReel}
+        onPlayAgain={onStartNewMatch}
+        onCloseReview={onCloseReview}
+      />
+    </LazyMount>
   </>
   );
 };
