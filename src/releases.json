@@ -1,5 +1,14 @@
 [
   {
+    "version": "2.10.1",
+    "title": "Resign in two taps",
+    "changes": [
+      "Resigning against a bot now takes two taps instead of three.",
+      "In a live game, the menu asks before you resign, so one slip no longer loses the game.",
+      "Your games, rating and progress are not affected."
+    ]
+  },
+  {
     "version": "2.10.0",
     "title": "A fairer start",
     "changes": [

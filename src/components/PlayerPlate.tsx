@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import type { Color } from 'chess.js';
 import { isTranslating } from '../i18n/language';
 import type { CapturablePiece, MaterialState } from '../chess/material';
@@ -121,6 +121,7 @@ export const PlayerPlate: React.FC<PlayerPlateProps> = ({ color, name, own, botI
 interface GameActionsProps {
   /** null when there is nothing to end yet. */
   endLabel: 'Resign' | 'Review' | 'End' | null;
+  /** Asks before anything is lost. */
   onEnd: () => void;
   /** With a clock beside it there is only room for the flag. */
   compact: boolean;
@@ -131,13 +132,6 @@ interface GameActionsProps {
 
 /** What a player can do from their own plate: say a move aloud, or give up. */
 export const GameActions: React.FC<GameActionsProps> = ({ endLabel, onEnd, compact, voiceSupported, voiceListening, onToggleVoice }) => {
-  // Resigning takes a second tap, so a slip of the thumb never loses a game
-  const [sure, setSure] = useState(false);
-  useEffect(() => {
-    if (!sure) return;
-    const timer = window.setTimeout(() => setSure(false), 3000);
-    return () => window.clearTimeout(timer);
-  }, [sure]);
   return (
     <>
       {/* Spoken moves are understood in English only */}
@@ -155,16 +149,13 @@ export const GameActions: React.FC<GameActionsProps> = ({ endLabel, onEnd, compa
       {endLabel && (
         <button
           type="button"
-          onClick={() => (endLabel === 'Resign' && !sure ? setSure(true) : onEnd())}
-          onBlur={() => setSure(false)}
-          aria-label={compact && !sure ? endLabel : undefined}
+          onClick={onEnd}
+          aria-label={compact ? endLabel : undefined}
           data-testid="end-game"
-          className={`shrink-0 min-w-[44px] min-h-[44px] rounded-xl px-2.5 short:px-2 flex items-center justify-center gap-1.5 text-[15px] font-semibold whitespace-nowrap cursor-pointer -outline-offset-2 transition-colors duration-150 ${
-            sure ? 'bg-danger text-ivory' : 'text-soft hover:text-ivory'
-          }`}
+          className="shrink-0 min-w-[44px] min-h-[44px] rounded-xl px-2.5 short:px-2 flex items-center justify-center gap-1.5 text-[15px] font-semibold whitespace-nowrap cursor-pointer -outline-offset-2 transition-colors duration-150 text-soft hover:text-ivory"
         >
-          {!sure && <Flag className="w-5 h-5 shrink-0" />}
-          {sure ? <span>Really resign?</span> : !compact && <span>{endLabel}</span>}
+          <Flag className="w-5 h-5 shrink-0" />
+          {!compact && <span>{endLabel}</span>}
         </button>
       )}
     </>

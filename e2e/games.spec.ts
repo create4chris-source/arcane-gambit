@@ -79,10 +79,11 @@ test('resigning asks first, counts as a loss, and never leads to a stronger bot'
   await move(page, 'e2', 'e4');
   await myTurn(page);
   await page.getByTestId('end-game').click();
-  await expect(page.getByTestId('end-game')).toHaveText('Really resign?');
+  await expect(page.getByTestId('confirm-dialog')).toContainText('lowers your rating');
+  await page.getByRole('button', { name: 'Keep playing' }).click();
+  await expect(page.getByTestId('confirm-dialog')).toBeHidden();
   expect(await readGames(page)).toEqual([]);
   await page.getByTestId('end-game').click();
-  await expect(page.getByTestId('confirm-dialog')).toContainText('lowers your rating');
   await page.getByTestId('confirm-yes').click();
   await expect(page.getByTestId('game-over-card')).toBeVisible();
   await expect.poll(async () => (await readGames(page)).map((g) => g.result)).toEqual(['loss']);
@@ -124,7 +125,13 @@ test('two phones play a live game', async ({ browser, contextOptions }) => {
   await move(guest, 'e7', 'e5');
   await expect(square(host, 'e5')).toHaveAttribute('aria-label', /black pawn/i);
   await guest.getByTestId('live-resign').click();
-  await guest.getByTestId('live-resign').click();
+  await expect(guest.getByTestId('live-resign')).toHaveText('Tap to confirm');
+  // One slip in the menu never ends the game
+  await guest.getByTestId('open-menu').click();
+  await guest.getByTestId('menu-resign').click();
+  await expect(guest.getByTestId('confirm-dialog')).toContainText('It counts as a loss');
+  await expect(guest.getByTestId('live-game-bar')).toBeVisible();
+  await guest.getByTestId('confirm-yes').click();
   await expect(host.getByTestId('live-game-bar')).toBeHidden();
   await expect(host.getByTestId('live-rematch-bar')).toBeVisible();
   await Promise.all(contexts.map((c) => c.close()));

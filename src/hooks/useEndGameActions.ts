@@ -60,7 +60,13 @@ export function useEndGameActions({
 
   const handleResignAndReview = useCallback(() => {
     if (mode === 'live') {
-      live.gameRef.current?.resign();
+      setConfirmRequest({
+        title: 'Resign this game?',
+        body: 'It counts as a loss. You can then review the moves.',
+        confirmLabel: 'Resign',
+        cancelLabel: 'Keep playing',
+        onConfirm: () => live.gameRef.current?.resign(),
+      });
       return;
     }
     if (mode === 'analysis') {
