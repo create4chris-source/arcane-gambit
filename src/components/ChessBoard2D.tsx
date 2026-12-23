@@ -82,6 +82,22 @@ const DOJO_TONE_STYLES: Record<
   },
 };
 
+/**
+ * The outline of an arrow between two square centres. It starts beside the piece that moves, and stops at the near side
+ * of a square that has a piece to take, so its head is never hidden under that piece.
+ */
+function arrowOutline(from: { x: number; y: number }, to: { x: number; y: number }, isTaken: boolean): string {
+  const length = Math.hypot(to.x - from.x, to.y - from.y);
+  const ux = (to.x - from.x) / length;
+  const uy = (to.y - from.y) / length;
+  const tip = length + (isTaken ? -3.6 : 1.8);
+  const start = Math.min(4, tip - 6.5);
+  const neck = tip - 4.6;
+  const at = (along: number, side: number) =>
+    `${(from.x + ux * along - uy * side).toFixed(2)},${(from.y + uy * along + ux * side).toFixed(2)}`;
+  return [at(start, 1.15), at(neck, 1.15), at(neck, 3), at(tip, 0), at(neck, -3), at(neck, -1.15), at(start, -1.15)].join(' ');
+}
+
 /** The word leans on the square it belongs to. */
 const LABEL_PLACE: Record<LabelSide, string> = {
   inside: 'items-center justify-center',
@@ -184,11 +200,12 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
     };
   })();
 
-  const arrowCoords = bestMoveArrow
-    ? {
-        from: squareToGridPercent(bestMoveArrow.from, orientation),
-        to: squareToGridPercent(bestMoveArrow.to, orientation),
-      }
+  const arrow = bestMoveArrow
+    ? arrowOutline(
+        squareToGridPercent(bestMoveArrow.from, orientation),
+        squareToGridPercent(bestMoveArrow.to, orientation),
+        Boolean(board[8 - Number(bestMoveArrow.to[1])][bestMoveArrow.to.charCodeAt(0) - 97]),
+      )
     : null;
 
   return (
@@ -202,6 +219,107 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
           className="relative w-full h-full grid grid-cols-8 grid-rows-8 rounded-[3px] [overflow:clip] [overflow-clip-margin:9px]"
           style={{ touchAction: dragColor ? 'none' : undefined, ...boardBackground(themeId, boardColor, classic) }}
         >
+          {/* The arrow and the fork, pin and check lines are painted on the board, so every piece stands on top of them */}
+          {arrow && (
+            <svg viewBox="0 0 100 100" className="absolute inset-0 w-full h-full pointer-events-none z-[1]" data-testid="move-arrow" aria-hidden="true">
+              <polygon points={arrow} fill="#A6E22E" stroke="#0A1A06" strokeWidth="0.55" strokeLinejoin="round" opacity="0.92" />
+            </svg>
+          )}
+
+          {/* Tactical Motif 2D SVG Spell Overlays (Fork Lightning / Pin-Skewer Laser / Discovered Check Ray) */}
+          {tacticalMotif && (() => {
+            const origin = squareToGridPercent(tacticalMotif.attackerSquare, orientation);
+            const buildLightningPath = (
+              from: { x: number; y: number },
+              to: { x: number; y: number },
+            ) => {
+              const dx = to.x - from.x;
+              const dy = to.y - from.y;
+              const len = Math.hypot(dx, dy) || 1;
+              const px = -dy / len;
+              const py = dx / len;
+              const pts: string[] = [];
+              const offsets = [0, 2.2, -2.5, 1.8, -1.6, 0];
+              for (let i = 0; i < offsets.length; i++) {
+                const u = i / (offsets.length - 1);
+                const x = from.x + dx * u + px * offsets[i];
+                const y = from.y + dy * u + py * offsets[i];
+                pts.push(`${x.toFixed(2)},${y.toFixed(2)}`);
+              }
+              return pts.join(' ');
+            };
+
+            if (
+              (tacticalMotif.type === 'royal_fork' || tacticalMotif.type === 'fork') &&
+              tacticalMotif.targetSquares.length >= 2
+            ) {
+              const tA = squareToGridPercent(tacticalMotif.targetSquares[0], orientation);
+              const tB = squareToGridPercent(tacticalMotif.targetSquares[1], orientation);
+              const pathA = buildLightningPath(origin, tA);
+              const pathB = buildLightningPath(origin, tB);
+              return (
+                <svg
+                  viewBox="0 0 100 100"
+                  className="absolute inset-0 w-full h-full pointer-events-none z-[1]"
+                  data-testid="tactical-motif-2d-svg"
+                  aria-hidden="true"
+                >
+                  <polyline points={pathA} fill="none" stroke="rgba(255, 217, 102, 0.55)" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+                  <polyline points={pathA} fill="none" stroke="#19FDF5" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" />
+                  <polyline points={pathB} fill="none" stroke="rgba(255, 217, 102, 0.55)" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+                  <polyline points={pathB} fill="none" stroke="#19FDF5" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" />
+                  <circle cx={tA.x} cy={tA.y} r="5.2" fill="none" stroke="#FFD966" strokeWidth="1.2" opacity="0.9" />
+                  <circle cx={tB.x} cy={tB.y} r="5.2" fill="none" stroke="#19FDF5" strokeWidth="1.2" opacity="0.9" />
+                </svg>
+              );
+            }
+
+            if (
+              (tacticalMotif.type === 'absolute_pin' || tacticalMotif.type === 'skewer') &&
+              tacticalMotif.targetSquares.length >= 2
+            ) {
+              const mid = squareToGridPercent(tacticalMotif.targetSquares[0], orientation);
+              const rear = squareToGridPercent(tacticalMotif.targetSquares[1], orientation);
+              return (
+                <svg
+                  viewBox="0 0 100 100"
+                  className="absolute inset-0 w-full h-full pointer-events-none z-[1]"
+                  data-testid="tactical-motif-2d-svg"
+                  aria-hidden="true"
+                >
+                  <line x1={origin.x} y1={origin.y} x2={rear.x} y2={rear.y} stroke="rgba(230, 41, 56, 0.42)" strokeWidth="3.2" strokeLinecap="round" />
+                  <line x1={origin.x} y1={origin.y} x2={rear.x} y2={rear.y} stroke="#FF8A93" strokeWidth="1.1" strokeLinecap="round" />
+                  <circle cx={mid.x} cy={mid.y} r="5.1" fill="none" stroke="#FF4757" strokeWidth="1.25" />
+                  <circle cx={rear.x} cy={rear.y} r="5.4" fill="none" stroke="#FF4757" strokeWidth="1.25" strokeDasharray="2.4 1.6" />
+                </svg>
+              );
+            }
+
+            if (tacticalMotif.type === 'discovered_check' && tacticalMotif.targetSquares.length >= 1) {
+              const king = squareToGridPercent(tacticalMotif.targetSquares[0], orientation);
+              const uncovered = tacticalMotif.movedFromSquare
+                ? squareToGridPercent(tacticalMotif.movedFromSquare, orientation)
+                : null;
+              return (
+                <svg
+                  viewBox="0 0 100 100"
+                  className="absolute inset-0 w-full h-full pointer-events-none z-[1]"
+                  data-testid="tactical-motif-2d-svg"
+                  aria-hidden="true"
+                >
+                  <line x1={origin.x} y1={origin.y} x2={king.x} y2={king.y} stroke="rgba(244, 200, 77, 0.48)" strokeWidth="3.6" strokeLinecap="round" />
+                  <line x1={origin.x} y1={origin.y} x2={king.x} y2={king.y} stroke="#FFF5D6" strokeWidth="1.2" strokeLinecap="round" />
+                  {uncovered && (
+                    <circle cx={uncovered.x} cy={uncovered.y} r="4.8" fill="none" stroke="#47F0E9" strokeWidth="1.2" />
+                  )}
+                  <circle cx={king.x} cy={king.y} r="5.5" fill="none" stroke="#FBC60F" strokeWidth="1.35" />
+                </svg>
+              );
+            }
+
+            return null;
+          })()}
+
           {displayRanks.map((rank, rIdx) =>
             displayFiles.map((file, fIdx) => {
               const sq = (file + rank) as Square;
@@ -432,7 +550,7 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
                       key={`${visiblePiece.color}${visiblePiece.type}`}
                       data-piece-on={sq}
                       className={`absolute inset-0 flex items-center justify-center pointer-events-none ${
-                        isSelected || lastMove?.to === sq || lastMove?.castleRookTo === sq ? 'z-20' : ''
+                        isSelected || lastMove?.to === sq || lastMove?.castleRookTo === sq ? 'z-20' : 'z-[2]'
                       }`}
                     >
                       <span
@@ -522,132 +640,6 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
                 stroke={ruleRect.kingInside ? '#FFA94D' : '#47F0E9'}
                 strokeWidth="1.35"
                 strokeDasharray="3.2 1.8"
-              />
-            </svg>
-          )}
-
-          {/* Tactical Motif 2D SVG Spell Overlays (Fork Lightning / Pin-Skewer Laser / Discovered Check Ray) */}
-          {tacticalMotif && (() => {
-            const origin = squareToGridPercent(tacticalMotif.attackerSquare, orientation);
-            const buildLightningPath = (
-              from: { x: number; y: number },
-              to: { x: number; y: number },
-            ) => {
-              const dx = to.x - from.x;
-              const dy = to.y - from.y;
-              const len = Math.hypot(dx, dy) || 1;
-              const px = -dy / len;
-              const py = dx / len;
-              const pts: string[] = [];
-              const offsets = [0, 2.2, -2.5, 1.8, -1.6, 0];
-              for (let i = 0; i < offsets.length; i++) {
-                const u = i / (offsets.length - 1);
-                const x = from.x + dx * u + px * offsets[i];
-                const y = from.y + dy * u + py * offsets[i];
-                pts.push(`${x.toFixed(2)},${y.toFixed(2)}`);
-              }
-              return pts.join(' ');
-            };
-
-            if (
-              (tacticalMotif.type === 'royal_fork' || tacticalMotif.type === 'fork') &&
-              tacticalMotif.targetSquares.length >= 2
-            ) {
-              const tA = squareToGridPercent(tacticalMotif.targetSquares[0], orientation);
-              const tB = squareToGridPercent(tacticalMotif.targetSquares[1], orientation);
-              const pathA = buildLightningPath(origin, tA);
-              const pathB = buildLightningPath(origin, tB);
-              return (
-                <svg
-                  viewBox="0 0 100 100"
-                  className="absolute inset-0 w-full h-full pointer-events-none z-20"
-                  data-testid="tactical-motif-2d-svg"
-                  aria-hidden="true"
-                >
-                  <polyline points={pathA} fill="none" stroke="rgba(255, 217, 102, 0.55)" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
-                  <polyline points={pathA} fill="none" stroke="#19FDF5" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" />
-                  <polyline points={pathB} fill="none" stroke="rgba(255, 217, 102, 0.55)" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
-                  <polyline points={pathB} fill="none" stroke="#19FDF5" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" />
-                  <circle cx={tA.x} cy={tA.y} r="5.2" fill="none" stroke="#FFD966" strokeWidth="1.2" opacity="0.9" />
-                  <circle cx={tB.x} cy={tB.y} r="5.2" fill="none" stroke="#19FDF5" strokeWidth="1.2" opacity="0.9" />
-                </svg>
-              );
-            }
-
-            if (
-              (tacticalMotif.type === 'absolute_pin' || tacticalMotif.type === 'skewer') &&
-              tacticalMotif.targetSquares.length >= 2
-            ) {
-              const mid = squareToGridPercent(tacticalMotif.targetSquares[0], orientation);
-              const rear = squareToGridPercent(tacticalMotif.targetSquares[1], orientation);
-              return (
-                <svg
-                  viewBox="0 0 100 100"
-                  className="absolute inset-0 w-full h-full pointer-events-none z-20"
-                  data-testid="tactical-motif-2d-svg"
-                  aria-hidden="true"
-                >
-                  <line x1={origin.x} y1={origin.y} x2={rear.x} y2={rear.y} stroke="rgba(230, 41, 56, 0.42)" strokeWidth="3.2" strokeLinecap="round" />
-                  <line x1={origin.x} y1={origin.y} x2={rear.x} y2={rear.y} stroke="#FF8A93" strokeWidth="1.1" strokeLinecap="round" />
-                  <circle cx={mid.x} cy={mid.y} r="5.1" fill="none" stroke="#FF4757" strokeWidth="1.25" />
-                  <circle cx={rear.x} cy={rear.y} r="5.4" fill="none" stroke="#FF4757" strokeWidth="1.25" strokeDasharray="2.4 1.6" />
-                </svg>
-              );
-            }
-
-            if (tacticalMotif.type === 'discovered_check' && tacticalMotif.targetSquares.length >= 1) {
-              const king = squareToGridPercent(tacticalMotif.targetSquares[0], orientation);
-              const uncovered = tacticalMotif.movedFromSquare
-                ? squareToGridPercent(tacticalMotif.movedFromSquare, orientation)
-                : null;
-              return (
-                <svg
-                  viewBox="0 0 100 100"
-                  className="absolute inset-0 w-full h-full pointer-events-none z-20"
-                  data-testid="tactical-motif-2d-svg"
-                  aria-hidden="true"
-                >
-                  <line x1={origin.x} y1={origin.y} x2={king.x} y2={king.y} stroke="rgba(244, 200, 77, 0.48)" strokeWidth="3.6" strokeLinecap="round" />
-                  <line x1={origin.x} y1={origin.y} x2={king.x} y2={king.y} stroke="#FFF5D6" strokeWidth="1.2" strokeLinecap="round" />
-                  {uncovered && (
-                    <circle cx={uncovered.x} cy={uncovered.y} r="4.8" fill="none" stroke="#47F0E9" strokeWidth="1.2" />
-                  )}
-                  <circle cx={king.x} cy={king.y} r="5.5" fill="none" stroke="#FBC60F" strokeWidth="1.35" />
-                </svg>
-              );
-            }
-
-            return null;
-          })()}
-
-          {/* Engine Best Move Translucent Green Arrow */}
-          {arrowCoords && (
-            <svg
-              viewBox="0 0 100 100"
-              className="absolute inset-0 w-full h-full pointer-events-none z-15"
-              aria-hidden="true"
-            >
-              <defs>
-                <marker
-                  id="best-move-arrowhead"
-                  markerWidth="4.2"
-                  markerHeight="4.2"
-                  refX="2.4"
-                  refY="2.1"
-                  orient="auto"
-                >
-                  <polygon points="0 0, 4.2 2.1, 0 4.2" fill="rgba(150, 188, 75, 0.88)" />
-                </marker>
-              </defs>
-              <line
-                x1={arrowCoords.from.x}
-                y1={arrowCoords.from.y}
-                x2={arrowCoords.to.x}
-                y2={arrowCoords.to.y}
-                stroke="rgba(150, 188, 75, 0.82)"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                markerEnd="url(#best-move-arrowhead)"
               />
             </svg>
           )}

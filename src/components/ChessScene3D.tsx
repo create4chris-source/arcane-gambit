@@ -716,9 +716,9 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
     );
     const matArrow = trackDisp(
       new THREE.MeshBasicMaterial({
-        color: 0x96bc4b,
+        color: 0xa6e22e,
         transparent: true,
-        opacity: 0.82,
+        opacity: 0.9,
         depthWrite: false,
       }),
     );
