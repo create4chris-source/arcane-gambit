@@ -1,3 +1,4 @@
+import crest from '../art/gold/crest.webp';
 import React from 'react';
 import archmage from '../art/archmage.webp';
 import enchanter from '../art/enchanter.webp';
@@ -30,15 +31,7 @@ export const WizardAvatar: React.FC<WizardAvatarProps> = ({ botId, size = 40, cl
   </span>
 );
 
+/** The app's own mark: the king in its gold frame, as on the home screen icon. */
 export const ArcaneTitleCrest: React.FC<{ className?: string }> = ({ className = 'w-14 h-14' }) => (
-  <svg viewBox="0 0 80 80" className={className} aria-hidden="true">
-    <polygon points="40,4 76,40 40,76 4,40" fill="#12245A" stroke="#E3B341" strokeWidth="3.5" strokeLinejoin="round" />
-    <g fill="#FFD978">
-      <rect x="38" y="16" width="4" height="12" rx="1" />
-      <rect x="34" y="19.5" width="12" height="3.6" rx="1" />
-      <path d="M27 33c0-4 6-6 13-6s13 2 13 6l-4 13H31l-4-13z" />
-      <rect x="29" y="48" width="22" height="3.8" rx="1.5" />
-      <path d="M30 54h20l4 7H26l4-7z" />
-    </g>
-  </svg>
+  <img src={crest} alt="" draggable={false} className={`art ${className}`} />
 );

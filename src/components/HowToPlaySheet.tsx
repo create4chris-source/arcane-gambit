@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Chess, type Square } from 'chess.js';
 import { describePiece } from '../chess/describe';
-import { PieceArt } from './Art';
+import { BoardPiece, useClassicBoard } from './Art';
 import { boardBackground } from '../services/boardArt';
 import { BottomSheet } from './BottomSheet';
 import { GOLD_BUTTON, QUIET_BUTTON } from './home/ui';
@@ -101,6 +101,7 @@ export const HowToPlaySheet: React.FC<{
   onRead?: () => void;
   playLabel?: string;
 }> = ({ open, onClose, onPlay, onRead, playLabel = 'Start playing' }) => {
+  const classic = useClassicBoard();
   const [index, setIndex] = useState(0);
   const [played, setPlayed] = useState<{ fen: string; to: Square; mate: boolean } | null>(null);
   const lesson = LESSONS[index];
@@ -152,7 +153,7 @@ export const HowToPlaySheet: React.FC<{
     >
       <div className="space-y-3">
         <p className="min-h-[4.2em] text-[18px] text-ivory leading-snug text-pretty">{lesson.text}</p>
-        <div className="board-frame mx-2 my-3 grid grid-cols-8" style={boardBackground('gothic', 'theme')}>
+        <div className={`board-frame mx-2 my-3 grid grid-cols-8 ${classic ? 'is-classic' : ''}`} style={boardBackground('gothic', 'theme', classic)}>
           {SQUARES.map((square) => {
             const piece = shown.get(square);
             const canMove = !played && targets.has(square);
@@ -169,7 +170,7 @@ export const HowToPlaySheet: React.FC<{
               >
                 {piece && (
                   <span className="on-board">
-                    <PieceArt type={piece.type} color={piece.color} />
+                    <BoardPiece type={piece.type} color={piece.color} />
                   </span>
                 )}
                 {canMove && (

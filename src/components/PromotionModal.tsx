@@ -2,7 +2,7 @@ import React, { useRef } from 'react';
 import type { Color, PieceSymbol } from 'chess.js';
 import type { BoardColorId, ThemeId } from '../chess/types';
 import { useAnimatedPresence } from '../hooks/useAnimatedPresence';
-import { PieceArt } from './Art';
+import { BoardPiece } from './Art';
 
 interface PromotionModalProps {
   open: boolean;
@@ -71,7 +71,7 @@ export const PromotionModal: React.FC<PromotionModalProps> = ({
               className="slab slab-press min-w-0 text-ivory cursor-pointer"
             >
               <span className={`block m-1.5 rounded-[13px] aspect-square overflow-hidden ${activeColor === 'w' ? 'mark-blue' : 'mark-pale'}`}>
-                <PieceArt type={piece} color={activeColor} />
+                <BoardPiece type={piece} color={activeColor} />
               </span>
               <span className="block py-2.5 text-[15px] font-semibold">{label}</span>
             </button>

@@ -14,7 +14,7 @@ interface DojoBottomDockProps {
   onToggleCoachOverlay: () => void;
   onUndo: () => void;
   onResetDrill: () => void;
-  onToggleViewMode: () => void;
+  onChooseView: (view: ViewMode) => void;
   onOpenDojoLibrary: () => void;
   onResetCamera: () => void;
 }
@@ -29,7 +29,7 @@ export const DojoBottomDock: React.FC<DojoBottomDockProps> = ({
   onToggleCoachOverlay,
   onUndo,
   onResetDrill,
-  onToggleViewMode,
+  onChooseView,
   onOpenDojoLibrary,
   onResetCamera,
 }) => (
@@ -45,7 +45,7 @@ export const DojoBottomDock: React.FC<DojoBottomDockProps> = ({
     <DockButton icon={Lightbulb} text="Hint" label="Show the best move" testId="dojo-hint" disabled={!canHint} busy={isHintLoading} onClick={onHint} />
     <DockButton icon={RotateCcw} text="Undo" disabled={!canUndo} onClick={onUndo} />
     <DockButton icon={Restart} text="Reset" onClick={onResetDrill} />
-    <ViewButtons viewMode={viewMode} onToggleViewMode={onToggleViewMode} onResetCamera={onResetCamera} />
+    <ViewButtons viewMode={viewMode} onChooseView={onChooseView} onResetCamera={onResetCamera} />
     <DockButton icon={Library} text="Drills" onClick={onOpenDojoLibrary} />
   </Dock>
 );

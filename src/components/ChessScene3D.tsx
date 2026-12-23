@@ -457,7 +457,7 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
     scene.add(hemiLight);
 
     const keyLight = new THREE.DirectionalLight(0xffd29d, 2.35);
-    keyLight.position.set(6.5, 11.5, 6.0);
+    keyLight.position.set(8, 9.5, 2.5); // from the side, so round shapes and shadows show
     keyLight.castShadow = !isSoftwareGl;
     keyLight.shadow.mapSize.set(1024, 1024);
     keyLight.shadow.camera.near = 2;
@@ -873,6 +873,11 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
         metalness: 0.1,
       }),
     );
+    // Pale stone takes less of the soft room light than the gold does, or its shape and shadows wash out
+    for (const stone of [whiteBodyMat, lightTileMat, darkTileMat]) {
+      stone.envMap = envTex;
+      stone.envMapIntensity = 0.2;
+    }
     const whiteTrimMat = trackDisp(
       new THREE.MeshStandardMaterial({
         color: 0xd4af37,
@@ -3079,7 +3084,7 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
       const aspect = w / h;
       // Pull back exactly far enough for the whole board and its pieces to fit, whatever the screen
       // shape. Tall screens look down more steeply so the board fills the extra height.
-      const elevation = aspect < 1.05 ? (58 * Math.PI) / 180 : (46 * Math.PI) / 180;
+      const elevation = aspect < 1.05 ? (64 * Math.PI) / 180 : (54 * Math.PI) / 180;
       const distance = fitBoardDistance(elevation, aspect);
       const distZ = Math.cos(elevation) * distance;
       const heightY = Math.sin(elevation) * distance;
@@ -3959,14 +3964,15 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
       return keepAnimating || ambient;
     }
 
-    // Lowers the drawing resolution on devices that cannot keep up
+    // Lowers the drawing resolution on devices that cannot keep up, but never so far that edges look grainy
+    const minPixelRatio = Math.min(1.5, window.devicePixelRatio || 1);
     function trackPace(gapMs: number, slowMs: number) {
-      if (isSoftwareGl || pixelRatio <= 1 || gapMs > 1000) return;
+      if (isSoftwareGl || pixelRatio <= minPixelRatio || gapMs > 1000) return;
       paceFrames++;
       if (gapMs > slowMs) paceSlowFrames++;
       if (paceFrames < PACE_WINDOW_FRAMES) return;
       if (paceSlowFrames > PACE_WINDOW_FRAMES / 2) {
-        pixelRatio = Math.max(1, pixelRatio * 0.8);
+        pixelRatio = Math.max(minPixelRatio, pixelRatio * 0.8);
         renderer.setPixelRatio(pixelRatio);
       }
       paceFrames = 0;

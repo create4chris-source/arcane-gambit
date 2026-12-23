@@ -15,6 +15,8 @@ const siteUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL
   : repo
     ? `https://${owner}.github.io/${repo}/`
     : base;
+/** The address search engines should show. */
+const HOME = 'https://arcane-gambit.vercel.app/';
 const commit = (process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.GITHUB_SHA ?? '').slice(0, 7);
 
 export default defineConfig(() => {
@@ -44,15 +46,13 @@ export default defineConfig(() => {
           'icon.svg',
           'apple-touch-icon.png',
           'pwa-192x192.png',
-          'pwa-512x512.png',
-          'pwa-maskable-512x512.png',
         ],
         manifest: {
           id: base,
           name: "ARCANE GAMBIT: 3D Wizard's Chess",
           short_name: 'ArcaneChess',
           description:
-            'Free chess in 3D or 2D with a coach that explains every move. No account, no ads, works offline.',
+            'Free chess on a 3D or classic board, with a coach that explains every move. No account, no ads, works offline.',
           theme_color: '#0B132B',
           background_color: '#0B132B',
           display: 'standalone',
@@ -63,9 +63,10 @@ export default defineConfig(() => {
           lang: 'en',
           // Shown by Android before it installs the app
           screenshots: [
+            ['game', 'Play bots on a 3D board'],
+            ['coach', 'A coach explains every move'],
+            ['classic', 'Or play on a classic flat board'],
             ['today', 'A short plan for each day'],
-            ['game', 'Play bots on a 3D or flat board'],
-            ['coach', 'A coach comments on every move'],
             ['opening', 'Learn openings and remember them'],
           ].map(([file, label]) => ({
             src: `${base}screenshots/${file}.webp`,
@@ -93,12 +94,6 @@ export default defineConfig(() => {
               type: 'image/png',
               purpose: 'maskable',
             },
-            {
-              src: `${base}icon.svg`,
-              sizes: 'any',
-              type: 'image/svg+xml',
-              purpose: 'any',
-            },
           ],
         },
         workbox: {
@@ -106,7 +101,7 @@ export default defineConfig(() => {
           importScripts: ['sw-update.js'],
           globPatterns: ['**/*.{js,css,html,ico,png,webp,svg,woff,woff2}'],
           // Stockfish is most of the download; keeping it out lets updates install on slow networks
-          globIgnores: ['engine/**', 'sw-update.js', 'assets/aistudio/**', 'screenshots/**', '**/*devanagari*'],
+          globIgnores: ['engine/**', 'sw-update.js', 'assets/aistudio/**', 'screenshots/**', 'pwa-*512x512.png', 'share.jpg', '**/*devanagari*'],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           runtimeCaching: [
             {
@@ -139,7 +134,27 @@ export default defineConfig(() => {
           { tag: 'meta', attrs: { property: 'og:image', content: `${siteUrl}share.jpg` } },
           { tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
           { tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },
-          { tag: 'meta', attrs: { property: 'og:image:alt', content: 'A 3D chess board in Arcane Gambit' } },
+          { tag: 'meta', attrs: { property: 'og:image:alt', content: 'Arcane Gambit: marble chess pieces beside a phone with a game in progress' } },
+          // The app is published in two places; search engines should list one
+          { tag: 'link', attrs: { rel: 'canonical', href: HOME } },
+          {
+            tag: 'script',
+            attrs: { type: 'application/ld+json' },
+            children: JSON.stringify({
+              '@context': 'https://schema.org',
+              '@type': ['VideoGame', 'WebApplication'],
+              name: 'Arcane Gambit',
+              url: HOME,
+              image: `${HOME}share.jpg`,
+              description: 'Free, open-source chess with 3D and classic boards, bots, puzzles and a coach that explains every move.',
+              applicationCategory: 'GameApplication',
+              genre: 'Chess',
+              operatingSystem: 'Android, iOS, Windows, macOS, Linux',
+              isAccessibleForFree: true,
+              license: 'https://opensource.org/licenses/MIT',
+              offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+            }),
+          },
         ],
       },
       // Served beside the app so an older version can read what a waiting update brings

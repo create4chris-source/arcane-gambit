@@ -17,9 +17,31 @@ export interface PieceGeometryLibrary {
 
 type Point = [radius: number, height: number];
 
+/**
+ * Tall pieces hide the square behind them, so every stem is shortened while the head keeps its size:
+ * between the two heights the stem loses the third number.
+ */
+const STEMS: Record<PieceSymbol, [from: number, to: number, cut: number]> = {
+  p: [0.24, 0.7, 0.16],
+  r: [0.3, 0.94, 0.3],
+  n: [0, 1.6, 0.22],
+  b: [0.3, 0.96, 0.44],
+  q: [0.3, 1.2, 0.58],
+  k: [0.3, 1.26, 0.68],
+};
+
+function shortenStem(geo: THREE.BufferGeometry, type: PieceSymbol) {
+  const [from, to, cut] = STEMS[type];
+  const position = geo.attributes.position;
+  for (let i = 0; i < position.count; i++) {
+    const y = position.getY(i);
+    if (y > from) position.setY(i, y >= to ? y - cut : from + ((y - from) * (to - from - cut)) / (to - from));
+  }
+}
+
 // The shapes are modelled about one square wide; this sets them on the board with room around the foot
 const WIDTH = 0.8;
-const HEIGHT = 0.76;
+const HEIGHT = 0.7;
 const KNIGHT_TURN = Math.PI / 2 - 0.6;
 
 /** A smooth line through the points. The same point twice makes a crisp edge. */
@@ -152,9 +174,10 @@ export function createPieceGeometryLibrary(): PieceGeometryLibrary {
   const shadowDiscGeo = track(new THREE.CircleGeometry(0.42, 20));
   shadowDiscGeo.rotateX(-Math.PI / 2);
 
-  function merge(parts: THREE.BufferGeometry[], turn: number): THREE.BufferGeometry {
+  function merge(type: PieceSymbol, parts: THREE.BufferGeometry[], turn: number): THREE.BufferGeometry {
     const merged = mergeGeometries(parts);
     for (const part of parts) part.dispose();
+    shortenStem(merged, type);
     return track(merged.rotateY(turn).scale(WIDTH, HEIGHT, WIDTH));
   }
 
@@ -167,7 +190,7 @@ export function createPieceGeometryLibrary(): PieceGeometryLibrary {
       const { body, trim } = modelPiece(type);
       // Knights look at the other side, turned a little so their profile can be seen from behind
       const turn = type !== 'n' ? 0 : KNIGHT_TURN + (color === 'w' ? 0 : Math.PI);
-      merged = { body: merge(body, turn), trim: merge(trim, turn) };
+      merged = { body: merge(type, body, turn), trim: merge(type, trim, turn) };
       mergedPieces.set(key, merged);
     }
     return merged;

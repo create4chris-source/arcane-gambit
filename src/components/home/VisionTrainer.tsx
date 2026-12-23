@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { Color } from 'chess.js';
 import { audioEngine } from '../../services/audio';
 import { boardBackground } from '../../services/boardArt';
+import { useClassicBoard } from '../Art';
 import type { HomeProps } from './types';
 import { Choice, Page, PlayButton, Section } from './ui';
 
@@ -18,6 +19,7 @@ function nextSquare(after: string): string {
 
 /** Thirty seconds to learn the names of the squares without looking at the edge of the board. */
 export const VisionTrainer: React.FC<HomeProps> = ({ profile, onVisionScore }) => {
+  const classic = useClassicBoard();
   const [drill, setDrill] = useState<Drill>('find');
   const [side, setSide] = useState<Color>('w');
   const [target, setTarget] = useState('e4');
@@ -146,7 +148,7 @@ export const VisionTrainer: React.FC<HomeProps> = ({ profile, onVisionScore }) =
           <span className="w-16 text-right text-[20px] font-semibold text-soft">{running ? score : ''}</span>
         </div>
         {drill === 'find' && (
-          <div role="group" aria-label="Chessboard" className="board-frame mx-2 mb-4 grid grid-cols-8 aspect-square select-none touch-manipulation" style={boardBackground(theme, boardColor)}>
+          <div role="group" aria-label="Chessboard" className="board-frame mx-2 mb-4 grid grid-cols-8 aspect-square select-none touch-manipulation" style={boardBackground(theme, boardColor, classic)}>
             {ranks.flatMap((rank) =>
               files.map((file) => {
                 const square = `${file}${rank}`;

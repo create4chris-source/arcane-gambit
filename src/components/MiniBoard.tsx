@@ -1,8 +1,8 @@
 import React, { useMemo } from 'react';
 import type { Color, PieceSymbol } from 'chess.js';
 import type { BoardColorId, ThemeId } from '../chess/types';
-import { boardBackground, flatBoard } from '../services/boardArt';
-import { PieceArt } from './Art';
+import { boardBackground, classicColor, flatBoard } from '../services/boardArt';
+import { BoardPiece, useClassicBoard } from './Art';
 import { ChessPieceSvg } from './ChessPieceSvg';
 
 interface MiniBoardProps {
@@ -17,6 +17,7 @@ interface MiniBoardProps {
 
 /** A still picture of a position, light enough to show dozens at once. */
 export const MiniBoard: React.FC<MiniBoardProps> = React.memo(({ fen, theme, boardColor, orientation = 'w', size, className = '' }) => {
+  const classic = useClassicBoard();
   const pieces = useMemo(() => {
     const found: { type: PieceSymbol; color: Color; x: number; y: number }[] = [];
     fen
@@ -42,8 +43,8 @@ export const MiniBoard: React.FC<MiniBoardProps> = React.memo(({ fen, theme, boa
   return (
     <span
       aria-hidden="true"
-      className={`mini-board relative block shrink-0 aspect-square ${size ? 'overflow-hidden' : ''} ${size ? '' : 'w-full'} ${className}`}
-      style={size ? { width: size, ...flatBoard(theme, boardColor) } : boardBackground(theme, boardColor)}
+      className={`mini-board ${classic ? 'is-classic' : ''} relative block shrink-0 aspect-square ${size ? 'overflow-hidden' : ''} ${size ? '' : 'w-full'} ${className}`}
+      style={size ? { width: size, ...flatBoard(theme, classic ? classicColor(boardColor) : boardColor) } : boardBackground(theme, boardColor, classic)}
     >
       {pieces.map((p) => (
         <span
@@ -62,7 +63,7 @@ export const MiniBoard: React.FC<MiniBoardProps> = React.memo(({ fen, theme, boa
             />
           ) : (
             <span className="on-board block">
-              <PieceArt type={p.type} color={p.color} />
+              <BoardPiece type={p.type} color={p.color} />
             </span>
           )}
         </span>

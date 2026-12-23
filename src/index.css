@@ -577,22 +577,38 @@
   inset: 0;
   width: 100%;
   height: 100%;
-  /* Figures are taller than their square and stand a little over the one behind, as on a real board */
-  scale: 1.15;
   transform-origin: 50% 93%;
   transition: transform 200ms var(--ease-out-quint);
 }
 /* Picked up: it leaves the stone and its shade spreads */
 .on-board.is-up > img {
-  transform: translateY(-10%) scale(1.1);
+  transform: translateY(-4%) scale(1.04);
 }
 .on-board.is-up::before {
   transform: translateY(16%) scale(1.2);
   opacity: 0.7;
 }
 .on-board.is-turned > img {
-  transform: translateY(6%) rotate(180deg);
+  transform: rotate(180deg);
   transform-origin: 50% 50%;
+}
+
+/* The plain board of most chess apps: flat pieces, no stone, no gold */
+.is-classic .on-board::before {
+  display: none;
+}
+.board-frame.is-classic,
+.board-frame:has(> .mini-board.is-classic) {
+  border-radius: 4px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+}
+.is-classic .legal-dot {
+  background: rgba(0, 0, 0, 0.24);
+  box-shadow: none;
+}
+.is-classic .legal-ring {
+  border: 5px solid rgba(0, 0, 0, 0.24);
+  box-shadow: none;
 }
 
 /* ==========================================================================

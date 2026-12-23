@@ -4,7 +4,8 @@ A real chess set on a dark blue table: pearl, midnight blue, polished stone and 
 
 ## Rules
 
-- **Pieces are objects.** The flat board, the 3D board, the page tops and the shared pictures all show one carved set. Flat outlines are only for boards the size of a stamp and for captured pieces.
+- **Pieces are objects.** The flat board, the 3D board, the page tops and the shared pictures all show one carved set. Flat outlines are only for boards the size of a stamp, for captured pieces, and for the Classic board, which players pick when they want the plain green board of other chess apps.
+- **Pieces stay in their square.** No piece may hide the square behind it, on the flat boards or from the usual 3D camera. Tall pieces get a shorter stem, never a smaller head.
 - **Gold and dark blue.** No cream, sand or beige, and no purple. White is a cool pearl.
 - **Gold means "press this" or "you are here".** One metal button per screen (`.metal`), plus the board frame, the place you are in and what you have won.
 - **Blocks stand up, grooves go in.** A thing you can press is a block (`.slab`, `.stone`, `.metal`) with light on its top edge, and it sinks when pressed. A thing that holds a choice or your text is a groove (`.well`).

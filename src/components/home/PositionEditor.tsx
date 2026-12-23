@@ -5,7 +5,7 @@ import { describePiece } from '../../chess/describe';
 import { EMPTY_BOARD_FEN, readPosition, START_FEN, writePosition } from '../../chess/startPositions';
 import type { BoardColorId, ThemeId } from '../../chess/types';
 import { getBoardTheme } from '../../services/themes';
-import { PieceArt } from '../Art';
+import { BoardPiece, useClassicBoard } from '../Art';
 import { boardBackground } from '../../services/boardArt';
 import { Choice, FIELD_CLASS, QUIET_BUTTON } from './ui';
 
@@ -40,6 +40,7 @@ export const PositionEditor: React.FC<{
 }> = ({ fen, onChange, problem, theme, boardColor }) => {
   const [tool, setTool] = useState<Tool>('move');
   const [held, setHeld] = useState<Square | null>(null);
+  const classic = useClassicBoard();
   const look = getBoardTheme(theme, boardColor);
   // Half a pasted code cannot be drawn yet, so the last whole position stays on the board
   const [drawn, setDrawn] = useState(() => readPosition(fen) ?? readPosition(START_FEN)!);
@@ -71,7 +72,7 @@ export const PositionEditor: React.FC<{
   const drawing = (char: string, className: string) => {
     const { type, color } = toPiece(char);
     return (
-      <PieceArt type={type} color={color} className={className} />
+      <BoardPiece type={type} color={color} className={className} />
     );
   };
   const name = (char: string) => describePiece(toPiece(char));
@@ -82,7 +83,7 @@ export const PositionEditor: React.FC<{
         role="group"
         aria-label="Your position"
         className="board-frame mx-2 my-3 grid grid-cols-8 grid-rows-8 aspect-square w-[calc(100%-16px)] short:mx-0 short:w-[236px] short:shrink-0 short:sticky short:top-1 overflow-hidden"
-        style={boardBackground(theme, boardColor)}
+        style={boardBackground(theme, boardColor, classic)}
       >
         {SQUARES.map((square) => (
           <button

@@ -145,10 +145,8 @@ export function drawBoard(ctx: CanvasRenderingContext2D, fen: string, side: Colo
       ctx.fillRect(left, top, s, s);
     }
   }
-  // Figures are taller than their square, so all squares come first
   for (const { left, top, piece } of cells) {
     if (piece === ' ') continue;
-    const tall = s * 1.15;
-    drawPiece(ctx, piece.toLowerCase() as PieceSymbol, piece === piece.toLowerCase() ? 'b' : 'w', left - (tall - s) / 2, top + s * 0.98 - tall, tall);
+    drawPiece(ctx, piece.toLowerCase() as PieceSymbol, piece === piece.toLowerCase() ? 'b' : 'w', left, top, s);
   }
 }

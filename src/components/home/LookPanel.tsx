@@ -26,7 +26,7 @@ export const LookPanel: React.FC<LookPanelProps> = ({ profile, onUpdatePrefs, co
             <MiniBoard fen={SAMPLE} theme={theme} boardColor={boardColor} />
           </div>
         )}
-        <Section title="Board colour" note={compact ? undefined : 'Works in 2D and 3D.'}>
+        <Section title="Board colour" note={compact ? undefined : 'Works on every board.'}>
           <div role="group" aria-label="Board colour" className="grid grid-cols-4 gap-2" data-testid="board-colors">
             {BOARD_COLORS.map((color) => {
               const own = color.id === 'theme' ? THEME_LIST.find((t) => t.id === theme) : null;
@@ -61,13 +61,14 @@ export const LookPanel: React.FC<LookPanelProps> = ({ profile, onUpdatePrefs, co
           label="View"
           value={viewMode}
           options={[
-            { id: '3d', label: '3D board' },
-            { id: '2d', label: '2D, lighter' },
+            { id: '3d', label: '3D' },
+            { id: '2d', label: 'Carved' },
+            { id: 'classic', label: 'Classic' },
           ]}
           onChange={(next) => onUpdatePrefs({ viewMode: next })}
           testId="view-mode"
         />
-        {!compact && <p className="mt-2 text-[15px] text-mute">2D is quicker on older phones and saves battery.</p>}
+        {!compact && <p className="mt-2 text-[15px] text-mute">Carved and Classic are quicker on older phones and save battery. Classic is the plain green board.</p>}
       </Section>
 
       <Section title="Setting" note={compact ? undefined : 'The room, light and pieces around the board.'}>

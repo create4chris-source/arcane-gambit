@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { createContext, useContext } from 'react';
 import type { Color, PieceSymbol } from 'chess.js';
+import { PIECE_LINE, PIECE_SHAPES } from '../chess/pieceShapes';
 
 /**
  * The pictures of the app: a chess set, a board and a box of gold figures,
@@ -14,6 +15,38 @@ export const pieceUrl = (type: PieceSymbol, color: Color): string => picture(`pi
 export const PieceArt: React.FC<{ type: PieceSymbol; color: Color; className?: string }> = ({ type, color, className = 'w-full h-full' }) => (
   <img src={pieceUrl(type, color)} alt="" draggable={false} decoding="async" className={`piece-art ${className}`} />
 );
+
+/** True while the player uses the classic board: every board then shows flat pieces on plain squares. */
+export const ClassicBoard = createContext(false);
+export const useClassicBoard = () => useContext(ClassicBoard);
+
+const FLAT = {
+  w: { fill: '#FCFCFA', line: '#45423E', detail: '#45423E' },
+  b: { fill: '#4B4845', line: '#1D1B1A', detail: '#D9D6D0' },
+};
+const flatUrls = new Map<string, string>();
+
+/** The flat figure as a picture, drawn once per piece. */
+export function flatPieceUrl(type: PieceSymbol, color: Color): string {
+  const known = flatUrls.get(color + type);
+  if (known) return known;
+  const { fill, line, detail } = FLAT[color];
+  // Lines inside a black piece are light; the king's cross stands outside it, so it is dark
+  const paths = PIECE_SHAPES[type]
+    .map(([d, kind], i) => `<path d="${d}" fill="${kind === 'line' ? 'none' : kind === 'dot' ? detail : fill}" stroke="${kind === 'solid' || (type === 'k' && i === 0) ? line : detail}"/>`)
+    .join('');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="2.5 3 40 40" stroke-width="${PIECE_LINE}" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
+  const url = `data:image/svg+xml,${encodeURIComponent(svg)}`;
+  flatUrls.set(color + type, url);
+  return url;
+}
+
+/** A piece standing on a board, in the set the player chose. */
+export const BoardPiece: React.FC<{ type: PieceSymbol; color: Color; className?: string }> = ({ type, color, className = 'w-full h-full' }) => {
+  const classic = useClassicBoard();
+  if (!classic) return <PieceArt type={type} color={color} className={className} />;
+  return <img src={flatPieceUrl(type, color)} alt="" draggable={false} className={`piece-art ${className}`} />;
+};
 
 export type GoldName =
   | 'puzzle' | 'knight' | 'book' | 'users' | 'king' | 'pawn' | 'rook' | 'target' | 'trophy' | 'crown' | 'award' | 'play'

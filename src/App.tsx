@@ -44,6 +44,7 @@ import type {
   ProfileBorderId,
   SavedGameState,
   TacticalMotif,
+  ViewMode,
 } from './chess/types';
 import { describeMove } from './chess/describe';
 import { collectMistakes, getDueMistakes } from './chess/mistakes';
@@ -57,6 +58,7 @@ import { SafetyPrompt, type SafetyWarning } from './components/SafetyPrompt';
 import { ConfirmDialog, type ConfirmRequest } from './components/ConfirmDialog';
 import { LiveGameBar, LiveJoinSheet, LiveRematchBar, LiveSearchDialog, LiveWaitingCard } from './components/LivePanels';
 import { BottomDock } from './components/BottomDock';
+import { ClassicBoard } from './components/Art';
 import { ChessBoard2D } from './components/ChessBoard2D';
 import type { LastMoveVisual } from './chess/types';
 import { CheckmateCinematic } from './components/CheckmateCinematic';
@@ -2739,7 +2741,11 @@ export default function App() {
   // The phone lies flat between two people, so each gets a strip of their own at their end
   const faceToFace =
     screen === 'playing' && mode === 'pass_and_play' && profile.preferences.facePlayers && !reviewSummary && !highlightReel.isPlaying;
-  const viewMode = faceToFace ? '2d' : profile.preferences.viewMode;
+  const viewMode = faceToFace && profile.preferences.viewMode === '3d' ? '2d' : profile.preferences.viewMode;
+  const chooseView = (next: ViewMode) => {
+    audioEngine.playUiClick();
+    updatePrefs({ viewMode: next });
+  };
   const tablePlayer = (color: Color) => (
     <TablePlayer
       color={color}
@@ -2840,6 +2846,7 @@ export default function App() {
           : currentTurn;
 
   return (
+    <ClassicBoard.Provider value={profile.preferences.viewMode === 'classic'}>
     <div className="relative w-full h-[100dvh] overflow-hidden bg-void text-ivory flex flex-col">
       {/* Main Interactive Workspace */}
       <div className="relative flex-1 min-h-0 flex flex-col lg:flex-row">
@@ -3259,12 +3266,7 @@ export default function App() {
                 onResetPuzzle={() =>
                   puzzle.activePuzzle && puzzle.launchPuzzle(puzzle.activePuzzle, puzzle.isDailySession)
                 }
-                onToggleViewMode={() => {
-                  audioEngine.playUiClick();
-                  updatePrefs({
-                    viewMode: profile.preferences.viewMode === '3d' ? '2d' : '3d',
-                  });
-                }}
+                onChooseView={chooseView}
                 onOpenLibrary={() => openHome('puzzles')}
                 onResetCamera={() => {
                   audioEngine.playUiClick();
@@ -3284,12 +3286,7 @@ export default function App() {
                 onToggleCoachOverlay={dojo.toggleCoachOverlay}
                 onUndo={dojo.undoDojoTurn}
                 onResetDrill={dojo.resetDojoDrill}
-                onToggleViewMode={() => {
-                  audioEngine.playUiClick();
-                  updatePrefs({
-                    viewMode: profile.preferences.viewMode === '3d' ? '2d' : '3d',
-                  });
-                }}
+                onChooseView={chooseView}
                 onOpenDojoLibrary={() => openHome('learn', 'endgames')}
                 onResetCamera={() => {
                   audioEngine.playUiClick();
@@ -3304,12 +3301,7 @@ export default function App() {
                 stage={grimoire.stage}
                 onSwitchStage={grimoire.switchStage}
                 onResetTrap={grimoire.resetTrap}
-                onToggleViewMode={() => {
-                  audioEngine.playUiClick();
-                  updatePrefs({
-                    viewMode: profile.preferences.viewMode === '3d' ? '2d' : '3d',
-                  });
-                }}
+                onChooseView={chooseView}
                 onOpenGrimoireLibrary={() => openHome('learn', lessonHome(grimoire.activeTrap))}
                 onResetCamera={() => {
                   audioEngine.playUiClick();
@@ -3341,12 +3333,7 @@ export default function App() {
                     audioEngine.playUiClick();
                     updatePrefs({ threatRadar: !profile.preferences.threatRadar });
                   }}
-                  onToggleViewMode={() => {
-                    audioEngine.playUiClick();
-                    updatePrefs({
-                      viewMode: profile.preferences.viewMode === '3d' ? '2d' : '3d',
-                    });
-                  }}
+                  onChooseView={chooseView}
                   onResetCamera={() => {
                     audioEngine.playUiClick();
                     setResetCameraNonce((n) => n + 1);
@@ -3605,5 +3592,6 @@ export default function App() {
         }}
       />
     </div>
+    </ClassicBoard.Provider>
   );
 }

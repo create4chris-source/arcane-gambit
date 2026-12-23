@@ -9,7 +9,7 @@ interface GrimoireBottomDockProps {
   stage: GrimoireStage;
   onSwitchStage: (nextStage: GrimoireStage) => void;
   onResetTrap: () => void;
-  onToggleViewMode: () => void;
+  onChooseView: (view: ViewMode) => void;
   onOpenGrimoireLibrary: () => void;
   onResetCamera: () => void;
 }
@@ -19,7 +19,7 @@ export const GrimoireBottomDock: React.FC<GrimoireBottomDockProps> = ({
   stage,
   onSwitchStage,
   onResetTrap,
-  onToggleViewMode,
+  onChooseView,
   onOpenGrimoireLibrary,
   onResetCamera,
 }) => {
@@ -33,7 +33,7 @@ export const GrimoireBottomDock: React.FC<GrimoireBottomDockProps> = ({
         onClick={() => onSwitchStage(isLearn ? 'cast' : 'learn')}
       />
       <DockButton icon={Restart} text="Restart" onClick={onResetTrap} />
-      <ViewButtons viewMode={viewMode} onToggleViewMode={onToggleViewMode} onResetCamera={onResetCamera} />
+      <ViewButtons viewMode={viewMode} onChooseView={onChooseView} onResetCamera={onResetCamera} />
       <DockButton icon={Library} text="Lessons" testId="grimoire-open-library-btn" onClick={onOpenGrimoireLibrary} />
     </Dock>
   );

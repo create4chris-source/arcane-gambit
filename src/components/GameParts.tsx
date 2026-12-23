@@ -143,17 +143,20 @@ interface DockButtonProps {
   /** Set for on/off buttons */
   toggle?: boolean;
   busy?: boolean;
+  /** Set for a key that opens a panel */
+  expanded?: boolean;
   onClick: () => void;
 }
 
 /** One key of the row under the board. A switch that is on stands out in gold. */
-export const DockButton: React.FC<DockButtonProps> = ({ icon: Icon, text, label, testId, active, disabled, toggle, busy, onClick }) => (
+export const DockButton: React.FC<DockButtonProps> = ({ icon: Icon, text, label, testId, active, disabled, toggle, busy, expanded, onClick }) => (
   <button
     type="button"
     onClick={onClick}
     disabled={disabled}
     aria-label={label}
     aria-pressed={toggle ? Boolean(active) : undefined}
+    aria-expanded={expanded}
     data-testid={testId}
     className={`slab slab-press flex-1 min-w-[52px] min-h-[58px] px-0.5 flex flex-col items-center justify-center gap-1 text-[13px] font-semibold leading-none whitespace-nowrap short:whitespace-normal ${
       active && !disabled ? 'lit' : 'text-soft'

@@ -46,7 +46,8 @@ export type TowerTrialId =
 
 export type ProfileBorderId = 'default' | 'archmage';
 
-export type ViewMode = '3d' | '2d';
+/** 2d is the carved set seen from above, classic the plain flat board most chess apps use. */
+export type ViewMode = '3d' | '2d' | 'classic';
 
 export type GuidedPlayMode = 'off' | 'nudge' | 'aura';
 

@@ -10,7 +10,7 @@ interface PuzzleBottomDockProps {
   canHint: boolean;
   onHint: () => void;
   onResetPuzzle: () => void;
-  onToggleViewMode: () => void;
+  onChooseView: (view: ViewMode) => void;
   onOpenLibrary: () => void;
   onResetCamera: () => void;
 }
@@ -21,7 +21,7 @@ export const PuzzleBottomDock: React.FC<PuzzleBottomDockProps> = ({
   canHint,
   onHint,
   onResetPuzzle,
-  onToggleViewMode,
+  onChooseView,
   onOpenLibrary,
   onResetCamera,
 }) => (
@@ -35,7 +35,7 @@ export const PuzzleBottomDock: React.FC<PuzzleBottomDockProps> = ({
       onClick={onHint}
     />
     <DockButton icon={Restart} text="Reset" label="Reset current puzzle" testId="puzzle-dock-reset" onClick={onResetPuzzle} />
-    <ViewButtons viewMode={viewMode} onToggleViewMode={onToggleViewMode} onResetCamera={onResetCamera} testId="puzzle-toggle-view-mode" />
+    <ViewButtons viewMode={viewMode} onChooseView={onChooseView} onResetCamera={onResetCamera} testId="puzzle-toggle-view-mode" />
     <DockButton icon={Library} text="Puzzles" label="All puzzles" testId="puzzle-open-library" onClick={onOpenLibrary} />
   </Dock>
 );

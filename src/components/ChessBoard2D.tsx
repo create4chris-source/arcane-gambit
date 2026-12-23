@@ -11,8 +11,8 @@ import {
   type ThreatInfo,
 } from '../chess/types';
 import { getBoardTheme } from '../services/themes';
-import { boardBackground } from '../services/boardArt';
-import { PieceArt } from './Art';
+import { boardBackground, classicColor } from '../services/boardArt';
+import { BoardPiece, useClassicBoard } from './Art';
 import type { LastMoveVisual } from '../chess/types';
 import { useBoardDrag2D } from '../hooks/useBoardDrag2D';
 import { useBoardMotion2D } from '../hooks/useBoardMotion2D';
@@ -114,7 +114,8 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
   guidedAuraSquare = null,
   onSquareClick,
 }) => {
-  const theme = getBoardTheme(themeId, boardColor);
+  const classic = useClassicBoard();
+  const theme = getBoardTheme(themeId, classic ? classicColor(boardColor) : boardColor);
   const chess = new Chess(fen);
   const board = chess.board();
   const boardRef = useRef<HTMLDivElement>(null);
@@ -175,13 +176,13 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
   return (
     <div className="w-full h-full flex items-center justify-center select-none [container-type:size]">
       <div
-        className="relative aspect-square w-[calc(min(100cqw,100cqh)-16px)] shrink-0 board-frame"
+        className={`relative aspect-square w-[calc(min(100cqw,100cqh)-16px)] shrink-0 board-frame ${classic ? 'is-classic' : ''}`}
         data-testid="chess-2d-board"
       >
         <div
           ref={boardRef}
           className="relative w-full h-full grid grid-cols-8 grid-rows-8 rounded-[3px] [overflow:clip] [overflow-clip-margin:9px]"
-          style={{ touchAction: dragColor ? 'none' : undefined, ...boardBackground(themeId, boardColor) }}
+          style={{ touchAction: dragColor ? 'none' : undefined, ...boardBackground(themeId, boardColor, classic) }}
         >
           {displayRanks.map((rank, rIdx) =>
             displayFiles.map((file, fIdx) => {
@@ -251,7 +252,7 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
                       style={{
                         backgroundColor: lastMove?.classification
                           ? `${CLASSIFICATION_META[lastMove.classification].color}8C`
-                          : theme.board2dLastMove,
+                          : classic ? 'rgba(255, 238, 60, 0.5)' : theme.board2dLastMove,
                       }}
                     />
                   )}
@@ -260,7 +261,7 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
                   {isSelected && (
                     <span
                       className="absolute inset-0 pointer-events-none"
-                      style={{ backgroundColor: theme.board2dSelected }}
+                      style={{ backgroundColor: classic ? 'rgba(255, 238, 60, 0.5)' : theme.board2dSelected }}
                     />
                   )}
 
@@ -414,7 +415,7 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
                     >
                       {/* The far player's pieces are turned when the phone lies between two people */}
                       <span className={`on-board ${facePlayers && lastMove.color === orientation ? 'is-turned' : ''}`}>
-                        <PieceArt type={lastMove.capturedPiece} color={lastMove.color === 'w' ? 'b' : 'w'} />
+                        <BoardPiece type={lastMove.capturedPiece} color={lastMove.color === 'w' ? 'b' : 'w'} />
                       </span>
                     </span>
                   )}
@@ -431,7 +432,7 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
                       <span
                         className={`on-board ${isSelected ? 'is-up' : ''} ${facePlayers && visiblePiece.color !== orientation ? 'is-turned' : ''}`}
                       >
-                        <PieceArt type={visiblePiece.type} color={visiblePiece.color} />
+                        <BoardPiece type={visiblePiece.type} color={visiblePiece.color} />
                       </span>
                     </span>
                   )}
