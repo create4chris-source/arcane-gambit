@@ -1,42 +1,14 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react';
-import { Chess, DEFAULT_POSITION, type Color, type Move, type PieceSymbol, type Square } from 'chess.js';
-import { AlertTriangle, Crosshair, Lock, Lightbulb, Swords, Timer } from './components/icons';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Chess, DEFAULT_POSITION, type Color, type Square } from 'chess.js';
 import { getBotById, lastBotGame, suggestBotId, TOO_MANY_LOSSES } from './chess/bots';
 import { withLevel, type LevelId } from './chess/level';
-import {
-  isPremoveSupportedMode,
-  isPromotion,
-  resolveTouchMoveTap,
-  validateQueuedPremove,
-} from './chess/competitiveRules';
 import { engineClient } from './chess/engineClient';
-import { noGains, readBoardEnd, settleBotGame } from './chess/gameEnd';
 import { createGrandPrixTournament } from './chess/grandPrix';
-import { computeMaterialState } from './chess/material';
-import { identifyOpening } from './chess/openings';
-import { computeThreatRadar } from './chess/radar';
-import { botAcceptsDraw, botThinkMs } from './chess/botPolicy';
 import { hasTimeToThink } from './chess/clock';
-import { computeReviewAnalytics, getWinner, formatEvalLabel } from './chess/review';
-import {
-  decodeWhatsAppMatchPayload,
-  extractCompactMovetext,
-  isRealName,
-  correctRivalryMatch,
-  recordRivalryMatchResult,
-  winsText,
-} from './chess/rivalry';
-import {
-  buildLastMoveVisual,
-  getGradeHoldMs,
-  getGameEndDelayMs,
-  getResultDelayMs,
-  getPlayedSfxKind,
-  readPlayedMove,
-  showPlayedMove,
-} from './chess/specialMoves';
+import { decodeWhatsAppMatchPayload } from './chess/rivalry';
+import { getResultDelayMs } from './chess/specialMoves';
 import { canSuggestMoves, isFriendMode } from './chess/help';
-import { computeFogOfWarVisibility, concealMoveInFog } from './chess/tower';
+import { concealMoveInFog } from './chess/tower';
 import type {
   EvaluatedMove,
   GameMode,
@@ -46,50 +18,23 @@ import type {
   SavedGameState,
   ViewMode,
 } from './chess/types';
-import { describeMove } from './chess/describe';
 import { collectMistakes, getDueMistakes } from './chess/mistakes';
-import { describeRisk, findMoveRisk } from './chess/safety';
-import { noteToday } from './chess/todayRecord';
-import { describeLiveEnd, rebuildLiveBoard } from './live/board';
 import { AppModalSheets, type EndView } from './components/AppModalSheets';
-import { BoardKeyboard } from './components/BoardKeyboard';
-import { TablePlayer } from './components/TablePlayer';
 import { SafetyPrompt, type SafetyWarning } from './components/SafetyPrompt';
 import { ConfirmDialog, type ConfirmRequest } from './components/ConfirmDialog';
-import { LiveGameBar, LiveJoinSheet, LiveRematchBar, LiveSearchDialog, LiveWaitingCard } from './components/LivePanels';
-import { BottomDock } from './components/BottomDock';
+import { LiveJoinSheet, LiveRematchBar, LiveSearchDialog, LiveWaitingCard } from './components/LivePanels';
 import { ClassicBoard } from './components/Art';
-import { ChessBoard2D } from './components/ChessBoard2D';
 import type { LastMoveVisual } from './chess/types';
-import { CheckmateCinematic, CheckmateNotice } from './components/CheckmateCinematic';
-import { CoachPill } from './components/CoachPill';
-import {
-  DojoChronicleSidebar,
-  GrimoireChronicleSidebar,
-  MatchChronicleSidebar,
-  PuzzleChronicleSidebar,
-} from './components/DesktopSidebars';
-import { DojoBanner } from './components/DojoBanner';
-import { DojoBottomDock } from './components/DojoBottomDock';
+import { CheckmateCinematic } from './components/CheckmateCinematic';
 import { EvalBar } from './components/EvalBar';
-import { GrimoireBanner } from './components/GrimoireBanner';
-import { GrimoireBottomDock } from './components/GrimoireBottomDock';
 import { HighlightReelOverlay } from './components/HighlightReelOverlay';
-import { GameActions, PlayerPlate, type PlateClock } from './components/PlayerPlate';
-import { LessonMoves, Notice, NoticeContext } from './components/GameParts';
-import { PuzzleBanner } from './components/PuzzleBanner';
-import { PuzzleBottomDock } from './components/PuzzleBottomDock';
-import { getCustomStart } from './chess/startPositions';
+import { NoticeContext } from './components/GameParts';
 import { ChallengeSheet } from './components/ChallengeSheet';
 import { HomeScreen } from './components/home/HomeScreen';
-import { goTo, lessonHome, START_PLACE, type HomePlace, type HomeSegment, type HomeTab } from './components/home/places';
+import { goTo, START_PLACE, type HomePlace, type HomeSegment, type HomeTab } from './components/home/places';
+import type { FinishGame, PlayMove } from './hooks/matchTypes';
 import { useMediaQuery } from './hooks/useMediaQuery';
 import { useAfterMove } from './hooks/useAfterMove';
-import { MoveStrip } from './components/MoveStrip';
-import { RushHud } from './components/RushPanels';
-import { TowerHudBanner } from './components/TowerHudBanner';
-import { VoiceCommandHud } from './components/VoiceCommandHud';
-import { WhatsAppTurnBanner } from './components/WhatsAppTurnBanner';
 import { useDojoSession } from './hooks/useDojoSession';
 import { useGrimoireSession } from './hooks/useGrimoireSession';
 import { useCriticalHint } from './hooks/useCriticalHint';
@@ -105,27 +50,34 @@ import { useModeLaunchers } from './hooks/useModeLaunchers';
 import { useLeaderboard } from './hooks/useLeaderboard';
 import { usePuzzleSession, type AppScreenState } from './hooks/usePuzzleSession';
 import { useTowerMode } from './hooks/useTowerMode';
-import { useScreenAwake } from './hooks/useScreenAwake';
 import { useVoiceCommand } from './hooks/useVoiceCommand';
 import { useWhatsAppRivalry } from './hooks/useWhatsAppRivalry';
 import { audioEngine } from './services/audio';
-import { confirmRisk } from './services/confirmRisk';
 import { setVibration } from './services/haptics';
-import { useBackLayer } from './services/backButton';
 import {
-  clearActiveGame,
   DEFAULT_PROFILE,
   loadActiveGame,
   loadMatchHistory,
   loadProfile,
-  saveActiveGame,
   saveMatchSummary,
   saveProfile,
 } from './services/storage';
-
-// Three.js is the largest part of the app, so it loads separately from the interface
-const loadScene3D = () => import('./components/ChessScene3D');
-const ChessScene3D = lazy(() => loadScene3D().then((m) => ({ default: m.ChessScene3D })));
+import { useBoardView } from './hooks/useBoardView';
+import { useSuggestions } from './hooks/useSuggestions';
+import { useGameFinish } from './hooks/useGameFinish';
+import { useBotTurn } from './hooks/useBotTurn';
+import { usePlayerMove } from './hooks/usePlayerMove';
+import { useSquareTap } from './hooks/useSquareTap';
+import { useLiveBoard } from './hooks/useLiveBoard';
+import { useEndGameActions } from './hooks/useEndGameActions';
+import { useStartOver } from './hooks/useStartOver';
+import { useBackAndKeys } from './hooks/useBackAndKeys';
+import { gamePlates } from './components/GamePlates';
+import { gameNotice } from './components/GameNotice';
+import { GameHeader } from './components/GameHeader';
+import { GameBoard, loadScene3D } from './components/GameBoard';
+import { GameFooter } from './components/GameFooter';
+import { GameSidebars } from './components/GameSidebars';
 
 export default function App() {
   // Core chess instance managed via ref + synced fen string for React renders
@@ -251,7 +203,6 @@ export default function App() {
     onSyncReplayPly: setReplayPly,
   });
 
-
   const { motif: activeTacticalMotif, isShown: motifBannerVisible, detect: detectAndTriggerMotif, clear: clearTacticalMotif } =
     useTacticalMotif(gameSessionIdRef);
 
@@ -265,29 +216,8 @@ export default function App() {
       }),
     [],
   );
-  const executePlayerMoveRef = useRef<
-    (
-      from: Square,
-      to: Square,
-      promotion?: PieceSymbol,
-      options?: {
-        isPremove?: boolean;
-        baseMoves?: EvaluatedMove[];
-        modeOverride?: GameMode;
-        botIdOverride?: string;
-        playerColorOverride?: Color;
-        isRemote?: boolean;
-        isConfirmed?: boolean;
-      },
-    ) => Promise<void>
-  >(async () => {});
-  const finalizeGameRef = useRef<
-    (
-      finalMoves: EvaluatedMove[],
-      forcedReason?: string,
-      forcedResult?: 'win' | 'loss' | 'draw',
-    ) => Promise<void>
-  >(async () => {});
+  const executePlayerMoveRef = useRef<PlayMove>(async () => {});
+  const finalizeGameRef = useRef<FinishGame>(async () => {});
 
   // Modular Wizard's Tower Campaign hook
   const tower = useTowerMode({
@@ -619,196 +549,46 @@ export default function App() {
     if (last?.result === 'loss' && last.losses >= TOO_MANY_LOSSES) setBotId(suggestBotId(profileRef.current.elo, last));
   }, [screen]);
 
-  const peekedMove = useMemo(() => {
-    if (peekPly === null || screen !== 'playing' || reviewSummary || peekPly >= moves.length) return null;
-    const move = peekPly > 0 ? moves[peekPly - 1] : null;
-    return { fen: move ? move.fenAfter : moves[0].fenBefore, move };
-  }, [peekPly, screen, reviewSummary, moves]);
-  useEffect(() => setPeekPly(null), [moves.length, screen]);
-
-  // Compute displayed FEN (Highlight Reel, Post-Game Review scrubber, or live match)
-  const displayedFen = useMemo(() => {
-    if (highlightReel.isPlaying && highlightReel.activeFen) {
-      return highlightReel.activeFen;
-    }
-    if (reviewSummary) {
-      if (replayPly === 0) return reviewSummary.moves[0]?.fenBefore ?? DEFAULT_POSITION;
-      const target = reviewSummary.moves[replayPly - 1];
-      return target ? target.fenAfter : fen;
-    }
-    if (peekedMove) return peekedMove.fen;
-    return fen;
-  }, [highlightReel.isPlaying, highlightReel.activeFen, reviewSummary, replayPly, peekedMove, fen]);
-
-  // Tactical Threat Radar, Floor 5 Fog of War visibility, & live captured material derived purely from displayed FEN
-  const allThreats = useMemo(() => computeThreatRadar(displayedFen), [displayedFen]);
-  const startFen = moves.length > 0 ? moves[0].fenBefore : fen;
-  const material = useMemo(() => computeMaterialState(displayedFen, startFen), [displayedFen, startFen]);
-  const fogState = useMemo(() => {
-    if (!tower.trialEnablesFogOfWar || screen !== 'playing' || reviewSummary) return null;
-    return computeFogOfWarVisibility(displayedFen, playerColor);
-  }, [tower.trialEnablesFogOfWar, screen, reviewSummary, displayedFen, playerColor]);
-  // Nothing on screen may point at an enemy piece that is still hidden in the mist
-  const isRushing = screen === 'puzzle' && Boolean(puzzle.rush);
-  const threats = useMemo(() => {
-    if (isRushing) return { ...allThreats, hangingSquares: [], attackedValuableSquares: [] };
-    if (!fogState) return allThreats;
-    const seen = (sq: Square) => fogState.visibleSquares.has(sq);
-    return {
-      ...allThreats,
-      hangingSquares: allThreats.hangingSquares.filter(seen),
-      attackedValuableSquares: allThreats.attackedValuableSquares.filter(seen),
-      checkedKingSquare:
-        allThreats.checkedKingSquare && seen(allThreats.checkedKingSquare)
-          ? allThreats.checkedKingSquare
-          : null,
-    };
-  }, [allThreats, fogState, isRushing]);
-  const shownMotif =
-    fogState &&
-    activeTacticalMotif &&
-    ![activeTacticalMotif.attackerSquare, ...activeTacticalMotif.targetSquares].every((sq) =>
-      fogState.visibleSquares.has(sq),
-    )
-      ? null
-      : activeTacticalMotif;
-
-  // Legal targets for currently selected square
-  const { legalTargetSquares, captureTargetSquares } = useMemo(() => {
-    const canInteractPlaying = screen === 'playing' && !reviewSummary && !isBotThinking;
-    const canInteractPuzzle =
-      screen === 'puzzle' && !puzzle.isPuzzleReplying && puzzle.puzzleFeedback !== 'solved';
-    const canInteractDojo =
-      screen === 'dojo' && !dojo.isDojoThinking && dojo.dojoStatus === 'playing';
-    const canInteractGrimoire =
-      screen === 'grimoire' && !grimoire.isOpponentMoving && grimoire.status === 'playing';
-    if (
-      !selectedSquare ||
-      (!canInteractPlaying && !canInteractPuzzle && !canInteractDojo && !canInteractGrimoire)
-    ) {
-      return { legalTargetSquares: [] as Square[], captureTargetSquares: [] as Square[] };
-    }
-    const legal = chessRef.current.moves({ square: selectedSquare, verbose: true });
-    const targets: Square[] = [];
-    const captures: Square[] = [];
-    for (const m of legal) {
-      targets.push(m.to);
-      if (m.captured || m.flags.includes('e')) captures.push(m.to);
-    }
-    return { legalTargetSquares: targets, captureTargetSquares: captures };
-  }, [
-    selectedSquare,
-    fen,
-    reviewSummary,
-    screen,
-    isBotThinking,
-    puzzle.isPuzzleReplying,
-    puzzle.puzzleFeedback,
-    dojo.isDojoThinking,
-    dojo.dojoStatus,
-    grimoire.isOpponentMoving,
-    grimoire.status,
-  ]);
-
-  const latestMove = useMemo(() => {
-    if (reviewSummary) {
-      return replayPly > 0 ? reviewSummary.moves[replayPly - 1] ?? null : null;
-    }
-    return moves.length > 0 ? moves[moves.length - 1] : null;
-  }, [reviewSummary, replayPly, moves]);
-  const coachMove = useMemo(
-    () => (fogState && latestMove ? concealMoveInFog(latestMove, playerColor) : latestMove),
-    [fogState, latestMove, playerColor],
-  );
-  const shownOpeningName = fogState ? '' : openingName;
-
-  // Best Move / Puzzle Hint Stage-2 / Trap Grimoire Learn Stage translucent arrow (from -> to)
-  const bestMoveArrow = useMemo(() => {
-    if (highlightReel.isPlaying || peekedMove) {
-      return null;
-    }
-    if (screen === 'grimoire') {
-      return grimoire.grimoireArrow;
-    }
-    if (screen === 'dojo') {
-      return dojo.dojoHint;
-    }
-    if (screen === 'puzzle') {
-      if (
-        puzzle.puzzleHintLevel >= 2 &&
-        puzzle.activePuzzle &&
-        puzzle.puzzleFeedback !== 'solved' &&
-        !puzzle.isPuzzleReplying
-      ) {
-        const expected = puzzle.activePuzzle.solutionUci[puzzle.puzzleStepIndex];
-        if (expected && expected.length >= 4) {
-          return {
-            from: expected.slice(0, 2) as Square,
-            to: expected.slice(2, 4) as Square,
-          };
-        }
-      }
-      return null;
-    }
-
-    if (safetyWarning) return safetyWarning.arrow;
-    if (suggestionsOn && suggestion?.fen === fen) return suggestion;
-
-    if (
-      !showBestMoveArrow ||
-      engineHelpSealed ||
-      !coachMove?.bestMoveUci ||
-      coachMove.bestMoveUci.length < 4
-    ) {
-      return null;
-    }
-    return {
-      from: coachMove.bestMoveUci.slice(0, 2) as Square,
-      to: coachMove.bestMoveUci.slice(2, 4) as Square,
-    };
-  }, [
-    highlightReel.isPlaying,
+  const {
+    displayedFen,
+    displayedLastMove,
+    legalTargetSquares,
     peekedMove,
-    screen,
-    grimoire.grimoireArrow,
-    dojo.dojoHint,
-    puzzle.puzzleHintLevel,
-    puzzle.activePuzzle,
-    puzzle.puzzleFeedback,
-    puzzle.isPuzzleReplying,
-    puzzle.puzzleStepIndex,
-    showBestMoveArrow,
-    safetyWarning,
-    engineHelpSealed,
+    latestMove,
+    fogState,
+    material,
+    shownMotif,
     coachMove,
+    shownOpeningName,
+    captureTargetSquares,
+    threats,
+    bestMoveArrow,
+  } = useBoardView({
+    peekPly,
+    screen,
+    reviewSummary,
+    moves,
+    setPeekPly,
+    highlightReel,
+    replayPly,
+    fen,
+    tower,
+    playerColor,
+    puzzle,
+    activeTacticalMotif,
+    isBotThinking,
+    dojo,
+    grimoire,
+    selectedSquare,
+    chessRef,
+    openingName,
+    safetyWarning,
     suggestionsOn,
     suggestion,
-    fen,
-  ]);
-
-  // Displayed LastMoveVisual (supports Highlight Reel and review scrubber too)
-  const displayedLastMove = useMemo<LastMoveVisual | null>(() => {
-    if (highlightReel.isPlaying) {
-      return highlightReel.activeLastMove;
-    }
-    if (reviewSummary) {
-      if (!latestMove) return null;
-      return showPlayedMove(latestMove, replayPly);
-    }
-    if (peekedMove) {
-      const { move } = peekedMove;
-      return move ? { from: move.from, to: move.to, color: move.color, piece: move.piece, nonce: -move.ply } : null;
-    }
-    return lastMoveVisual;
-  }, [
-    peekedMove,
-    highlightReel.isPlaying,
-    highlightReel.activeLastMove,
-    reviewSummary,
-    latestMove,
-    replayPly,
+    showBestMoveArrow,
+    engineHelpSealed,
     lastMoveVisual,
-  ]);
+  });
 
   const enPassantBannerVisible = useEnPassantNotice(displayedFen, screen === 'title' ? null : displayedLastMove);
 
@@ -842,46 +622,21 @@ export default function App() {
     };
   }, [isFreshCustomStart, fen]);
 
-  // Move suggestions, only where they are allowed and only once the player has turned them on
-  useEffect(() => {
-    if (!suggestionsOn || screen !== 'playing' || isBotThinking || chessRef.current.isGameOver()) return;
-    if (mode === 'bot' && chessRef.current.turn() !== playerColor) return;
-    let cancelled = false;
-    engineClient
-      .evaluatePosition(fen)
-      .then(({ bestMoveUci }) => {
-        if (cancelled || !bestMoveUci) return;
-        if (mode === 'bot') rewindUsedRef.current = true; // a game with help is never rated
-        setSuggestion({
-          fen,
-          from: bestMoveUci.slice(0, 2) as Square,
-          to: bestMoveUci.slice(2, 4) as Square,
-        });
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [suggestionsOn, fen, screen, mode, playerColor, isBotThinking]);
-
-  useEffect(() => {
-    if (!helpNote) return;
-    const timer = window.setTimeout(() => setHelpNote(null), 3200);
-    return () => window.clearTimeout(timer);
-  }, [helpNote]);
-
-  const toggleSuggestions = () => {
-    audioEngine.playUiClick();
-    const on = !profile.preferences.moveSuggestions;
-    updatePrefs({ moveSuggestions: on });
-    setHelpNote(
-      on
-        ? mode === 'bot'
-          ? 'Suggestions on. This game will not change your rating.'
-          : 'Suggestions on'
-        : 'Suggestions off',
-    );
-  };
+  const { toggleSuggestions } = useSuggestions({
+    suggestionsOn,
+    screen,
+    isBotThinking,
+    chessRef,
+    mode,
+    playerColor,
+    fen,
+    rewindUsedRef,
+    setSuggestion,
+    helpNote,
+    setHelpNote,
+    profile,
+    updatePrefs,
+  });
 
   // Load the engine early, then let it study each position while the player is thinking so that
   // their move can be graded the moment it lands.
@@ -906,780 +661,120 @@ export default function App() {
     }
   }, [moves.length]);
 
-  // Moves played just before the end, or while the app was closed, get their grade in the review
-  const gradingIdsRef = useRef(new Set<string>());
-  const gradeLeftovers = useCallback(async (summary: MatchSummary) => {
-    if (gradingIdsRef.current.has(summary.id)) return;
-    gradingIdsRef.current.add(summary.id);
-    const graded = [...summary.moves];
-    for (let i = 0; i < graded.length; i++) {
-      const move = graded[i];
-      if (!move.pending) continue;
-      const history = graded.slice(0, i + 1).map((m) => m.uci);
-      const result = await engineClient
-        .evaluateMove(move.fenBefore, move.uci, move.fenAfter, history)
-        .catch(() => null);
-      if (result) {
-        graded[i] = { ...move, ...result, openingName: result.openingName ?? undefined, pending: false };
-      }
-    }
-    const analytics = computeReviewAnalytics(graded);
-    const complete: MatchSummary = {
-      ...summary,
-      moves: graded,
-      whiteAccuracy: analytics.whiteAccuracy,
-      blackAccuracy: analytics.blackAccuracy,
-    };
-    setReviewSummary((shown) => (shown?.id === summary.id ? complete : shown));
-    setMatchHistory(await saveMatchSummary(complete));
-    gradingIdsRef.current.delete(summary.id);
+  const { finalizeGame, openReview } = useGameFinish({
+    setReviewSummary,
+    setMatchHistory,
+    profileRef,
+    setProfile,
+    gameSessionIdRef,
+    setOrientation,
+    setEndView,
+    setReplayPly,
+    setScreen,
+    openReviewRef,
+    finalizedSessionRef,
+    pendingBotGradeRef,
+    movesRef,
+    withBotGrades,
+    chessRef,
+    mode,
+    live,
+    playerColor,
+    rivalry,
+    activeBot,
+    rewindUsedRef,
+    tower,
+    activeGrandPrixRoundRef,
+    openingName,
+    ironmanEligibleRef,
+    keepsOtherSave,
+    setSavedGame,
+    isPhoneRef,
+    profile,
+  });
 
-    // The score against a friend was booked with the grades known at the end of the game
-    if (!summary.rivalName || !isRealName(summary.rivalName)) return;
-    const side: Color = summary.mode === 'pass_and_play' ? 'w' : summary.playerColor;
-    const own = (match: MatchSummary) => ({
-      accuracy: side === 'w' ? match.whiteAccuracy : match.blackAccuracy,
-      brilliant: match.moves.filter((m) => m.color === side && !m.pending && m.classification === 'brilliant').length,
-    });
-    const [before, after] = [own(summary), own(complete)];
-    const fixed: PlayerProfile = {
-      ...profileRef.current,
-      rivals: correctRivalryMatch(profileRef.current.rivals, summary.rivalName, {
-        accuracy: after.accuracy - before.accuracy,
-        brilliantMoves: after.brilliant - before.brilliant,
-      }),
-    };
-    setProfile(fixed);
-    await saveProfile(fixed);
-  }, []);
-
-  /** Opens a finished game again. Grades that were cut short are finished now. */
-  const openReview = useCallback(
-    (summary: MatchSummary) => {
-      gameSessionIdRef.current++;
-      setOrientation(summary.playerColor);
-      setEndView('report');
-      setReviewSummary(summary);
-      setReplayPly(summary.moves.length);
-      setScreen('gameover');
-      if (summary.mode !== 'analysis' && summary.moves.some((m) => m.pending)) void gradeLeftovers(summary);
-    },
-    [gradeLeftovers],
-  );
-  openReviewRef.current = openReview;
-
-  // Finish match, compute Elo + unlocked badges + Tower progression + Head-to-Head Rivalry stats
-  const finalizeGame = useCallback(
-    async (
-      playedMoves: EvaluatedMove[],
-      forcedReason?: string,
-      forcedResult?: 'win' | 'loss' | 'draw',
-    ) => {
-      const sessionId = gameSessionIdRef.current;
-      if (finalizedSessionRef.current === sessionId) return;
-      finalizedSessionRef.current = sessionId;
-      if (pendingBotGradeRef.current) {
-        await Promise.race([
-          pendingBotGradeRef.current,
-          new Promise((resolve) => setTimeout(resolve, 1500)),
-        ]);
-        if (gameSessionIdRef.current !== sessionId) return;
-      }
-      // Read now, because it may have changed while the last grade was awaited
-      const profile = profileRef.current;
-      // Grades can arrive after the list was handed over, so take the newest ones
-      const graded = new Map(movesRef.current.filter((m) => !m.pending).map((m) => [m.ply + m.fenAfter, m]));
-      const finalMoves = withBotGrades(playedMoves).map((m) =>
-        m.pending ? (graded.get(m.ply + m.fenAfter) ?? m) : m,
-      );
-      const chess = chessRef.current;
-      const isVsBot = mode === 'bot' || mode === 'tower';
-      // Someone unknown is not a rival to keep a score against
-      const isStranger = mode === 'live' && Boolean(live.gameRef.current?.getSnapshot().stranger);
-      const isRivalryMode = mode === 'whatsapp_rivalry' || mode === 'pass_and_play' || mode === 'live';
-      let result: 'win' | 'loss' | 'draw' = forcedResult ?? 'draw';
-      let reason = forcedReason ?? 'Draw';
-
-      if (!forcedResult) {
-        const end = readBoardEnd(chess);
-        // Two people sharing the phone are both "you", so their result is White's
-        const own: Color = isVsBot || mode === 'whatsapp_rivalry' || mode === 'live' ? playerColor : 'w';
-        result = end.winner === null ? 'draw' : end.winner === own ? 'win' : 'loss';
-        // The heading above already says who won, except by name when two people share the phone
-        reason =
-          end.winner && mode === 'pass_and_play'
-            ? `Checkmate. ${winsText(end.winner === 'w' ? rivalry.rivalryWhiteName : rivalry.rivalryBlackName)}`
-            : end.reason;
-      }
-
-      const analytics = computeReviewAnalytics(finalMoves);
-      let gains = noGains(profile);
-      const activeRivalName =
-        mode === 'whatsapp_rivalry' || mode === 'live'
-          ? playerColor === 'w'
-            ? rivalry.rivalryBlackName
-            : rivalry.rivalryWhiteName
-          : mode === 'pass_and_play'
-            ? rivalry.rivalryBlackName
-            : undefined;
-
-      if (isVsBot) {
-        const settled = settleBotGame(profile, {
-          mode,
-          bot: activeBot,
-          result,
-          isRated: !rewindUsedRef.current,
-          towerFloor: tower.towerFloor,
-          towerTrial: tower.towerTrialEnabled,
-          round: activeGrandPrixRoundRef.current,
-        });
-        gains = settled.gains;
-        if (gains.grandPrixRound !== null) activeGrandPrixRoundRef.current = null;
-        const updatedProfile = settled.profile;
-        setProfile(updatedProfile);
-        await saveProfile(updatedProfile);
-      } else if (isRivalryMode && isRealName(activeRivalName) && finalMoves.length > 0 && !isStranger) {
-        const localColor: Color = mode === 'pass_and_play' ? 'w' : playerColor;
-        const localAccuracy =
-          localColor === 'w' ? analytics.whiteAccuracy : analytics.blackAccuracy;
-        const localBrilliant = finalMoves.filter(
-          (m) => m.color === localColor && m.classification === 'brilliant',
-        ).length;
-        const nextRivals = recordRivalryMatchResult(profile.rivals, {
-          rivalName: activeRivalName,
-          outcome: result,
-          playerAccuracy: localAccuracy,
-          brilliantMoves: localBrilliant,
-        });
-        const updatedProfile: PlayerProfile = {
-          ...noteToday(profile, 'games'),
-          rivals: nextRivals,
-        };
-        setProfile(updatedProfile);
-        await saveProfile(updatedProfile);
-      } else if (mode !== 'analysis' && finalMoves.length > 0) {
-        const updatedProfile = noteToday(profile, 'games');
-        setProfile(updatedProfile);
-        await saveProfile(updatedProfile);
-      }
-
-      let shareHashUrl: string | undefined;
-      if (mode === 'whatsapp_rivalry') {
-        const ts = Date.now();
-        rivalry.setRivalryLastMoveTs(ts);
-        shareHashUrl = rivalry.syncWhatsAppHash({
-          v: 1,
-          id: rivalry.rivalryMatchId,
-          pgn: extractCompactMovetext(chess),
-          w: rivalry.rivalryWhiteName,
-          b: rivalry.rivalryBlackName,
-          t: profile.preferences.theme,
-          ts,
-        });
-      }
-
-      const summary: MatchSummary = {
-        id: `match_${Date.now()}`,
-        dateIso: new Date().toISOString(),
-        mode,
-        botId: isVsBot ? activeBot.id : null,
-        botName:
-          mode === 'tower'
-            ? `Floor ${tower.towerFloor}: ${activeBot.name}`
-            : mode === 'bot'
-              ? gains.grandPrixRound
-                ? `Tournament ${gains.grandPrixRound}: ${activeBot.name}`
-                : activeBot.name
-              : mode === 'whatsapp_rivalry'
-                ? `${activeRivalName || 'Friend'} (WhatsApp)`
-                : mode === 'live'
-                  ? `${activeRivalName || 'Friend'} (Live)`
-                : mode === 'pass_and_play'
-                  ? activeRivalName
-                    ? `${activeRivalName} (same phone)`
-                    : 'Same phone'
-                  : 'Practice board',
-        botElo: isVsBot ? activeBot.elo : profile.elo,
-        playerColor,
-        result,
-        resultReason: reason,
-        pgn: chess.pgn() || finalMoves.map((m) => m.san).join(' '),
-        whiteAccuracy: analytics.whiteAccuracy,
-        blackAccuracy: analytics.blackAccuracy,
-        ...gains,
-        unrated: isVsBot && rewindUsedRef.current,
-        totalPlies: finalMoves.length,
-        openingName: getCustomStart(finalMoves) ? 'Custom start' : openingName,
-        moves: finalMoves,
-        towerFloor: mode === 'tower' ? tower.towerFloor : undefined,
-        towerTrialId: tower.activeTowerTrial?.id ?? null,
-        whiteName: isRivalryMode ? rivalry.rivalryWhiteName : undefined,
-        blackName: isRivalryMode ? rivalry.rivalryBlackName : undefined,
-        rivalName: activeRivalName,
-        rivalryMatchId: mode === 'whatsapp_rivalry' ? rivalry.rivalryMatchId : undefined,
-        shareHashUrl,
-        ironmanTouchMove: Boolean(
-          ironmanEligibleRef.current && profile.preferences.touchMoveIronman,
-        ),
-      };
-
-      const updatedHistory = await saveMatchSummary(summary);
-      setMatchHistory(updatedHistory);
-      if (mode !== 'live' && !keepsOtherSave(mode)) {
-        await clearActiveGame();
-        setSavedGame(null);
-      }
-
-      setEndView(isPhoneRef.current ? 'card' : 'report');
-      setReviewSummary(summary);
-      setReplayPly(finalMoves.length);
-      setScreen('gameover');
-      if (finalMoves.some((m) => m.pending)) void gradeLeftovers(summary);
-    },
-    [
-      mode,
-      playerColor,
-      profile,
-      activeBot,
-      openingName,
-      tower.towerFloor,
-      tower.towerTrialEnabled,
-      tower.activeTowerTrial,
-      rivalry.rivalryWhiteName,
-      rivalry.rivalryBlackName,
-      rivalry.rivalryMatchId,
-      rivalry.setRivalryLastMoveTs,
-      rivalry.syncWhatsAppHash,
-      withBotGrades,
-      gradeLeftovers,
-      keepsOtherSave,
-    ],
-  );
   finalizeGameRef.current = finalizeGame;
 
-  // Trigger Bot Move inside Web Worker
-  const triggerBotTurn = useCallback(
-    async (
-      sessionId: number,
-      currentMoves: EvaluatedMove[],
-      overrides?: { mode?: GameMode; botId?: string; playerColor?: Color },
-    ) => {
-      const effMode = overrides?.mode ?? mode;
-      const effBotId =
-        overrides?.botId ?? (effMode === 'tower' ? tower.activeTowerSpec.botId : botId);
-      const effPlayerColor = overrides?.playerColor ?? playerColor;
-      const effBot = getBotById(effBotId);
+  const { triggerBotTurn } = useBotTurn({
+    mode,
+    tower,
+    botId,
+    playerColor,
+    chessRef,
+    setIsBotThinking,
+    gameSessionIdRef,
+    clock,
+    queuedPremoveRef,
+    openingName,
+    setOpeningName,
+    evalCp,
+    setMoves,
+    setFen,
+    setEvalCp,
+    setMateIn,
+    moveNonceRef,
+    setLastMoveVisual,
+    pendingBotGradeRef,
+    botGradesRef,
+    detectAndTriggerMotif,
+    profile,
+    ironmanEligibleRef,
+    rewindUsedRef,
+    activeGrandPrixRoundRef,
+    setSavedGame,
+    clearPremoveState,
+    scheduleGameEnd,
+    finalizeGame,
+    instantPremovesRef,
+    executePlayerMoveRef,
+    premove,
+  });
 
-      const chess = chessRef.current;
-      if (chess.isGameOver()) return;
-      if ((effMode !== 'bot' && effMode !== 'tower') || chess.turn() === effPlayerColor) return;
+  const { executePlayerMove } = usePlayerMove({
+    chessRef,
+    safetyOnRef,
+    gameSessionIdRef,
+    movesRef,
+    setPendingPromotion,
+    setSafetyWarning,
+    executePlayerMoveRef,
+    mode,
+    confirmMovesRef,
+    live,
+    tower,
+    botId,
+    playerColor,
+    setSelectedSquare,
+    setTouchMoveLockedSquare,
+    clearPremoveState,
+    setShowBestMoveArrow,
+    openingName,
+    setOpeningName,
+    evalCp,
+    mateIn,
+    setMoves,
+    setFen,
+    setLastMoveVisual,
+    moveNonceRef,
+    detectAndTriggerMotif,
+    profile,
+    setOrientation,
+    rivalry,
+    setIsEvaluating,
+    withBotGrades,
+    setEvalCp,
+    setMateIn,
+    ironmanEligibleRef,
+    rewindUsedRef,
+    activeGrandPrixRoundRef,
+    clock,
+    keepsOtherSave,
+    setSavedGame,
+    scheduleGameEnd,
+    finalizeGame,
+    triggerBotTurn,
+  });
 
-      setIsBotThinking(true);
-      const thinkStart = performance.now();
-
-      try {
-        const fenBefore = chess.fen();
-        const res = await engineClient.getBotMove(
-          fenBefore,
-          effBotId,
-          currentMoves.map((m) => m.uci),
-        );
-        if (gameSessionIdRef.current !== sessionId) return;
-        if (!res.uci) {
-          setIsBotThinking(false);
-          return;
-        }
-
-        // Leave the player's grade on screen long enough to enjoy (or regret) before replying.
-        // A queued premove means they want speed, so the wait is skipped.
-        const holdMs = getGradeHoldMs(currentMoves[currentMoves.length - 1]?.classification);
-        const clockMs = effMode === 'bot' && clock.hasClock ? botThinkMs(clock.getMs(chess.turn()), currentMoves.length) : 0;
-        while (
-          performance.now() - thinkStart < (queuedPremoveRef.current ? 380 : Math.max(holdMs, clockMs)) &&
-          gameSessionIdRef.current === sessionId
-        ) {
-          await new Promise((r) => setTimeout(r, 40));
-        }
-        if (gameSessionIdRef.current !== sessionId) return;
-
-        const from = res.uci.slice(0, 2) as Square;
-        const to = res.uci.slice(2, 4) as Square;
-        const promotion = res.uci.length > 4 ? (res.uci[4] as PieceSymbol) : undefined;
-        const executed = chess.move({ from, to, promotion });
-        if (!executed) {
-          setIsBotThinking(false);
-          return;
-        }
-
-        const fenAfter = chess.fen();
-        const ply = currentMoves.length + 1;
-        const custom = Boolean(getCustomStart(currentMoves));
-        const uciList = custom ? [] : [...currentMoves.map((m) => m.uci), res.uci];
-        const detectedOpening = custom
-          ? ''
-          : res.openingName || identifyOpening(fenAfter, uciList) || openingName;
-        if (detectedOpening) setOpeningName(detectedOpening);
-
-        const played = readPlayedMove(chess, executed);
-        const { isCheckmate, isDraw } = played;
-
-        // Play signature procedural audio for bot move
-        audioEngine.playMoveKind(
-          getPlayedSfxKind(played),
-          executed.piece,
-        );
-
-        const botEvalMove: EvaluatedMove = {
-          ply,
-          ...played,
-          uci: res.uci,
-          fenBefore,
-          fenAfter,
-          classification: res.isBook ? 'book' : 'best',
-          evalBeforeCp: evalCp,
-          evalAfterCp: res.evalCp,
-          mateIn: res.mateIn,
-          cpLoss: 0,
-          accuracy: 100,
-          bestMoveUci: res.uci,
-          bestMoveSan: executed.san,
-          explanation: res.isBook
-            ? detectedOpening
-              ? `${effBot.name} plays a known opening move (${detectedOpening}).`
-              : `${effBot.name} plays a known opening move.`
-            : `${effBot.name} plays ${executed.san}.`,
-          pending: !res.isBook,
-          openingName: detectedOpening,
-        };
-
-        const nextMoves = [...currentMoves, botEvalMove];
-        setMoves(nextMoves);
-        setFen(fenAfter);
-        setEvalCp(res.evalCp);
-        setMateIn(res.mateIn);
-        const botVisualNonce = ++moveNonceRef.current;
-        setLastMoveVisual(
-          buildLastMoveVisual(chess, executed, botVisualNonce, res.isBook ? 'book' : undefined),
-        );
-        if (!res.isBook) {
-          pendingBotGradeRef.current = engineClient
-            .evaluateMove(fenBefore, res.uci, fenAfter, uciList)
-            .then((graded) => {
-              if (gameSessionIdRef.current !== sessionId) return;
-              const patch: Partial<EvaluatedMove> = { ...graded, pending: false };
-              botGradesRef.current.set(`${ply}|${fenAfter}`, patch);
-              setMoves((prev) =>
-                prev.map((m) => (m.ply === ply && m.fenAfter === fenAfter ? { ...m, ...patch } : m)),
-              );
-              const gradedNonce = ++moveNonceRef.current;
-              setLastMoveVisual((prev) =>
-                prev?.nonce === botVisualNonce
-                  ? { ...prev, classification: graded.classification, nonce: gradedNonce }
-                  : prev,
-              );
-            })
-            .catch(() => {});
-        }
-        detectAndTriggerMotif(fenBefore, res.uci, fenAfter, sessionId);
-        setIsBotThinking(false);
-
-        // Save unfinished game offline
-        const savePayload: SavedGameState = {
-          fen: fenAfter,
-          pgn: chess.pgn(),
-          mode: effMode,
-          botId: effBotId,
-          playerColor: effPlayerColor,
-          trainingMode: profile.preferences.trainingMode,
-          moves: nextMoves,
-          openingName: detectedOpening,
-          evalCp: res.evalCp,
-          mateIn: res.mateIn,
-          updatedAt: Date.now(),
-          towerFloor: effMode === 'tower' ? tower.towerFloor : undefined,
-          towerTrialEnabled: effMode === 'tower' ? tower.towerTrialEnabled : undefined,
-          towerClockRemainingMs:
-            effMode === 'tower' ? tower.towerClockMsRef.current ?? undefined : undefined,
-          ironmanTouchMove: Boolean(
-            ironmanEligibleRef.current && profile.preferences.touchMoveIronman,
-          ),
-          rewindUsed: rewindUsedRef.current,
-          grandPrixRound: activeGrandPrixRoundRef.current,
-          ...clock.forSave(nextMoves.length),
-        };
-        saveActiveGame(savePayload).catch(() => {});
-        setSavedGame(savePayload);
-
-        if (chess.isGameOver()) {
-          clearPremoveState();
-          const reducedMotion =
-            typeof window !== 'undefined' &&
-            Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-          const delayMs = getGameEndDelayMs(isCheckmate, isDraw, reducedMotion);
-          scheduleGameEnd(() => {
-            if (gameSessionIdRef.current === sessionId) finalizeGame(nextMoves);
-          }, delayMs);
-          return;
-        }
-
-        // Instant Premove: the instant the bot's move lands, fire queued premove if legal or cancel cleanly
-        const pendingPm = queuedPremoveRef.current;
-        if (pendingPm && instantPremovesRef.current) {
-          const validated = validateQueuedPremove(chess, pendingPm);
-          clearPremoveState();
-          if (validated.legal) {
-            setTimeout(() => {
-              if (gameSessionIdRef.current !== sessionId) return;
-              const stillValid = validateQueuedPremove(chessRef.current, pendingPm);
-              if (!stillValid.legal) return;
-              executePlayerMoveRef.current(
-                stillValid.from,
-                stillValid.to,
-                stillValid.promotion,
-                {
-                  isPremove: true,
-                  baseMoves: nextMoves,
-                  modeOverride: effMode,
-                  botIdOverride: effBotId,
-                  playerColorOverride: effPlayerColor,
-                },
-              );
-            }, 80);
-          }
-        } else if (premove.originRef.current || pendingPm) {
-          clearPremoveState();
-        }
-      } catch {
-        setIsBotThinking(false);
-      }
-    },
-    [
-      mode,
-      playerColor,
-      botId,
-      tower.activeTowerSpec.botId,
-      tower.towerFloor,
-      tower.towerTrialEnabled,
-      tower.towerClockMsRef,
-      openingName,
-      evalCp,
-      profile.preferences.trainingMode,
-      profile.preferences.touchMoveIronman,
-      clearPremoveState,
-      clock.forSave,
-      clock.hasClock,
-      clock.getMs,
-      detectAndTriggerMotif,
-      finalizeGame,
-    ],
-  );
-
-  // Execute a player move + trigger asynchronous Web Worker Move Classification + Bot Reply
-  const executePlayerMove = useCallback(
-    async (
-      from: Square,
-      to: Square,
-      promotion?: PieceSymbol,
-      options?: {
-        isPremove?: boolean;
-        baseMoves?: EvaluatedMove[];
-        modeOverride?: GameMode;
-        botIdOverride?: string;
-        playerColorOverride?: Color;
-        /** The friend's move in a live game, already accepted */
-        isRemote?: boolean;
-        /** The player has seen the warning about this move. */
-        isConfirmed?: boolean;
-      },
-    ) => {
-      const chess = chessRef.current;
-      const fenBefore = chess.fen();
-
-      // A premove is asked about too: it was chosen before the bot's move that may have made it a mistake
-      if (safetyOnRef.current && !options?.isConfirmed && !options?.isRemote) {
-        const risk = findMoveRisk(fenBefore, from, to, promotion);
-        if (risk) {
-          const session = gameSessionIdRef.current;
-          const isReal = await confirmRisk(fenBefore, from + to + (promotion ?? ''), movesRef.current);
-          if (gameSessionIdRef.current !== session || chessRef.current.fen() !== fenBefore) return;
-          if (isReal) {
-            setPendingPromotion(null);
-            setSafetyWarning({
-              ...describeRisk(risk, chess.turn()),
-              arrow: risk.kind === 'loss' ? { from: risk.from, to: risk.square } : null,
-              onPlay: () => void executePlayerMoveRef.current(from, to, promotion, { ...options, isConfirmed: true }),
-            });
-            return;
-          }
-        }
-      }
-
-      if ((options?.modeOverride ?? mode) === 'live' && confirmMovesRef.current && !options?.isRemote && !options?.isConfirmed) {
-        let san: string;
-        try {
-          san = new Chess(fenBefore).move({ from, to, promotion }).san;
-        } catch {
-          return;
-        }
-        setPendingPromotion(null);
-        setSafetyWarning({
-          title: `Play ${san}?`,
-          arrow: { from, to },
-          onPlay: () => void executePlayerMoveRef.current(from, to, promotion, { ...options, isConfirmed: true }),
-        });
-        return;
-      }
-
-      // The live game has the final say on whether it is my turn and I still have time
-      if ((options?.modeOverride ?? mode) === 'live' && !options?.isRemote) {
-        if (!live.gameRef.current?.play(from + to + (promotion ?? ''))) return;
-      }
-
-      let executed: Move | null = null;
-      try {
-        executed = chess.move({ from, to, promotion });
-      } catch {
-        return;
-      }
-      if (!executed) return;
-
-      const sessionId = gameSessionIdRef.current;
-      const effMode = options?.modeOverride ?? mode;
-      const effBotId =
-        options?.botIdOverride ?? (effMode === 'tower' ? tower.activeTowerSpec.botId : botId);
-      const effPlayerColor = options?.playerColorOverride ?? playerColor;
-      const baseMoves = options?.baseMoves ?? movesRef.current;
-
-      const fenAfter = chess.fen();
-      const moveUci = executed.from + executed.to + (executed.promotion ?? '');
-      const ply = baseMoves.length + 1;
-
-      setSelectedSquare(null);
-      setTouchMoveLockedSquare(null);
-      clearPremoveState();
-      setPendingPromotion(null);
-      setShowBestMoveArrow(false);
-
-      const played = readPlayedMove(chess, executed);
-      const { isCheckmate, isDraw } = played;
-
-      // Immediate tactile procedural audio: crisp high-speed swoosh for Instant Premoves
-      if (options?.isPremove) {
-        audioEngine.playPremoveSwoosh();
-        if (isCheckmate || isDraw || executed.captured || chess.isCheck() || executed.promotion) {
-          audioEngine.playMoveKind(
-            getPlayedSfxKind(played),
-          );
-        }
-      } else {
-        audioEngine.playMoveKind(
-          getPlayedSfxKind(played),
-          executed.piece,
-        );
-      }
-
-      const custom = fenBefore !== DEFAULT_POSITION && (baseMoves.length === 0 || Boolean(getCustomStart(baseMoves)));
-      const uciHistory = custom ? [] : [...baseMoves.map((m) => m.uci), moveUci];
-      const detectedOpening = custom ? '' : identifyOpening(fenAfter, uciHistory) || openingName;
-      if (detectedOpening) setOpeningName(detectedOpening);
-
-      const provisionalMove: EvaluatedMove = {
-        ply,
-        ...played,
-        uci: moveUci,
-        fenBefore,
-        fenAfter,
-        classification: 'good',
-        evalBeforeCp: evalCp,
-        evalAfterCp: evalCp,
-        mateIn,
-        cpLoss: 0,
-        accuracy: 85,
-        bestMoveUci: null,
-        bestMoveSan: null,
-        explanation: 'Evaluating tactical accuracy…',
-        pending: true,
-        openingName: detectedOpening,
-      };
-
-      const provisionalList = [...baseMoves, provisionalMove];
-      setMoves(provisionalList);
-      setFen(fenAfter);
-      setLastMoveVisual(buildLastMoveVisual(chess, executed, ++moveNonceRef.current));
-      if (!isFriendMode(effMode)) detectAndTriggerMotif(fenBefore, moveUci, fenAfter, sessionId);
-
-      // Auto-flip in Pass & Play mode
-      if (effMode === 'pass_and_play' && profile.preferences.autoFlipPassAndPlay && !profile.preferences.facePlayers && !chess.isGameOver()) {
-        setOrientation(chess.turn());
-      }
-
-      // Immediately update compact #match= URL hash for WhatsApp Rivalry turns
-      if (effMode === 'whatsapp_rivalry') {
-        const nowTs = Date.now();
-        rivalry.setRivalryLastMoveTs(nowTs);
-        rivalry.syncWhatsAppHash({
-          v: 1,
-          id: rivalry.rivalryMatchId,
-          pgn: extractCompactMovetext(chess),
-          w: rivalry.rivalryWhiteName,
-          b: rivalry.rivalryBlackName,
-          t: profile.preferences.theme,
-          ts: nowTs,
-        });
-      }
-
-      // Evaluate player move asynchronously inside Web Worker
-      setIsEvaluating(true);
-      let evaluatedList = provisionalList;
-      try {
-        const evalRes = await engineClient.evaluateMove(fenBefore, moveUci, fenAfter, uciHistory, true);
-        if (gameSessionIdRef.current !== sessionId) return;
-
-        const enriched: EvaluatedMove = {
-          ...provisionalMove,
-          classification: evalRes.classification,
-          evalBeforeCp: evalRes.evalBeforeCp,
-          evalAfterCp: evalRes.evalAfterCp,
-          mateIn: evalRes.mateIn,
-          cpLoss: evalRes.cpLoss,
-          accuracy: evalRes.accuracy,
-          bestMoveUci: evalRes.bestMoveUci,
-          bestMoveSan: evalRes.bestMoveSan,
-          explanation: evalRes.explanation,
-          pending: false,
-          openingName: evalRes.openingName || detectedOpening,
-        };
-
-        // In fast games the next move can land before this grade does, and must not be lost
-        const withGrade = (list: EvaluatedMove[]) =>
-          withBotGrades(list.map((m) => (m.ply === ply && m.fenAfter === fenAfter ? enriched : m)));
-        const shown = movesRef.current.length >= ply ? movesRef.current : provisionalList;
-        evaluatedList = withGrade(shown);
-        setMoves(withGrade);
-        if (shown.length > ply) return;
-
-        if (evalRes.openingName) setOpeningName(evalRes.openingName);
-        setEvalCp(evalRes.evalAfterCp);
-        setMateIn(evalRes.mateIn);
-
-        if (!isFriendMode(effMode)) {
-          if (!isCheckmate) audioEngine.playGrade(evalRes.classification);
-          setLastMoveVisual(
-            buildLastMoveVisual(chess, executed, ++moveNonceRef.current, evalRes.classification),
-          );
-        }
-      } catch {
-        // Keep provisional move if worker errored
-      } finally {
-        if (gameSessionIdRef.current === sessionId) {
-          setIsEvaluating(false);
-        }
-      }
-
-      if (gameSessionIdRef.current !== sessionId) return;
-
-      // Reset Floor 2 Blitz Torch 45s burning fuse after every player move
-      if (mode === 'tower' && tower.activeTowerTrial?.perMoveSeconds) {
-        tower.setTowerClockMs(tower.activeTowerTrial.perMoveSeconds * 1000);
-      }
-
-      // Persist active match offline
-      const savePayload: SavedGameState = {
-        fen: fenAfter,
-        pgn: chess.pgn(),
-        mode: effMode,
-        botId: effBotId,
-        playerColor: effPlayerColor,
-        trainingMode: profile.preferences.trainingMode,
-        moves: evaluatedList,
-        openingName: detectedOpening,
-        evalCp: evaluatedList[evaluatedList.length - 1]?.evalAfterCp ?? evalCp,
-        mateIn: evaluatedList[evaluatedList.length - 1]?.mateIn ?? mateIn,
-        updatedAt: Date.now(),
-        towerFloor: effMode === 'tower' ? tower.towerFloor : undefined,
-        towerTrialEnabled: effMode === 'tower' ? tower.towerTrialEnabled : undefined,
-        towerClockRemainingMs:
-          effMode === 'tower'
-            ? tower.activeTowerTrial?.perMoveSeconds
-              ? tower.activeTowerTrial.perMoveSeconds * 1000
-              : tower.towerClockMsRef.current ?? undefined
-            : undefined,
-        whiteName:
-          effMode === 'whatsapp_rivalry' || effMode === 'pass_and_play'
-            ? rivalry.rivalryWhiteName
-            : undefined,
-        blackName:
-          effMode === 'whatsapp_rivalry' || effMode === 'pass_and_play'
-            ? rivalry.rivalryBlackName
-            : undefined,
-        rivalryMatchId: effMode === 'whatsapp_rivalry' ? rivalry.rivalryMatchId : undefined,
-        rivalryLastMoveTs: effMode === 'whatsapp_rivalry' ? Date.now() : undefined,
-        ironmanTouchMove: Boolean(
-          ironmanEligibleRef.current && profile.preferences.touchMoveIronman,
-        ),
-        rewindUsed: rewindUsedRef.current,
-        grandPrixRound: activeGrandPrixRoundRef.current,
-        ...clock.forSave(evaluatedList.length),
-      };
-      if (effMode !== 'live' && !keepsOtherSave(effMode)) {
-        saveActiveGame(savePayload).catch(() => {});
-        setSavedGame(savePayload);
-      }
-
-      // Check game end (allow 1.4s slow-motion checkmate finisher or draw twilight to breathe)
-      if (chess.isGameOver()) {
-        const reducedMotion =
-          typeof window !== 'undefined' &&
-          Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-        const delayMs = getGameEndDelayMs(isCheckmate, isDraw, reducedMotion);
-        scheduleGameEnd(() => {
-          if (gameSessionIdRef.current === sessionId) finalizeGame(evaluatedList);
-        }, delayMs);
-        return;
-      }
-
-      // If vs Bot / Tower Guardian and it is now Bot's turn, request Bot move
-      if ((effMode === 'bot' || effMode === 'tower') && chess.turn() !== effPlayerColor) {
-        triggerBotTurn(sessionId, evaluatedList, {
-          mode: effMode,
-          botId: effBotId,
-          playerColor: effPlayerColor,
-        });
-      }
-    },
-    [
-      openingName,
-      evalCp,
-      mateIn,
-      mode,
-      botId,
-      tower.activeTowerSpec.botId,
-      tower.activeTowerTrial,
-      tower.towerFloor,
-      tower.towerTrialEnabled,
-      tower.towerClockMsRef,
-      tower.setTowerClockMs,
-      playerColor,
-      profile.preferences.autoFlipPassAndPlay,
-      profile.preferences.facePlayers,
-      profile.preferences.trainingMode,
-      profile.preferences.touchMoveIronman,
-      profile.preferences.theme,
-      rivalry.rivalryMatchId,
-      rivalry.rivalryWhiteName,
-      rivalry.rivalryBlackName,
-      rivalry.setRivalryLastMoveTs,
-      rivalry.syncWhatsAppHash,
-      clearPremoveState,
-      clock.forSave,
-      detectAndTriggerMotif,
-      finalizeGame,
-      live.gameRef,
-      triggerBotTurn,
-      withBotGrades,
-      keepsOtherSave,
-    ],
-  );
   executePlayerMoveRef.current = executePlayerMove;
   // A fast clock leaves no time for questions, and touch-move means the piece has to move anyway
   safetyOnRef.current =
@@ -1713,162 +808,29 @@ export default function App() {
     onExecuteMove: executePlayerMove,
   });
 
-  /** The first tap picks a piece, the second one moves it. The same for puzzles, endings and lessons. */
-  const tapToMove = useCallback(
-    (sq: Square, play: (from: Square, to: Square) => void, onPick?: () => void) => {
-      const chess = chessRef.current;
-      if (selectedSquare && legalTargetSquares.includes(sq)) {
-        if (isPromotion(chess, selectedSquare, sq)) setPendingPromotion({ from: selectedSquare, to: sq });
-        else play(selectedSquare, sq);
-        return;
-      }
-      if (chess.get(sq)?.color !== chess.turn()) {
-        setSelectedSquare(null);
-        return;
-      }
-      onPick?.();
-      if (selectedSquare === sq) {
-        setSelectedSquare(null);
-      } else {
-        audioEngine.playUiClick();
-        setSelectedSquare(sq);
-      }
-    },
-    [selectedSquare, legalTargetSquares],
-  );
-
-  // Handle square tap/click on either 3D or 2D board
-  const handleSquareClick = useCallback(
-    (sq: Square) => {
-      if (peekedMove) {
-        setPeekPly(null); // back to the game first
-        return;
-      }
-      if (screen === 'puzzle') {
-        if (!puzzle.activePuzzle || puzzle.isPuzzleReplying || puzzle.puzzleFeedback === 'solved') {
-          return;
-        }
-        tapToMove(sq, puzzle.executePuzzleAttempt, () => puzzle.puzzleFeedback === 'wrong' && puzzle.clearWrongPuzzleFeedback());
-        return;
-      }
-
-      if (screen === 'dojo') {
-        if (!dojo.activeDrill || dojo.isDojoThinking || dojo.dojoStatus !== 'playing') {
-          return;
-        }
-        if (chessRef.current.turn() !== dojo.activeDrill.playerColor) return;
-        tapToMove(sq, dojo.executeDojoPlayerMove);
-        return;
-      }
-
-      if (screen === 'grimoire') {
-        if (!grimoire.activeTrap || grimoire.isOpponentMoving || grimoire.status !== 'playing') {
-          return;
-        }
-        if (chessRef.current.turn() !== grimoire.activeTrap.playsAs) return;
-        tapToMove(sq, grimoire.executeGrimoireMove, () => grimoire.lastFeedback === 'wrong' && grimoire.clearWrongFeedback());
-        return;
-      }
-
-      if (screen !== 'playing' || reviewSummary) return;
-      const chess = chessRef.current;
-      if (chess.isGameOver()) return;
-
-      // Instant Premoves: queue or cancel 1 premove while the bot is thinking in Bot Academy & Tower
-      const waitingForBot =
-        isPremoveSupportedMode(mode) && (isBotThinking || chess.turn() !== playerColor);
-      if (waitingForBot) {
-        if (!profile.preferences.instantPremoves) return;
-        if (premove.tap(chess, playerColor, sq)) audioEngine.playUiClick();
-        return;
-      }
-
-      if ((mode === 'whatsapp_rivalry' || mode === 'live') && chess.turn() !== playerColor) {
-        return;
-      }
-
-      // Touch-Move Ironman: touching any movable piece locks it for the turn (no switching pieces)
-      if (profile.preferences.touchMoveIronman) {
-        const tm = resolveTouchMoveTap(chess, touchMoveLockedSquare, sq, true);
-        if (tm.kind === 'lock') {
-          audioEngine.playTouchMoveLock(false);
-          setTouchMoveLockedSquare(tm.lockedSquare);
-          setSelectedSquare(tm.lockedSquare);
-          return;
-        }
-        if (tm.kind === 'move') {
-          if (tm.needsPromotion) {
-            if (profile.preferences.autoQueen) executePlayerMove(tm.from, tm.to, 'q');
-            else setPendingPromotion({ from: tm.from, to: tm.to });
-            return;
-          }
-          executePlayerMove(tm.from, tm.to);
-          return;
-        }
-        if (tm.kind === 'blocked') {
-          audioEngine.playTouchMoveLock(true);
-          setSelectedSquare(tm.lockedSquare);
-          return;
-        }
-        return;
-      }
-
-      // If clicking a legal target for the already-selected piece, make the move
-      if (selectedSquare && legalTargetSquares.includes(sq)) {
-        if (isPromotion(chess, selectedSquare, sq)) {
-          if (profile.preferences.autoQueen) executePlayerMove(selectedSquare, sq, 'q');
-          else setPendingPromotion({ from: selectedSquare, to: sq });
-          return;
-        }
-        executePlayerMove(selectedSquare, sq);
-        return;
-      }
-
-      // Select piece of the side to move
-      const clickedPiece = chess.get(sq);
-      if (clickedPiece && clickedPiece.color === chess.turn()) {
-        if (selectedSquare === sq) {
-          setSelectedSquare(null);
-        } else {
-          audioEngine.playUiClick();
-          setSelectedSquare(sq);
-        }
-      } else {
-        setSelectedSquare(null);
-      }
-    },
-    [
-      screen,
-      puzzle.activePuzzle,
-      puzzle.isPuzzleReplying,
-      puzzle.puzzleFeedback,
-      puzzle.executePuzzleAttempt,
-      puzzle.clearWrongPuzzleFeedback,
-      dojo.activeDrill,
-      dojo.isDojoThinking,
-      dojo.dojoStatus,
-      dojo.executeDojoPlayerMove,
-      grimoire.activeTrap,
-      grimoire.isOpponentMoving,
-      grimoire.status,
-      grimoire.lastFeedback,
-      grimoire.executeGrimoireMove,
-      grimoire.clearWrongFeedback,
-      reviewSummary,
-      isBotThinking,
-      mode,
-      playerColor,
-      profile.preferences.instantPremoves,
-      profile.preferences.touchMoveIronman,
-      profile.preferences.autoQueen,
-      touchMoveLockedSquare,
-      tapToMove,
-      selectedSquare,
-      legalTargetSquares,
-      clearPremoveState,
-      executePlayerMove,
-    ],
-  );
+  const { handleSquareClick } = useSquareTap({
+    chessRef,
+    selectedSquare,
+    legalTargetSquares,
+    setPendingPromotion,
+    setSelectedSquare,
+    peekedMove,
+    setPeekPly,
+    screen,
+    puzzle,
+    dojo,
+    grimoire,
+    reviewSummary,
+    mode,
+    isBotThinking,
+    playerColor,
+    profile,
+    premove,
+    touchMoveLockedSquare,
+    setTouchMoveLockedSquare,
+    executePlayerMove,
+    clearPremoveState,
+  });
 
   // Unified Mode Launchers, Resume, Undo & Wizard's DNA Target Jump hook
   const launchers = useModeLaunchers({
@@ -1940,100 +902,39 @@ export default function App() {
     keepsOtherSave,
   });
 
-  // Puts a live game on the board, either fresh or as it stood before the app was closed
-  const liveBoardKeyRef = useRef('');
-  useEffect(() => {
-    if (!liveSnapshot) {
-      liveBoardKeyRef.current = '';
-      return;
-    }
-    const key = `${live.secret}:${liveSnapshot.gameNumber}`;
-    const played = chessRef.current.history({ verbose: true }).map((m) => m.lan);
-    const isNewGame = liveBoardKeyRef.current !== key;
-    const missing = liveSnapshot.moves.length - played.length;
-    const continues = played.every((uci, i) => liveSnapshot.moves[i] === uci);
-    const { myColor } = liveSnapshot;
-
-    if (isNewGame || !continues || missing > 1) {
-      liveBoardKeyRef.current = key;
-      const { chess, moves: rebuilt } = rebuildLiveBoard(liveSnapshot.moves);
-      const sessionId = ++gameSessionIdRef.current;
-      chessRef.current = chess;
-      const names = [liveSnapshot.myName, liveSnapshot.friendName];
-      rivalry.setRivalryWhiteName(names[myColor === 'w' ? 0 : 1]);
-      rivalry.setRivalryBlackName(names[myColor === 'b' ? 0 : 1]);
-      setMode('live');
-      setPlayerColor(myColor);
-      setOrientation(myColor);
-      tower.setTowerClockMs(null);
-      clock.reset('none');
-      setFen(chess.fen());
-      setMoves(rebuilt);
-      setOpeningName('');
-      setEvalCp(15);
-      setMateIn(null);
-      setSelectedSquare(null);
-      clearCompetitiveTurnState();
-      setLastMoveVisual(null);
-      setPendingPromotion(null);
-      setIsBotThinking(false);
-      setIsEvaluating(false);
-      setCoachExpanded(false);
-      setShowBestMoveArrow(false);
-      setReviewSummary(null);
-      setMenuOpen(false);
-      setScreen('playing');
-      if (chess.isGameOver()) {
-        window.setTimeout(() => {
-          if (gameSessionIdRef.current === sessionId) finalizeGameRef.current(rebuilt);
-        }, 600);
-      }
-    } else if (missing === 1) {
-      const uci = liveSnapshot.moves[liveSnapshot.moves.length - 1];
-      void executePlayerMoveRef.current(
-        uci.slice(0, 2) as Square,
-        uci.slice(2, 4) as Square,
-        uci[4] as PieceSymbol | undefined,
-        { isRemote: true, modeOverride: 'live', playerColorOverride: myColor },
-      );
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [liveSnapshot, live.secret]);
-
-  // Endings that do not show on the board: time, resignation, an agreed draw, a friend who left
-  const liveEnd = liveSnapshot?.end ?? null;
-  useEffect(() => {
-    if (!liveEnd || !liveSnapshot || mode !== 'live' || screen !== 'playing') return;
-    if (chessRef.current.isGameOver()) return;
-    const { myColor, myName, friendName } = liveSnapshot;
-    const reason = describeLiveEnd(liveEnd, myColor, myName, friendName);
-    setPendingPromotion(null);
-    finalizeGameRef.current(
-      movesRef.current,
-      reason,
-      liveEnd.winner === null ? 'draw' : liveEnd.winner === myColor ? 'win' : 'loss',
-    );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [liveEnd, mode, screen]);
-
-  // The friend's name can arrive or change after the game has begun
-  useEffect(() => {
-    if (!liveSnapshot) return;
-    if (liveSnapshot.myColor === 'w') rivalry.setRivalryBlackName(liveSnapshot.friendName);
-    else rivalry.setRivalryWhiteName(liveSnapshot.friendName);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [liveSnapshot?.friendName, liveSnapshot?.myColor]);
-
-  // Going anywhere else in the app disconnects the live game; an unfinished one can be rejoined
-  const liveOnScreen = mode === 'live' && (screen === 'playing' || screen === 'gameover');
-  const liveWasOnScreenRef = useRef(false);
-  useEffect(() => {
-    if (liveWasOnScreenRef.current && !liveOnScreen) {
-      live.leave();
-      if (mode === 'live') setMode('whatsapp_rivalry');
-    }
-    liveWasOnScreenRef.current = liveOnScreen;
-  }, [liveOnScreen, live.leave, mode]);
+  useLiveBoard({
+    liveSnapshot,
+    live,
+    chessRef,
+    gameSessionIdRef,
+    rivalry,
+    setMode,
+    setPlayerColor,
+    setOrientation,
+    tower,
+    clock,
+    setFen,
+    setMoves,
+    setOpeningName,
+    setEvalCp,
+    setMateIn,
+    setSelectedSquare,
+    clearCompetitiveTurnState,
+    setLastMoveVisual,
+    setPendingPromotion,
+    setIsBotThinking,
+    setIsEvaluating,
+    setCoachExpanded,
+    setShowBestMoveArrow,
+    setReviewSummary,
+    setMenuOpen,
+    setScreen,
+    finalizeGameRef,
+    executePlayerMoveRef,
+    mode,
+    screen,
+    movesRef,
+  });
 
   const reviewMistakes = useMemo(
     () =>
@@ -2106,152 +1007,38 @@ export default function App() {
     [clearCompetitiveTurnState, puzzle.endRush, skipGameEnd],
   );
 
-  /** The bot looks at the position before it answers, and is not asked again for ten moves. */
-  const drawAskedAtRef = useRef<{ session: number; ply: number } | null>(null);
-  const handleOfferDraw = () => {
-    const ply = movesRef.current.length;
-    const last = drawAskedAtRef.current;
-    const isTooSoon = last?.session === gameSessionIdRef.current && ply - last.ply < 20;
-    const cp = latestMove?.evalAfterCp ?? evalCp;
-    const mate = latestMove ? latestMove.mateIn : mateIn;
-    const forWhite = mate ? Math.sign(mate) * 9999 : cp;
-    if (!isTooSoon && botAcceptsDraw(playerColor === 'w' ? -forWhite : forWhite, ply)) {
-      void finalizeGameRef.current(movesRef.current, 'Draw agreed', 'draw');
-      return;
-    }
-    if (!isTooSoon) drawAskedAtRef.current = { session: gameSessionIdRef.current, ply };
-    setHelpNote(`${activeBot.name} wants to play on`);
-  };
+  const { handleResignAndReview, handleOfferDraw } = useEndGameActions({
+    movesRef,
+    gameSessionIdRef,
+    latestMove,
+    evalCp,
+    mateIn,
+    playerColor,
+    finalizeGameRef,
+    setHelpNote,
+    activeBot,
+    mode,
+    live,
+    setConfirmRequest,
+    rewindUsedRef,
+    tower,
+  });
 
-  const handleResignAndReview = useCallback(() => {
-    if (mode === 'live') {
-      live.gameRef.current?.resign();
-      return;
-    }
-    if (mode === 'analysis') {
-      void finalizeGameRef.current(movesRef.current, 'Match Ended for Review', 'draw');
-      return;
-    }
-    const isVsBot = mode === 'bot' || mode === 'tower';
-    setConfirmRequest({
-      title: isVsBot ? 'Resign this game?' : 'End this game now?',
-      body: !isVsBot
-        ? 'It counts as a draw on your scoreboard, and you can review the moves.'
-        : rewindUsedRef.current
-          ? 'It counts as a loss, but your rating stays the same because you used Rewind or suggestions.'
-          : 'It counts as a loss and lowers your rating. You can then review the moves.',
-      confirmLabel: isVsBot ? 'Resign' : 'End game',
-      cancelLabel: 'Keep playing',
-      onConfirm: () => {
-        const reason =
-          isVsBot ? 'You resigned' : 'Ended early';
-        void finalizeGameRef.current(movesRef.current, reason, isVsBot ? 'loss' : 'draw');
-      },
-    });
-  }, [live.gameRef, mode, tower.towerFloor]);
-
-  /** Counts an abandoned game against a bot as the loss that resigning it would have been. */
-  const recordForfeit = async (game: SavedGameState) => {
-    const profile = profileRef.current;
-    const bot = getBotById(game.botId);
-    const round = game.grandPrixRound ?? null;
-    const isOpenRound =
-      round !== null &&
-      Boolean(
-        profile.grandPrix?.pairings.some(
-          (p) => p.round === round && p.result === null && (p.whiteId === 'player' || p.blackId === 'player'),
-        ),
-      );
-    const analytics = computeReviewAnalytics(game.moves);
-    const now = new Date().toISOString();
-    const { profile: updated, gains } = settleBotGame(profile, {
-      mode: game.mode === 'tower' ? 'tower' : 'bot',
-      bot,
-      result: 'loss',
-      isRated: !game.rewindUsed,
-      towerFloor: game.towerFloor ?? 1,
-      towerTrial: Boolean(game.towerTrialEnabled),
-      round: isOpenRound ? round : null,
-      isAbandoned: true,
-    });
-    profileRef.current = updated;
-    setProfile(updated);
-    await saveProfile(updated);
-    setMatchHistory(
-      await saveMatchSummary({
-        id: `match_${Date.now()}`,
-        dateIso: now,
-        mode: game.mode,
-        botId: bot.id,
-        botName: game.mode === 'tower' ? `Floor ${game.towerFloor ?? 1}: ${bot.name}` : bot.name,
-        botElo: bot.elo,
-        playerColor: game.playerColor,
-        result: 'loss',
-        resultReason: 'Left unfinished',
-        pgn: game.pgn,
-        whiteAccuracy: analytics.whiteAccuracy,
-        blackAccuracy: analytics.blackAccuracy,
-        ...gains,
-        unrated: Boolean(game.rewindUsed),
-        totalPlies: game.moves.length,
-        openingName: game.openingName,
-        moves: game.moves,
-        towerFloor: game.mode === 'tower' ? game.towerFloor : undefined,
-      }),
-    );
-  };
-
-  /** Starting a game replaces the unfinished one, so ask first when there is something to lose. */
-  const startOverSaved = (start: () => void) => {
-    const played = savedGame?.moves.length ?? 0;
-    if (played < 2) {
-      start();
-      return;
-    }
-    const unfinished = savedGame as SavedGameState;
-    const isVsBot = unfinished.mode === 'bot' || unfinished.mode === 'tower';
-    const length = `${Math.ceil(played / 2)} ${played > 2 ? 'moves' : 'move'}`;
-    setConfirmRequest({
-      title: 'Start a new game?',
-      body: !isVsBot
-        ? `Your unfinished game (${length}) will be deleted.`
-        : unfinished.rewindUsed
-          ? `Your unfinished game (${length}) will count as a loss. Your rating stays the same because you used Rewind or suggestions.`
-          : `Your unfinished game (${length}) will count as a loss and lower your rating.`,
-      confirmLabel: 'Start new',
-      cancelLabel: 'Keep it',
-      onConfirm: () => {
-        if (isVsBot) void recordForfeit(unfinished).catch(() => {});
-        start();
-      },
-    });
-  };
-  const startOverSavedRef = useRef(startOverSaved);
-  startOverSavedRef.current = startOverSaved;
-
-  const startTower = (floor: number, trial: boolean) =>
-    startOverSaved(() => {
-      activeGrandPrixRoundRef.current = null;
-      rewindUsedRef.current = false;
-      clearCompetitiveTurnState();
-      tower.handleStartTowerFloor(floor, trial);
-    });
-
-  /** Plays the opponent of a finished game again, from where that game started. */
-  const playAgain = (summary: MatchSummary) => {
-    const start = getCustomStart(summary.moves);
-    if (summary.mode === 'tower') {
-      rewindUsedRef.current = false;
-      clearCompetitiveTurnState();
-      tower.handleStartTowerFloor(summary.towerFloor ?? undefined, Boolean(summary.towerTrialId));
-    } else if (summary.mode === 'whatsapp_rivalry') {
-      rivalry.handleStartWhatsAppRivalry(summary.playerColor, summary.rivalName);
-    } else if (summary.mode === 'analysis' && importedGame) {
-      launchers.handleSwitchGameMode('bot', botId, summary.playerColor);
-    } else {
-      launchers.handleSwitchGameMode(summary.mode, summary.botId ?? botId, summary.playerColor, start);
-    }
-  };
+  const { startOverSavedRef, startOverSaved, startTower, playAgain } = useStartOver({
+    profileRef,
+    setProfile,
+    setMatchHistory,
+    savedGame,
+    setConfirmRequest,
+    activeGrandPrixRoundRef,
+    rewindUsedRef,
+    clearCompetitiveTurnState,
+    tower,
+    rivalry,
+    importedGame,
+    launchers,
+    botId,
+  });
 
   /** Leaves whatever is open for one section of the home screen. */
   const openHome = (tab: HomeTab, segment?: HomeSegment) => {
@@ -2290,66 +1077,27 @@ export default function App() {
     });
   };
 
-  // The phone's Back button closes what is on top, then leaves the game, and only then the app
-  useBackLayer(screen !== 'title', () => {
-    if (screen === 'playing' && mode === 'live' && liveSnapshot?.phase === 'playing') {
-      setConfirmRequest({
-        title: 'Leave this live game?',
-        body: liveSnapshot.stranger
-          ? 'Your opponent can claim the win if you stay away.'
-          : liveSnapshot.timeControl === 'none'
-            ? 'The game is kept. You can both come back to it from the title screen, even days later.'
-            : `${liveSnapshot.friendName} will be left waiting. You can come back from the title screen.`,
-        confirmLabel: 'Leave',
-        cancelLabel: 'Keep playing',
-        onConfirm: () => handleReturnToTitle(),
-      });
-      return;
-    }
-    handleReturnToTitle();
-  });
-  useBackLayer(Boolean(pendingPromotion), () => setPendingPromotion(null));
-  useBackLayer(highlightReel.isPlaying, () => highlightReel.stopReel(true));
-  useBackLayer(Boolean(live.search), live.stopSearch);
-  // A link from the player's other phone opens the sync settings
-  useEffect(() => {
-    if (sync.incoming && profileLoaded) setHomePlace((prev) => goTo(prev, 'you', 'settings'));
-  }, [sync.incoming, profileLoaded]);
-  useBackLayer(Boolean(live.invite) && live.invite !== live.secret && profileLoaded, live.dismissInvite);
-  useScreenAwake(
-    screen === 'playing' && !reviewSummary && (mode === 'live' || isClockInPlay || tower.towerClockMs !== null),
-  );
-
-  // Keyboard shortcuts: Escape exits Highlight Reel or toggles Menu / Library
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (highlightReel.isPlaying && e.key === 'Escape') {
-        e.preventDefault();
-        highlightReel.stopReel(true);
-        return;
-      }
-      if (screen === 'playing' && e.key === 'Escape') {
-        if (queuedPremoveRef.current || premove.originRef.current) {
-          clearPremoveState();
-        } else {
-          setMenuOpen((prev) => !prev);
-        }
-      } else if (
-        (screen === 'puzzle' || screen === 'dojo' || screen === 'grimoire') &&
-        e.key === 'Escape'
-      ) {
-        handleReturnToTitle();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [
-    highlightReel.isPlaying,
-    highlightReel.stopReel,
+  useBackAndKeys({
     screen,
+    mode,
+    liveSnapshot,
+    setConfirmRequest,
     handleReturnToTitle,
+    pendingPromotion,
+    setPendingPromotion,
+    highlightReel,
+    live,
+    sync,
+    profileLoaded,
+    setHomePlace,
+    reviewSummary,
+    isClockInPlay,
+    tower,
+    queuedPremoveRef,
+    premove,
     clearPremoveState,
-  ]);
+    setMenuOpen,
+  });
 
   // Build paired move rows for desktop Move Sheet
   const moveRows = useMemo(() => {
@@ -2391,98 +1139,31 @@ export default function App() {
     audioEngine.playUiClick();
     updatePrefs({ viewMode: next });
   };
-  const tablePlayer = (color: Color) => (
-    <TablePlayer
-      color={color}
-      name={color === 'w' ? rivalry.rivalryWhiteName : rivalry.rivalryBlackName}
-      isAcross={color !== orientation}
-      isTurn={currentTurn === color}
-      material={material}
-      clock={clock.hasClock ? clock : null}
-    />
-  );
+  const { tablePlayer, playerPlate } = gamePlates({
+    rivalry,
+    orientation,
+    currentTurn,
+    material,
+    clock,
+    importedGame,
+    shownMode,
+    reviewSummary,
+    playerColor,
+    mode,
+    liveSnapshot,
+    moves,
+    live,
+    displayedLastMove,
+    shownBot,
+    isBotThinking,
+    handleResignAndReview,
+    voiceCommand,
+  });
 
-  // The two players, one above the board and one below
-  const isSolo = !importedGame && (shownMode === 'bot' || shownMode === 'tower');
-  const ownColor = reviewSummary?.playerColor ?? playerColor;
-  const plateClock: PlateClock | null = reviewSummary
-    ? null
-    : mode === 'live' && liveSnapshot && liveSnapshot.timeControl !== 'none'
-      ? {
-          running: liveSnapshot.phase === 'playing' && liveSnapshot.moves.length >= 2 ? currentTurn : null,
-          version: moves.length + liveSnapshot.gameNumber,
-          getMs: live.timeLeft,
-        }
-      : clock.hasClock && (mode === 'bot' || mode === 'pass_and_play')
-        ? clock
-        : null;
-  const canEnd = !reviewSummary && moves.length > 0 && mode !== 'live';
-  const playerPlate = (color: Color) => {
-    const own = isSolo && color === ownColor;
-    const isBot = isSolo && !own;
-    const isTurn = !reviewSummary && currentTurn === color;
-    const typedName = reviewSummary
-      ? color === 'w'
-        ? reviewSummary.whiteName
-        : reviewSummary.blackName
-      : isFriendMode(mode)
-        ? color === 'w'
-          ? rivalry.rivalryWhiteName
-          : rivalry.rivalryBlackName
-        : undefined;
-    const sideName = color === 'w' ? 'White' : 'Black';
-    const winner = reviewSummary ? getWinner(reviewSummary) : displayedLastMove?.isCheckmate ? displayedLastMove.color : undefined;
-    const outcome = winner === undefined ? null : winner === null ? 'Draw' : winner === color ? 'Won' : 'Lost';
-    return (
-      <PlayerPlate
-        testId={color === orientation ? 'player-plate' : 'opponent-strip'}
-        color={color}
-        own={own}
-        name={isBot ? shownBot.name : typedName || sideName}
-        botId={isBot ? shownBot.id : undefined}
-        rating={isBot ? shownBot.elo : undefined}
-        status={isBot && isBotThinking ? 'Thinking…' : outcome ?? (isTurn ? (own ? 'Your move' : `${sideName} to move`) : 'Waiting')}
-        isTurn={isTurn && !outcome}
-        material={material}
-        clock={plateClock}
-        ticks={mode === 'pass_and_play' || color === playerColor}
-      >
-        {color === orientation && !reviewSummary && (
-          <GameActions
-            endLabel={!canEnd ? null : isSolo ? 'Resign' : mode === 'analysis' ? 'Review' : 'End'}
-            onEnd={handleResignAndReview}
-            compact={Boolean(plateClock)}
-            voiceSupported={voiceCommand.isSupported}
-            voiceListening={voiceCommand.isListening}
-            onToggleVoice={voiceCommand.toggleListening}
-          />
-        )}
-      </PlayerPlate>
-    );
-  };
   const topColor: Color = orientation === 'w' ? 'b' : 'w';
   const isFlat = viewMode !== '3d' && !highlightReel.isPlaying;
   const hasCoach = screen !== 'playing' || !friendSealed;
 
-  const mateWinner = displayedLastMove?.color ?? 'w';
-  const hasOwnSide = screen !== 'playing' || (mode !== 'pass_and_play' && mode !== 'analysis');
-  const mateTone = hasOwnSide && screen === 'playing' && mateWinner !== playerColor ? 'loss' : 'win';
-  const mateHeadline =
-    screen === 'playing' && hasOwnSide
-      ? mateWinner === playerColor
-        ? `You win in ${Math.ceil(moves.length / 2)} moves`
-        : winsText(
-            mode === 'bot' || mode === 'tower'
-              ? activeBot.name
-              : mateWinner === 'w'
-                ? rivalry.rivalryWhiteName
-                : rivalry.rivalryBlackName,
-          )
-      : screen === 'playing' && mode === 'pass_and_play'
-        ? winsText(mateWinner === 'w' ? rivalry.rivalryWhiteName : rivalry.rivalryBlackName)
-        : screen === 'playing'
-          ? `${mateWinner === 'w' ? 'White' : 'Black'} wins`
-          : 'Well done';
   // The result of a puzzle or lesson waits for the last move, and closes to leave the board in view
   const hasResult =
     (screen === 'puzzle' && !puzzle.rush && puzzle.puzzleFeedback === 'solved') ||
@@ -2499,46 +1180,29 @@ export default function App() {
   };
 
   const showsReview = Boolean(reviewSummary) && endView !== 'card';
-  const isLive = screen === 'playing' && !reviewSummary && !highlightReel.isPlaying;
-  const mateKey =
-    screen !== 'title' && !reviewSummary && !highlightReel.isPlaying && displayedLastMove?.isCheckmate ? displayedFen : null;
-  /** One piece of news at a time, the most pressing first. It stands in the strip above the board. */
-  const notice = mateKey ? (
-    <CheckmateNotice key={mateKey} tone={mateTone} move={latestMove?.isCheckmate ? latestMove.san : ''} headline={mateHeadline} />
-  ) : isLive && (voiceCommand.isListening || voiceCommand.feedbackMessage) ? (
-    <VoiceCommandHud
-      isListening={voiceCommand.isListening}
-      liveTranscript={voiceCommand.liveTranscript}
-      feedbackTone={voiceCommand.feedbackTone}
-      feedbackMessage={voiceCommand.feedbackMessage}
-      onStopListening={() => voiceCommand.stopListening(false)}
-    />
-  ) : helpNote && screen === 'playing' ? (
-    <Notice icon={Lightbulb}>{helpNote}</Notice>
-  ) : isLive && queuedPremove ? (
-    <Notice icon={Timer} tint="#FDA4AF" testId="premove-queued-pill">
-      Next: {queuedPremove.from} to {queuedPremove.to}. Tap to cancel
-    </Notice>
-  ) : isLive && touchMoveLockedSquare ? (
-    <Notice icon={Lock} testId="touch-move-lock-pill">
-      You must move the piece on {touchMoveLockedSquare}
-    </Notice>
-  ) : !reviewSummary && !highlightReel.isPlaying && enPassantBannerVisible && screen !== 'title' ? (
-    <Notice icon={Swords} testId="en-passant-banner">
-      En passant
-    </Notice>
-  ) : !reviewSummary && shownMotif && motifBannerVisible && screen !== 'title' ? (
-    <Notice
-      icon={shownMotif.type === 'absolute_pin' || shownMotif.type === 'skewer' ? Crosshair : Swords}
-      testId="tactical-motif-banner"
-    >
-      {shownMotif.label}
-    </Notice>
-  ) : isLive && criticalHint?.isCritical && profile.preferences.guidedPlayMode !== 'off' ? (
-    <Notice icon={AlertTriangle} testId="critical-position-pill">
-      Important moment. Take your time
-    </Notice>
-  ) : null;
+  const { notice, mateKey, mateTone } = gameNotice({
+    displayedLastMove,
+    screen,
+    mode,
+    playerColor,
+    moves,
+    activeBot,
+    rivalry,
+    reviewSummary,
+    highlightReel,
+    displayedFen,
+    latestMove,
+    voiceCommand,
+    helpNote,
+    queuedPremove,
+    touchMoveLockedSquare,
+    enPassantBannerVisible,
+    shownMotif,
+    motifBannerVisible,
+    criticalHint,
+    profile,
+  });
+
   const hasStrip = screen !== 'playing' ? !showsReview : !faceToFace && !friendSealed;
 
   // Whose pieces can be picked up by dragging
@@ -2568,137 +1232,50 @@ export default function App() {
           }`}
         >
           {notice && !hasStrip && <div className="notice-shelf slab game-row">{notice}</div>}
-          {/* Top Compact HUD Bar: Match Coach vs Puzzle Banner vs Endgame Dojo Banner */}
-          {screen === 'puzzle' && puzzle.rush ? (
-            <RushHud run={puzzle.rush} playerColor={puzzle.puzzlePlayerColor} onQuit={() => puzzle.stopRush() || handleReturnToTitle(true)} />
-          ) : screen === 'puzzle' && puzzle.activePuzzle ? (
-            <PuzzleBanner
-              puzzle={puzzle.activePuzzle}
-              isDaily={puzzle.isDailySession}
-              playerColor={puzzle.puzzlePlayerColor}
-              currentTurn={currentTurn}
-              stepIndex={puzzle.puzzleStepIndex}
-              feedbackStatus={puzzle.puzzleFeedback}
-              feedbackNote={puzzle.puzzleFeedbackNote}
-              hintLevel={puzzle.puzzleHintLevel}
-              wrongCount={puzzle.puzzleWrongCount}
-              activeStreak={puzzle.activeStreak}
-              isReplying={puzzle.isPuzzleReplying}
-              muted={profile.preferences.muted}
-              threatRadar={profile.preferences.threatRadar}
-              onToggleMute={() => updatePrefs({ muted: !profile.preferences.muted })}
-              onToggleRadar={() => {
-                audioEngine.playUiClick();
-                updatePrefs({ threatRadar: !profile.preferences.threatRadar, threatsChosen: true });
-              }}
-              onRevealStep={puzzle.handlePuzzleRevealStep}
-              onNext={closedResult ? nextPuzzle : null}
-              onBackToTitle={() => handleReturnToTitle(true)}
-            />
-          ) : screen === 'dojo' && dojo.activeDrill ? (
-            <DojoBanner
-              drill={dojo.activeDrill}
-              playerMoves={dojo.dojoPlayerMoves}
-              status={dojo.dojoStatus}
-              isThinking={dojo.isDojoThinking}
-              coachOverlayEnabled={dojo.coachOverlayEnabled}
-              guide={dojo.dojoGuide}
-              slip={dojo.dojoSlip}
-              muted={profile.preferences.muted}
-              onToggleMute={() => updatePrefs({ muted: !profile.preferences.muted })}
-              onResult={closedResult ? () => setResultClosed(false) : null}
-              onBackToTitle={() => handleReturnToTitle(true)}
-            />
-          ) : screen === 'grimoire' && grimoire.activeTrap ? (
-            <GrimoireBanner
-              trap={grimoire.activeTrap}
-              stage={grimoire.stage}
-              status={grimoire.status}
-              completedMoves={grimoire.playerProgress.completedPlayerMoves}
-              totalMoves={grimoire.playerProgress.totalPlayerMoves}
-              isOpponentMoving={grimoire.isOpponentMoving}
-              lastFeedback={grimoire.lastFeedback}
-              isMoveShown={grimoire.isMoveShown}
-              currentStep={grimoire.currentStep}
-              lastOpponentNote={grimoire.lastOpponentNote}
-              muted={profile.preferences.muted}
-              onToggleMute={() => updatePrefs({ muted: !profile.preferences.muted })}
-              onResult={closedResult ? () => setResultClosed(false) : null}
-              onBackToTitle={() => handleReturnToTitle(true)}
-            />
-          ) : faceToFace ? (
-            <header className="relative z-20 pt-[env(safe-area-inset-top)] flex flex-col short:justify-between">
-              {tablePlayer(topColor)}
-              {isShort && tablePlayer(orientation)}
-            </header>
-          ) : (
-            screen !== 'title' &&
-            !highlightReel.isPlaying && (
-              <header className="relative z-20 pt-[env(safe-area-inset-top)] flex flex-col">
-                {/* Slim Wizard's Tower Campaign Floor & Trial Timer Strip */}
-                {mode === 'tower' && !reviewSummary && (
-                  <TowerHudBanner
-                    floorSpec={tower.activeTowerSpec}
-                    trialEnabled={tower.towerTrialEnabled}
-                    clockMs={tower.towerClockMs}
-                    isPlayerTurn={currentTurn === playerColor && !isBotThinking}
-                  />
-                )}
-
-                {/* Serverless WhatsApp Rivalry Turn Banner (Move 1 Prompt, Incoming Replay, Gold Share CTA) */}
-                {mode === 'whatsapp_rivalry' && !reviewSummary && (
-                  <WhatsAppTurnBanner
-                    whiteName={rivalry.rivalryWhiteName}
-                    blackName={rivalry.rivalryBlackName}
-                    playerColor={playerColor}
-                    currentTurn={currentTurn}
-                    latestMove={latestMove}
-                    totalPlies={moves.length}
-                    lastMoveTimestamp={rivalry.rivalryLastMoveTs}
-                    shareUrl={rivalry.whatsAppShareUrl}
-                    isGameOver={chessRef.current.isGameOver()}
-                    canUndoBeforeSend={moves.length > rivalry.rivalryMinPlyForUndo}
-                    onUndoBeforeSend={launchers.handleUndo}
-                  />
-                )}
-
-                {liveSealed && liveSnapshot && (
-                  <LiveGameBar
-                    snapshot={liveSnapshot}
-                    isMyTurn={currentTurn === playerColor}
-                    game={live.gameRef.current}
-                    onEnableAlerts={live.enableAlerts}
-                  />
-                )}
-
-                {isShort && playerPlate(topColor)}
-
-                {!friendSealed && (
-                  <CoachPill
-                    latestMove={coachMove}
-                    evalSealed={tower.trialSealsRadarAndEval && !reviewSummary}
-                    score={
-                      effectiveShowEvalBar && isNarrow && latestMove && !latestMove.isCheckmate
-                        ? formatEvalLabel(latestMove.evalAfterCp, latestMove.mateIn ?? null)
-                        : null
-                    }
-                    openingName={shownOpeningName}
-                    isEvaluating={isEvaluating}
-                    expanded={coachExpanded}
-                    onToggleExpand={() => setCoachExpanded((p) => !p)}
-                    onCloseExpand={() => setCoachExpanded(false)}
-                    showBestMoveArrow={showBestMoveArrow}
-                    onToggleBestMoveArrow={() => setShowBestMoveArrow((p) => !p)}
-                    canRewindBlunder={canUndo}
-                    onRewindBlunder={launchers.handleUndo}
-                  />
-                )}
-                {!isShort && playerPlate(topColor)}
-                {isShort && <div className="mt-auto">{playerPlate(orientation)}</div>}
-              </header>
-            )
-          )}
-
+          <GameHeader
+            screen={screen}
+            puzzle={puzzle}
+            handleReturnToTitle={handleReturnToTitle}
+            currentTurn={currentTurn}
+            profile={profile}
+            updatePrefs={updatePrefs}
+            closedResult={closedResult}
+            nextPuzzle={nextPuzzle}
+            dojo={dojo}
+            setResultClosed={setResultClosed}
+            grimoire={grimoire}
+            faceToFace={faceToFace}
+            tablePlayer={tablePlayer}
+            topColor={topColor}
+            isShort={isShort}
+            orientation={orientation}
+            highlightReel={highlightReel}
+            mode={mode}
+            reviewSummary={reviewSummary}
+            tower={tower}
+            playerColor={playerColor}
+            isBotThinking={isBotThinking}
+            rivalry={rivalry}
+            latestMove={latestMove}
+            moves={moves}
+            chessRef={chessRef}
+            launchers={launchers}
+            liveSealed={liveSealed}
+            liveSnapshot={liveSnapshot}
+            live={live}
+            playerPlate={playerPlate}
+            friendSealed={friendSealed}
+            coachMove={coachMove}
+            effectiveShowEvalBar={effectiveShowEvalBar}
+            isNarrow={isNarrow}
+            shownOpeningName={shownOpeningName}
+            isEvaluating={isEvaluating}
+            coachExpanded={coachExpanded}
+            setCoachExpanded={setCoachExpanded}
+            showBestMoveArrow={showBestMoveArrow}
+            setShowBestMoveArrow={setShowBestMoveArrow}
+            canUndo={canUndo}
+          />
           <div
             data-board-stage
             className={`relative min-h-0 flex items-stretch justify-center ${isNarrow ? 'flex-col' : ''}`}
@@ -2715,144 +1292,42 @@ export default function App() {
             )}
 
             <div data-board className="relative flex-1 min-w-0 min-h-0 overflow-hidden">
-              {!profileLoaded || screen === 'title' ? null : viewMode === '3d' || highlightReel.isPlaying ? (
-                <Suspense
-                  fallback={
-                    <div className="absolute inset-0 grid place-items-center text-[15px] text-mute">Setting up the board…</div>
-                  }
-                >
-                  <ChessScene3D
-                    isTitleMode={false}
-                    fen={displayedFen}
-                    orientation={orientation}
-                    themeId={profile.preferences.theme}
-                    boardColor={profile.preferences.boardColor}
-                    pieceFinish={profile.preferences.pieceFinish}
-                    fogOfWarEnabled={Boolean(fogState)}
-                    fogViewerColor={playerColor}
-                    visibleSquares={fogState?.visibleSquares ?? null}
-                    selectedSquare={highlightReel.isPlaying ? null : selectedSquare}
-                    legalTargetSquares={highlightReel.isPlaying ? [] : legalTargetSquares}
-                    captureTargetSquares={highlightReel.isPlaying ? [] : captureTargetSquares}
-                    lastMove={displayedLastMove}
-                    threatRadarEnabled={
-                      screen === 'grimoire' || highlightReel.isPlaying ? false : effectiveThreatRadar
-                    }
-                    threats={threats}
-                    bestMoveArrow={bestMoveArrow}
-                    premoveOrigin={screen === 'playing' && !reviewSummary ? premoveOrigin : null}
-                    queuedPremove={screen === 'playing' && !reviewSummary ? queuedPremove : null}
-                    touchMoveLockedSquare={
-                      screen === 'playing' && !reviewSummary ? touchMoveLockedSquare : null
-                    }
-                    dojoGuide={
-                      screen === 'grimoire'
-                        ? grimoire.grimoireGuide
-                        : screen === 'dojo' && dojo.coachOverlayEnabled
-                          ? dojo.dojoGuide
-                          : null
-                    }
-                    tacticalMotif={
-                      highlightReel.isPlaying
-                        ? highlightReel.activeMotif
-                        : !reviewSummary
-                          ? shownMotif
-                          : null
-                    }
-                    highlightFocus={highlightReel.isPlaying ? highlightReel.highlightFocus : null}
-                    voiceAmbiguousSquares={
-                      screen === 'playing' && !reviewSummary && !highlightReel.isPlaying
-                        ? voiceCommand.ambiguousSquares
-                        : []
-                    }
-                    voiceConfirmSquare={
-                      screen === 'playing' && !reviewSummary && !highlightReel.isPlaying
-                        ? voiceCommand.confirmFlash
-                        : null
-                    }
-                    guidedAuraSquare={
-                      screen === 'playing' &&
-                      !reviewSummary &&
-                      !highlightReel.isPlaying &&
-                      profile.preferences.guidedPlayMode === 'aura' &&
-                      criticalHint?.isCritical
-                        ? criticalHint.keyPieceSquare
-                        : null
-                    }
-                    resetCameraNonce={resetCameraNonce}
-                    onSquareClick={handleSquareClick}
-                  />
-                </Suspense>
-              ) : (
-                <ChessBoard2D
-                  fen={displayedFen}
-                  orientation={orientation}
-                  facePlayers={faceToFace}
-                  themeId={profile.preferences.theme}
-                  boardColor={profile.preferences.boardColor}
-                  still={showsReview || closedResult}
-                  dealt={screen === 'playing' && moves.length === 0 && !rewindUsedRef.current}
-                  dragColor={dragColor}
-                  fogOfWarEnabled={Boolean(fogState)}
-                  fogViewerColor={playerColor}
-                  visibleSquares={fogState?.visibleSquares ?? null}
-                  selectedSquare={selectedSquare}
-                  legalTargetSquares={legalTargetSquares}
-                  captureTargetSquares={captureTargetSquares}
-                  lastMove={displayedLastMove}
-                  threatRadarEnabled={screen === 'grimoire' ? false : effectiveThreatRadar}
-                  threats={threats}
-                  bestMoveArrow={bestMoveArrow}
-                  premoveOrigin={screen === 'playing' && !reviewSummary ? premoveOrigin : null}
-                  queuedPremove={screen === 'playing' && !reviewSummary ? queuedPremove : null}
-                  touchMoveLockedSquare={
-                    screen === 'playing' && !reviewSummary ? touchMoveLockedSquare : null
-                  }
-                  dojoGuide={
-                    screen === 'grimoire'
-                      ? grimoire.grimoireGuide
-                      : screen === 'dojo' && dojo.coachOverlayEnabled
-                        ? dojo.dojoGuide
-                        : null
-                  }
-                  tacticalMotif={!reviewSummary ? shownMotif : null}
-                  voiceAmbiguousSquares={
-                    screen === 'playing' && !reviewSummary ? voiceCommand.ambiguousSquares : []
-                  }
-                  voiceConfirmSquare={
-                    screen === 'playing' && !reviewSummary ? voiceCommand.confirmFlash : null
-                  }
-                  guidedAuraSquare={
-                    screen === 'playing' &&
-                    !reviewSummary &&
-                    !highlightReel.isPlaying &&
-                    profile.preferences.guidedPlayMode === 'aura' &&
-                    criticalHint?.isCritical
-                      ? criticalHint.keyPieceSquare
-                      : null
-                  }
-                  onSquareClick={handleSquareClick}
-                />
-              )}
-
-              {profileLoaded && screen !== 'title' && viewMode === '3d' && !highlightReel.isPlaying && (
-                <BoardKeyboard
-                  fen={displayedFen}
-                  orientation={orientation}
-                  selectedSquare={selectedSquare}
-                  legalTargetSquares={legalTargetSquares}
-                  visibleSquares={fogState?.visibleSquares ?? null}
-                  onSquareClick={handleSquareClick}
-                />
-              )}
-              <p className="sr-only" aria-live="polite" data-testid="move-announcer">
-                {screen === 'playing' && latestMove
-                  ? fogState && latestMove.color !== playerColor && !fogState.visibleSquares.has(latestMove.to)
-                    ? 'Your opponent moved in the fog'
-                    : describeMove(latestMove)
-                  : ''}
-              </p>
-
+              <GameBoard
+                profileLoaded={profileLoaded}
+                screen={screen}
+                viewMode={viewMode}
+                highlightReel={highlightReel}
+                displayedFen={displayedFen}
+                orientation={orientation}
+                profile={profile}
+                fogState={fogState}
+                playerColor={playerColor}
+                selectedSquare={selectedSquare}
+                legalTargetSquares={legalTargetSquares}
+                captureTargetSquares={captureTargetSquares}
+                displayedLastMove={displayedLastMove}
+                effectiveThreatRadar={effectiveThreatRadar}
+                threats={threats}
+                bestMoveArrow={bestMoveArrow}
+                reviewSummary={reviewSummary}
+                premoveOrigin={premoveOrigin}
+                queuedPremove={queuedPremove}
+                touchMoveLockedSquare={touchMoveLockedSquare}
+                grimoire={grimoire}
+                dojo={dojo}
+                shownMotif={shownMotif}
+                voiceCommand={voiceCommand}
+                criticalHint={criticalHint}
+                resetCameraNonce={resetCameraNonce}
+                handleSquareClick={handleSquareClick}
+                faceToFace={faceToFace}
+                showsReview={showsReview}
+                closedResult={closedResult}
+                moves={moves}
+                rewindUsedRef={rewindUsedRef}
+                dragColor={dragColor}
+                latestMove={latestMove}
+              />
               {liveSealed && liveSnapshot && (
                 <LiveWaitingCard
                   snapshot={liveSnapshot}
@@ -2866,154 +1341,56 @@ export default function App() {
             </div>
           </div>
 
-          {/* The row under the board */}
-          {screen === 'puzzle' && puzzle.rush ? null : screen === 'puzzle' && puzzle.activePuzzle ? (
-            <footer className="relative z-20 pb-[env(safe-area-inset-bottom)] flex flex-col">
-              <LessonMoves moves={puzzle.puzzleMovesSan} />
-              <PuzzleBottomDock
-                viewMode={profile.preferences.viewMode}
-                hintLevel={puzzle.puzzleHintLevel}
-                canHint={
-                  puzzle.puzzleFeedback !== 'solved' &&
-                  !puzzle.isPuzzleReplying &&
-                  puzzle.puzzleHintLevel < 2
-                }
-                onHint={puzzle.handlePuzzleHint}
-                onResetPuzzle={() =>
-                  puzzle.activePuzzle && puzzle.launchPuzzle(puzzle.activePuzzle, puzzle.isDailySession)
-                }
-                onChooseView={chooseView}
-                onOpenLibrary={() => openHome('puzzles')}
-                onResetCamera={() => {
-                  audioEngine.playUiClick();
-                  setResetCameraNonce((n) => n + 1);
-                }}
-              />
-            </footer>
-          ) : screen === 'dojo' && dojo.activeDrill ? (
-            <footer className="relative z-20 pb-[env(safe-area-inset-bottom)] flex flex-col">
-              <LessonMoves moves={dojo.dojoMovesSan} />
-              <DojoBottomDock
-                viewMode={profile.preferences.viewMode}
-                coachOverlayEnabled={dojo.coachOverlayEnabled}
-                canUndo={dojo.canUndoDojo}
-                canHint={!dojo.isDojoThinking && !dojo.isHintLoading && dojo.dojoStatus === 'playing'}
-                isHintLoading={dojo.isHintLoading}
-                onHint={dojo.requestDojoHint}
-                onToggleCoachOverlay={dojo.toggleCoachOverlay}
-                onUndo={dojo.undoDojoTurn}
-                onResetDrill={dojo.resetDojoDrill}
-                onChooseView={chooseView}
-                onOpenDojoLibrary={() => openHome('learn', 'endgames')}
-                onResetCamera={() => {
-                  audioEngine.playUiClick();
-                  setResetCameraNonce((n) => n + 1);
-                }}
-              />
-            </footer>
-          ) : screen === 'grimoire' && grimoire.activeTrap ? (
-            <footer className="relative z-20 pb-[env(safe-area-inset-bottom)] flex flex-col">
-              <LessonMoves moves={grimoire.movesSan} />
-              <GrimoireBottomDock
-                viewMode={profile.preferences.viewMode}
-                stage={grimoire.stage}
-                onSwitchStage={grimoire.switchStage}
-                onResetTrap={grimoire.resetTrap}
-                onChooseView={chooseView}
-                onOpenGrimoireLibrary={() => openHome('learn', lessonHome(grimoire.activeTrap))}
-                onResetCamera={() => {
-                  audioEngine.playUiClick();
-                  setResetCameraNonce((n) => n + 1);
-                }}
-              />
-            </footer>
-          ) : (
-            screen !== 'title' &&
-            !highlightReel.isPlaying && (
-              <footer className="relative z-20 pb-[env(safe-area-inset-bottom)] flex flex-col">
-                {!isShort && (faceToFace ? tablePlayer(orientation) : playerPlate(orientation))}
-                {!faceToFace && !showsReview && !fogState && (
-                  <MoveStrip moves={moves} ply={peekedMove ? peekPly : null} onLook={setPeekPly} />
-                )}
-                <BottomDock
-                  viewMode={viewMode}
-                  flatOnly={faceToFace}
-                  threatRadar={effectiveThreatRadar}
-                  canUndo={canUndo}
-                  friendGame={friendSealed}
-                  rewindSealed={tower.trialDisablesRewind || liveSealed}
-                  radarSealed={engineHelpSealed}
-                  suggestions={suggestionsAllowed ? profile.preferences.moveSuggestions : null}
-                  onToggleSuggestions={toggleSuggestions}
-                  onUndo={launchers.handleUndo}
-                  onToggleRadar={() => {
-                    if (engineHelpSealed) return;
-                    audioEngine.playUiClick();
-                    updatePrefs({ threatRadar: !profile.preferences.threatRadar, threatsChosen: true });
-                  }}
-                  onChooseView={chooseView}
-                  onResetCamera={() => {
-                    audioEngine.playUiClick();
-                    setResetCameraNonce((n) => n + 1);
-                  }}
-                  onOpenMenu={() => {
-                    audioEngine.playUiClick();
-                    setMenuOpen(true);
-                  }}
-                />
-              </footer>
-            )
-          )}
+          <GameFooter
+            screen={screen}
+            puzzle={puzzle}
+            profile={profile}
+            chooseView={chooseView}
+            openHome={openHome}
+            setResetCameraNonce={setResetCameraNonce}
+            dojo={dojo}
+            grimoire={grimoire}
+            highlightReel={highlightReel}
+            isShort={isShort}
+            faceToFace={faceToFace}
+            tablePlayer={tablePlayer}
+            orientation={orientation}
+            playerPlate={playerPlate}
+            showsReview={showsReview}
+            fogState={fogState}
+            moves={moves}
+            peekedMove={peekedMove}
+            peekPly={peekPly}
+            setPeekPly={setPeekPly}
+            viewMode={viewMode}
+            effectiveThreatRadar={effectiveThreatRadar}
+            canUndo={canUndo}
+            friendSealed={friendSealed}
+            tower={tower}
+            liveSealed={liveSealed}
+            engineHelpSealed={engineHelpSealed}
+            suggestionsAllowed={suggestionsAllowed}
+            toggleSuggestions={toggleSuggestions}
+            launchers={launchers}
+            updatePrefs={updatePrefs}
+            setMenuOpen={setMenuOpen}
+          />
         </div>
 
-        {/* Desktop-only Compact Tactical Chronicle Sidebar in Puzzle Mode */}
-        {screen === 'puzzle' && puzzle.activePuzzle && !puzzle.activePuzzle.mistake && !puzzle.rush && (
-          <PuzzleChronicleSidebar
-            activePuzzle={puzzle.activePuzzle}
-            isDailySession={puzzle.isDailySession}
-            activeStreak={puzzle.activeStreak}
-            solvedIds={profile.puzzleStats.solvedIds}
-            puzzleMovesSan={puzzle.puzzleMovesSan}
-            onNext={() => void puzzle.launchPractice(puzzle.isDailySession ? null : puzzle.practiceMotif)}
-            onOpenLibrary={() => openHome('puzzles')}
-          />
-        )}
-
-        {/* Desktop-only Compact Endgame Dojo Sidebar */}
-        {screen === 'dojo' && dojo.activeDrill && (
-          <DojoChronicleSidebar
-            activeDrill={dojo.activeDrill}
-            dojoProgress={profile.dojoProgress}
-            dojoMovesSan={dojo.dojoMovesSan}
-            onLaunchDojoDrill={dojo.launchDojoDrill}
-            onOpenDojoLibrary={() => openHome('learn', 'endgames')}
-          />
-        )}
-
-        {/* Desktop-only Compact Trap Grimoire Sidebar */}
-        {screen === 'grimoire' && grimoire.activeTrap && (
-          <GrimoireChronicleSidebar
-            activeTrap={grimoire.activeTrap}
-            stage={grimoire.stage}
-            grimoireProgress={profile.grimoireProgress}
-            movesSan={grimoire.movesSan}
-            onSwitchStage={grimoire.switchStage}
-            onLaunchTrap={grimoire.launchTrap}
-            onOpenGrimoireLibrary={() => openHome('learn', lessonHome(grimoire.activeTrap))}
-          />
-        )}
-
-        {/* Desktop-only Compact Notation Sheet (lg: only — never clutters mobile!) */}
-        {screen === 'playing' && !reviewSummary && (
-          <MatchChronicleSidebar
-            openingName={shownOpeningName}
-            elo={profile.elo}
-            moveRows={moveRows}
-            trialSealsRadarAndEval={engineHelpSealed}
-            effectiveThreatRadar={effectiveThreatRadar}
-            threats={threats}
-          />
-        )}
+        <GameSidebars
+          screen={screen}
+          puzzle={puzzle}
+          profile={profile}
+          openHome={openHome}
+          dojo={dojo}
+          grimoire={grimoire}
+          reviewSummary={reviewSummary}
+          shownOpeningName={shownOpeningName}
+          moveRows={moveRows}
+          engineHelpSealed={engineHelpSealed}
+          effectiveThreatRadar={effectiveThreatRadar}
+          threats={threats}
+        />
       </div>
 
       {/* Cinematic 3D Highlight Reel HUD (top callout + bottom-right Skip pill) */}

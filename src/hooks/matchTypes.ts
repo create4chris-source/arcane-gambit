@@ -1,5 +1,5 @@
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
-import type { Chess, Color, Square } from 'chess.js';
+import type { Chess, Color, PieceSymbol, Square } from 'chess.js';
 import type {
   EvaluatedMove,
   GameMode,
@@ -52,3 +52,29 @@ export interface SharedBoardControls {
   setSavedGame: Dispatch<SetStateAction<SavedGameState | null>>;
   setProfile: Dispatch<SetStateAction<PlayerProfile>>;
 }
+
+/** Plays a move on the board, for the player or for a friend in a live game. */
+export type PlayMove = (
+  from: Square,
+  to: Square,
+  promotion?: PieceSymbol,
+  options?: {
+    /** Chosen while the bot was still thinking */
+    isPremove?: boolean;
+    baseMoves?: EvaluatedMove[];
+    modeOverride?: GameMode;
+    botIdOverride?: string;
+    playerColorOverride?: Color;
+    /** The friend's move in a live game, already accepted */
+    isRemote?: boolean;
+    /** The player has seen the warning about this move. */
+    isConfirmed?: boolean;
+  },
+) => Promise<void>;
+
+/** Ends a game. Without a result, the board says who won. */
+export type FinishGame = (
+  moves: EvaluatedMove[],
+  forcedReason?: string,
+  forcedResult?: 'win' | 'loss' | 'draw',
+) => Promise<void>;

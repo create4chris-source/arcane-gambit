@@ -25,7 +25,7 @@ const QUEEN_TRAP = '6kr/p6p/8/8/8/3Q4/8/4K3';
 const readGames = (page: Page) =>
   page.evaluate(
     () =>
-      new Promise<{ result: string; eloDelta: number }[]>((resolve) => {
+      new Promise<{ mode: string; result: string; resultReason: string; eloDelta: number; unrated?: boolean }[]>((resolve) => {
         const request = indexedDB.open('arcane_gambit_offline_db', 1);
         request.onsuccess = () => {
           const games = request.result.transaction('kv_store').objectStore('kv_store').get('match_history');
@@ -196,4 +196,47 @@ test('an ending can be played against the engine', async ({ page }) => {
   const [first] = new Chess(drill.fen).moves({ verbose: true }).filter((m) => m.piece === 'k');
   await move(page, first.from, first.to);
   await expect(square(page, first.to)).toHaveAttribute('aria-label', /king/i);
+});
+
+test('two people share one phone: the names, the winner and the review are right', async ({ page }) => {
+  await openApp(page, { rivals: [] });
+  await page.getByTestId('tab-friends').click();
+  await page.getByTestId('segment-phone').click();
+  await page.getByTestId('start-same-phone').click();
+  for (const [from, to] of [['f2', 'f3'], ['e7', 'e5'], ['g2', 'g4'], ['d8', 'h4']]) {
+    await move(page, from, to);
+    await expect(square(page, from)).toHaveAttribute('aria-label', /empty/i);
+  }
+  await expect(page.getByTestId('game-over-card')).toBeVisible({ timeout: 15_000 });
+  const [game] = await readGames(page);
+  expect(game.mode).toBe('pass_and_play');
+  expect(game.result).toBe('loss'); // counted from White's side
+  expect(game.resultReason).toMatch(/^Checkmate\. .+ wins/);
+});
+
+test('rewind takes the last turn back and leaves the game unrated', async ({ page }) => {
+  await openApp(page, { preferences: { trainingMode: true } }, saved('6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1'));
+  await page.getByTestId('resume-saved-match').click();
+  await myTurn(page);
+  await move(page, 'a1', 'a2');
+  await expect(square(page, 'a2')).toHaveAttribute('aria-label', /rook/i);
+  await myTurn(page);
+  await page.getByRole('button', { name: /take back|rewind|undo/i }).first().click();
+  await expect(square(page, 'a1')).toHaveAttribute('aria-label', /rook/i);
+  await myTurn(page);
+  await move(page, 'a1', 'a8');
+  await expect(page.getByTestId('game-over-card')).toBeVisible({ timeout: 15_000 });
+  const [game] = await readGames(page);
+  expect(game.unrated).toBe(true);
+  expect(game.eloDelta).toBe(0);
+});
+
+test('the Back button leaves a lesson for the home screen', async ({ page }) => {
+  await openApp(page, { gamesPlayed: 9 });
+  await page.getByTestId('tab-learn').click();
+  await page.getByTestId('segment-traps').click();
+  await page.getByTestId('next-lesson').click();
+  await expect(page.getByTestId('grimoire-banner')).toBeVisible();
+  await page.goBack();
+  await expect(page.getByTestId('home')).toBeVisible();
 });
