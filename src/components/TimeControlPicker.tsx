@@ -28,8 +28,8 @@ const describe = (id: TimeControlId): string => {
 
 export const TimeControlPicker: React.FC<TimeControlPickerProps> = ({ value, onChange, testId }) => (
   <div data-testid={testId}>
-    <p className="mb-2 text-[15px] font-semibold text-soft">Clock · {describe(value)}</p>
-    <div role="group" aria-label="Clock" className="bleed grid grid-cols-5 gap-px">
+    <p className="mb-2 text-[16px] font-semibold text-soft">Clock · {describe(value)}</p>
+    <div role="group" aria-label="Clock" className="well p-1 grid grid-cols-5 gap-1">
       {TIME_CONTROLS.map(({ id }) => (
         <button
           key={id}
@@ -38,8 +38,8 @@ export const TimeControlPicker: React.FC<TimeControlPickerProps> = ({ value, onC
           aria-pressed={value === id}
           title={describe(id)}
           data-testid={`${testId}-${id}`}
-          className={`min-h-[48px] text-[17px] font-semibold tabular-nums whitespace-nowrap cursor-pointer -outline-offset-2 transition-colors duration-150 ${
-            value === id ? 'lit' : 'bg-tile-2 text-soft hover:bg-raised hover:text-ivory'
+          className={`ui-press min-h-[48px] rounded-[13px] text-[17px] font-semibold tabular-nums whitespace-nowrap cursor-pointer ${
+            value === id ? 'lit' : 'text-soft hover:text-ivory'
           }`}
         >
           {SHORT_LABELS[id]}

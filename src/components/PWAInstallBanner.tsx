@@ -67,7 +67,7 @@ export const PWAInstallBanner: React.FC<PWAInstallBannerProps> = ({ compact = fa
           <div
             data-state={guide.shown ? 'open' : 'closed'}
             style={{ '--popover-offset-y': '6px' } as React.CSSProperties}
-            className="ui-popover origin-bottom w-full max-w-sm bg-tile p-5"
+            className="ui-popover origin-bottom sheet !rounded-[26px] w-full max-w-sm p-5"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">
@@ -83,7 +83,7 @@ export const PWAInstallBanner: React.FC<PWAInstallBannerProps> = ({ compact = fa
                 type="button"
                 onClick={() => setShowGuide(false)}
                 aria-label="Close install instructions"
-                className="ui-press min-w-[44px] min-h-[44px] flex items-center justify-center text-mute hover:text-ivory hover:bg-raised cursor-pointer"
+                className="ui-press min-w-[44px] min-h-[44px] flex items-center justify-center text-mute hover:text-ivory cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>

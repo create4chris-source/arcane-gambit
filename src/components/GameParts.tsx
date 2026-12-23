@@ -1,22 +1,22 @@
 import React from 'react';
 import type { Color } from 'chess.js';
 import { ArrowLeft, Volume2, VolumeX, type Icon } from './icons';
-import { ChessPieceSvg } from './ChessPieceSvg';
+import { PieceArt } from './Art';
 
 /** The parts every screen with a board is built from, so a game, a puzzle and a lesson work the same way. */
 
-/** A figure of the side that is asked to move, on a square it stands out from. */
+/** A piece of the side that is asked to move. */
 export const SideMark: React.FC<{ color: Color; piece?: 'p' | 'k' }> = ({ color, piece = 'p' }) => (
-  <span className={`grid place-items-center ${color === 'w' ? 'bg-slate' : 'bg-sand'}`}>
-    <ChessPieceSvg type={piece} color={color} fill={color === 'w' ? '#F4EFE4' : '#1B1F2D'} stroke="#0B0D14" viewBox="5.5 5 34 36.5" className="speech-mark" />
+  <span className={`grid place-items-center ${color === 'w' ? 'mark-blue' : 'mark-pale'}`}>
+    <PieceArt type={piece} color={color} className="speech-piece" />
   </span>
 );
 
 const TONES = {
-  plain: 'bg-tile',
-  good: 'bg-[#123A30]',
-  bad: 'bg-[#451A1E]',
-  warn: 'bg-[#3A2811]',
+  plain: '',
+  good: 'is-good',
+  bad: 'is-bad',
+  warn: 'is-warn',
 } as const;
 
 interface SpeechProps {
@@ -40,7 +40,7 @@ interface SpeechProps {
 export const Speech: React.FC<SpeechProps> = ({ mark, title, children, tone = 'plain', action, onClick, expanded, label, testId, buttonTestId, live }) => {
   const body = (
     <>
-      <span className="speech-square shrink-0 self-stretch grid place-items-stretch overflow-hidden" aria-hidden={onClick ? undefined : 'true'}>
+      <span className="speech-square shrink-0 self-stretch grid place-items-stretch" aria-hidden={onClick ? undefined : 'true'}>
         {mark}
       </span>
       <span className="relative min-w-0 flex-1 self-stretch">
@@ -57,7 +57,7 @@ export const Speech: React.FC<SpeechProps> = ({ mark, title, children, tone = 'p
     <div
       data-testid={testId}
       role={live ? 'status' : undefined}
-      className={`speech w-full max-w-[var(--column)] mx-auto min-h-[84px] sm:h-[92px] fold:flex-1 fold:h-auto flex items-stretch transition-colors duration-200 ${TONES[tone]}`}
+      className={`slab speech game-row min-h-[84px] sm:h-[92px] fold:flex-1 fold:h-auto flex items-stretch overflow-hidden ${TONES[tone]}`}
     >
       {onClick ? (
         <button
@@ -66,7 +66,7 @@ export const Speech: React.FC<SpeechProps> = ({ mark, title, children, tone = 'p
           aria-expanded={expanded}
           aria-label={label}
           data-testid={buttonTestId}
-          className="min-w-0 flex-1 flex items-stretch text-left cursor-pointer -outline-offset-2 hover:bg-tile-2 active:bg-tile-2"
+          className="min-w-0 flex-1 flex items-stretch text-left cursor-pointer -outline-offset-2"
         >
           {body}
         </button>
@@ -80,7 +80,7 @@ export const Speech: React.FC<SpeechProps> = ({ mark, title, children, tone = 'p
 
 /** The button at the end of a speech box. */
 export const SPEECH_ACTION =
-  'shrink-0 min-w-[76px] px-3 flex flex-col items-center justify-center gap-1 text-[15px] font-semibold leading-none whitespace-nowrap cursor-pointer -outline-offset-2 transition-colors duration-150';
+  'shrink-0 min-w-[76px] px-3 flex flex-col items-center justify-center gap-1 m-2 text-[15px] font-semibold leading-none whitespace-nowrap cursor-pointer';
 
 export const IconButton: React.FC<{
   icon: Icon;
@@ -96,8 +96,8 @@ export const IconButton: React.FC<{
     title={label}
     aria-pressed={pressed}
     data-testid={testId}
-    className={`w-13 self-stretch min-h-[48px] shrink-0 grid place-items-center cursor-pointer -outline-offset-2 transition-colors duration-150 ${
-      pressed ? 'lit' : 'text-soft hover:bg-raised hover:text-ivory active:bg-raised'
+    className={`ui-press w-12 h-12 self-center shrink-0 rounded-2xl grid place-items-center cursor-pointer ${
+      pressed ? 'lit' : 'text-soft hover:text-ivory'
     }`}
   >
     <Icon className="w-6 h-6" />
@@ -114,18 +114,18 @@ export const LessonHead: React.FC<{
   onToggleMute: () => void;
   children?: React.ReactNode;
 }> = ({ title, detail, onBack, backTestId, muted, onToggleMute, children }) => (
-  <div className="lesson-head w-full max-w-[var(--column)] mx-auto shrink-0 min-h-[56px] flex items-stretch bg-edge">
+  <div className="lesson-head game-row shrink-0 min-h-[60px] flex items-stretch">
     <button
       type="button"
       onClick={onBack}
       aria-label="Back to home"
       data-testid={backTestId}
-      className="w-14 shrink-0 grid place-items-center text-ivory hover:bg-raised active:bg-raised cursor-pointer -outline-offset-2 transition-colors duration-150"
+      className="ui-press w-12 shrink-0 grid place-items-center text-ivory cursor-pointer -outline-offset-2"
     >
       <ArrowLeft className="w-7 h-7" />
     </button>
     <div className="min-w-0 flex-1 py-2 pl-1 flex flex-col justify-center">
-      <h1 className="font-display text-[19px] font-bold leading-[1.1] text-ivory truncate">{title}</h1>
+      <h1 className="font-display text-[21px] font-bold leading-[1.1] text-ivory truncate">{title}</h1>
       <p className="mt-0.5 text-[14px] leading-tight tabular-nums text-mute truncate">{detail}</p>
     </div>
     {children}
@@ -146,7 +146,7 @@ interface DockButtonProps {
   onClick: () => void;
 }
 
-/** One square of the row under the board. A switch that is on is the light square. */
+/** One key of the row under the board. A switch that is on stands out in gold. */
 export const DockButton: React.FC<DockButtonProps> = ({ icon: Icon, text, label, testId, active, disabled, toggle, busy, onClick }) => (
   <button
     type="button"
@@ -155,9 +155,9 @@ export const DockButton: React.FC<DockButtonProps> = ({ icon: Icon, text, label,
     aria-label={label}
     aria-pressed={toggle ? Boolean(active) : undefined}
     data-testid={testId}
-    className={`flex-1 min-w-[52px] min-h-[60px] px-0.5 flex flex-col items-center justify-center gap-1 text-[13px] font-semibold leading-none whitespace-nowrap short:whitespace-normal -outline-offset-2 transition-colors duration-150 ${
-      active && !disabled ? 'lit' : 'odd:bg-tile even:bg-tile-2 text-ivory'
-    } ${disabled ? 'text-mute/50 cursor-default' : `cursor-pointer ${active ? '' : 'hover:bg-raised active:bg-slate'}`}`}
+    className={`slab slab-press flex-1 min-w-[52px] min-h-[58px] px-0.5 flex flex-col items-center justify-center gap-1 text-[13px] font-semibold leading-none whitespace-nowrap short:whitespace-normal ${
+      active && !disabled ? 'lit' : 'text-soft'
+    } ${disabled ? 'opacity-45 cursor-default' : 'cursor-pointer'}`}
   >
     <Icon className={`w-6 h-6 ${busy ? 'animate-pulse' : ''}`} aria-hidden="true" />
     <span>{text}</span>
@@ -165,14 +165,14 @@ export const DockButton: React.FC<DockButtonProps> = ({ icon: Icon, text, label,
 );
 
 export const Dock: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
-  <nav aria-label={label} className="relative z-20 w-full max-w-[var(--column)] mx-auto flex">
+  <nav aria-label={label} className="relative z-20 game-row flex gap-1.5 pb-1.5">
     {children}
   </nav>
 );
 
 /** A short line of text laid over the edge of the board. */
-export const BoardNote: React.FC<{ icon?: Icon; tint?: string; children: React.ReactNode }> = ({ icon: Icon, tint = '#C9BEA7', children }) => (
-  <span className="inline-flex items-stretch max-w-full bg-void text-ivory">
+export const BoardNote: React.FC<{ icon?: Icon; tint?: string; children: React.ReactNode }> = ({ icon: Icon, tint = '#E3B341', children }) => (
+  <span className="slab inline-flex items-stretch max-w-full overflow-hidden text-ivory">
     {Icon && (
       <span className="w-10 shrink-0 grid place-items-center text-void" style={{ backgroundColor: tint }} aria-hidden="true">
         <Icon className="w-6 h-6" />

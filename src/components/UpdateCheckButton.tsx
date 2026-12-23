@@ -40,7 +40,7 @@ export const UpdateCheckButton: React.FC = () => {
         onClick={handleClick}
         disabled={checking}
         data-testid="check-updates-btn"
-        className="ui-press w-full min-h-[56px] px-4 bg-raised hover:bg-slate text-ivory text-[17px] font-semibold flex items-center justify-between gap-3 cursor-pointer disabled:opacity-70"
+        className="stone w-full min-h-[52px] px-4 text-ivory text-[17px] font-semibold flex items-center justify-between gap-3 cursor-pointer disabled:opacity-70"
       >
         <span className="inline-flex items-center gap-2.5">
           <RefreshCw className={`w-5 h-5 shrink-0 ${checking ? 'animate-spin' : ''}`} />

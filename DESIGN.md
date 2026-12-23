@@ -1,14 +1,16 @@
 # Design
 
-The board is the interface. Every part of the app is built like a chessboard: flat squares that touch each other.
+A real chess set on a dark blue table: pearl, midnight blue, polished stone and gold. The app should feel like something you can pick up.
 
 ## Rules
 
-- **The light square is the chosen one.** A selected tab, a switch that is on, a clock that is running: all are sand with dark ink (`.lit`). Everything else is a dark square.
-- **Gold is for the main button.** One per screen, full width, flush with the edge. Gold is also used for stars and for the pawn that marks your place. Nowhere else.
-- **Edges touch.** Tiles run to the edge of the phone with a 1px or 2px line of the background between them. No rounded cards, no cards inside cards.
-- **Flat colour only.** No gradients, glows, glass or blur. The 3D board and the bot portraits are the only things with light and shadow.
-- **Nothing moves the board.** The coach's box keeps its size whatever it says. Notes lie over the edge of the board and never push it.
+- **Pieces are objects.** The flat board, the 3D board, the page tops and the shared pictures all show one carved set. Flat outlines are only for boards the size of a stamp and for captured pieces.
+- **Gold and dark blue.** No cream, sand or beige, and no purple. White is a cool pearl.
+- **Gold means "press this" or "you are here".** One metal button per screen (`.metal`), plus the board frame, the place you are in and what you have won.
+- **Blocks stand up, grooves go in.** A thing you can press is a block (`.slab`, `.stone`, `.metal`) with light on its top edge, and it sinks when pressed. A thing that holds a choice or your text is a groove (`.well`).
+- **The chosen one is lit** (`.lit`): brighter blue with gold letters. Never colour alone; the control also says so to a screen reader.
+- **Nothing moves the board.** The coach's box keeps its size whatever it says.
+- **Not used:** glass, blur, neon glow, gradient letters, coloured side stripes, small capital labels over headings, icons in tinted boxes.
 
 ## Colours
 
@@ -16,51 +18,41 @@ The tokens are in `src/index.css` under `@theme`.
 
 | Name | Value | Use |
 | --- | --- | --- |
-| void | `#0B0D14` | page |
-| edge | `#10131E` | bars and sheets |
-| tile, tile-2, raised | dark blues | squares, in turn |
-| slate | `#363C4E` | the dark square of the board |
-| sand | `#C9BEA7` | the light square: chosen, on |
-| ivory, soft, mute | text | main, second, third |
-| gold | `#D4AF37` | the main button |
+| void, edge | `#070D20`, `#0B132B` | page |
+| tile, tile-2, raised | `#121E42`, `#182853`, `#213870` | blocks |
+| slate | `#2D4A90` | lit blocks |
+| ivory, soft, mute | `#EEF3FF`, `#C4D1F0`, `#96A6D1` | main, second and third text |
+| gold, gold-hi | `#E3B341`, `#FFD978` | main button, chosen, won |
 | go, win, danger | green, red | right, gained, lost |
 
 Move grades keep their own colours, listed in `CLASSIFICATION_META`.
 
 ## Letters
 
-- **Eczar** for titles, names and results.
-- **Anek** for everything else, with tabular figures for numbers.
+Eczar for headings and names, Anek for everything else. Body text is 15px or more, and nothing is under 13px. Numbers that change use tabular figures.
 
-Both cover Hindi and are served by the app itself. Text is 14px or larger, apart from 13px labels under icons. Do not use Eczar on buttons or labels.
+## Pictures
 
-## Icons
+All rendered from the same models and lit from the upper left. They live in `src/art`.
 
-`src/components/icons.tsx` holds the whole set: filled, one weight, with chess figures cut from the app's own pieces. Do not add an icon package.
-
-## Parts
-
-| Part | File |
+| Folder | What |
 | --- | --- |
-| Buttons, rows, sections, switches, choices | `src/components/home/ui.tsx` |
-| Coach box, lesson title, buttons under the board | `src/components/GameParts.tsx` |
-| Player bar with captured pieces and clock | `src/components/PlayerPlate.tsx` |
-| Results and questions | `src/components/Slab.tsx` |
-| Long sheets that can be dragged down | `src/components/BottomSheet.tsx` |
-| Shared pictures | `src/services/cardCanvas.ts` |
+| `pieces` | the twelve pieces of the flat board (`PieceArt`) |
+| `gold` | solid gold figures that start a row or a page (`Gold`); `-off` files are the blue ones in the bottom menu |
+| `scenes` | the wide pictures at the top of a page (`Scene`) |
+| `board` | `stone` is the house board; `relief` puts the same stone over any other board colour |
+
+The 3D board builds the same shapes in `src/three/pieceGeometry.ts`. The carved heads of the rook, bishop and knight are packed in `src/three/carvedHeads.ts`.
+
+Small controls use the line icons in `icons.tsx`.
 
 ## Motion
 
-Pieces and slabs slide and stop. Nothing bounces.
-
-- One curve: `--ease-out-quint`.
-- 160ms for a press, about 200ms for leaving, 340ms for a sheet coming in.
-- A pressed tile dims at once. It does not shrink, because its neighbours would show a gap.
-- Only `transform` and `opacity` are animated. With reduced motion switched on, things appear in place.
+- A press sinks the block at once and lets it rise in about 200ms.
+- A chosen piece lifts off its square; the squares it can reach get a gold bead.
+- A page picture settles once when the page opens. Nothing loops.
+- With reduced motion on, things fade or change at once.
 
 ## Sizes
 
-- Phone, upright: the board takes the full width. In a puzzle or lesson it sits right under the title.
-- Phone, on its side: coach left, board in the middle, buttons right.
-- Desktop: names, board and buttons share one width, with the evaluation bar on the left and a panel on the right.
-- Anything you tap is at least 44px.
+Touch targets are 44px or more. Check 320, 360 and 390px wide phones, landscape, 768px and 1440px. The board keeps 8px free on each side for its frame.

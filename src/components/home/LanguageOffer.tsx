@@ -21,7 +21,7 @@ export const LanguageOffer: React.FC = () => {
       translate="no"
       lang={LANGUAGES.find((l) => l.id === offer)!.locale}
       data-testid="language-offer"
-      className="shrink-0 px-4 lg:px-8 bg-edge"
+      className="shrink-0 px-4 lg:px-8"
     >
       <div className="mx-auto w-full max-w-3xl flex items-center justify-between">
         <button

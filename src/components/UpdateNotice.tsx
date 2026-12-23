@@ -46,7 +46,7 @@ export const UpdateNotice: React.FC<{ isReturningPlayer: boolean }> = ({ isRetur
         <div
           role="status"
           data-testid="update-notice"
-          className="pointer-events-auto shrink-0 bg-edge pl-4 sm:pl-6 pr-1.5 flex items-center gap-2"
+          className="pointer-events-auto shrink-0 pl-4 sm:pl-6 pr-1.5 flex items-center gap-2"
         >
           <span className="flex-1 min-w-0 text-[15px] font-semibold text-soft leading-tight">
             {isReady ? 'Update available' : `Updated to ${version}`}
@@ -116,7 +116,7 @@ export const UpdateNotice: React.FC<{ isReturningPlayer: boolean }> = ({ isRetur
               <h3 className="text-[15px] font-semibold text-ivory">
                 {releases.length > 1 ? `${release.version}: ${release.title}` : release.title}
               </h3>
-              <ul className="mt-2 space-y-2 list-[square] pl-5 text-[15px] leading-snug text-ivory marker:text-sand">
+              <ul className="mt-2 space-y-2 list-disc pl-5 text-[16px] leading-snug text-ivory marker:text-gold">
                 {release.changes.map((change) => (
                   <li key={change}>{change}</li>
                 ))}

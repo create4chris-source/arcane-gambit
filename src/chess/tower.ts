@@ -40,7 +40,7 @@ export const PIECE_FINISHES: PieceFinishSpec[] = [
     name: 'Match the setting',
     subtitle: 'Pieces that go with the setting you chose',
     unlockFloor: null,
-    swatchGradient: 'linear-gradient(135deg, #D8CCB5 0%, #363C4E 55%, #D4AF37 100%)',
+    swatchGradient: 'linear-gradient(135deg, #EEF3FF 0%, #23469C 55%, #D4AF37 100%)',
     accentHex: '#D4AF37',
   },
   {

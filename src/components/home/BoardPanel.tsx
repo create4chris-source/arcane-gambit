@@ -87,18 +87,18 @@ function timeLeft(week: string, now = Date.now()): string {
   return `${Math.floor(hours / 24)} days left`;
 }
 
-const MEDALS = ['text-ivory', 'text-ivory', 'text-ivory'];
+const MEDALS = ['text-gold-hi', 'text-[#cfd9f2]', 'text-[#d9955b]'];
 
 const Rows: React.FC<{ board: Leaderboard; id: BoardId }> = ({ board, id }) => {
   const rows = board.boards!.boards[id];
   const total = board.boards!.counts[id];
   return (
     <>
-      <ol className="bleed flex flex-col gap-px" data-testid="board-rows">
+      <ol className="flex flex-col gap-2" data-testid="board-rows">
         {rows.map((row, i) => {
           const mine = row.id === board.myId;
           return (
-            <li key={row.id} className={`min-h-[56px] px-4 flex items-center gap-3 ${mine ? 'lit' : 'bg-tile'}`}>
+            <li key={row.id} className={`slab min-h-[56px] px-4 flex items-center gap-3 ${mine ? 'lit' : ''}`}>
               <span className={`w-8 shrink-0 text-[20px] font-bold tabular-nums ${MEDALS[i] ?? 'text-mute'}`}>{i + 1}</span>
               <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-ivory">
                 <bdi>{row.name}</bdi>
@@ -155,7 +155,7 @@ export const BoardPanel: React.FC<HomeProps> = ({ board, profile, onStartRush, o
         {line && <p className="mt-3 text-[14px] leading-snug text-soft" data-testid="board-own">{line}</p>}
         <div className="mt-3">
           {status === 'failed' && (
-            <div role="status" className="bleed mb-3 flex items-center gap-3 bg-tile-2 pl-4 pr-1.5 py-1.5">
+            <div role="status" className="slab mb-3 flex items-center gap-3 pl-4 pr-1.5 py-1.5">
               <WifiOff className="w-4 h-4 shrink-0 text-[#F0C15C]" aria-hidden="true" />
               <span className="flex-1 text-[14px] text-ivory">
                 {boards ? 'No connection. This is the list as you last saw it.' : 'The list needs a connection.'}
@@ -172,7 +172,7 @@ export const BoardPanel: React.FC<HomeProps> = ({ board, profile, onStartRush, o
           )}
           {boards && boards.boards[id].length > 0 && <Rows board={board} id={id} />}
           {boards && boards.boards[id].length === 0 && (
-            <Empty icon={Trophy} title="Nobody is on this list yet">
+            <Empty icon={'trophy'} title="Nobody is on this list yet">
               The first score this week goes straight to the top.
             </Empty>
           )}

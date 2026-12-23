@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { Chess, type Square } from 'chess.js';
 import { describePiece } from '../chess/describe';
-import { ChessPieceSvg } from './ChessPieceSvg';
+import { PieceArt } from './Art';
+import { boardBackground } from '../services/boardArt';
 import { BottomSheet } from './BottomSheet';
 import { GOLD_BUTTON, QUIET_BUTTON } from './home/ui';
 
@@ -130,7 +131,7 @@ export const HowToPlaySheet: React.FC<{
       title="How the pieces move"
       subtitle={`${index + 1} of ${LESSONS.length} · ${lesson.title}`}
       footer={
-        <div className="grid grid-cols-2 gap-px">
+        <div className="grid grid-cols-2 gap-2.5">
           <button
             type="button"
             disabled={index === 0}
@@ -151,11 +152,10 @@ export const HowToPlaySheet: React.FC<{
     >
       <div className="space-y-3">
         <p className="min-h-[4.2em] text-[18px] text-ivory leading-snug text-pretty">{lesson.text}</p>
-        <div className="bleed grid grid-cols-8">
-          {SQUARES.map((square, i) => {
+        <div className="board-frame mx-2 my-3 grid grid-cols-8" style={boardBackground('gothic', 'theme')}>
+          {SQUARES.map((square) => {
             const piece = shown.get(square);
             const canMove = !played && targets.has(square);
-            const isDark = (Math.floor(i / 8) + i) % 2 === 1;
             const isActive = square === (played ? played.to : lesson.piece);
             return (
               <button
@@ -165,21 +165,17 @@ export const HowToPlaySheet: React.FC<{
                 onClick={() => move(square)}
                 data-lesson-square={square}
                 aria-label={`${square}, ${piece ? describePiece(piece) : 'empty'}${canMove ? ', can move here' : ''}`}
-                className="relative aspect-square flex items-center justify-center text-[clamp(1.2rem,7.5vw,1.9rem)] leading-none"
-                style={{ background: isActive ? '#B99A3A' : isDark ? '#363C4E' : '#C9BEA7' }}
+                className={`relative aspect-square flex items-center justify-center ${isActive ? 'bg-[rgba(255,205,90,0.5)]' : ''}`}
               >
                 {piece && (
-                  <ChessPieceSvg
-                    type={piece.type}
-                    color={piece.color}
-                    fill={piece.color === 'w' ? '#FFFDF6' : '#1B1F2C'}
-                    stroke={piece.color === 'w' ? '#12141C' : '#E9DFC6'}
-                  />
+                  <span className="on-board">
+                    <PieceArt type={piece.type} color={piece.color} />
+                  </span>
                 )}
                 {canMove && (
                   <span
                     aria-hidden="true"
-                    className={`absolute rounded-full ${piece ? 'inset-[6%] ring-[3px] ring-[#0E9F6E]' : 'w-[30%] h-[30%] bg-[#0E9F6E]'}`}
+                    className={`absolute ${piece ? 'legal-ring inset-[3px]' : 'legal-dot'}`}
                   />
                 )}
               </button>

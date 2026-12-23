@@ -59,7 +59,7 @@ export const DojoResultCard: React.FC<DojoResultCardProps> = ({
               {isWin ? 'Play it again' : 'Try again'}
             </button>
           )}
-          <div className="grid grid-flow-col auto-cols-fr gap-px">
+          <div className="grid grid-flow-col auto-cols-fr gap-2.5">
             {isWin && hasNextDrill && (
               <button type="button" onClick={onRetry} className={QUIET_BUTTON}>
                 Play it again
@@ -75,7 +75,7 @@ export const DojoResultCard: React.FC<DojoResultCardProps> = ({
       <SlabHead
         mark={
           isWin ? (
-            <span className="grid place-items-center bg-go text-void">
+            <span className="grid place-items-center mark-green">
               <Check className="w-12 h-12" />
             </span>
           ) : (

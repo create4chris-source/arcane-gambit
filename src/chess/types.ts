@@ -159,9 +159,9 @@ export const CLASSIFICATION_META: Record<MoveClassification, ClassificationMeta>
     id: 'book',
     label: 'Book',
     symbol: 'B',
-    color: '#A88865',
-    bgColor: '#A88865',
-    textColor: '#171009',
+    color: '#8EA6F2',
+    bgColor: '#8EA6F2',
+    textColor: '#0B132B',
     order: 5,
   },
   inaccuracy: {

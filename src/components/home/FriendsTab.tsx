@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
+import { Gold } from '../Art';
 import type { Color } from 'chess.js';
 import { SeatingChoice } from './SeatingChoice';
 import { MessageCircle, Smartphone, UserSearch, Users } from '../icons';
-import kings from '../../art/kings.webp';
+import kings from '../../art/scenes/kings.webp';
 import { RivalryScoreboard } from '../RivalryScoreboard';
 import { TimeControlPicker } from '../TimeControlPicker';
 import type { HomeProps } from './types';
 import { SIDE_OPTIONS } from './PlayTab';
-import { Choice, List, NameField, Page, PlayButton, Row, Section } from './ui';
+import { Choice, List, NameField, Page, PlayButton, Row, Section, Scene } from './ui';
 
 const NO_HELP = 'No hints, no move grades and no engine for either of you until the game is over.';
 type Side = Color | 'random';
@@ -21,6 +22,18 @@ const Live: React.FC<HomeProps> = (props) => {
   const clock = profile.preferences.liveTimeControl;
   return (
     <Page
+      scene={
+        <Scene
+          art={kings}
+          focus="50% 40%"
+          title="Play a friend live"
+          note={
+            <>
+              Send a link and they join from any phone, with no account. {NO_HELP}
+            </>
+          }
+        />
+      }
       action={
         <PlayButton
           busy={busy}
@@ -40,7 +53,7 @@ const Live: React.FC<HomeProps> = (props) => {
           <Row
             onClick={onRejoinLive}
             testId="rejoin-live"
-            lead={<Users className="w-9 h-9" />}
+            lead={<Gold of="users" />}
             title={
               isLiveFriendWaiting
                 ? `${savedLiveFriend || 'Your friend'} is waiting for you`
@@ -52,11 +65,6 @@ const Live: React.FC<HomeProps> = (props) => {
           />
         </List>
       )}
-      <div className="bleed grid grid-cols-[148px_1fr] sm:grid-cols-[220px_1fr] gap-x-4 items-center">
-        <img src={kings} alt="" className="w-full bg-raised p-2" width={424} height={400} />
-        <h1 className="pr-4 font-display text-[30px] sm:text-[38px] font-bold leading-[1.05] text-ivory text-balance">Play a friend live</h1>
-        <p className="col-span-2 mt-4 px-4 sm:px-0 text-[16px] leading-snug text-soft text-pretty">Send a link and they join from any phone, with no account. {NO_HELP}</p>
-      </div>
       {liveError && (
         <p role="alert" className="bg-[#3A1719] px-3.5 py-3 text-[14px] text-danger-ink">
           {liveError}
@@ -77,13 +85,13 @@ const Live: React.FC<HomeProps> = (props) => {
           <Row
             onClick={onFindOpponent}
             testId="find-opponent"
-            lead={<UserSearch className="w-9 h-9" aria-hidden="true" />}
+            lead={<Gold of="search" />}
             title="Find someone to play"
             detail="A stranger, 10 minutes each. No names or chat, and your rating stays the same."
           />
           <Row
             onClick={() => onGo('friends', 'whatsapp')}
-            lead={<MessageCircle className="w-8 h-8" aria-hidden="true" />}
+            lead={<Gold of="chat" />}
             title="Play over WhatsApp"
             detail="Send one move at a time, whenever you are free"
           />

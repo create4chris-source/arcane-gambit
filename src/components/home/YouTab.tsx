@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Gold } from '../Art';
 import { Award, Check, Copy, History, Lock, Target } from '../icons';
 import { getLanguage, LANGUAGES, say, switchLanguage, type LanguageId } from '../../i18n/language';
 import { BOT_TIERS } from '../../chess/bots';
@@ -40,14 +41,14 @@ const RatingLine: React.FC<{ points: number[] }> = ({ points }) => {
           aria-label={`Rating over your last ${points.length} games, from ${points[0]} to ${points[points.length - 1]}. Lowest ${low}, highest ${high}.`}
         >
           {[10, 70].map((line) => (
-            <line key={line} x1="0" x2="300" y1={line} y2={line} stroke="#363C4E" vectorEffect="non-scaling-stroke" />
+            <line key={line} x1="0" x2="300" y1={line} y2={line} stroke="#213870" vectorEffect="non-scaling-stroke" />
           ))}
           <polyline
             points={points.map((v, i) => `${x(i)},${y(v)}`).join(' ')}
             fill="none"
-            stroke="#C9BEA7"
+            stroke="#E3B341"
             strokeWidth="3"
-            strokeLinejoin="miter"
+            strokeLinejoin="round"
             vectorEffect="non-scaling-stroke"
           />
         </svg>
@@ -75,10 +76,10 @@ const Progress: React.FC<HomeProps> = ({ profile, matchHistory, playerName, onCh
         <div className="mt-5 flex items-end justify-between gap-4">
           <div>
             <div className="text-[16px] text-mute">Rating</div>
-            <div className={`text-[72px] font-bold leading-[0.85] tabular-nums ${borderOn ? 'text-gold' : 'text-ivory'}`}>{profile.elo}</div>
+            <div className={`text-[72px] font-bold leading-[0.85] tabular-nums ${borderOn ? 'text-gold-hi' : 'text-ivory'}`}>{profile.elo}</div>
           </div>
           <div className="text-right text-[16px] leading-snug tabular-nums text-soft">
-            <div>
+            <div className="whitespace-nowrap">
               {profile.wins} won, {profile.draws} drawn, {profile.losses} lost
             </div>
             <div className="text-mute">Puzzles {profile.puzzleStats.rated > 0 ? profile.puzzleStats.rating : 'not rated yet'}</div>
@@ -95,7 +96,7 @@ const Progress: React.FC<HomeProps> = ({ profile, matchHistory, playerName, onCh
           <Row
             onClick={onOpenDna}
             testId="open-dna"
-            lead={<Target className="w-9 h-9" aria-hidden="true" />}
+            lead={<Gold of="target" />}
             title="Strengths and weak spots"
             detail="Opening, tactics, defence and more, with what to train next"
           />
@@ -150,7 +151,7 @@ const Progress: React.FC<HomeProps> = ({ profile, matchHistory, playerName, onCh
             return (
               <Row
                 key={b.id}
-                lead={<WizardAvatar botId={b.id} size={72} className={won ? '' : 'opacity-40'} />}
+                lead={<WizardAvatar botId={b.id} size={60} className={won ? '' : 'opacity-40'} />}
                 title={b.name}
                 detail={won ? b.badgeName : `Rated ${b.elo}`}
                 trail={won ? <Check className="w-7 h-7 text-win" aria-label={say('Beaten')} /> : <Lock className="w-5 h-5 text-mute" aria-label={say('Not yet')} />}
@@ -200,19 +201,19 @@ const Games: React.FC<HomeProps> = ({ matchHistory, onOpenReview, onImported }) 
     <Page>
       <ImportGamePanel onReviewed={onImported} />
       {matchHistory.length === 0 ? (
-        <Empty icon={History} title="No games yet">
+        <Empty icon={'history'} title="No games yet">
           Finished games are kept here so you can go through them move by move.
         </Empty>
       ) : (
         <Section title="Your games" aside={matchHistory.length}>
-          <ul className="bleed flex flex-col gap-px">
+          <ul className="flex flex-col gap-2.5">
             {matchHistory.map((m) => (
-              <li key={m.id} className="flex items-stretch bg-tile [content-visibility:auto] [contain-intrinsic-size:auto_72px]">
+              <li key={m.id} className="slab flex items-stretch">
                 <button
                   type="button"
                   onClick={() => onOpenReview(m)}
                   data-testid="open-review"
-                  className="flex-1 min-w-0 px-4 py-3 text-left cursor-pointer -outline-offset-2 hover:bg-tile-2 transition-colors duration-150"
+                  className="flex-1 min-w-0 ui-press px-4 py-3 text-left cursor-pointer -outline-offset-2"
                 >
                   <span className="block text-[17px] font-semibold text-ivory truncate">
                     <span className={RESULT_COLORS[getOwnResult(m)]}>{getResultTitle(m)}</span> against {m.botName}

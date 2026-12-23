@@ -11,7 +11,8 @@ import {
   type ThreatInfo,
 } from '../chess/types';
 import { getBoardTheme } from '../services/themes';
-import { ChessPieceSvg } from './ChessPieceSvg';
+import { boardBackground } from '../services/boardArt';
+import { PieceArt } from './Art';
 import type { LastMoveVisual } from '../chess/types';
 import { useBoardDrag2D } from '../hooks/useBoardDrag2D';
 import { useBoardMotion2D } from '../hooks/useBoardMotion2D';
@@ -48,9 +49,6 @@ interface ChessBoard2DProps {
   guidedAuraSquare?: Square | null;
   onSquareClick: (sq: Square) => void;
 }
-
-/** The far player's pieces when the phone lies between two people. */
-const FACING_AWAY = 'w-[84%] h-[84%] rotate-180 pointer-events-none select-none';
 
 const DOJO_TONE_STYLES: Record<
   DojoOverlaySquare['tone'],
@@ -177,13 +175,13 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
   return (
     <div className="w-full h-full flex items-center justify-center select-none [container-type:size]">
       <div
-        className="relative aspect-square w-[min(100cqw,100cqh)] shrink-0"
+        className="relative aspect-square w-[calc(min(100cqw,100cqh)-16px)] shrink-0 board-frame"
         data-testid="chess-2d-board"
       >
         <div
           ref={boardRef}
-          className="relative w-full h-full grid grid-cols-8 grid-rows-8 overflow-hidden"
-          style={{ touchAction: dragColor ? 'none' : undefined }}
+          className="relative w-full h-full grid grid-cols-8 grid-rows-8 rounded-[3px] [overflow:clip] [overflow-clip-margin:9px]"
+          style={{ touchAction: dragColor ? 'none' : undefined, ...boardBackground(themeId, boardColor) }}
         >
           {displayRanks.map((rank, rIdx) =>
             displayFiles.map((file, fIdx) => {
@@ -245,9 +243,6 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
                   data-voice-confirm={isVoiceConfirmed ? 'true' : undefined}
                   data-premove={premoveRole}
                   className="relative flex items-center justify-center w-full h-full p-0 border-0 focus-visible:outline-2 focus-visible:outline-gold focus-visible:z-20 cursor-pointer"
-                  style={{
-                    backgroundColor: isLight ? theme.board2dLight : theme.board2dDark,
-                  }}
                 >
                   {/* Last move tint */}
                   {isLastMove && (
@@ -363,7 +358,7 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
                   {/* Threat Radar subtle red aura */}
                   {isThreatened && (
                     <span
-                      className="absolute inset-0 border-[3px] border-danger pointer-events-none"
+                      className="absolute inset-[3px] rounded-lg border-[3px] border-[#ff5b5b] shadow-[0_0_0_1px_rgba(6,12,34,0.5)] pointer-events-none"
                     />
                   )}
 
@@ -417,13 +412,10 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
                       aria-hidden="true"
                       className="absolute inset-0 z-10 flex items-center justify-center pointer-events-none opacity-0"
                     >
-                      <ChessPieceSvg
-                        className={facePlayers && lastMove.color === orientation ? FACING_AWAY : undefined}
-                        type={lastMove.capturedPiece}
-                        color={lastMove.color === 'w' ? 'b' : 'w'}
-                        fill={lastMove.color === 'w' ? theme.piece2dBlackFill : theme.piece2dWhiteFill}
-                        stroke={lastMove.color === 'w' ? theme.piece2dBlackStroke : theme.piece2dWhiteStroke}
-                      />
+                      {/* The far player's pieces are turned when the phone lies between two people */}
+                      <span className={`on-board ${facePlayers && lastMove.color === orientation ? 'is-turned' : ''}`}>
+                        <PieceArt type={lastMove.capturedPiece} color={lastMove.color === 'w' ? 'b' : 'w'} />
+                      </span>
                     </span>
                   )}
 
@@ -433,16 +425,14 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
                       key={`${visiblePiece.color}${visiblePiece.type}`}
                       data-piece-on={sq}
                       className={`absolute inset-0 flex items-center justify-center pointer-events-none ${
-                        lastMove?.to === sq || lastMove?.castleRookTo === sq ? 'z-20' : ''
+                        isSelected || lastMove?.to === sq || lastMove?.castleRookTo === sq ? 'z-20' : ''
                       }`}
                     >
-                      <ChessPieceSvg
-                        className={facePlayers && visiblePiece.color !== orientation ? FACING_AWAY : undefined}
-                        type={visiblePiece.type}
-                        color={visiblePiece.color}
-                        fill={visiblePiece.color === 'w' ? theme.piece2dWhiteFill : theme.piece2dBlackFill}
-                        stroke={visiblePiece.color === 'w' ? theme.piece2dWhiteStroke : theme.piece2dBlackStroke}
-                      />
+                      <span
+                        className={`on-board ${isSelected ? 'is-up' : ''} ${facePlayers && visiblePiece.color !== orientation ? 'is-turned' : ''}`}
+                      >
+                        <PieceArt type={visiblePiece.type} color={visiblePiece.color} />
+                      </span>
                     </span>
                   )}
 
@@ -453,17 +443,17 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
                       className="absolute inset-0 pointer-events-none z-10"
                       style={{
                         background:
-                          'radial-gradient(circle at 50% 45%, rgba(26, 22, 48, 0.88) 0%, rgba(11, 13, 20, 0.92) 72%, rgba(7, 9, 16, 0.95) 100%)',
+                          'radial-gradient(circle at 50% 45%, rgba(24, 38, 84, 0.9) 0%, rgba(9, 16, 40, 0.94) 72%, rgba(5, 9, 24, 0.96) 100%)',
                       }}
                     />
                   )}
 
                   {/* Legal Move Indicator */}
                   {isLegal && !isCapture && (
-                    <span className={`w-[32%] h-[32%] rounded-full pointer-events-none z-15 ${isLight ? 'bg-void/40' : 'bg-ivory/40'}`} />
+                    <span className="legal-dot pointer-events-none z-15" />
                   )}
                   {isLegal && isCapture && (
-                    <span className="absolute inset-1 rounded-full border-[4px] border-[#E58F2A]/85 pointer-events-none z-15" />
+                    <span className="legal-ring absolute inset-[3px] pointer-events-none z-15" />
                   )}
 
                   {/* Floating Classification Badge on Destination Square */}

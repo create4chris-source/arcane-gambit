@@ -37,7 +37,7 @@ export const SafetyPrompt: React.FC<{ warning: SafetyWarning | null; onClose: ()
         testId="safety-prompt"
         zClass="z-[45]"
         actions={
-          <div className="grid grid-cols-2 gap-px">
+          <div className="grid grid-cols-2 gap-2.5">
             <button ref={backRef} type="button" onClick={onClose} data-testid="safety-back" className={text.body ? GOLD_BUTTON : `${QUIET_BUTTON} min-h-[56px]`}>
               Choose again
             </button>

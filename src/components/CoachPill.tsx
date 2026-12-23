@@ -1,5 +1,6 @@
 import React from 'react';
-import { Eye, EyeOff, Knight, RotateCcw } from './icons';
+import { Gold } from './Art';
+import { Eye, EyeOff, RotateCcw } from './icons';
 import { CLASSIFICATION_META, type EvaluatedMove } from '../chess/types';
 import { formatEvalLabel } from '../chess/review';
 import { BottomSheet } from './BottomSheet';
@@ -70,8 +71,8 @@ export const CoachPill: React.FC<CoachPillProps> = ({
               {meta.symbol}
             </span>
           ) : (
-            <span className="grid place-items-center bg-slate text-ivory">
-              <Knight className="speech-mark" />
+            <span className="grid place-items-center">
+              <Gold of="knight" className="speech-piece" />
             </span>
           )
         }
@@ -83,7 +84,7 @@ export const CoachPill: React.FC<CoachPillProps> = ({
               onClick={onRewindBlunder}
               aria-label="Take this mistake back"
               data-testid="time-turner-rewind"
-              className={`${SPEECH_ACTION} bg-danger hover:bg-[#B52B28] text-ivory`}
+              className={`${SPEECH_ACTION} ruby text-ivory`}
             >
               <RotateCcw className="w-6 h-6" />
               <span>Rewind</span>

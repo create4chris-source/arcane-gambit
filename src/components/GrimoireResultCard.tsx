@@ -62,7 +62,7 @@ export const GrimoireResultCard: React.FC<GrimoireResultCardProps> = ({
               </button>
             )
           )}
-          <div className="grid grid-cols-2 gap-px">
+          <div className="grid grid-cols-2 gap-2.5">
             <button type="button" onClick={onReplay} className={QUIET_BUTTON}>
               {isMastered ? 'Play it again' : 'Show me again'}
             </button>
@@ -76,11 +76,11 @@ export const GrimoireResultCard: React.FC<GrimoireResultCardProps> = ({
       <SlabHead
         mark={
           isMastered ? (
-            <span className="grid place-items-center bg-go text-void">
+            <span className="grid place-items-center mark-green">
               <Check className="w-12 h-12" />
             </span>
           ) : (
-            <span className="grid place-items-center bg-sand text-void">
+            <span className="grid place-items-center mark-gold">
               <BookOpen className="w-11 h-11" />
             </span>
           )

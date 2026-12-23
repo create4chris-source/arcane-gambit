@@ -1,4 +1,5 @@
 import React from 'react';
+import { Gold } from './Art';
 import { ArrowLeft, Flag, FlipVertical2, RefreshCw } from './icons';
 import type { GameMode, PlayerProfile, UserPreferences } from '../chess/types';
 import { isFriendMode } from '../chess/help';
@@ -51,17 +52,17 @@ export const GameMenu: React.FC<GameMenuProps> = ({
         <List>
           <Row
             onClick={then(onFlipBoard)}
-            lead={<FlipVertical2 className="w-9 h-9" aria-hidden="true" />}
+            lead={<Gold of="flip" />}
             title="Turn the board around"
             trail=""
           />
           {mode !== 'live' && (
-            <Row onClick={then(onRestart)} testId="menu-restart" lead={<RefreshCw className="w-9 h-9" aria-hidden="true" />} title="Start again" trail="" />
+            <Row onClick={then(onRestart)} testId="menu-restart" lead={<Gold of="refresh" />} title="Start again" trail="" />
           )}
           <Row
             onClick={then(onLeave)}
             testId="menu-leave"
-            lead={<ArrowLeft className="w-9 h-9" aria-hidden="true" />}
+            lead={<Gold of="back" />}
             title="Go home"
             detail={mode === 'live' ? undefined : 'Your game is saved'}
             trail=""
@@ -69,7 +70,7 @@ export const GameMenu: React.FC<GameMenuProps> = ({
           <Row
             onClick={then(onResign)}
             testId="menu-resign"
-            lead={<Flag className="w-9 h-9" aria-hidden="true" />}
+            lead={<Gold of="flag" />}
             title={<span className="text-danger-ink">{mode === 'live' || mode === 'bot' || mode === 'tower' ? 'Resign' : 'End and review'}</span>}
             trail=""
           />

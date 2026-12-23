@@ -1,7 +1,8 @@
 import React, { useMemo } from 'react';
 import type { Color, PieceSymbol } from 'chess.js';
 import type { BoardColorId, ThemeId } from '../chess/types';
-import { getBoardTheme } from '../services/themes';
+import { boardBackground, flatBoard } from '../services/boardArt';
+import { PieceArt } from './Art';
 import { ChessPieceSvg } from './ChessPieceSvg';
 
 interface MiniBoardProps {
@@ -16,7 +17,6 @@ interface MiniBoardProps {
 
 /** A still picture of a position, light enough to show dozens at once. */
 export const MiniBoard: React.FC<MiniBoardProps> = React.memo(({ fen, theme, boardColor, orientation = 'w', size, className = '' }) => {
-  const look = getBoardTheme(theme, boardColor);
   const pieces = useMemo(() => {
     const found: { type: PieceSymbol; color: Color; x: number; y: number }[] = [];
     fen
@@ -42,11 +42,8 @@ export const MiniBoard: React.FC<MiniBoardProps> = React.memo(({ fen, theme, boa
   return (
     <span
       aria-hidden="true"
-      className={`mini-board relative block shrink-0 aspect-square overflow-hidden ${size ? '' : 'w-full'} ${className}`}
-      style={{
-        width: size,
-        background: `repeating-conic-gradient(${look.board2dDark} 0 25%, ${look.board2dLight} 0 50%) 0 0 / 25% 25%`,
-      }}
+      className={`mini-board relative block shrink-0 aspect-square ${size ? 'overflow-hidden' : ''} ${size ? '' : 'w-full'} ${className}`}
+      style={size ? { width: size, ...flatBoard(theme, boardColor) } : boardBackground(theme, boardColor)}
     >
       {pieces.map((p) => (
         <span
@@ -54,13 +51,20 @@ export const MiniBoard: React.FC<MiniBoardProps> = React.memo(({ fen, theme, boa
           className="absolute top-0 left-0 w-[12.5%] h-[12.5%]"
           style={{ transform: `translate(${p.x * 100}%, ${p.y * 100}%)` }}
         >
-          <ChessPieceSvg
-            type={p.type}
-            color={p.color}
-            fill={p.color === 'w' ? look.piece2dWhiteFill : look.piece2dBlackFill}
-            stroke={p.color === 'w' ? look.piece2dWhiteStroke : look.piece2dBlackStroke}
-            className="w-full h-full"
-          />
+          {/* Small diagrams need flat figures to stay readable */}
+          {size ? (
+            <ChessPieceSvg
+              type={p.type}
+              color={p.color}
+              fill={p.color === 'w' ? '#FFFFFF' : '#0A1230'}
+              stroke={p.color === 'w' ? '#0A1230' : '#F0C659'}
+              className="w-full h-full"
+            />
+          ) : (
+            <span className="on-board block">
+              <PieceArt type={p.type} color={p.color} />
+            </span>
+          )}
         </span>
       ))}
     </span>

@@ -5,7 +5,8 @@ import { describePiece } from '../../chess/describe';
 import { EMPTY_BOARD_FEN, readPosition, START_FEN, writePosition } from '../../chess/startPositions';
 import type { BoardColorId, ThemeId } from '../../chess/types';
 import { getBoardTheme } from '../../services/themes';
-import { ChessPieceSvg } from '../ChessPieceSvg';
+import { PieceArt } from '../Art';
+import { boardBackground } from '../../services/boardArt';
 import { Choice, FIELD_CLASS, QUIET_BUTTON } from './ui';
 
 type Tool = 'move' | 'erase' | string;
@@ -70,13 +71,7 @@ export const PositionEditor: React.FC<{
   const drawing = (char: string, className: string) => {
     const { type, color } = toPiece(char);
     return (
-      <ChessPieceSvg
-        type={type}
-        color={color}
-        fill={color === 'w' ? look.piece2dWhiteFill : look.piece2dBlackFill}
-        stroke={color === 'w' ? look.piece2dWhiteStroke : look.piece2dBlackStroke}
-        className={className}
-      />
+      <PieceArt type={type} color={color} className={className} />
     );
   };
   const name = (char: string) => describePiece(toPiece(char));
@@ -86,8 +81,8 @@ export const PositionEditor: React.FC<{
       <div
         role="group"
         aria-label="Your position"
-        className="bleed grid grid-cols-8 grid-rows-8 aspect-square w-[calc(100%+2*var(--gutter,0rem))] short:mx-0 short:w-[236px] short:shrink-0 short:sticky short:top-1 overflow-hidden"
-        style={{ background: `repeating-conic-gradient(${look.board2dDark} 0 25%, ${look.board2dLight} 0 50%) 0 0 / 25% 25%` }}
+        className="board-frame mx-2 my-3 grid grid-cols-8 grid-rows-8 aspect-square w-[calc(100%-16px)] short:mx-0 short:w-[236px] short:shrink-0 short:sticky short:top-1 overflow-hidden"
+        style={boardBackground(theme, boardColor)}
       >
         {SQUARES.map((square) => (
           <button
@@ -97,18 +92,18 @@ export const PositionEditor: React.FC<{
             aria-label={`${square}, ${pieces[square] ? name(pieces[square]) : 'empty'}`}
             aria-pressed={held === square}
             data-testid={`edit-${square}`}
-            className={`min-w-0 min-h-0 flex items-center justify-center cursor-pointer touch-manipulation ${held === square ? 'bg-gold' : ''}`}
+            className={`min-w-0 min-h-0 flex items-center justify-center cursor-pointer touch-manipulation ${held === square ? 'bg-gold/70' : ''}`}
           >
             {pieces[square] && drawing(pieces[square], 'w-full h-full pointer-events-none')}
           </button>
         ))}
       </div>
 
-      <div className="mt-px short:mt-0 short:flex-1 min-w-0 space-y-4">
-        <div role="group" aria-label="Pieces" className="bleed">
-          {ROWS.map((row, r) => (
-            <div key={row[0]} className="grid grid-cols-7">
-              {row.map((item, c) => (
+      <div className="mt-3 short:mt-0 short:flex-1 min-w-0 space-y-4">
+        <div role="group" aria-label="Pieces" className="space-y-1.5">
+          {ROWS.map((row) => (
+            <div key={row[0]} className="grid grid-cols-7 gap-1.5">
+              {row.map((item) => (
                 <button
                   key={item}
                   type="button"
@@ -119,16 +114,14 @@ export const PositionEditor: React.FC<{
                     setTool(item);
                     setHeld(null);
                   }}
-                  className={`h-[52px] flex items-center justify-center cursor-pointer -outline-offset-2 ${
-                    tool === item ? 'bg-sand text-void' : `${(r + c) % 2 ? 'bg-slate' : 'bg-[#475069]'} text-ivory hover:bg-mute`
-                  }`}
+                  className={`slab slab-press h-[52px] flex items-center justify-center cursor-pointer ${tool === item ? 'lit' : 'text-ivory'}`}
                 >
                   {item === 'move' ? (
                     <Hand className="w-7 h-7" aria-hidden="true" />
                   ) : item === 'erase' ? (
                     <Eraser className="w-7 h-7" aria-hidden="true" />
                   ) : (
-                    drawing(item, 'w-9 h-9 pointer-events-none')
+                    drawing(item, 'w-11 h-11')
                   )}
                 </button>
               ))}

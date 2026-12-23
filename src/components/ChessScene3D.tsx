@@ -416,7 +416,7 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
 
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
+    renderer.toneMappingExposure = 1;
     let pixelRatio = isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2);
     renderer.setPixelRatio(pixelRatio);
     renderer.shadowMap.enabled = !isSoftwareGl;
@@ -438,6 +438,7 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
     const envTex = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
     scene.environment = envTex;
+    scene.environmentIntensity = 0.6;
     pmremGenerator.dispose();
 
     const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 80);
@@ -4250,7 +4251,7 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
 
   if (webglError) {
     return (
-      <div className="w-full h-full flex items-center justify-center bg-[#0B0D14] text-[#A9B1C2] p-6 text-center">
+      <div className="w-full h-full flex items-center justify-center bg-[#0B132B] text-[#A9B1C2] p-6 text-center">
         <div>
           <p className="font-display text-lg text-[#D4AF37]">3D Hardware Unavailable</p>
           <p className="text-sm mt-1">Switch to 2D Tournament View in the bottom dock to continue playing.</p>
@@ -4289,7 +4290,7 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
               />
             )}
             <div
-              className="flex items-center justify-center w-8 h-8 rounded-full font-mono-chess font-bold text-xs shadow-lg border-2 border-[#0B0D14]"
+              className="flex items-center justify-center w-8 h-8 rounded-full font-mono-chess font-bold text-xs shadow-lg border-2 border-[#0B132B]"
               style={{
                 backgroundColor: activeBadgeMeta.bgColor,
                 color: activeBadgeMeta.textColor,

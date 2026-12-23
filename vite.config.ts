@@ -53,8 +53,8 @@ export default defineConfig(() => {
           short_name: 'ArcaneChess',
           description:
             'Free chess in 3D or 2D with a coach that explains every move. No account, no ads, works offline.',
-          theme_color: '#0B0D14',
-          background_color: '#0B0D14',
+          theme_color: '#0B132B',
+          background_color: '#0B132B',
           display: 'standalone',
           orientation: 'any',
           start_url: base,

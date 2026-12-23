@@ -26,12 +26,12 @@ export const HighlightReelOverlay: React.FC<HighlightReelOverlayProps> = ({
 
   return (
     <div className="pointer-events-none fixed inset-0 z-30 flex flex-col justify-between" data-testid="highlight-reel-overlay" aria-live="polite">
-      <div className="w-full pt-[env(safe-area-inset-top)] bg-edge">
+      <div className="w-full pt-[env(safe-area-inset-top)] page-blue">
         <div className="flex gap-px" aria-hidden="true">
           {moments.map((m, i) => (
-            <span key={m.ply} className="relative flex-1 h-2.5 bg-slate overflow-hidden">
+            <span key={m.ply} className="relative flex-1 h-2 rounded-full bg-[#050a1b] overflow-hidden">
               <span
-                className="absolute inset-0 bg-sand origin-left transition-transform duration-300 motion-reduce:transition-none"
+                className="absolute inset-0 bg-gold origin-left transition-transform duration-300 motion-reduce:transition-none"
                 style={{ transform: `scaleX(${i < activeIndex ? 1 : i === activeIndex ? (isImpact ? 1 : 0.32) : 0})` }}
               />
             </span>

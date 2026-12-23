@@ -47,7 +47,7 @@ export const LivePlayCard: React.FC<LivePlayCardProps> = ({
         }
       >
         <TimeControlPicker value={timeControl} onChange={onChangeTimeControl} testId={`${testId}-clock`} />
-        <div className="bleed mt-px flex flex-col gap-px">
+        <div className="mt-3 flex flex-col gap-2.5">
           <button type="button" onClick={run} disabled={busy} data-testid={`${testId}-create`} className={GOLD_BUTTON}>
             {busy ? <Loader2 className="w-6 h-6 animate-spin" /> : <Users className="w-7 h-7" />}
             <span>Create a live invite</span>
@@ -106,7 +106,7 @@ export const LiveJoinSheet: React.FC<LiveJoinSheetProps> = ({
         testId="live-join-sheet"
         zClass="z-50"
         actions={
-          <div className="grid grid-cols-[1fr_2fr] gap-px">
+          <div className="grid grid-cols-[1fr_2fr] gap-2.5">
             <button type="button" onClick={onDismiss} className={`${QUIET_BUTTON} min-h-[60px]`}>
               Not now
             </button>
@@ -244,7 +244,7 @@ export const LiveWaitingCard: React.FC<LiveWaitingCardProps> = ({ snapshot, invi
 
   return (
     <div data-testid="live-waiting-card" data-phase={phase} className="absolute inset-0 z-30 flex items-center justify-center bg-black/65">
-      <div className="w-full max-w-lg bg-edge" role="status">
+      <div className="sheet w-full max-w-lg pb-4 mt-auto sm:my-auto" role="status">
         <SlabHead
           title={
             stranger
@@ -265,9 +265,9 @@ export const LiveWaitingCard: React.FC<LiveWaitingCardProps> = ({ snapshot, invi
                   : 'Two people are already playing with this link. Ask your friend for a new one.'
           }
         />
-        <div className="flex flex-col gap-px">
+        <div className="px-4 mt-4 flex flex-col gap-2.5">
           {phase === 'waiting' && !stranger && (
-            <div className="grid grid-cols-2 gap-px">
+            <div className="grid grid-cols-2 gap-2.5">
               <a
                 href={`https://wa.me/?text=${encodeURIComponent(text)}`}
                 target="_blank"
@@ -300,7 +300,7 @@ export const LiveWaitingCard: React.FC<LiveWaitingCardProps> = ({ snapshot, invi
           {phase !== 'full' && !stranger && !snapshot.alertsOn && (
             <AlertButton onEnable={onEnableAlerts} label={phase === 'waiting' ? 'Alert me when they join' : 'Alert me when it starts'} />
           )}
-          <div className="pl-4 flex items-center justify-between gap-3 bg-tile">
+          <div className="flex items-center justify-between gap-3">
             <span className="min-w-0 py-2 flex items-center gap-2.5 text-[16px] text-soft">
               {phase === 'full' ? null : connected ? (
                 <>
@@ -359,19 +359,19 @@ export const LiveGameBar: React.FC<LiveGameBarProps> = ({ snapshot, isMyTurn, ga
   return (
     <>
     {isUntimed && !snapshot.alertsOn && (
-      <div className="w-full max-w-[var(--column)] mx-auto mb-px">
+      <div className="game-row mb-2">
         <AlertButton onEnable={onEnableAlerts} label="Alert me when it’s my move" />
       </div>
     )}
-    <div className="w-full max-w-[var(--column)] mx-auto flex short:flex-wrap items-stretch justify-between gap-2 bg-tile" data-testid="live-game-bar">
-      <span role="status" className="min-w-0 min-h-[52px] pl-4 flex items-center gap-2.5 text-[17px] font-semibold text-ivory">
+    <div className="slab game-row p-1.5 flex short:flex-wrap items-stretch justify-between gap-2" data-testid="live-game-bar">
+      <span role="status" className="min-w-0 min-h-[48px] pl-2.5 flex items-center gap-2.5 text-[17px] font-semibold text-ivory">
         <span
           aria-hidden="true"
-          className={`w-3 h-3 shrink-0 ${connected && friendOnline ? 'bg-go' : 'bg-[#E58F2A]'}`}
+          className={`w-3 h-3 rounded-full shrink-0 ${connected && friendOnline ? 'bg-go' : 'bg-[#E58F2A]'}`}
         />
         <span className="truncate">{status}</span>
       </span>
-      <div className="flex items-stretch gap-px shrink-0">
+      <div className="flex items-stretch gap-2.5 shrink-0">
         {theirOffer ? (
           <>
             <button type="button" className={QUIET_BUTTON} onClick={() => game?.declineDraw()}>
@@ -401,7 +401,7 @@ export const LiveGameBar: React.FC<LiveGameBarProps> = ({ snapshot, isMyTurn, ga
             <button
               type="button"
               data-testid="live-resign"
-              className={`${QUIET_BUTTON} ${confirmResign ? '!bg-danger' : ''}`}
+              className={`${QUIET_BUTTON} ${confirmResign ? 'ruby' : ''}`}
               onClick={() => (confirmResign ? game?.resign() : setConfirmResign(true))}
             >
               {confirmResign ? 'Tap to confirm' : 'Resign'}
@@ -423,7 +423,7 @@ export const LiveRematchBar: React.FC<{ snapshot: LiveSnapshot; game: LiveGame |
       data-testid="live-rematch-bar"
       className="fixed inset-x-0 top-0 z-50 pt-[env(safe-area-inset-top)] flex justify-center pointer-events-none"
     >
-      <div className="pointer-events-auto w-full max-w-lg min-h-[56px] pl-4 flex items-center justify-between gap-3 bg-tile-2">
+      <div className="pointer-events-auto w-full max-w-lg slab m-2 p-1.5 min-h-[56px] pl-4 flex items-center justify-between gap-3">
         <span role="status" className="min-w-0 truncate text-[17px] font-semibold text-ivory">
           {rematch === 'theirs'
             ? `${friendName} wants a rematch`

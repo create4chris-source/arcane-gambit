@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { Color } from 'chess.js';
 import { audioEngine } from '../../services/audio';
-import { getBoardTheme } from '../../services/themes';
+import { boardBackground } from '../../services/boardArt';
 import type { HomeProps } from './types';
 import { Choice, Page, PlayButton, Section } from './ui';
 
@@ -29,7 +29,7 @@ export const VisionTrainer: React.FC<HomeProps> = ({ profile, onVisionScore }) =
   const scoreRef = useRef(0);
   scoreRef.current = score;
   const running = endsAt !== null;
-  const look = getBoardTheme(profile.preferences.theme, profile.preferences.boardColor);
+  const { theme, boardColor } = profile.preferences;
 
   const start = () => {
     audioEngine.playUiClick();
@@ -79,14 +79,14 @@ export const VisionTrainer: React.FC<HomeProps> = ({ profile, onVisionScore }) =
     <Page
       action={
         running && drill === 'colour' ? (
-          <div className="grid grid-cols-2">
+          <div className="grid grid-cols-2 gap-3">
             {[true, false].map((light) => (
               <button
                 key={String(light)}
                 type="button"
                 onClick={() => answer(isLight(target) === light, target)}
-                className={`min-h-[72px] text-[20px] font-bold cursor-pointer -outline-offset-2 active:opacity-85 ${
-                  light ? 'bg-sand text-void' : 'bg-slate text-ivory'
+                className={`slab-press min-h-[68px] rounded-[18px] text-[21px] font-bold cursor-pointer ${
+                  light ? 'mark-pale text-void' : 'mark-blue'
                 }`}
               >
                 {light ? 'Light' : 'Dark'}
@@ -109,7 +109,7 @@ export const VisionTrainer: React.FC<HomeProps> = ({ profile, onVisionScore }) =
         }
         aside={`Best ${profile.visionBest}`}
       >
-        <div className="bleed [--gutter:0rem] grid sm:grid-cols-2 gap-px">
+        <div className="grid sm:grid-cols-2 gap-2.5">
           <Choice
             label="Exercise"
             value={drill}
@@ -137,16 +137,16 @@ export const VisionTrainer: React.FC<HomeProps> = ({ profile, onVisionScore }) =
         </div>
       </Section>}
 
-      <div className="bleed sm:mx-auto sm:w-full sm:max-w-[440px]">
-        <div className="mb-3 px-4 sm:px-0 flex items-baseline justify-between tabular-nums" aria-live="polite">
+      <div className="sm:mx-auto sm:w-full sm:max-w-[440px]">
+        <div className="mb-3 flex items-baseline justify-between tabular-nums" aria-live="polite">
           <span className="w-16 text-[20px] font-semibold text-soft">{running ? `${left} s` : ''}</span>
-          <span data-testid="vision-target" className="font-display text-[52px] font-bold leading-none text-ivory">
+          <span data-testid="vision-target" className="font-display text-[52px] font-bold leading-none text-gold-hi">
             {running ? target : lastRun === null ? '' : `${lastRun} right`}
           </span>
           <span className="w-16 text-right text-[20px] font-semibold text-soft">{running ? score : ''}</span>
         </div>
         {drill === 'find' && (
-          <div role="group" aria-label="Chessboard" className="grid grid-cols-8 aspect-square overflow-hidden select-none touch-manipulation">
+          <div role="group" aria-label="Chessboard" className="board-frame mx-2 mb-4 grid grid-cols-8 aspect-square select-none touch-manipulation" style={boardBackground(theme, boardColor)}>
             {ranks.flatMap((rank) =>
               files.map((file) => {
                 const square = `${file}${rank}`;
@@ -160,7 +160,6 @@ export const VisionTrainer: React.FC<HomeProps> = ({ profile, onVisionScore }) =
                     data-square={square}
                     onPointerDown={() => running && answer(square === target, square)}
                     className="relative"
-                    style={{ background: isLight(square) ? look.board2dLight : look.board2dDark }}
                   >
                     {lit && (
                       <span key={lit.id} aria-hidden="true" className={`vision-flash absolute inset-0 ${lit.good ? 'bg-go' : 'bg-[#E5484D]'}`} />

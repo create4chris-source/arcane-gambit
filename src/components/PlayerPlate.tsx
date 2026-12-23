@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import type { Color } from 'chess.js';
 import { isTranslating } from '../i18n/language';
 import type { CapturablePiece, MaterialState } from '../chess/material';
-import { ChessPieceSvg } from './ChessPieceSvg';
+import { PieceArt } from './Art';
 import { Clock } from './GameClocks';
 import { IconButton } from './GameParts';
 import { Flag, Mic, MicOff } from './icons';
@@ -80,12 +80,12 @@ export const PlayerPlate: React.FC<PlayerPlateProps> = ({ color, name, own, botI
   const captured = color === 'w' ? material.capturedByWhite : material.capturedByBlack;
   const lead = color === 'w' ? material.advantage : -material.advantage;
   return (
-    <div data-testid={testId} className="player-plate w-full max-w-[var(--column)] mx-auto shrink-0 h-14 flex items-stretch bg-edge">
+    <div data-testid={testId} className="player-plate slab game-row shrink-0 h-14 flex items-stretch overflow-hidden">
       {botId ? (
         <WizardAvatar botId={botId} size={56} />
       ) : (
-        <span aria-hidden="true" className={`w-14 shrink-0 grid place-items-center ${color === 'w' ? 'bg-slate' : 'bg-sand'}`}>
-          <ChessPieceSvg type="k" color={color} fill={color === 'w' ? '#F4EFE4' : '#1B1F2D'} stroke="#0B0D14" className="w-11 h-11" />
+        <span aria-hidden="true" className={`w-14 shrink-0 grid place-items-center overflow-hidden ${color === 'w' ? 'mark-blue' : 'mark-pale'}`}>
+          <PieceArt type="k" color={color} className="w-[52px] h-[52px]" />
         </span>
       )}
       <div className="min-w-0 flex-1 px-3 short:px-2 flex flex-col justify-center">
@@ -98,7 +98,7 @@ export const PlayerPlate: React.FC<PlayerPlateProps> = ({ color, name, own, botI
             <>
               <span className="flex items-center overflow-hidden pl-0.5" role="img" aria-label={`Captured ${captured.length}`} data-testid={`${testId}-captured`}>
                 {captured.map((piece, i) => (
-                  <CapturedSilhouette key={`${piece}-${i}`} piece={piece} fill={color === 'w' ? '#8E99B2' : '#E8E0CE'} />
+                  <CapturedSilhouette key={`${piece}-${i}`} piece={piece} fill={color === 'w' ? '#8FA3D6' : '#EEF3FF'} />
                 ))}
               </span>
               {lead > 0 && <span className="shrink-0 text-[15px] font-bold leading-none tabular-nums text-ivory">+{lead}</span>}
@@ -156,7 +156,7 @@ export const GameActions: React.FC<GameActionsProps> = ({ endLabel, onEnd, compa
           aria-label={compact && !sure ? endLabel : undefined}
           data-testid="end-game"
           className={`shrink-0 min-w-[52px] short:min-w-[44px] px-3 short:px-2 flex items-center justify-center gap-1.5 text-[15px] font-semibold whitespace-nowrap cursor-pointer -outline-offset-2 transition-colors duration-150 ${
-            sure ? 'bg-danger text-ivory' : 'text-soft hover:bg-raised hover:text-ivory'
+            sure ? 'bg-danger text-ivory' : 'text-soft hover:text-ivory'
           }`}
         >
           {!sure && <Flag className="w-5 h-5 shrink-0" />}

@@ -80,11 +80,11 @@ export const PuzzleBanner: React.FC<PuzzleBannerProps> = ({
         tone={feedbackStatus === 'wrong' ? 'bad' : feedbackStatus === 'solved' || feedbackStatus === 'correct' ? 'good' : 'plain'}
         mark={
           feedbackStatus === 'wrong' ? (
-            <span className="grid place-items-center bg-danger text-ivory">
+            <span className="grid place-items-center mark-red">
               <X className="speech-mark" />
             </span>
           ) : feedbackStatus === 'solved' || feedbackStatus === 'correct' ? (
-            <span className="grid place-items-center bg-go text-void">
+            <span className="grid place-items-center mark-green">
               <Check className="speech-mark" />
             </span>
           ) : (
@@ -113,7 +113,7 @@ export const PuzzleBanner: React.FC<PuzzleBannerProps> = ({
               onClick={onRevealStep}
               data-testid="puzzle-reveal-step"
               title="Play the right move for me"
-              className={`${SPEECH_ACTION} bg-raised text-ivory hover:bg-slate`}
+              className={`${SPEECH_ACTION} stone text-ivory`}
             >
               <Eye className="w-6 h-6" />
               <span>Reveal</span>

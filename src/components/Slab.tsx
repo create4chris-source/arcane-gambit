@@ -46,10 +46,10 @@ export const Slab: React.FC<SlabProps> = ({
   >
     <div
       data-state={shown ? 'open' : 'closed'}
-      className={`ui-sheet w-full sm:max-w-lg max-h-[92dvh] flex flex-col bg-edge ${shown ? 'pointer-events-auto' : ''}`}
+      className={`ui-sheet sheet w-full sm:max-w-lg max-h-[92dvh] flex flex-col overflow-hidden ${shown ? 'pointer-events-auto' : ''}`}
     >
       <div className="min-h-0 overflow-y-auto overscroll-contain">{children}</div>
-      {actions && <div className="shrink-0 pb-[env(safe-area-inset-bottom)] bg-edge flex flex-col gap-px">{actions}</div>}
+      {actions && <div className="shrink-0 px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col gap-2.5">{actions}</div>}
     </div>
   </div>
 );
@@ -62,19 +62,19 @@ export const SlabHead: React.FC<{
   detail?: React.ReactNode;
   aside?: React.ReactNode;
 }> = ({ mark, title, titleId, detail, aside }) => (
-  <div className="flex items-stretch min-h-[80px] bg-tile-2">
+  <div className="flex items-center min-h-[92px] px-4 pt-4">
     {mark && (
-      <span className="w-20 shrink-0 grid place-items-stretch" aria-hidden="true">
+      <span className="slab-mark" aria-hidden="true">
         {mark}
       </span>
     )}
-    <div className="min-w-0 flex-1 px-4 py-3 flex flex-col justify-center">
-      <h2 id={titleId} className="font-display text-[23px] font-bold leading-[1.12] text-ivory text-balance">
+    <div className="min-w-0 flex-1 py-1 flex flex-col justify-center">
+      <h2 id={titleId} className="font-display text-[25px] font-bold leading-[1.1] text-ivory text-balance">
         {title}
       </h2>
       {detail && <p className="mt-1 text-[16px] leading-snug text-soft text-pretty">{detail}</p>}
     </div>
-    {aside && <div className="shrink-0 pr-4 py-3 flex flex-col justify-center items-end tabular-nums">{aside}</div>}
+    {aside && <div className="shrink-0 pl-3 py-3 flex flex-col justify-center items-end tabular-nums">{aside}</div>}
   </div>
 );
 

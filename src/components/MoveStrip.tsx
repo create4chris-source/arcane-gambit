@@ -10,7 +10,7 @@ interface MoveStripProps {
 }
 
 const ARROW =
-  'w-13 shrink-0 self-stretch flex items-center justify-center text-ivory hover:bg-raised active:bg-raised disabled:text-slate disabled:hover:bg-transparent cursor-pointer disabled:cursor-default -outline-offset-2';
+  'w-13 shrink-0 self-stretch flex items-center justify-center text-ivory  disabled:text-slate disabled:hover:bg-transparent cursor-pointer disabled:cursor-default -outline-offset-2';
 
 /** The moves so far on one line. Tap one to look back at it without leaving the game. */
 export const MoveStrip: React.FC<MoveStripProps> = ({ moves, ply, onLook }) => {
@@ -37,7 +37,7 @@ export const MoveStrip: React.FC<MoveStripProps> = ({ moves, ply, onLook }) => {
               type="button"
               onClick={() => look(i + 1)}
               aria-current={i + 1 === at ? 'true' : undefined}
-              className={`min-w-[44px] min-h-[48px] px-2 text-[17px] font-semibold tabular-nums whitespace-nowrap cursor-pointer -outline-offset-2 ${
+              className={`min-w-[44px] min-h-[48px] px-2 text-[17px] font-semibold tabular-nums whitespace-nowrap rounded-xl cursor-pointer -outline-offset-2 ${
                 i + 1 === at ? 'lit' : 'text-soft'
               }`}
             >
@@ -50,7 +50,7 @@ export const MoveStrip: React.FC<MoveStripProps> = ({ moves, ply, onLook }) => {
         <button
           type="button"
           onClick={() => onLook(null)}
-          className="shrink-0 min-h-[48px] px-3 bg-raised text-[15px] font-semibold text-ivory cursor-pointer -outline-offset-2"
+          className="shrink-0 min-h-[48px] px-3 text-[15px] font-semibold text-gold-hi cursor-pointer -outline-offset-2"
         >
           Back to game
         </button>

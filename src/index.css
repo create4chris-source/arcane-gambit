@@ -50,22 +50,21 @@
   --font-sans: 'Anek', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-display: 'Eczar', Georgia, 'Times New Roman', serif;
 
-  --color-void: #0b0d14;
-  --color-edge: #10131d;
-  --color-tile: #141824;
-  --color-tile-2: #1b2133;
-  --color-raised: #2a3249;
-  --color-slate: #363c4e;
-  --color-sand: #c9bea7;
-  --color-ivory: #f4efe6;
-  --color-soft: #c8cfdc;
-  --color-mute: #9aa3b5;
-  --color-gold: #d4af37;
-  --color-gold-hi: #e5c158;
-  --color-win: #8ce8c2;
+  --color-void: #070d20;
+  --color-edge: #0b132b;
+  --color-tile: #121e42;
+  --color-tile-2: #182853;
+  --color-raised: #213870;
+  --color-slate: #2d4a90;
+  --color-ivory: #eef3ff;
+  --color-soft: #c4d1f0;
+  --color-mute: #96a6d1;
+  --color-gold: #e3b341;
+  --color-gold-hi: #ffd978;
+  --color-win: #7fe7bd;
   --color-go: #34d399;
-  --color-danger: #ca3431;
-  --color-danger-ink: #fca5a5;
+  --color-danger: #c9343a;
+  --color-danger-ink: #ffb0ab;
 }
 
 /* Gate ALL Tailwind hover:* utilities strictly behind fine-pointer hover devices
@@ -159,6 +158,8 @@
   }
   .game-column > header > .lesson-head ~ .speech {
     order: 2;
+    max-height: 13rem;
+    margin-block: auto;
   }
   .game-column > header:has(.lesson-head) ~ footer {
     order: 3;
@@ -242,12 +243,39 @@
 .speech {
   container-type: size;
 }
+.speech.is-good {
+  background: linear-gradient(#17614c, #0f3d3a);
+}
+.speech.is-bad {
+  background: linear-gradient(#7a2536, #461a33);
+}
+.speech.is-warn {
+  background: linear-gradient(#7a5518, #43301d);
+}
 .speech-square {
-  width: 3.5rem;
+  align-self: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  margin-left: 0.75rem;
+}
+.speech-square > * {
+  overflow: hidden;
+  border-radius: 28%;
+}
+.speech-square > [class*='mark-'],
+.speech-square > [style] {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 4px 8px -2px rgba(0, 0, 0, 0.6);
 }
 .speech-mark {
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 2.25rem;
+  height: 2.25rem;
+}
+.speech-piece {
+  width: 100%;
+  height: 100%;
+  scale: 1.12;
 }
 .speech-symbol {
   font-size: 1.625rem;
@@ -270,11 +298,12 @@
 }
 @container (min-height: 10rem) {
   .speech-square {
-    width: 5rem;
+    width: 5.25rem;
+    height: 5.25rem;
   }
   .speech-mark {
-    width: 3.75rem;
-    height: 3.75rem;
+    width: 3.5rem;
+    height: 3.5rem;
   }
   .speech-symbol {
     font-size: 2.5rem;
@@ -309,22 +338,22 @@
 }
 
 :root {
-  /* Arcane Gambit Brand Color Tokens — Obsidian & Burnished Gold */
-  --bg-void: #0B0D14;
-  --bg-surface: #141824;
-  --bg-surface-hover: #1B2133;
-  --ink-primary: #F4EFE6;
-  --ink-muted: #9AA3B5;
-  --accent-gold: #D4AF37;
-  --accent-gold-ink: #0B0D14;
-  --accent-emerald: #34D399;
-  --border-subtle: rgba(255, 255, 255, 0.08);
+  /* Dark blue and gold */
+  --bg-void: #070d20;
+  --bg-surface: #121e42;
+  --bg-surface-hover: #182853;
+  --ink-primary: #eef3ff;
+  --ink-muted: #96a6d1;
+  --accent-gold: #e3b341;
+  --accent-gold-ink: #0b132b;
+  --accent-emerald: #34d399;
+  --border-subtle: rgba(160, 185, 255, 0.12);
 
   /* Legacy alias bindings for existing components */
   --bg-primary: var(--bg-void);
   --bg-elevated: var(--bg-surface);
   --border-gold: rgba(212, 175, 55, 0.35);
-  --accent-gold-bright: #E5C158;
+  --accent-gold-bright: #ffd978;
   --text-primary: var(--ink-primary);
   --text-secondary: var(--ink-muted);
   --text-muted: var(--ink-muted);
@@ -368,20 +397,220 @@
 }
 
 /* ==========================================================================
-   MOTION
-   Slabs and pieces slide and stop. Nothing bounces. Leaving is quicker than arriving.
+   MATERIALS
+   Everything is lacquered blue wood or polished gold. Light comes from above:
+   a bright top edge, a darker bottom edge, and a press pushes the piece down.
    ========================================================================== */
 
-/* The tiles sit edge to edge, so a pressed one dims at once instead of shrinking away from its neighbours */
-.ui-press {
+/* A block that stands on the page */
+.slab {
+  border-radius: 18px;
+  background: linear-gradient(#1a2b5a, #111d41);
+  box-shadow:
+    inset 0 1px 0 rgba(170, 195, 255, 0.2),
+    inset 0 -1px 0 rgba(3, 7, 20, 0.5),
+    0 3px 0 #060b1c,
+    0 10px 16px -8px rgba(0, 0, 0, 0.65);
+}
+/* A block that can be pressed */
+.slab-press {
   transition:
-    opacity 160ms var(--ease-out-quint),
-    background-color 160ms ease,
+    transform 160ms var(--ease-out-quint),
+    box-shadow 160ms var(--ease-out-quint),
+    filter 160ms ease;
+}
+.slab-press:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 1px 0 rgba(170, 195, 255, 0.14),
+    0 0 0 #060b1c,
+    0 2px 4px -2px rgba(0, 0, 0, 0.6);
+  transition-duration: 40ms;
+}
+/* The one that is chosen: a brighter blue with gold on it */
+.lit {
+  background: linear-gradient(#34569f, #22397a);
+  color: var(--color-gold-hi);
+  box-shadow:
+    inset 0 1px 0 rgba(205, 220, 255, 0.45),
+    inset 0 -1px 0 rgba(3, 7, 20, 0.4),
+    0 3px 0 #0a1230,
+    0 10px 18px -8px rgba(0, 0, 0, 0.7);
+}
+.lit .text-ivory,
+.lit .text-soft {
+  color: var(--color-gold-hi);
+}
+.lit .text-mute {
+  color: #cdd9f7;
+}
+/* A groove cut into the page: tracks, fields */
+.well {
+  border-radius: 16px;
+  background: #050a1b;
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.75),
+    0 1px 0 rgba(150, 178, 245, 0.16);
+}
+.well > .lit {
+  box-shadow:
+    inset 0 1px 0 rgba(205, 220, 255, 0.45),
+    0 2px 5px rgba(0, 0, 0, 0.55);
+}
+
+/* Polished gold, for the main thing to do */
+.metal {
+  border-radius: 18px;
+  color: #140d02;
+  background: linear-gradient(#ffe9a9 0%, #f4cd62 30%, #dca638 68%, #c78c24 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    inset 0 -2px 3px rgba(110, 66, 4, 0.35),
+    0 4px 0 #7c5312,
+    0 14px 20px -8px rgba(0, 0, 0, 0.75);
+}
+.stone,
+.ruby {
+  border-radius: 16px;
+  background: linear-gradient(#2c4a92, #1d3269);
+  box-shadow:
+    inset 0 1px 0 rgba(190, 210, 255, 0.32),
+    0 3px 0 #0a1330,
+    0 10px 14px -8px rgba(0, 0, 0, 0.6);
+}
+.ruby {
+  background: linear-gradient(#dc4b4d, #a8262d);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 205, 200, 0.42),
+    0 3px 0 #560f17,
+    0 10px 14px -8px rgba(0, 0, 0, 0.6);
+}
+.metal,
+.stone,
+.ruby {
+  transition:
+    transform 180ms var(--ease-out-quint),
+    box-shadow 180ms var(--ease-out-quint),
+    filter 160ms ease;
+}
+.metal:active:not(:disabled),
+.stone:active:not(:disabled),
+.ruby:active:not(:disabled) {
+  transform: translateY(3px);
+  filter: brightness(0.96);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    0 1px 0 #0a1330,
+    0 3px 6px -3px rgba(0, 0, 0, 0.7);
+  transition-duration: 40ms;
+}
+@media (hover: hover) and (pointer: fine) {
+  .metal:hover:not(:disabled),
+  .stone:hover:not(:disabled),
+  .ruby:hover:not(:disabled),
+  .slab-press:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
+}
+
+/* Solid gold numbers and names of victories are set in this colour, never in a gradient */
+.sheet {
+  border-radius: 28px 28px 0 0;
+  background: linear-gradient(#182a59, #0c1530 220px);
+  box-shadow:
+    inset 0 1px 0 rgba(185, 206, 255, 0.35),
+    0 -18px 40px rgba(0, 0, 0, 0.55);
+}
+@media (min-width: 640px) {
+  .sheet {
+    border-radius: 28px;
+  }
+}
+
+/* The page itself, darker towards the bottom */
+.page-blue {
+  background: linear-gradient(#0e1a3d, #070d20 70%);
+}
+
+/* ==========================================================================
+   THE BOARD
+   Polished stone in a gold and lacquer frame. The figures are photographs of a 3D set.
+   ========================================================================== */
+.board-frame {
+  border-radius: 6px;
+  box-shadow:
+    0 0 0 1.5px #8d6418,
+    0 0 0 3px #f0c659,
+    0 0 0 4px #7a5512,
+    0 0 0 7px #0d1838,
+    0 0 0 8px #30509b,
+    0 16px 24px 2px rgba(0, 0, 0, 0.6);
+}
+.piece-art {
+  display: block;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+/* A figure on the board, with the shade it throws on the stone */
+.on-board {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.on-board::before {
+  content: '';
+  position: absolute;
+  left: 15%;
+  bottom: 1%;
+  width: 84%;
+  height: 27%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(2, 5, 16, 0.62), rgba(2, 5, 16, 0.3) 55%, transparent);
+  transition:
+    transform 200ms var(--ease-out-quint),
+    opacity 200ms ease;
+}
+.on-board > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* Figures are taller than their square and stand a little over the one behind, as on a real board */
+  scale: 1.15;
+  transform-origin: 50% 93%;
+  transition: transform 200ms var(--ease-out-quint);
+}
+/* Picked up: it leaves the stone and its shade spreads */
+.on-board.is-up > img {
+  transform: translateY(-10%) scale(1.1);
+}
+.on-board.is-up::before {
+  transform: translateY(16%) scale(1.2);
+  opacity: 0.7;
+}
+.on-board.is-turned > img {
+  transform: translateY(6%) rotate(180deg);
+  transform-origin: 50% 50%;
+}
+
+/* ==========================================================================
+   MOTION
+   Pieces and blocks have weight: they press down, slide and stop. Leaving is quicker than arriving.
+   ========================================================================== */
+
+/* Bare text and icon buttons sink a little under the finger */
+.ui-press:not(.metal, .stone, .ruby, .slab) {
+  transition:
+    transform 160ms var(--ease-out-quint),
+    opacity 160ms ease,
     color 160ms ease;
 }
-.ui-press:active:not(:disabled) {
-  opacity: 0.78;
-  transition-duration: 0ms;
+.ui-press:not(.metal, .stone, .ruby, .slab):active:not(:disabled) {
+  transform: scale(0.95);
+  opacity: 0.8;
+  transition-duration: 40ms;
 }
 
 .ui-backdrop,
@@ -494,20 +723,18 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Custom sleek dark scrollbar (hover gated to fine pointer devices) */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-::-webkit-scrollbar-track {
-  background: rgba(11, 13, 20, 0.5);
-}
-::-webkit-scrollbar-thumb {
-  background: var(--color-slate);
-}
+/* A mouse gets a slim scrollbar. A phone keeps its own, which takes no room. */
 @media (hover: hover) and (pointer: fine) {
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-thumb {
+    border-radius: 8px;
+    background: var(--color-raised);
+  }
   ::-webkit-scrollbar-thumb:hover {
-    background: var(--color-mute);
+    background: var(--color-slate);
   }
 }
 
@@ -604,12 +831,12 @@
   --mate-hit: 1.8s;
   --mate-ink: #f6d365;
   --mate-glow: rgba(246, 211, 101, 0.55);
-  --mate-flash: #fff3c4;
+  --mate-flash: rgba(255, 201, 74, 0.95);
 }
 .mate-cinematic[data-tone='loss'] {
   --mate-ink: #f0605a;
   --mate-glow: rgba(202, 52, 49, 0.6);
-  --mate-flash: #ffb3a8;
+  --mate-flash: rgba(240, 96, 90, 0.9);
 }
 @keyframes mate-fade {
   0%,
@@ -692,7 +919,7 @@
   }
 }
 .mate-vignette {
-  background: radial-gradient(circle at 50% 46%, transparent 36%, rgba(4, 5, 10, 0.86) 100%);
+  background: radial-gradient(circle at 50% 46%, transparent 36%, rgba(3, 7, 22, 0.88) 100%);
   animation: mate-fade 6.6s ease both;
 }
 .mate-heartbeat {
@@ -708,7 +935,7 @@
 }
 .mate-flash {
   opacity: 0;
-  background: var(--mate-flash);
+  background: radial-gradient(circle at 50% 50%, #ffffff, var(--mate-flash) 22%, transparent 74%);
   animation: mate-flash 620ms ease-out var(--mate-hit) both;
 }
 .mate-title {
@@ -820,11 +1047,14 @@
 }
 /* The pawn walks onto the step to take next */
 .pawn-step {
-  animation: pawn-step 420ms var(--ease-out-quint) 120ms backwards;
+  animation: pawn-step 560ms cubic-bezier(0.4, 0, 0.2, 1) 260ms backwards;
 }
 @keyframes pawn-step {
   from {
     transform: translateX(var(--step, 0));
+  }
+  45% {
+    transform: translate(calc(var(--step, 0) * 0.45), -14px);
   }
 }
 .bot-arrive {
@@ -879,11 +1109,9 @@
 
 
 /* ==========================================================================
-   THE BOARD IS THE INTERFACE
-   Square, flush tiles. The light square is the chosen one, dark squares are the rest.
+   LAYOUT OF THE HOME SCREENS
    ========================================================================== */
 
-/* Content keeps a gutter; lists and pickers run through it to the edge of the screen. */
 .gutter {
   --gutter: 1rem;
   padding-inline: var(--gutter);
@@ -897,65 +1125,193 @@
 .bleed {
   margin-inline: calc(var(--gutter, 0rem) * -1);
 }
-/* Already at the edge: a second one inside has nothing left to pull */
-.bleed > * {
-  --gutter: 0rem;
-}
 
-/* A chosen tile is the light square, and everything on it turns to dark ink. */
-.lit {
-  background-color: var(--color-sand);
-  color: var(--color-void);
-}
-.lit :not(.sq, .sq *, .keep, .keep *) {
-  color: inherit !important;
-}
-
-/* The square every row starts with. Down a list they alternate like a file of the board. */
+/* What stands at the start of a row: a gold figure, a face, a number or a small board */
 .sq {
-  width: 72px;
+  width: 60px;
   flex: none;
-  align-self: stretch;
   display: grid;
   place-items: center;
-  background-color: var(--color-slate);
-  color: var(--color-ivory);
-}
-li:nth-child(odd) > * > .sq {
-  background-color: var(--color-sand);
-  color: var(--color-void);
-}
-li > .lit > .sq {
-  background-color: var(--color-slate);
-  color: var(--color-ivory);
+  margin-left: 10px;
+  color: var(--color-gold-hi);
 }
 .sq > .face {
-  width: 72px !important;
-  height: 100% !important;
-  min-height: 72px;
+  width: 60px !important;
+  height: 68px !important;
 }
-/* A diagram needs room to be read */
 .sq:has(> .mini-board) {
-  width: 104px;
-  background-color: var(--color-slate) !important;
+  width: 92px;
+  margin-block: 10px;
 }
 .sq > .mini-board {
-  width: 104px !important;
+  width: 92px !important;
 }
-@media (min-width: 768px) {
-  .two-up > li:nth-child(4n + 1) > * > .sq,
-  .two-up > li:nth-child(4n) > * > .sq {
-    background-color: var(--color-sand);
-    color: var(--color-void);
+.mini-board {
+  border-radius: 6px;
+  box-shadow:
+    0 0 0 1px #c5922f,
+    0 6px 10px -4px rgba(0, 0, 0, 0.7);
+}
+.art {
+  display: block;
+  object-fit: contain;
+  filter: drop-shadow(0 5px 4px rgba(0, 0, 0, 0.5));
+  pointer-events: none;
+}
+
+/* A painted scene at the top of a page. It fades into the page, so it has no edge. */
+.scene {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.scene > .scene-art {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  -webkit-mask-image: linear-gradient(transparent, #000 14%, #000 52%, rgba(0, 0, 0, 0.12) 88%, transparent);
+  mask-image: linear-gradient(transparent, #000 14%, #000 52%, rgba(0, 0, 0, 0.12) 88%, transparent);
+  animation: scene-in 900ms var(--ease-out-quint);
+}
+@keyframes scene-in {
+  from {
+    opacity: 0;
+    transform: scale(1.06);
   }
-  .two-up > li:nth-child(4n + 2) > * > .sq,
-  .two-up > li:nth-child(4n + 3) > * > .sq {
-    background-color: var(--color-slate);
-    color: var(--color-ivory);
+}
+@media (min-width: 640px) {
+  .scene {
+    border-radius: 24px;
   }
 }
 
-/* A slider drawn as a ruler: a flat track and a square handle. */
+/* The bottom row: the figure of the open screen stands up in gold, the others wait in blue steel */
+.nav-figure {
+  position: relative;
+  display: block;
+  width: 34px;
+  height: 34px;
+  transition: transform 260ms var(--ease-out-quint);
+}
+.nav-figure > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: opacity 200ms ease;
+  filter: drop-shadow(0 4px 3px rgba(0, 0, 0, 0.55));
+}
+.nav-figure > .on {
+  opacity: 0;
+}
+[aria-current='page'] > .nav-figure {
+  transform: translateY(-9px) scale(1.42);
+}
+[aria-current='page'] > .nav-figure > .on {
+  opacity: 1;
+}
+[aria-current='page'] > .nav-figure > .off {
+  opacity: 0;
+}
+
+/* An on/off switch */
+.toggle {
+  position: relative;
+  flex: none;
+  width: 58px;
+  height: 34px;
+  border-radius: 34px;
+  background: #050a1b;
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.8),
+    0 1px 0 rgba(150, 178, 245, 0.25);
+  transition: background-color 200ms ease;
+}
+.toggle::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 30%, #b9c9f2, #6f87c4 45%, #3c528f);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.7);
+  transition: transform 220ms var(--ease-out-quint);
+}
+.toggle.is-on {
+  background: #2f58b8;
+}
+.toggle.is-on::after {
+  transform: translateX(24px);
+  background: radial-gradient(circle at 38% 30%, #fff2c6, #f0c558 38%, #b67d1f);
+}
+
+/* Progress */
+.gauge {
+  position: relative;
+  display: block;
+  height: 9px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: #050a1b;
+  box-shadow:
+    inset 0 1px 3px rgba(0, 0, 0, 0.8),
+    0 1px 0 rgba(150, 178, 245, 0.18);
+}
+.gauge > span {
+  position: absolute;
+  inset: 0;
+  transform-origin: left;
+  background: linear-gradient(#ffe08c, #c98f28);
+  transition: transform 500ms var(--ease-out-quint);
+}
+
+/* The rank a pawn walks along, one stone for each step */
+.pawn-path {
+  display: grid;
+  grid-template-columns: repeat(var(--steps), 1fr);
+  gap: 3px;
+  padding: 3px;
+  border-radius: 10px;
+  background: #c4922f;
+  box-shadow:
+    inset 0 1px 0 #ffe39a,
+    0 3px 0 #6b4711,
+    0 12px 16px -8px rgba(0, 0, 0, 0.8);
+}
+.pawn-path > span {
+  position: relative;
+  height: 62px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(160deg, #b3c4e6, #869cce);
+}
+.pawn-path > span:nth-child(even) {
+  background: linear-gradient(160deg, #2c4a90, #182c62);
+}
+.pawn-path > span:first-child {
+  border-radius: 7px 0 0 7px;
+}
+.pawn-path > span:last-child {
+  border-radius: 0 7px 7px 0;
+}
+.pawn-path > span:only-child {
+  border-radius: 7px;
+}
+.pawn-path .on-board {
+  position: absolute;
+  bottom: 4px;
+  width: 82px;
+  height: 82px;
+  --step: calc(-100vw / var(--steps));
+}
+
+/* A slider: a groove filled with gold and a gold knob */
 .ruler {
   appearance: none;
   background: transparent;
@@ -963,28 +1319,163 @@ li > .lit > .sq {
 }
 .ruler::-webkit-slider-runnable-track {
   height: 10px;
-  background: linear-gradient(var(--color-sand), var(--color-sand)) 0 / var(--at, 0%) 100% no-repeat var(--color-slate);
+  border-radius: 10px;
+  background:
+    linear-gradient(#ffdc82, #c68f2a) 0 / var(--at, 0%) 100% no-repeat,
+    #050a1b;
+  box-shadow:
+    inset 0 1px 3px rgba(0, 0, 0, 0.7),
+    0 1px 0 rgba(150, 178, 245, 0.2);
 }
 .ruler::-webkit-slider-thumb {
   appearance: none;
-  width: 22px;
-  height: 34px;
-  margin-top: -12px;
-  border: 3px solid var(--color-tile);
-  background: var(--color-ivory);
+  width: 28px;
+  height: 28px;
+  margin-top: -9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 30%, #fff2c6, #f0c558 38%, #b67d1f);
+  box-shadow:
+    0 3px 6px rgba(0, 0, 0, 0.6),
+    0 0 0 3px #0d1838;
 }
 .ruler::-moz-range-track {
   height: 10px;
-  background: var(--color-slate);
+  border-radius: 10px;
+  background: #050a1b;
 }
 .ruler::-moz-range-progress {
   height: 10px;
-  background: var(--color-sand);
+  border-radius: 10px;
+  background: var(--color-gold);
 }
 .ruler::-moz-range-thumb {
-  width: 16px;
-  height: 28px;
-  border: 3px solid var(--color-tile);
-  border-radius: 0;
-  background: var(--color-ivory);
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 30%, #fff2c6, #f0c558 38%, #b67d1f);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene > .scene-art {
+    animation: none;
+  }
+  .on-board > img,
+  .on-board::before,
+  .nav-figure {
+    transition: none;
+  }
+}
+
+/* Where the lifted piece may go */
+.legal-dot {
+  width: 30%;
+  height: 30%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 32%, #fff0bf, #f2c553 45%, #b27c20);
+  box-shadow:
+    0 0 0 2px rgba(6, 12, 34, 0.55),
+    0 3px 4px rgba(0, 0, 0, 0.45);
+  animation: legal-in 180ms var(--ease-out-quint);
+}
+.legal-ring {
+  border-radius: 50%;
+  border: 4px solid #ffc84f;
+  box-shadow:
+    0 0 0 1.5px rgba(6, 12, 34, 0.6),
+    inset 0 0 0 1.5px rgba(6, 12, 34, 0.6);
+  animation: legal-in 180ms var(--ease-out-quint);
+}
+@keyframes legal-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .legal-dot,
+  .legal-ring {
+    animation: none;
+  }
+}
+
+/* What stands at the head of a message */
+.mark-gold {
+  color: #140d02;
+  background: linear-gradient(#ffe08a, #dca638 70%, #c78c24);
+}
+.mark-blue {
+  color: var(--color-ivory);
+  background: linear-gradient(#3b62b8, #223c80);
+}
+.mark-pale {
+  color: #0b132b;
+  background: linear-gradient(#c6d4f3, #8ea5d6);
+}
+.mark-green {
+  color: #04271b;
+  background: linear-gradient(#7ff0c1, #26b985);
+}
+.mark-red {
+  color: #fff;
+  background: linear-gradient(#e2575a, #a8262d);
+}
+.slab-mark {
+  flex: none;
+  display: grid;
+  place-items: stretch;
+  width: 68px;
+  height: 68px;
+  margin-right: 14px;
+}
+.slab-mark > * {
+  overflow: hidden;
+  border-radius: 20px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 4px 8px -2px rgba(0, 0, 0, 0.6);
+}
+
+/* Rows of the game screen line up with the frame of the board */
+.game-row {
+  width: calc(100% - 16px);
+  max-width: calc(var(--column) - 16px);
+  margin-inline: auto;
+}
+.game-column > header,
+.game-column > footer {
+  gap: 7px;
+}
+.game-column > header {
+  padding-bottom: 2px;
+}
+
+.nav-shelf {
+  background: linear-gradient(#182a5a, #0b1330);
+  box-shadow:
+    inset 0 1px 0 rgba(185, 206, 255, 0.3),
+    0 -10px 24px rgba(0, 0, 0, 0.45);
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .nav-figure {
+    width: 30px;
+    height: 30px;
+  }
+  [aria-current='page'] > .nav-figure {
+    transform: scale(1.24);
+  }
+}
+@media (max-width: 1023px) and (orientation: portrait) {
+  .nav-shelf {
+    border-radius: 24px 24px 0 0;
+  }
+}
+
+/* Grades and medals that are not in a message */
+.medal {
+  overflow: hidden;
+  border-radius: 28%;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 3px 6px -1px rgba(0, 0, 0, 0.55);
 }

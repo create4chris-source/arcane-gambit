@@ -36,7 +36,7 @@ export const EvalBar: React.FC<EvalBarProps> = ({
     return (
       <div
         data-eval
-        className="relative w-full h-5 shrink-0 overflow-hidden bg-tile-2 select-none"
+        className="relative game-row h-5 my-1 rounded-full shrink-0 overflow-hidden bg-[#101b40] shadow-[inset_0_1px_3px_rgba(0,0,0,0.7),0_1px_0_rgba(150,178,245,0.2)] select-none"
         aria-label={`Position evaluation ${label}`}
         data-testid="eval-bar-wide"
       >
@@ -46,7 +46,7 @@ export const EvalBar: React.FC<EvalBarProps> = ({
           }`}
           style={{ transform: `scaleX(${whiteScale})` }}
         />
-        <div className="absolute inset-y-0 left-1/2 w-0.5 -ml-px bg-mute" />
+        <div className="absolute inset-y-0 left-1/2 w-0.5 -ml-px bg-gold" />
         <span
           className={`absolute inset-y-0 flex items-center px-2 tabular-nums text-[14px] font-bold ${
             whiteAdvantage === bottomWhite ? 'left-0' : 'right-0'
@@ -60,7 +60,7 @@ export const EvalBar: React.FC<EvalBarProps> = ({
 
   return (
     <div
-      className="relative flex flex-col justify-between w-8 h-full overflow-hidden bg-tile shrink-0 select-none"
+      className="relative flex flex-col justify-between w-7 mr-1 h-[calc(100%-16px)] self-center rounded-full overflow-hidden bg-[#101b40] shrink-0 select-none"
       aria-label={`Position evaluation ${label}`}
       data-testid="eval-bar"
     >
@@ -71,12 +71,12 @@ export const EvalBar: React.FC<EvalBarProps> = ({
         } h-full will-change-transform transition-transform duration-[420ms] [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none`}
         style={{
           transform: `scaleY(${whiteScale})`,
-          background: '#F4EFE6',
+          background: 'linear-gradient(90deg,#f7f9ff,#cbd6f0)',
         }}
       />
 
       {/* Midpoint equal-eval hairline */}
-      <div className="absolute inset-x-0 top-1/2 h-0.5 -mt-px bg-mute z-10 pointer-events-none" />
+      <div className="absolute inset-x-0 top-1/2 h-0.5 -mt-px bg-gold z-10 pointer-events-none" />
 
       {/* Top Score Readout */}
       <span

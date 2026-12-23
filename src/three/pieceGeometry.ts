@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Color, PieceSymbol } from 'chess.js';
+import { CARVED_HEADS } from './carvedHeads';
 
 export interface PieceGeometryLibrary {
   geometries: THREE.BufferGeometry[];
@@ -14,50 +15,131 @@ export interface PieceGeometryLibrary {
   dispose: () => void;
 }
 
-function makeLathe(pts: [number, number][], segments = 24): THREE.LatheGeometry {
-  const vecs = pts.map(([x, y]) => new THREE.Vector2(x, y));
-  const geo = new THREE.LatheGeometry(vecs, segments);
-  geo.computeVertexNormals();
+type Point = [radius: number, height: number];
+
+// The shapes are modelled about one square wide; this sets them on the board with room around the foot
+const WIDTH = 0.8;
+const HEIGHT = 0.76;
+const KNIGHT_TURN = Math.PI / 2 - 0.6;
+
+/** A smooth line through the points. The same point twice makes a crisp edge. */
+function smoothLine(points: Point[], steps: number): THREE.Vector2[] {
+  const p = points.map(([x, y]) => new THREE.Vector2(x, y));
+  const line: THREE.Vector2[] = [];
+  for (let i = 0; i < p.length - 1; i++) {
+    const [a, b] = [p[i], p[i + 1]];
+    if (a.equals(b)) continue;
+    const before = i > 0 && !p[i - 1].equals(a) ? p[i - 1] : a.clone().multiplyScalar(2).sub(b);
+    const after = i + 2 < p.length && !p[i + 2].equals(b) ? p[i + 2] : b.clone().multiplyScalar(2).sub(a);
+    const at = (t: number, k: 'x' | 'y') =>
+      0.5 *
+      (2 * a[k] +
+        (b[k] - before[k]) * t +
+        (2 * before[k] - 5 * a[k] + 4 * b[k] - after[k]) * t * t +
+        (3 * a[k] - before[k] - 3 * b[k] + after[k]) * t ** 3);
+    for (let s = 0; s < steps; s++) line.push(new THREE.Vector2(Math.max(0, at(s / steps, 'x')), at(s / steps, 'y')));
+    // The edge is only crisp when both sides have their own normals there
+    if (i + 2 < p.length && p[i + 2].equals(b)) line.push(b.clone(), b.clone());
+  }
+  line.push(p[p.length - 1]);
+  return line;
+}
+
+const turned = (points: Point[], steps = 4, segments = 40) => new THREE.LatheGeometry(smoothLine(points, steps), segments);
+
+const ring = (height: number, radius: number, thickness: number) =>
+  new THREE.TorusGeometry(radius, thickness, 8, 40).rotateX(Math.PI / 2).translate(0, height, 0);
+
+const ball = (radius: number, x: number, y: number, z: number, detail = 14) =>
+  new THREE.SphereGeometry(radius, detail * 2, detail).translate(x, y, z);
+
+function carved(packed: string): THREE.BufferGeometry {
+  const bytes = Uint8Array.from(atob(packed), (c) => c.charCodeAt(0));
+  const [vertices, corners] = new Uint32Array(bytes.buffer, 0, 2);
+  const positions = Float32Array.from(new Int16Array(bytes.buffer, 8, vertices * 3), (n) => n / 8000);
+  const index = new Uint16Array(bytes.buffer, 8 + vertices * 6, corners);
+  const normals = Float32Array.from(new Int8Array(bytes.buffer, 8 + vertices * 6 + corners * 2, vertices * 3), (n) => n / 120);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(Float32Array.from({ length: vertices * 2 }, (_, i) => positions[Math.floor(i / 2) * 3 + (i % 2)]), 2));
+  geo.setIndex(new THREE.BufferAttribute(Uint16Array.from(index), 1));
   return geo;
 }
 
-function createKnightHeadGeometry(): THREE.ExtrudeGeometry {
-  const shape = new THREE.Shape();
-  // Carved Staunton Knight side silhouette (bottom-centered around neck base)
-  shape.moveTo(-0.18, 0.0);
-  shape.lineTo(0.19, 0.0);
-  shape.quadraticCurveTo(0.24, 0.14, 0.20, 0.34);
-  shape.quadraticCurveTo(0.16, 0.52, 0.06, 0.68);
-  // Ears & crest
-  shape.lineTo(0.08, 0.80);
-  shape.lineTo(0.0, 0.72);
-  shape.lineTo(-0.07, 0.79);
-  shape.lineTo(-0.09, 0.67);
-  // Forehead & snout
-  shape.quadraticCurveTo(-0.20, 0.60, -0.28, 0.44);
-  shape.quadraticCurveTo(-0.31, 0.37, -0.23, 0.33);
-  // Jaw & throat curve
-  shape.lineTo(-0.11, 0.36);
-  shape.quadraticCurveTo(-0.12, 0.22, -0.18, 0.0);
+const FOOT: Point[] = [[0, 0], [0.47, 0], [0.47, 0], [0.49, 0.03], [0.49, 0.09], [0.47, 0.125], [0.47, 0.125], [0.435, 0.135], [0.42, 0.175], [0.4, 0.24]];
 
-  const geo = new THREE.ExtrudeGeometry(shape, {
-    depth: 0.22,
-    bevelEnabled: true,
-    bevelThickness: 0.045,
-    bevelSize: 0.035,
-    bevelSegments: 3,
-    curveSegments: 10,
-  });
-  // Center extrusion depth on Z and rotate so snout faces forward (-Z for White)
-  geo.translate(0, 0, -0.11);
-  geo.rotateY(Math.PI / 2);
-  geo.computeVertexNormals();
-  return geo;
+/** The same six pieces as in the pictures of the flat board: a stone body and its gold fittings. */
+function modelPiece(type: PieceSymbol): { body: THREE.BufferGeometry[]; trim: THREE.BufferGeometry[] } {
+  const footRing = ring(0.128, 0.445, 0.03);
+  switch (type) {
+    case 'p':
+      return {
+        body: [
+          turned([[0, 0], [0.42, 0], [0.42, 0], [0.44, 0.03], [0.44, 0.085], [0.42, 0.12], [0.42, 0.12], [0.385, 0.13], [0.36, 0.19], [0.27, 0.33], [0.19, 0.5], [0.155, 0.66], [0.17, 0.74]]),
+          ball(0.235, 0, 1, 0),
+        ],
+        trim: [ring(0.128, 0.4, 0.03), turned([[0.17, 0.73], [0.265, 0.755], [0.265, 0.785], [0.17, 0.82], [0, 0.82]])],
+      };
+    case 'r':
+      return {
+        body: [turned([...FOOT, [0.33, 0.36], [0.275, 0.52], [0.255, 0.8], [0.27, 0.98]]), carved(CARVED_HEADS.r)],
+        trim: [footRing, turned([[0.27, 0.97], [0.345, 0.995], [0.345, 1.03], [0.29, 1.06]]), ring(1.125, 0.362, 0.018)],
+      };
+    case 'n':
+      return {
+        body: [turned([...FOOT, [0.375, 0.3], [0.36, 0.35]]), carved(CARVED_HEADS.n)],
+        trim: [footRing, turned([[0.36, 0.34], [0.405, 0.36], [0.405, 0.395], [0.35, 0.42], [0, 0.42]])],
+      };
+    case 'b':
+      return {
+        body: [turned([...FOOT, [0.31, 0.38], [0.225, 0.58], [0.175, 0.82], [0.185, 1]]), carved(CARVED_HEADS.b)],
+        trim: [
+          footRing,
+          turned([[0.185, 0.99], [0.3, 1.02], [0.3, 1.055], [0.2, 1.09], [0.2, 1.09], [0.235, 1.115], [0.235, 1.135], [0.17, 1.16]]),
+          ball(0.066, 0, 1.755, 0, 9),
+        ],
+      };
+    case 'q':
+      return {
+        body: [
+          turned([...FOOT, [0.33, 0.36], [0.245, 0.58], [0.195, 0.86], [0.185, 1.1], [0.2, 1.24]]),
+          turned([[0.17, 1.4], [0.2, 1.5], [0.265, 1.64], [0.345, 1.8], [0.345, 1.8], [0.33, 1.815], [0.27, 1.8], [0.2, 1.74]]),
+          turned([[0.22, 1.735], [0.17, 1.83], [0.06, 1.88], [0, 1.885]]),
+        ],
+        trim: [
+          footRing,
+          ring(0.265, 0.385, 0.017),
+          turned([[0.2, 1.23], [0.325, 1.26], [0.325, 1.3], [0.21, 1.335], [0.21, 1.335], [0.25, 1.36], [0.25, 1.385], [0.18, 1.41]]),
+          ...Array.from({ length: 9 }, (_, i) => {
+            const angle = (2 * Math.PI * (i + 0.5)) / 9;
+            return ball(0.047, 0.318 * Math.cos(angle), 1.835, 0.318 * Math.sin(angle), 6);
+          }),
+          ball(0.072, 0, 1.935, 0, 9),
+        ],
+      };
+    case 'k':
+      return {
+        body: [
+          turned([...FOOT, [0.34, 0.36], [0.265, 0.58], [0.215, 0.88], [0.205, 1.14], [0.22, 1.3]]),
+          turned([[0.19, 1.46], [0.215, 1.55], [0.275, 1.72], [0.325, 1.86], [0.325, 1.86], [0.315, 1.885], [0.24, 1.93], [0.1, 1.975], [0, 1.985]]),
+        ],
+        trim: [
+          footRing,
+          ring(0.265, 0.385, 0.017),
+          turned([[0.22, 1.29], [0.345, 1.32], [0.345, 1.36], [0.23, 1.395], [0.23, 1.395], [0.27, 1.42], [0.27, 1.445], [0.2, 1.47]]),
+          ring(1.865, 0.318, 0.022),
+          ball(0.055, 0, 2, 0, 8),
+          new THREE.BoxGeometry(0.085, 0.32, 0.07).translate(0, 2.17, 0),
+          new THREE.BoxGeometry(0.245, 0.085, 0.07).translate(0, 2.195, 0),
+        ],
+      };
+  }
 }
 
 /**
- * Shared procedural Staunton 3D geometry library.
- * Every piece is a composite THREE.Group grounded flush at y = 0 with distinct body + metallic trim parts.
+ * The 3D chess set. Every piece is a THREE.Group that stands on y = 0,
+ * with one mesh for the stone and one for the gold.
  */
 export function createPieceGeometryLibrary(): PieceGeometryLibrary {
   const geometries: THREE.BufferGeometry[] = [];
@@ -70,262 +152,22 @@ export function createPieceGeometryLibrary(): PieceGeometryLibrary {
   const shadowDiscGeo = track(new THREE.CircleGeometry(0.42, 20));
   shadowDiscGeo.rotateX(-Math.PI / 2);
 
-  // Shared base metallic trim ring
-  const baseRingGeo = track(new THREE.TorusGeometry(0.315, 0.028, 10, 28));
-  baseRingGeo.rotateX(Math.PI / 2);
-
-  // 1. PAWN
-  const pawnBodyGeo = track(
-    makeLathe([
-      [0.0, 0.0],
-      [0.32, 0.0],
-      [0.32, 0.07],
-      [0.27, 0.12],
-      [0.23, 0.16],
-      [0.16, 0.34],
-      [0.11, 0.56],
-      [0.18, 0.61],
-      [0.12, 0.65],
-      [0.0, 0.65],
-    ]),
-  );
-  const pawnCollarGeo = track(new THREE.TorusGeometry(0.145, 0.026, 8, 22));
-  pawnCollarGeo.rotateX(Math.PI / 2);
-  const pawnOrbGeo = track(new THREE.SphereGeometry(0.165, 20, 16));
-
-  // 2. ROOK
-  const rookBodyGeo = track(
-    makeLathe([
-      [0.0, 0.0],
-      [0.36, 0.0],
-      [0.36, 0.08],
-      [0.30, 0.14],
-      [0.24, 0.22],
-      [0.20, 0.72],
-      [0.27, 0.80],
-      [0.27, 0.94],
-      [0.19, 0.94],
-      [0.19, 0.86],
-      [0.0, 0.86],
-    ]),
-  );
-  const rookTrimRingGeo = track(new THREE.TorusGeometry(0.245, 0.026, 8, 24));
-  rookTrimRingGeo.rotateX(Math.PI / 2);
-  const rookMerlonGeo = track(new THREE.BoxGeometry(0.105, 0.13, 0.09));
-
-  // 3. KNIGHT
-  const knightBaseGeo = track(
-    makeLathe([
-      [0.0, 0.0],
-      [0.36, 0.0],
-      [0.36, 0.08],
-      [0.30, 0.15],
-      [0.25, 0.24],
-      [0.22, 0.34],
-      [0.0, 0.34],
-    ]),
-  );
-  const knightCollarGeo = track(new THREE.TorusGeometry(0.235, 0.028, 8, 24));
-  knightCollarGeo.rotateX(Math.PI / 2);
-  const knightHeadGeo = track(createKnightHeadGeometry());
-
-  // 4. BISHOP
-  const bishopBodyGeo = track(
-    makeLathe([
-      [0.0, 0.0],
-      [0.35, 0.0],
-      [0.35, 0.08],
-      [0.29, 0.15],
-      [0.21, 0.25],
-      [0.14, 0.72],
-      [0.21, 0.78],
-      [0.15, 0.84],
-      [0.21, 0.98],
-      [0.16, 1.15],
-      [0.06, 1.26],
-      [0.0, 1.28],
-    ]),
-  );
-  const bishopCollarGeo = track(new THREE.TorusGeometry(0.195, 0.025, 8, 24));
-  bishopCollarGeo.rotateX(Math.PI / 2);
-  const bishopSashGeo = track(new THREE.TorusGeometry(0.165, 0.02, 8, 20));
-  const bishopFinialGeo = track(new THREE.SphereGeometry(0.075, 16, 12));
-
-  // 5. QUEEN
-  const queenBodyGeo = track(
-    makeLathe([
-      [0.0, 0.0],
-      [0.38, 0.0],
-      [0.38, 0.09],
-      [0.32, 0.17],
-      [0.23, 0.28],
-      [0.16, 0.86],
-      [0.25, 0.94],
-      [0.19, 1.00],
-      [0.28, 1.24],
-      [0.21, 1.27],
-      [0.15, 1.18],
-      [0.0, 1.18],
-    ]),
-  );
-  const queenCollarGeo = track(new THREE.TorusGeometry(0.235, 0.028, 8, 26));
-  queenCollarGeo.rotateX(Math.PI / 2);
-  const queenCoronetRingGeo = track(new THREE.TorusGeometry(0.245, 0.024, 8, 26));
-  queenCoronetRingGeo.rotateX(Math.PI / 2);
-  const queenSpikeGeo = track(new THREE.ConeGeometry(0.036, 0.15, 8));
-  const queenOrbGeo = track(new THREE.SphereGeometry(0.09, 16, 12));
-
-  // 6. KING
-  const kingBodyGeo = track(
-    makeLathe([
-      [0.0, 0.0],
-      [0.40, 0.0],
-      [0.40, 0.09],
-      [0.33, 0.18],
-      [0.24, 0.30],
-      [0.17, 0.96],
-      [0.27, 1.05],
-      [0.20, 1.12],
-      [0.29, 1.36],
-      [0.23, 1.44],
-      [0.0, 1.45],
-    ]),
-  );
-  const kingCollarGeo = track(new THREE.TorusGeometry(0.255, 0.03, 10, 26));
-  kingCollarGeo.rotateX(Math.PI / 2);
-  const kingCrownBandGeo = track(new THREE.TorusGeometry(0.27, 0.026, 8, 26));
-  kingCrownBandGeo.rotateX(Math.PI / 2);
-  const kingCrossVertGeo = track(new THREE.BoxGeometry(0.068, 0.29, 0.068));
-  const kingCrossHorizGeo = track(new THREE.BoxGeometry(0.21, 0.065, 0.068));
-
-  // Placeholders that mark which parts end up in the body and which in the trim
-  const bodySlot = new THREE.MeshBasicMaterial();
-  const trimSlot = new THREE.MeshBasicMaterial();
-
-  function buildParts(type: PieceSymbol, color: Color): THREE.Group {
-    const bodyMat = bodySlot;
-    const trimMat = trimSlot;
-    const group = new THREE.Group();
-
-    // Weighted base accent ring
-    const baseRing = new THREE.Mesh(baseRingGeo, trimMat);
-    baseRing.position.y = 0.085;
-    baseRing.scale.setScalar(type === 'p' ? 0.95 : type === 'k' ? 1.18 : 1.08);
-    group.add(baseRing);
-
-    const enableShadow = (m: THREE.Mesh) => {
-      m.castShadow = true;
-      m.receiveShadow = true;
-      return m;
-    };
-
-    if (type === 'p') {
-      group.add(enableShadow(new THREE.Mesh(pawnBodyGeo, bodyMat)));
-      const collar = enableShadow(new THREE.Mesh(pawnCollarGeo, trimMat));
-      collar.position.y = 0.61;
-      group.add(collar);
-      const orb = enableShadow(new THREE.Mesh(pawnOrbGeo, bodyMat));
-      orb.position.y = 0.78;
-      group.add(orb);
-    } else if (type === 'r') {
-      group.add(enableShadow(new THREE.Mesh(rookBodyGeo, bodyMat)));
-      const ring = enableShadow(new THREE.Mesh(rookTrimRingGeo, trimMat));
-      ring.position.y = 0.77;
-      group.add(ring);
-      // 6 carved crenellations around turret
-      for (let i = 0; i < 6; i++) {
-        const angle = (i / 6) * Math.PI * 2;
-        const merlon = enableShadow(new THREE.Mesh(rookMerlonGeo, bodyMat));
-        merlon.position.set(Math.cos(angle) * 0.22, 0.99, Math.sin(angle) * 0.22);
-        merlon.rotation.y = -angle;
-        group.add(merlon);
-      }
-    } else if (type === 'n') {
-      group.add(enableShadow(new THREE.Mesh(knightBaseGeo, bodyMat)));
-      const collar = enableShadow(new THREE.Mesh(knightCollarGeo, trimMat));
-      collar.position.y = 0.34;
-      group.add(collar);
-      const head = enableShadow(new THREE.Mesh(knightHeadGeo, bodyMat));
-      head.position.y = 0.32;
-      // White knights face toward rank 8 (-Z), Black knights face rank 1 (+Z)
-      head.rotation.y = color === 'w' ? 0 : Math.PI;
-      group.add(head);
-    } else if (type === 'b') {
-      group.add(enableShadow(new THREE.Mesh(bishopBodyGeo, bodyMat)));
-      const collar = enableShadow(new THREE.Mesh(bishopCollarGeo, trimMat));
-      collar.position.y = 0.78;
-      group.add(collar);
-      const sash = enableShadow(new THREE.Mesh(bishopSashGeo, trimMat));
-      sash.position.y = 1.03;
-      sash.rotation.x = Math.PI / 2.5;
-      sash.rotation.z = 0.4;
-      group.add(sash);
-      const finial = enableShadow(new THREE.Mesh(bishopFinialGeo, trimMat));
-      finial.position.y = 1.33;
-      group.add(finial);
-    } else if (type === 'q') {
-      group.add(enableShadow(new THREE.Mesh(queenBodyGeo, bodyMat)));
-      const collar = enableShadow(new THREE.Mesh(queenCollarGeo, trimMat));
-      collar.position.y = 0.94;
-      group.add(collar);
-      const crownRing = enableShadow(new THREE.Mesh(queenCoronetRingGeo, trimMat));
-      crownRing.position.y = 1.24;
-      group.add(crownRing);
-      for (let i = 0; i < 8; i++) {
-        const ang = (i / 8) * Math.PI * 2;
-        const spike = enableShadow(new THREE.Mesh(queenSpikeGeo, trimMat));
-        spike.position.set(Math.cos(ang) * 0.23, 1.33, Math.sin(ang) * 0.23);
-        spike.rotation.z = -Math.cos(ang) * 0.18;
-        spike.rotation.x = Math.sin(ang) * 0.18;
-        group.add(spike);
-      }
-      const orb = enableShadow(new THREE.Mesh(queenOrbGeo, trimMat));
-      orb.position.y = 1.31;
-      group.add(orb);
-    } else {
-      // KING
-      group.add(enableShadow(new THREE.Mesh(kingBodyGeo, bodyMat)));
-      const collar = enableShadow(new THREE.Mesh(kingCollarGeo, trimMat));
-      collar.position.y = 1.05;
-      group.add(collar);
-      const crownBand = enableShadow(new THREE.Mesh(kingCrownBandGeo, trimMat));
-      crownBand.position.y = 1.36;
-      group.add(crownBand);
-      const crossV = enableShadow(new THREE.Mesh(kingCrossVertGeo, trimMat));
-      crossV.position.y = 1.58;
-      group.add(crossV);
-      const crossH = enableShadow(new THREE.Mesh(kingCrossHorizGeo, trimMat));
-      crossH.position.y = 1.63;
-      group.add(crossH);
-    }
-
-    return group;
+  function merge(parts: THREE.BufferGeometry[], turn: number): THREE.BufferGeometry {
+    const merged = mergeGeometries(parts);
+    for (const part of parts) part.dispose();
+    return track(merged.rotateY(turn).scale(WIDTH, HEIGHT, WIDTH));
   }
 
-  function mergeSlot(parts: THREE.Group, slot: THREE.Material): THREE.BufferGeometry {
-    const baked = (parts.children as THREE.Mesh[])
-      .filter((mesh) => mesh.material === slot)
-      .map((mesh) => {
-        mesh.updateMatrix();
-        const geo = mesh.geometry.clone().applyMatrix4(mesh.matrix);
-        // Merging needs every part indexed, and extruded shapes are not
-        if (!geo.index) geo.setIndex([...Array(geo.attributes.position.count).keys()]);
-        return geo;
-      });
-    const merged = mergeGeometries(baked);
-    for (const geo of baked) geo.dispose();
-    return track(merged);
-  }
-
-  // Each piece draws as one body and one trim mesh instead of up to a dozen parts
   const mergedPieces = new Map<string, { body: THREE.BufferGeometry; trim: THREE.BufferGeometry }>();
 
   function getMergedPiece(type: PieceSymbol, color: Color) {
     const key = type === 'n' ? type + color : type; // only the knight faces a direction
     let merged = mergedPieces.get(key);
     if (!merged) {
-      const parts = buildParts(type, color);
-      merged = { body: mergeSlot(parts, bodySlot), trim: mergeSlot(parts, trimSlot) };
+      const { body, trim } = modelPiece(type);
+      // Knights look at the other side, turned a little so their profile can be seen from behind
+      const turn = type !== 'n' ? 0 : KNIGHT_TURN + (color === 'w' ? 0 : Math.PI);
+      merged = { body: merge(body, turn), trim: merge(trim, turn) };
       mergedPieces.set(key, merged);
     }
     return merged;

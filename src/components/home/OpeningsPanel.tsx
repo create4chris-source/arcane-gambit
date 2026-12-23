@@ -91,18 +91,18 @@ const OpeningPage: React.FC<HomeProps & { opening: OpeningPlan; onBack: () => vo
         <button type="button" onClick={onBack} data-testid="openings-back" className={QUIET_BUTTON}>
           <ArrowLeft className="w-5 h-5" aria-hidden="true" /> All openings
         </button>
-        <div className="bleed mt-3 grid grid-cols-[156px_1fr] sm:grid-cols-[280px_1fr] gap-x-4 sm:gap-x-6 gap-y-4 items-start">
-          <div className="sm:row-span-3 overflow-hidden">
+        <div className="mt-4 grid grid-cols-[156px_1fr] sm:grid-cols-[280px_1fr] gap-x-4 sm:gap-x-6 gap-y-4 items-start">
+          <div className="sm:row-span-3 p-0.5">
             <MiniBoard fen={getFen(opening.id)} orientation={opening.side} theme={preferences.theme} boardColor={preferences.boardColor} />
           </div>
-          <div className="min-w-0 pr-4">
+          <div className="min-w-0">
             <h1 className="font-display text-[25px] sm:text-[32px] font-bold leading-[1.05] text-ivory text-balance">{opening.title}</h1>
             <p className="mt-1.5 text-[16px] font-semibold leading-tight text-soft">{opening.moves}</p>
             </div>
-          <p className="col-span-2 sm:col-span-1 px-4 sm:px-0 text-[17px] leading-snug text-ivory">{opening.hook}</p>
-          <div className="col-span-2 sm:col-span-1 sm:col-start-2 px-4 sm:px-0">
+          <p className="col-span-2 sm:col-span-1 text-[17px] leading-snug text-ivory">{opening.hook}</p>
+          <div className="col-span-2 sm:col-span-1 sm:col-start-2">
             <h2 className="text-[17px] font-semibold text-ivory">What to aim for</h2>
-            <ul className="mt-1.5 space-y-1.5 text-[16px] leading-snug text-soft list-[square] pl-5 marker:text-sand">
+            <ul className="mt-1.5 space-y-1.5 text-[16px] leading-snug text-soft list-disc pl-5 marker:text-gold">
               {opening.ideas.map((idea) => (
                 <li key={idea}>{idea}</li>
               ))}

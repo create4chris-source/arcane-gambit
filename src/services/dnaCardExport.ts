@@ -1,5 +1,5 @@
 import { fitText, wrapText } from './cardText';
-import { INK, loadCardFonts, newCard, square, text, title, write } from './cardCanvas';
+import { block, INK, loadCardArt, newCard, text, title, write } from './cardCanvas';
 import { say } from '../i18n/language';
 import type { WizardDnaReport } from '../chess/dna';
 import { ARCHMAGE_PROFILE_BORDER_ID, CAMPAIGN_COMPLETION_BADGE_ID } from '../chess/tower';
@@ -11,7 +11,6 @@ export function renderWizardDnaCardCanvas(report: WizardDnaReport, profile: Play
   const hasTower = profile.profileBorder === ARCHMAGE_PROFILE_BORDER_ID || profile.unlockedBadges.includes(CAMPAIGN_COMPLETION_BADGE_ID);
 
   // Who, and what kind of player
-  square(ctx, 0, 0, 1080, 356, INK.edge);
   write(ctx, 'Arcane Gambit', 48, 74, title(34), INK.gold);
   write(ctx, 'Free chess, online and offline', 1032, 74, text(26), INK.mute, 'right');
   const name = fitText(ctx, `${(profile.displayName || 'Player').trim()}, ${profile.elo}`, 984, 40, 26, (size) => text(size, 700));
@@ -58,15 +57,18 @@ export function renderWizardDnaCardCanvas(report: WizardDnaReport, profile: Play
   });
   const share = (i: number) => Math.max(0.08, axes[i].score / 100);
   outline(share);
-  ctx.fillStyle = 'rgba(201, 190, 167, 0.32)';
+  ctx.fillStyle = 'rgba(227, 179, 65, 0.28)';
   ctx.fill();
-  ctx.strokeStyle = INK.sand;
+  ctx.strokeStyle = INK.gold;
   ctx.lineWidth = 5;
   ctx.stroke();
   axes.forEach((axis, i) => {
     const p = at(i, share(i));
     const isWeakest = report.hasData && axis.id === report.weakestAxis;
-    square(ctx, p.x - 10, p.y - 10, 20, 20, isWeakest ? '#E58F2A' : INK.ivory);
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 12, 0, Math.PI * 2);
+    ctx.fillStyle = isWeakest ? '#FF8A5C' : INK.ivory;
+    ctx.fill();
     const spot = at(i, 1.12);
     const align: CanvasTextAlign = i === 0 ? 'center' : i < 3 ? 'left' : 'right';
     const y = i === 0 ? spot.y - 44 : i === 1 || i === 4 ? spot.y : spot.y + 24;
@@ -83,17 +85,17 @@ export function renderWizardDnaCardCanvas(report: WizardDnaReport, profile: Play
   ];
   facts.forEach(([label, value], i) => {
     const light = i % 2 === 0;
-    square(ctx, i * 270, 950, 270, 180, light ? INK.sand : INK.slate);
-    write(ctx, value, i * 270 + 32, 1044, text(66, 700), light ? INK.void : INK.ivory);
-    write(ctx, label, i * 270 + 32, 1092, text(28), light ? INK.void : INK.ivory);
+    block(ctx, 28 + i * 259, 950, 247, 168, light ? 'pearl' : 'lit');
+    write(ctx, value, 54 + i * 259, 1036, text(62, 700), light ? INK.void : INK.ivory);
+    write(ctx, label, 54 + i * 259, 1084, text(28), light ? INK.void : INK.ivory);
   });
 
   // What to work on
-  square(ctx, 0, 1130, 1080, 220, INK.tile);
-  write(ctx, `Working on: ${report.prescription.weakestLabel}`, 48, 1194, title(38), INK.ivory);
+  block(ctx, 28, 1134, 1024, 190, 'slab');
+  write(ctx, `Working on: ${report.prescription.weakestLabel}`, 62, 1190, title(36), INK.ivory);
   ctx.font = text(30, 500);
   ctx.fillStyle = INK.soft;
-  wrapText(ctx, report.prescription.diagnosis, 984, 3).forEach((line, i) => ctx.fillText(line, 48, 1240 + i * 38));
+  wrapText(ctx, report.prescription.diagnosis, 950, 3).forEach((line, i) => ctx.fillText(line, 62, 1232 + i * 36));
   return canvas;
 }
 
@@ -115,7 +117,7 @@ export async function shareOrDownloadDnaCard(
   report: WizardDnaReport,
   profile: PlayerProfile,
 ): Promise<'shared' | 'downloaded' | 'cancelled'> {
-  await loadCardFonts();
+  await loadCardArt();
   const canvas = renderWizardDnaCardCanvas(report, profile);
   const blob = await canvasToPngBlob(canvas);
   const filename = 'arcane-gambit-chess-dna.png';

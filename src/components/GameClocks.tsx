@@ -31,7 +31,7 @@ export function useClockText(color: Color, running: boolean, version: number, ge
   return { text, isLow: low };
 }
 
-/** A player's time, at the end of their plate. The clock that is running is the light square. */
+/** A player's time, at the end of their plate. The clock that is running is gold. */
 export const Clock: React.FC<ClockFaceProps> = ({ color, name, running, version, getMs }) => {
   const { text, isLow: low } = useClockText(color, running, version, getMs);
   return (
@@ -41,7 +41,7 @@ export const Clock: React.FC<ClockFaceProps> = ({ color, name, running, version,
       data-testid={`clock-${color}`}
       data-running={running ? 'true' : undefined}
       className={`shrink-0 self-stretch min-w-[104px] short:min-w-[76px] px-3 short:px-2 grid place-items-center text-[26px] short:text-[22px] font-bold leading-none tabular-nums transition-colors duration-150 ${
-        low ? 'bg-danger text-ivory' : running ? 'bg-sand text-void' : 'bg-tile-2 text-mute'
+        low ? 'mark-red' : running ? 'mark-gold' : 'text-mute shadow-[inset_1px_0_0_#070d20]'
       }`}
     >
       {text}

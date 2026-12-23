@@ -32,7 +32,7 @@ export class CrashScreen extends React.Component<{ children: React.ReactNode }, 
         <p className="px-5 max-w-md text-[18px] leading-relaxed text-soft">
           Your rating, history and progress are saved on this phone. Restart to carry on.
         </p>
-        <div className="w-full max-w-md flex flex-col gap-px">
+        <div className="w-full max-w-md flex flex-col gap-2.5">
           <button type="button" onClick={() => void this.restart(false)} className={`${button} bg-gold text-void`}>
             Restart the app
           </button>

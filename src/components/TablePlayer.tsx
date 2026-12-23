@@ -1,3 +1,4 @@
+import { PieceArt } from './Art';
 import React from 'react';
 import type { Color } from 'chess.js';
 import type { MaterialState } from '../chess/material';
@@ -22,7 +23,7 @@ const Time: React.FC<{ color: Color; name: string; clock: NonNullable<TablePlaye
       aria-label={`${name}, time left`}
       data-testid={`clock-${color}`}
       data-running={clock.running === color ? 'true' : undefined}
-      className={`shrink-0 tabular-nums text-[34px] font-bold leading-none ${isLow ? 'keep px-2 py-1.5 bg-danger text-ivory' : 'text-ivory'}`}
+      className={`shrink-0 tabular-nums text-[34px] font-bold leading-none ${isLow ? 'mark-red px-2 py-1.5 rounded-xl' : 'text-ivory'}`}
     >
       {text}
     </span>
@@ -36,14 +37,16 @@ export const TablePlayer: React.FC<TablePlayerProps> = ({ color, name, isAcross,
   return (
     <div
       data-testid={`table-player-${color}`}
-      className={`w-full max-w-[var(--column)] mx-auto min-h-[76px] px-4 py-2 flex items-center gap-3 transition-colors duration-200 ${
+      className={`slab game-row min-h-[76px] px-4 py-2 flex items-center gap-3 ${
         isAcross ? 'rotate-180' : ''
-      } ${isTurn ? 'lit' : 'bg-tile'}`}
+      } ${isTurn ? 'lit' : ''}`}
     >
       <span
         aria-hidden="true"
-        className={`w-7 h-7 shrink-0 rounded-full keep ring-1 ring-mute ${color === 'w' ? 'bg-ivory' : 'bg-void'}`}
-      />
+        className="shrink-0 -my-2"
+      >
+        <PieceArt type="k" color={color} className="w-16 h-16" />
+      </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[20px] font-bold leading-tight text-ivory">{name}</span>
         <span className="mt-0.5 flex items-center gap-1.5 min-h-[18px] text-[16px] text-soft">
@@ -51,7 +54,7 @@ export const TablePlayer: React.FC<TablePlayerProps> = ({ color, name, isAcross,
           {captured.length > 0 && (
             <span className="flex items-center overflow-hidden pl-1" aria-label={`Captured ${captured.length}`}>
               {captured.map((piece, i) => (
-                <CapturedSilhouette key={`${piece}-${i}`} piece={piece} fill={isTurn ? '#0B0D14' : color === 'w' ? '#8E99B2' : '#E8E0CE'} />
+                <CapturedSilhouette key={`${piece}-${i}`} piece={piece} fill={isTurn ? '#EEF3FF' : color === 'w' ? '#6F86C4' : '#DCE5FA'} />
               ))}
             </span>
           )}

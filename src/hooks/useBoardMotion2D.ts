@@ -150,15 +150,15 @@ function travelFrames(piece: PieceSymbol, dx: number, dy: number): Keyframe[] {
 function landing(layer: HTMLElement, piece: PieceSymbol, to: Square, o: Color, delay: number) {
   if (piece === 'n') {
     ring(layer, to, o, 'rgba(201,178,122,0.9)', 1.5, 340, delay);
-    shards(layer, to, o, ['#C9B99A', '#A08D6B'], 8, 34, 380, delay);
+    shards(layer, to, o, ['#C4D1F0', '#96A6D1'], 8, 34, 380, delay);
   } else if (piece === 'b') {
     ring(layer, to, o, 'rgba(76,234,217,0.9)', 1.35, 420, delay);
   } else if (piece === 'r') {
     ring(layer, to, o, 'rgba(224,138,60,0.85)', 1.4, 300, delay);
-    shards(layer, to, o, ['#A58F74', '#E08A3C'], 10, 38, 400, delay);
+    shards(layer, to, o, ['#96A6D1', '#E3B341'], 10, 38, 400, delay);
   } else if (piece === 'q') {
     ring(layer, to, o, 'rgba(246,211,101,0.95)', 2, 520, delay);
-    shards(layer, to, o, ['#F6D365', '#B58CFF'], 14, 52, 620, delay);
+    shards(layer, to, o, ['#F6D365', '#8CB0FF'], 14, 52, 620, delay);
   } else if (piece === 'k') {
     ring(layer, to, o, 'rgba(212,175,55,0.85)', 1.3, 420, delay);
   }
@@ -461,7 +461,7 @@ export function useBoardMotion2D(
         ],
         { duration: impact * 2, easing: 'linear' },
       );
-      shards(layer, victimSq, orientation, ['#F4EFE6', '#D4AF37', '#5A5F6E'], 14, 60, 560, impact);
+      shards(layer, victimSq, orientation, ['#EEF3FF', '#E3B341', '#2D4A90'], 14, 60, 560, impact);
       ring(layer, victimSq, orientation, 'rgba(255,255,255,0.85)', 1.9, 380, impact);
     } else {
       landing(layer, piece, to, orientation, impact);

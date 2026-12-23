@@ -30,13 +30,13 @@ const Panel: React.FC<{ title: React.ReactNode; note?: React.ReactNode; children
   children,
   actions,
 }) => (
-  <aside className="hidden lg:flex w-80 shrink-0 flex-col bg-edge">
+  <aside className="hidden lg:flex w-80 shrink-0 flex-col bg-[#0a1230] shadow-[inset_1px_0_0_rgba(150,178,245,0.12)]">
     <div className="px-5 pt-5 pb-4">
       <h2 className="font-display text-[23px] font-bold leading-[1.15] text-ivory">{title}</h2>
       {note && <p className="mt-0.5 text-[16px] leading-snug text-mute">{note}</p>}
     </div>
     {children}
-    {actions && <div className="mt-auto flex flex-col gap-px">{actions}</div>}
+    {actions && <div className="mt-auto p-4 flex flex-col gap-2.5">{actions}</div>}
   </aside>
 );
 
@@ -62,8 +62,8 @@ const Moves: React.FC<{ sans: string[]; empty: string }> = ({ sans, empty }) => 
       <ol className="grid grid-cols-[3rem_1fr_1fr] text-[17px] tabular-nums" translate="no">
         {sans.map((san, i) => (
           <React.Fragment key={i}>
-            {i % 2 === 0 && <li className="pl-5 py-1.5 bg-tile text-mute">{i / 2 + 1}.</li>}
-            <li className={`px-3 py-1.5 font-semibold text-ivory ${i % 2 ? 'bg-tile-2' : 'bg-tile'} ${i === sans.length - 1 ? 'lit' : ''}`}>{san}</li>
+            {i % 2 === 0 && <li className="pl-5 py-1.5 text-mute">{i / 2 + 1}.</li>}
+            <li className={`px-3 py-1.5 font-semibold text-ivory rounded-lg ${i === sans.length - 1 ? 'lit' : ''}`}>{san}</li>
           </React.Fragment>
         ))}
       </ol>
@@ -283,11 +283,11 @@ export const MatchChronicleSidebar: React.FC<MatchChronicleSidebarProps> = ({
   threats,
 }) => {
   const last = moveRows[moveRows.length - 1];
-  const cell = (move: EvaluatedMove | undefined, tone: string) => {
+  const cell = (move: EvaluatedMove | undefined) => {
     const meta = move && CLASSIFICATION_META[move.classification];
     const isLast = move && move === (last?.black ?? last?.white);
     return (
-      <li className={`px-3 py-1.5 flex items-baseline justify-between gap-2 font-semibold text-ivory ${isLast ? 'lit' : tone}`}>
+      <li className={`px-3 py-1.5 flex items-baseline justify-between gap-2 rounded-lg font-semibold text-ivory ${isLast ? 'lit' : ''}`}>
         {move && <span>{move.san}</span>}
         {meta && (
           <span className="text-[15px] font-bold" style={{ color: meta.color }}>
@@ -306,9 +306,9 @@ export const MatchChronicleSidebar: React.FC<MatchChronicleSidebarProps> = ({
           <ol className="grid grid-cols-[3rem_1fr_1fr] text-[17px] tabular-nums" translate="no">
             {moveRows.map((row) => (
               <React.Fragment key={row.num}>
-                <li className="pl-5 py-1.5 bg-tile text-mute">{row.num}.</li>
-                {cell(row.white, 'bg-tile')}
-                {cell(row.black, 'bg-tile-2')}
+                <li className="pl-5 py-1.5 text-mute">{row.num}.</li>
+                {cell(row.white)}
+                {cell(row.black)}
               </React.Fragment>
             ))}
           </ol>

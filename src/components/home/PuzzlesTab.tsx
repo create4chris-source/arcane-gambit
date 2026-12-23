@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Gold } from '../Art';
 import { Check, Flame, RotateCcw, Search, Trophy } from '../icons';
 import {
   createPuzzleStartPosition,
@@ -31,8 +32,8 @@ const PastDays: React.FC<Pick<HomeProps, 'profile' | 'onOpenPuzzle'>> = ({ profi
   });
   return (
     <Section title="Earlier this week">
-      <ul className="bleed grid grid-cols-6">
-        {days.map(({ date, puzzle }, i) => {
+      <ul className="grid grid-cols-6 gap-1.5">
+        {days.map(({ date, puzzle }) => {
           const solved = profile.puzzleStats.solvedIds.includes(puzzle.id);
           return (
             <li key={date.getTime()}>
@@ -40,7 +41,7 @@ const PastDays: React.FC<Pick<HomeProps, 'profile' | 'onOpenPuzzle'>> = ({ profi
                 type="button"
                 onClick={() => onOpenPuzzle(puzzle, false)}
                 data-testid="past-daily"
-                className={`w-full min-h-[72px] flex flex-col items-center justify-center gap-1 cursor-pointer -outline-offset-2 transition-colors duration-150 hover:bg-slate ${i % 2 ? 'bg-tile' : 'bg-raised'}`}
+                className="slab slab-press w-full min-h-[72px] flex flex-col items-center justify-center gap-1 cursor-pointer"
               >
                 <span className="text-[16px] font-semibold leading-none text-ivory">{DAY_NAMES[date.getDay()]}</span>
                 <span className="sr-only">{solved ? 'solved' : 'not solved'}</span>
@@ -81,19 +82,19 @@ const Solve: React.FC<HomeProps> = ({ profile, dailyPuzzle, dailySolvedToday, ac
         aside={
           activeStreak > 0 ? (
             <span data-testid="streak" className="flex items-center gap-1">
-              <Flame className="w-5 h-5" aria-hidden="true" /> {activeStreak} {activeStreak === 1 ? 'day' : 'days'}
+              <Gold of="flame" className="w-7 h-7" /> {activeStreak} {activeStreak === 1 ? 'day' : 'days'}
             </span>
           ) : undefined
         }
       >
-        <div className="bleed sm:mx-0 sm:max-w-[420px]">
+        <div className="sm:max-w-[420px]">
           <button
             type="button"
             disabled={!dailyPuzzle}
             onClick={() => dailyPuzzle && onOpenPuzzle(dailyPuzzle, true)}
             aria-label={dailySolvedToday ? 'Look at today’s puzzle again' : 'Solve the puzzle of the day'}
             data-testid="daily-puzzle"
-            className="block w-full aspect-square overflow-hidden bg-tile cursor-pointer disabled:cursor-default -outline-offset-2"
+            className="slab-press board-frame mx-2 my-2 block w-[calc(100%-16px)] aspect-square cursor-pointer disabled:cursor-default"
           >
             {dailyPuzzle && (
               <MiniBoard fen={startFen(dailyPuzzle)} orientation={getPuzzlePlayerColor(dailyPuzzle)} theme={theme} boardColor={boardColor} />
@@ -103,7 +104,7 @@ const Solve: React.FC<HomeProps> = ({ profile, dailyPuzzle, dailySolvedToday, ac
             type="button"
             disabled={!dailyPuzzle}
             onClick={() => dailyPuzzle && onOpenPuzzle(dailyPuzzle, true)}
-            className={`${QUIET_BUTTON} w-full min-h-[56px]`}
+            className={`${QUIET_BUTTON} mt-4 w-full`}
           >
             {dailySolvedToday ? 'Look at it again' : 'Solve today’s puzzle'}
           </button>
@@ -117,7 +118,7 @@ const Solve: React.FC<HomeProps> = ({ profile, dailyPuzzle, dailySolvedToday, ac
         ].map(([label, value]) => (
           <div key={label} className="flex flex-col-reverse">
             <dt className="text-[15px] leading-tight text-mute">{label}</dt>
-            <dd className="text-[34px] font-bold leading-none tabular-nums text-ivory">{value}</dd>
+            <dd className="text-[36px] font-bold leading-none tabular-nums text-gold-hi">{value}</dd>
           </div>
         ))}
       </dl>
@@ -165,7 +166,7 @@ const Rush: React.FC<HomeProps> = ({ profile, onStartRush, onGo }) => {
         <Row
           onClick={() => onGo('puzzles', 'weekly')}
           testId="open-weekly"
-          lead={<Trophy className="w-9 h-9" aria-hidden="true" />}
+          lead={<Gold of="trophy" />}
           title="This week’s best scores"
           detail="See how you compare with other players"
         />
@@ -232,7 +233,7 @@ const Mistakes: React.FC<HomeProps> = (props) => {
     return (
       <Page>
         <Empty
-          icon={played || later > 0 ? Check : Search}
+          icon={played || later > 0 ? 'check' : 'search'}
           title={later > 0 ? 'Nothing to fix today' : played ? 'No mistakes left to fix' : 'Your own mistakes appear here'}
           action={
             <button type="button" onClick={() => onGo(played ? 'play' : 'you', played ? 'bots' : 'games')} className={QUIET_BUTTON}>
@@ -262,7 +263,7 @@ const Mistakes: React.FC<HomeProps> = (props) => {
           type="button"
           onClick={onStart}
           aria-label={mistakes.length ? 'Fix the first mistake' : 'Try the first one again'}
-          className="bleed block w-[calc(100%+2*var(--gutter))] sm:max-w-[420px] overflow-hidden cursor-pointer -outline-offset-2"
+          className="slab-press board-frame mx-2 my-2 block w-[calc(100%-16px)] sm:max-w-[420px] cursor-pointer"
         >
           <MiniBoard fen={startFen(first)} orientation={getPuzzlePlayerColor(first)} theme={theme} boardColor={boardColor} />
         </button>
@@ -272,7 +273,7 @@ const Mistakes: React.FC<HomeProps> = (props) => {
           <Row
             onClick={onRetryMissed}
             testId="retry-missed"
-            lead={<RotateCcw className="w-9 h-9" aria-hidden="true" />}
+            lead={<Gold of="rewind" />}
             title={missed === 1 ? '1 puzzle you got wrong' : `${missed} puzzles you got wrong`}
             detail="Try again without a slip or a hint"
           />

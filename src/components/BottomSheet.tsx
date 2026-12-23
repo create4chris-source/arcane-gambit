@@ -199,7 +199,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
       <div
         ref={sheetRef}
         data-state={shown ? 'open' : 'closed'}
-        className={`ui-sheet w-full sm:max-w-lg ${maxHeightClass} flex flex-col bg-edge overflow-hidden`}
+        className={`ui-sheet w-full sm:max-w-lg ${maxHeightClass} sheet flex flex-col overflow-hidden`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Swipeable Handle + Pinned Header Zone */}
@@ -210,10 +210,11 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
           onPointerCancel={handleDragEnd}
           className="shrink-0 select-none touch-none cursor-grab active:cursor-grabbing"
         >
-          <div className="flex items-stretch bg-tile-2" data-testid="bottom-sheet-handle">
+          <span className="block mx-auto mt-2.5 -mb-1 w-11 h-1.5 rounded-full bg-[#050a1b] shadow-[0_1px_0_rgba(150,178,245,0.3)] sm:hidden" aria-hidden="true" />
+          <div className="flex items-stretch" data-testid="bottom-sheet-handle">
             {headerLeft}
             <div className="min-w-0 flex-1 px-4 py-3 flex flex-col justify-center">
-              <h2 className="font-display text-[23px] font-bold leading-[1.15] text-ivory text-balance">{title}</h2>
+              <h2 className="font-display text-[25px] font-bold leading-[1.15] text-ivory text-balance">{title}</h2>
               {subtitle && <div className="mt-0.5 text-[16px] leading-snug text-mute">{subtitle}</div>}
             </div>
             <button
@@ -221,7 +222,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
               onClick={onClose}
               aria-label={`Close ${ariaLabel}`}
               data-testid="bottom-sheet-close"
-              className="w-16 min-h-[64px] shrink-0 grid place-items-center text-ivory hover:bg-raised active:bg-raised cursor-pointer -outline-offset-2 transition-colors duration-150"
+              className="w-16 min-h-[64px] shrink-0 grid place-items-center ui-press text-soft hover:text-ivory cursor-pointer -outline-offset-2"
             >
               <X className="w-7 h-7" />
             </button>
@@ -238,14 +239,14 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
           onPointerMove={handleDragMove}
           onPointerUp={handleDragEnd}
           onPointerCancel={handleDragEnd}
-          className="flex-1 min-h-0 overflow-y-auto overscroll-contain gutter in-sheet py-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
+          className="flex-1 min-h-0 overflow-y-auto overscroll-contain gutter in-sheet pt-2 pb-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
         >
           {children}
         </div>
 
         {/* Optional Pinned Footer */}
         {footer && (
-          <div className="shrink-0 bg-edge pb-[env(safe-area-inset-bottom)]">
+          <div className="shrink-0 px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
             {footer}
           </div>
         )}

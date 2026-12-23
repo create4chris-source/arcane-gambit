@@ -50,7 +50,7 @@ export const VoiceCommandHud: React.FC<VoiceCommandHudProps> = ({
     >
       <span
         className={`w-12 shrink-0 grid place-items-center ${
-          isError ? 'bg-danger text-ivory' : isAmbiguous ? 'bg-[#E58F2A] text-void' : isConfirmed ? 'bg-go text-void' : 'bg-sand text-void'
+          isError ? 'bg-danger text-ivory' : isAmbiguous ? 'bg-[#E58F2A] text-void' : isConfirmed ? 'mark-green' : 'mark-gold'
         }`}
         aria-hidden="true"
       >
@@ -75,7 +75,7 @@ export const VoiceCommandHud: React.FC<VoiceCommandHudProps> = ({
           onClick={onStopListening}
           aria-label="Stop listening"
           data-testid="voice-command-stop-btn"
-          className="w-12 shrink-0 grid place-items-center hover:bg-raised cursor-pointer -outline-offset-2"
+          className="w-12 shrink-0 grid place-items-center cursor-pointer -outline-offset-2"
         >
           <X className="w-6 h-6" />
         </button>

@@ -13,8 +13,8 @@ interface CheckmateCinematicProps {
 
 const LETTERS = [...'CHECKMATE'];
 const COLORS = {
-  win: ['#F6D365', '#FFF3C4', '#D4AF37', '#38E8DA', '#FFFFFF'],
-  loss: ['#7A2320', '#CA3431', '#4A4E5A', '#6B707E', '#2E313B'],
+  win: ['#F6D365', '#FFF3C4', '#D4AF37', '#8CB0FF', '#FFFFFF'],
+  loss: ['#7A2320', '#CA3431', '#2D4A90', '#96A6D1', '#1A2B5C'],
 };
 
 interface Fleck {

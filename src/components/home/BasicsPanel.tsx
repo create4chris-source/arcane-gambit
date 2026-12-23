@@ -1,4 +1,6 @@
 import React, { lazy, Suspense, useState } from 'react';
+import { Gold } from '../Art';
+import horse from '../../art/scenes/horse.webp';
 import { Check, Pawn } from '../icons';
 import { FIRST_PUZZLE_MOTIF, getBasicsPath, type BasicsStepId } from '../../chess/basics';
 import { BOT_TIERS } from '../../chess/bots';
@@ -6,7 +8,7 @@ import { getDojoDrillById } from '../../chess/dojo';
 import { TRAP_GRIMOIRE_SPELLS } from '../../chess/grimoire';
 import { buildLineLesson, getOpeningProgress } from '../../chess/repertoire';
 import type { HomeProps } from './types';
-import { List, Page, PlayButton, Row, Section } from './ui';
+import { List, Page, PlayButton, Row, Section, Scene } from './ui';
 
 const HowToPlaySheet = lazy(() => import('../HowToPlaySheet').then((m) => ({ default: m.HowToPlaySheet })));
 
@@ -52,17 +54,22 @@ export const BasicsPanel: React.FC<HomeProps> = (props) => {
 
   return (
     <Page
+      scene={
+        <Scene
+          art={horse}
+          focus="82% 50%"
+          title={next ? 'From the rules to your first win' : 'You know the basics'}
+          note={next ? 'Take the steps in order. Each one takes a few minutes.' : 'Every step is done. Openings, attacks and endgames are next.'}
+          aside={`${done} of ${path.length}`}
+        />
+      }
       action={
         <PlayButton onClick={() => (next ? start(next.id) : onGo('learn', 'openings'))} testId="next-basics">
           {next ? next.title : 'Go on with openings'}
         </PlayButton>
       }
     >
-      <Section
-        title={next ? 'From the rules to your first win' : 'You know the basics'}
-        note={next ? 'Take the steps in order. Each one takes a few minutes.' : 'Every step is done. Openings, attacks and endgames are next.'}
-        aside={`${done} of ${path.length}`}
-      >
+      <section>
         <List>
           {path.map((step, i) => (
             <Row
@@ -72,11 +79,11 @@ export const BasicsPanel: React.FC<HomeProps> = (props) => {
               selected={step.id === next?.id}
               lead={
                 step.done ? (
-                  <Check className="w-9 h-9" aria-label="Done" />
+                  <Gold of="check" label="Done" />
                 ) : step.id === next?.id ? (
-                  <Pawn className="w-14 h-14 text-gold" />
+                  <Gold of="pawn" className="w-14 h-14" />
                 ) : (
-                  <span className="font-display text-[28px] font-bold leading-none tabular-nums">{i + 1}</span>
+                  <span className="font-display text-[32px] font-bold leading-none tabular-nums text-mute">{i + 1}</span>
                 )
               }
               title={step.title}
@@ -85,7 +92,7 @@ export const BasicsPanel: React.FC<HomeProps> = (props) => {
             />
           ))}
         </List>
-      </Section>
+      </section>
       {rulesOpen && (
         <Suspense fallback={null}>
           <HowToPlaySheet

@@ -100,7 +100,7 @@ export const WhatsAppTurnBanner: React.FC<WhatsAppTurnBannerProps> = ({
     </>
   );
   return (
-    <div data-testid="whatsapp-turn-banner" className="w-full max-w-[var(--column)] mx-auto shrink-0 bg-tile">
+    <div data-testid="whatsapp-turn-banner" className="slab game-row shrink-0 p-2">
       <div className="px-4 py-3">
         <p className="text-[18px] font-bold leading-snug text-ivory text-pretty">{status}</p>
         {isMyTurn && latestMove && <p className="text-[15px] text-mute">{formatRelativeMoveTime(lastMoveTimestamp)}</p>}

@@ -1,5 +1,6 @@
 import React, { lazy, Suspense, useEffect } from 'react';
-import { BookOpen, Download, Knight, Pawn, Puzzle, Users, type Icon } from '../icons';
+import { Download } from '../icons';
+import { NavFigure, warmPieces, type NavName } from '../Art';
 import { usePWAInstall } from '../../hooks/usePWAInstall';
 import { useBackLayer } from '../../services/backButton';
 import { LoadErrorBoundary } from '../LazyMount';
@@ -19,13 +20,7 @@ const LearnTab = lazy(() => loadLearn().then((m) => ({ default: m.LearnTab })));
 const FriendsTab = lazy(() => loadFriends().then((m) => ({ default: m.FriendsTab })));
 const YouTab = lazy(() => loadYou().then((m) => ({ default: m.YouTab })));
 
-const ICONS: Record<HomeTab, Icon> = {
-  play: Knight,
-  puzzles: Puzzle,
-  learn: BookOpen,
-  friends: Users,
-  you: Pawn,
-};
+const FIGURES: Record<HomeTab, NavName> = { play: 'knight', puzzles: 'puzzle', learn: 'book', friends: 'users', you: 'king' };
 const TABS: Record<HomeTab, React.ComponentType<HomeProps>> = {
   play: PlayTab,
   puzzles: PuzzlesTab,
@@ -53,6 +48,7 @@ export const HomeScreen: React.FC<HomeProps> = (props) => {
 
   // The other tabs are small, so they are fetched as soon as the first one is up
   useEffect(() => {
+    warmPieces();
     const timer = window.setTimeout(() => {
       for (const load of [loadPuzzles, loadLearn, loadFriends, loadYou]) load().catch(() => {});
     }, 1200);
@@ -67,18 +63,17 @@ export const HomeScreen: React.FC<HomeProps> = (props) => {
   const Content = TABS[tab];
 
   return (
-    <div data-testid="home" className="absolute inset-0 z-30 bg-void flex flex-col-reverse lg:flex-row short:flex-row">
+    <div data-testid="home" className="page-blue absolute inset-0 z-30 flex flex-col-reverse lg:flex-row short:flex-row">
       <nav
         aria-label="Main"
-        className="shrink-0 bg-edge pb-[env(safe-area-inset-bottom)] lg:w-64 lg:overflow-y-auto short:w-20 short:pl-[env(safe-area-inset-left)] short:overflow-y-auto"
+        className="nav-shelf relative z-20 shrink-0 pb-[env(safe-area-inset-bottom)] lg:w-64 lg:overflow-y-auto short:w-20 short:pl-[env(safe-area-inset-left)] short:overflow-y-auto"
       >
         <div className="hidden lg:flex items-center gap-3 px-5 py-6">
           <ArcaneTitleCrest className="w-10 h-10" />
           <span className="font-display text-[22px] font-bold leading-none text-ivory">Arcane Gambit</span>
         </div>
-        <ul className="grid grid-cols-5 lg:flex lg:flex-col short:flex short:flex-col">
+        <ul className="grid grid-cols-5 lg:flex lg:flex-col short:flex short:flex-col short:pt-3">
           {HOME_TABS.map((id) => {
-            const Icon = ICONS[id];
             const active = id === tab;
             return (
               <li key={id}>
@@ -87,14 +82,14 @@ export const HomeScreen: React.FC<HomeProps> = (props) => {
                   aria-current={active ? 'page' : undefined}
                   onClick={() => onGo(id)}
                   data-testid={`tab-${id}`}
-                  className={`relative w-full min-h-[64px] short:min-h-[54px] flex flex-col items-center justify-center gap-0.5 cursor-pointer -outline-offset-2 transition-colors duration-150 lg:min-h-[72px] lg:flex-row lg:justify-start lg:gap-4 lg:px-5 ${
-                    active ? 'lit [--figure-line:var(--color-sand)]' : 'text-mute hover:text-ivory hover:bg-tile-2 [--figure-line:var(--color-edge)]'
+                  className={`relative w-full min-h-[70px] short:min-h-[60px] pt-1 flex flex-col items-center justify-center gap-1 cursor-pointer -outline-offset-2 transition-colors duration-150 lg:min-h-[76px] lg:flex-row lg:justify-start lg:gap-5 lg:px-6 ${
+                    active ? 'text-gold-hi' : 'text-mute hover:text-ivory'
                   }`}
                 >
-                  <span className="relative">
-                    <Icon className="w-7 h-7 lg:w-8 lg:h-8" aria-hidden="true" />
+                  <span className="nav-figure">
+                    <NavFigure of={FIGURES[id]} />
                     {news[id] && (
-                      <span className="keep absolute -top-0.5 -right-1.5 w-3 h-3 rounded-full bg-danger">
+                      <span className="absolute -top-0.5 -right-1 w-3 h-3 rounded-full bg-[#ff5d57] shadow-[0_0_0_2px_#0b132b]">
                         <span className="sr-only">{news[id]}</span>
                       </span>
                     )}
@@ -141,10 +136,10 @@ export const HomeScreen: React.FC<HomeProps> = (props) => {
         <div
           role="tablist"
           aria-label={HOME_PLACES[tab].label}
-          className="shrink-0 bg-tile overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="shrink-0 px-3 sm:px-6 pb-2.5 lg:pt-6 short:pt-2"
         >
-          <div className="mx-auto w-full max-w-4xl flex sm:px-6">
-            {segments.map(([id, label], i) => (
+          <div className="well mx-auto w-full max-w-[848px] p-1 flex overflow-x-auto overscroll-x-contain no-scrollbar">
+            {segments.map(([id, label]) => (
               <button
                 key={id}
                 type="button"
@@ -153,8 +148,8 @@ export const HomeScreen: React.FC<HomeProps> = (props) => {
                 ref={id === segment ? showSegment : undefined}
                 onClick={() => onGo(tab, id)}
                 data-testid={`segment-${id}`}
-                className={`flex-auto min-h-[48px] short:min-w-11 min-h-[42px] px-2 max-[379px]:px-1 lg:px-6 text-[15px] max-[379px]:text-[14px] sm:text-[17px] font-semibold whitespace-nowrap cursor-pointer -outline-offset-2 transition-colors duration-150 ${
-                  id === segment ? 'lit' : `${i % 2 ? 'bg-tile-2' : 'bg-tile'} text-soft hover:bg-raised hover:text-ivory`
+                className={`ui-press grow shrink-0 basis-auto min-w-11 min-h-[44px] px-2 max-[379px]:px-1 lg:px-6 rounded-[13px] text-[15px] max-[379px]:text-[14px] sm:text-[17px] font-semibold whitespace-nowrap cursor-pointer -outline-offset-2 ${
+                  id === segment ? 'lit' : 'text-soft hover:text-ivory'
                 }`}
               >
                 {label}

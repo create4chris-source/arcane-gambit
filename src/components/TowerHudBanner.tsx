@@ -74,7 +74,7 @@ export const TowerHudBanner: React.FC<TowerHudBannerProps> = ({
                 isUrgent
                   ? 'bg-danger text-ivory'
                   : isPlayerTurn
-                    ? 'bg-sand text-void'
+                    ? 'mark-gold'
                     : 'bg-tile-2 text-mute'
               }`}
               aria-label={`${formatClockMs(clockMs)} left`}

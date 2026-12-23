@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { Gold } from './Art';
 import { Check, Crown, Download, Flame, Puzzle, Radar, Share2, Shield, Swords, Target, Zap } from './icons';
 import { Bar, GOLD_BUTTON, List, Row, Section } from './home/ui';
 import {
@@ -79,7 +80,7 @@ const TacticalRadarSvg: React.FC<RadarChartProps> = ({
           key={idx}
           points={pts}
           fill="none"
-          stroke={idx === 4 ? '#5A6377' : '#363C4E'}
+          stroke={idx === 4 ? '#5A6377' : '#2D4A90'}
          
         />
       ))}
@@ -94,7 +95,7 @@ const TacticalRadarSvg: React.FC<RadarChartProps> = ({
             y1={cy}
             x2={outer.x}
             y2={outer.y}
-            stroke="#363C4E"
+            stroke="#2D4A90"
            
           />
         );
@@ -105,7 +106,7 @@ const TacticalRadarSvg: React.FC<RadarChartProps> = ({
         points={dataPolygonStr}
         fill={hasData ? 'rgba(201, 190, 167, 0.32)' : 'rgba(201, 190, 167, 0.12)'}
         strokeWidth={2.5}
-        stroke={hasData ? '#C9BEA7' : '#9AA3B5'}
+        stroke={hasData ? '#E3B341' : '#96A6D1'}
        
         strokeDasharray={hasData ? undefined : '4 4'}
         strokeLinejoin="miter"
@@ -144,7 +145,7 @@ const TacticalRadarSvg: React.FC<RadarChartProps> = ({
 
         return (
           <g key={axis.id}>
-            <rect x={node.x - 4.5} y={node.y - 4.5} width="9" height="9" fill={isWeakest ? '#E58F2A' : '#F4EFE6'} />
+            <rect x={node.x - 4.5} y={node.y - 4.5} width="9" height="9" fill={isWeakest ? '#E58F2A' : '#EEF3FF'} />
             <text
               x={lx}
               y={ly}
@@ -159,7 +160,7 @@ const TacticalRadarSvg: React.FC<RadarChartProps> = ({
               x={lx}
               y={ly + 18}
               textAnchor={anchor}
-              fill="#F4EFE6"
+              fill="#EEF3FF"
               fontSize="17"
               fontWeight="700"
               className="tabular-nums"
@@ -246,8 +247,8 @@ export const WizardDnaDrawer: React.FC<WizardDnaDrawerProps> = ({
         <span className="tabular-nums">{`${profile.wins} won, ${profile.draws} drawn, ${profile.losses} lost`}</span>
       }
       headerLeft={
-        <span className={`w-20 shrink-0 grid place-items-center ${hasArchmageBorder ? 'bg-gold text-void' : 'bg-sand text-void'}`} aria-hidden="true">
-          <Glyph className="w-11 h-11" />
+        <span className="medal mark-gold ml-4 self-center w-14 h-14 shrink-0 grid place-items-center" aria-hidden="true">
+          <Glyph className="w-9 h-9" />
         </span>
       }
       footer={footer}
@@ -283,7 +284,7 @@ export const WizardDnaDrawer: React.FC<WizardDnaDrawerProps> = ({
                 onLaunchTarget(report.prescription.action);
               }}
               testId="dna-target-practice-btn"
-              lead={report.prescription.action.type === 'puzzle' ? <Puzzle className="w-9 h-9" /> : <Swords className="w-9 h-9" />}
+              lead={report.prescription.action.type === 'puzzle' ? <Gold of="puzzle" /> : <Gold of="swords" />}
               title={report.prescription.ctaLabel}
             />
           </List>

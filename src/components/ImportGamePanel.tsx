@@ -73,7 +73,7 @@ export const ImportGamePanel: React.FC<{ onReviewed: (summary: MatchSummary) => 
           </div>
         </div>
       ) : (
-        <div className="bleed">
+        <div className="space-y-3">
           <textarea
             value={pgn}
             onChange={(e) => setPgn(e.target.value)}
@@ -82,7 +82,7 @@ export const ImportGamePanel: React.FC<{ onReviewed: (summary: MatchSummary) => 
             aria-label="Game PGN"
             placeholder="1. e4 e5 2. Nf3 Nc6 …"
             data-testid="import-pgn"
-            className="block w-full bg-tile focus:bg-tile-2 outline-none border-b-2 border-mute focus:border-sand px-4 py-3 text-[17px] leading-snug text-ivory placeholder:text-mute"
+            className="well block w-full outline-none focus:outline-2 focus:outline-gold px-4 py-3 text-[17px] leading-snug text-ivory placeholder:text-mute"
           />
           <Choice
             label="Which side did you play?"

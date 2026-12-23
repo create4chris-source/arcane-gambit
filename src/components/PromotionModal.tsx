@@ -2,8 +2,7 @@ import React, { useRef } from 'react';
 import type { Color, PieceSymbol } from 'chess.js';
 import type { BoardColorId, ThemeId } from '../chess/types';
 import { useAnimatedPresence } from '../hooks/useAnimatedPresence';
-import { getBoardTheme } from '../services/themes';
-import { ChessPieceSvg } from './ChessPieceSvg';
+import { PieceArt } from './Art';
 
 interface PromotionModalProps {
   open: boolean;
@@ -40,7 +39,6 @@ export const PromotionModal: React.FC<PromotionModalProps> = ({
   const activeColor = open ? color : lastColorRef.current;
 
   if (!mounted) return null;
-  const look = getBoardTheme(theme, boardColor);
 
   return (
     <div
@@ -56,30 +54,24 @@ export const PromotionModal: React.FC<PromotionModalProps> = ({
         style={{ '--popover-offset-y': anchorOrigin === 'top' ? '-8px' : '8px' } as React.CSSProperties}
         className={`ui-popover ${
           anchorOrigin === 'top' ? 'origin-top' : 'origin-bottom'
-        } w-full max-w-[400px] bg-tile`}
+        } sheet !rounded-[26px] p-3 w-[calc(100%-24px)] max-w-[400px]`}
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 id="promotion-title" className="px-4 py-3 bg-tile-2 font-display text-[23px] font-bold leading-tight text-ivory">
+        <h2 id="promotion-title" className="px-2 pt-1 pb-3 font-display text-[23px] font-bold leading-tight text-ivory">
           Turn your pawn into
         </h2>
-        <div className="grid grid-cols-4">
-          {OPTIONS.map(({ piece, label }, i) => (
+        <div className="grid grid-cols-4 gap-2">
+          {OPTIONS.map(({ piece, label }) => (
             <button
               key={piece}
               type="button"
               autoFocus={piece === 'q'}
               data-testid={`promote-${piece}`}
               onClick={() => onChoose(piece)}
-              className="min-w-0 bg-tile hover:bg-raised active:bg-raised text-ivory cursor-pointer -outline-offset-2 transition-colors duration-150"
+              className="slab slab-press min-w-0 text-ivory cursor-pointer"
             >
-              <span className="block aspect-square p-1" style={{ background: i % 2 ? look.board2dLight : look.board2dDark }}>
-                <ChessPieceSvg
-                  type={piece}
-                  color={activeColor}
-                  fill={activeColor === 'w' ? look.piece2dWhiteFill : look.piece2dBlackFill}
-                  stroke={activeColor === 'w' ? look.piece2dWhiteStroke : look.piece2dBlackStroke}
-                  className="w-full h-full pointer-events-none"
-                />
+              <span className={`block m-1.5 rounded-[13px] aspect-square overflow-hidden ${activeColor === 'w' ? 'mark-blue' : 'mark-pale'}`}>
+                <PieceArt type={piece} color={activeColor} />
               </span>
               <span className="block py-2.5 text-[15px] font-semibold">{label}</span>
             </button>
@@ -88,7 +80,7 @@ export const PromotionModal: React.FC<PromotionModalProps> = ({
         <button
           type="button"
           onClick={onCancel}
-          className="w-full min-h-[56px] bg-raised hover:bg-slate text-[16px] font-semibold text-ivory cursor-pointer -outline-offset-2"
+          className="stone mt-3.5 w-full min-h-[52px] text-[16px] font-semibold text-ivory cursor-pointer"
         >
           Take the move back
         </button>

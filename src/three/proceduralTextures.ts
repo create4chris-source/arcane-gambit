@@ -136,12 +136,12 @@ export function createThemeTextures(
   const themePalette =
     themeId === 'gothic'
       ? {
-          lightBase: '#C4B79D',
-          lightVein: '#7B6E57',
-          darkBase: '#272C3D',
-          darkVein: '#4D5675',
-          floorBase: '#11141E',
-          floorLine: '#1D2335',
+          lightBase: '#A9BCE6',
+          lightVein: '#E8EEFF',
+          darkBase: '#1B3A8A',
+          darkVein: '#C9973A',
+          floorBase: '#0A1230',
+          floorLine: '#16224A',
         }
       : themeId === 'ice'
         ? {

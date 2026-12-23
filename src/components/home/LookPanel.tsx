@@ -22,12 +22,12 @@ export const LookPanel: React.FC<LookPanelProps> = ({ profile, onUpdatePrefs, co
     <div className="space-y-6">
       <div className={compact ? '' : 'grid sm:grid-cols-[320px_1fr] gap-6 items-start'}>
         {!compact && (
-          <div className="bleed">
+          <div className="board-frame m-2">
             <MiniBoard fen={SAMPLE} theme={theme} boardColor={boardColor} />
           </div>
         )}
         <Section title="Board colour" note={compact ? undefined : 'Works in 2D and 3D.'}>
-          <div role="group" aria-label="Board colour" className="bleed grid grid-cols-4 gap-px" data-testid="board-colors">
+          <div role="group" aria-label="Board colour" className="grid grid-cols-4 gap-2" data-testid="board-colors">
             {BOARD_COLORS.map((color) => {
               const own = color.id === 'theme' ? THEME_LIST.find((t) => t.id === theme) : null;
               const active = boardColor === color.id;
@@ -38,15 +38,15 @@ export const LookPanel: React.FC<LookPanelProps> = ({ profile, onUpdatePrefs, co
                   aria-pressed={active}
                   onClick={() => onUpdatePrefs({ boardColor: color.id })}
                   data-testid={`board-color-${color.id}`}
-                  className={`min-w-0 flex flex-col text-center cursor-pointer -outline-offset-2 ${active ? 'lit' : 'bg-tile hover:bg-tile-2'}`}
+                  className={`slab slab-press min-w-0 p-1.5 flex flex-col text-center cursor-pointer ${active ? 'lit' : ''}`}
                 >
                   <span
-                    className="block w-full aspect-[8/5]"
+                    className="block w-full aspect-[8/5] rounded-xl shadow-[inset_0_1px_2px_rgba(0,0,0,0.5)]"
                     style={{
                       background: `repeating-conic-gradient(${own?.board2dDark ?? color.dark} 0 25%, ${own?.board2dLight ?? color.light} 0 50%) 0 0 / 50% 80%`,
                     }}
                   />
-                  <span className="block w-full px-1 py-2.5 text-[14px] font-semibold leading-tight text-soft">
+                  <span className="block w-full pt-2 pb-1 text-[14px] max-[379px]:text-[13px] max-[379px]:-mx-1 max-[379px]:w-auto font-semibold leading-tight text-soft">
                     {color.id === 'theme' ? 'From setting' : color.name}
                   </span>
                 </button>
@@ -79,7 +79,7 @@ export const LookPanel: React.FC<LookPanelProps> = ({ profile, onUpdatePrefs, co
               selected={t.id === theme}
               testId={`theme-option-${t.id}`}
               lead={
-                <span className="flex self-stretch w-full" aria-hidden="true">
+                <span className="flex w-12 h-12 rounded-full overflow-hidden shadow-[0_3px_5px_rgba(0,0,0,0.5)]" aria-hidden="true">
                   {t.swatchColors.map((hex) => (
                     <span key={hex} className="flex-1" style={{ background: hex }} />
                   ))}

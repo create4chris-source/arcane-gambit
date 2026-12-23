@@ -93,7 +93,7 @@ export const SyncPanel: React.FC<SyncPanelProps> = ({ sync, currentElo, gamesHer
                   : 'Waiting to sync.'}{' '}
             Open the link on your other phone to add it. Anyone with the link can see your progress, so do not post it.
           </p>
-          <div className="grid grid-cols-2 gap-px">
+          <div className="grid grid-cols-2 gap-2.5">
             <button type="button" onClick={handleCopy} data-testid="sync-copy" className={QUIET_BUTTON}>
               {copied ? <Check className="w-5 h-5 text-go" /> : <Copy className="w-5 h-5" />}
               {copied ? 'Copied' : 'Copy link'}
@@ -104,14 +104,14 @@ export const SyncPanel: React.FC<SyncPanelProps> = ({ sync, currentElo, gamesHer
           </div>
         </>
       ) : found ? (
-        <div className="bg-tile p-4 space-y-3" data-testid="sync-found">
+        <div className="slab p-4 space-y-3" data-testid="sync-found">
           <p className="text-[16px] text-ivory">
             Found {found.games} {found.games === 1 ? 'game' : 'games'}, {found.elo} Elo.
             {gamesHere > 0
               ? ` This phone has ${gamesHere} at ${currentElo} Elo. They will be combined, and the rating from the phone with more games is kept.`
               : ' Bring it to this phone?'}
           </p>
-          <div className="grid grid-cols-2 gap-px">
+          <div className="grid grid-cols-2 gap-2.5">
             <button
               type="button"
               onClick={() => {
@@ -145,7 +145,7 @@ export const SyncPanel: React.FC<SyncPanelProps> = ({ sync, currentElo, gamesHer
             autoComplete="off"
             className={FIELD_CLASS}
           />
-          <div className="grid grid-cols-2 gap-px">
+          <div className="grid grid-cols-2 gap-2.5">
             <button type="button" onClick={() => setEntering(false)} className={QUIET_BUTTON}>
               Cancel
             </button>
@@ -159,7 +159,7 @@ export const SyncPanel: React.FC<SyncPanelProps> = ({ sync, currentElo, gamesHer
           <p className="text-[15px] text-mute">
             No account. Your progress is locked with a private link before it leaves this phone.
           </p>
-          <div className="grid grid-cols-2 gap-px">
+          <div className="grid grid-cols-2 gap-2.5">
             <button type="button" onClick={handleStart} disabled={busy} data-testid="sync-start" className={QUIET_BUTTON}>
               {busy && <Loader2 className="w-5 h-5 animate-spin" />}
               Turn on

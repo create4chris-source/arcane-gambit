@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Gold } from './Art';
 import type { Color } from 'chess.js';
 import { ListOrdered, Send, X } from './icons';
 import { SideMark, Speech } from './GameParts';
@@ -33,25 +34,25 @@ export const RushHud: React.FC<{ run: RushRun; playerColor: Color; onQuit: () =>
   const last = run.results[run.results.length - 1];
   return (
     <header className="relative z-20 flex flex-col" data-testid="rush-hud">
-      <div className="lesson-head w-full max-w-[var(--column)] mx-auto shrink-0 bg-edge">
+      <div className="lesson-head game-row shrink-0">
         <div className="h-[72px] flex items-stretch">
           <button
             type="button"
             onClick={onQuit}
             aria-label="Stop this run"
-            className="w-14 shrink-0 grid place-items-center text-ivory hover:bg-raised active:bg-raised cursor-pointer -outline-offset-2 transition-colors duration-150"
+            className="ui-press w-12 shrink-0 grid place-items-center text-ivory cursor-pointer -outline-offset-2"
           >
             <X className="w-7 h-7" />
           </button>
-          <div className="min-w-[72px] px-3 grid place-items-center bg-sand text-void" data-testid="rush-score" aria-label={`${run.score} solved`}>
+          <div className="min-w-[68px] my-1.5 px-3 rounded-2xl grid place-items-center mark-gold" data-testid="rush-score" aria-label={`${run.score} solved`}>
             <span key={run.results.length} className={`text-[42px] font-bold leading-none tabular-nums ${last ? 'rush-score' : ''}`}>
               {run.score}
             </span>
           </div>
-          <div className="flex" role="img" aria-label={`${run.strikes} of ${RUSH_STRIKES} mistakes`}>
+          <div className="ml-3 flex items-center gap-1.5" role="img" aria-label={`${run.strikes} of ${RUSH_STRIKES} mistakes`}>
             {Array.from({ length: RUSH_STRIKES }, (_, i) => (
-              <span key={i} className={`w-11 grid place-items-center odd:bg-slate even:bg-raised ${i < run.strikes ? '!bg-danger text-ivory' : ''}`}>
-                {i < run.strikes && <X className="w-8 h-8" aria-hidden="true" />}
+              <span key={i} className={`w-9 h-9 rounded-full grid place-items-center ${i < run.strikes ? 'mark-red' : 'well'}`}>
+                {i < run.strikes && <X className="w-6 h-6" aria-hidden="true" />}
               </span>
             ))}
           </div>
@@ -139,7 +140,7 @@ export const RushResultCard: React.FC<RushResultCardProps> = ({ run, onAgain, on
     >
       <SlabHead
         mark={
-          <span className="grid place-items-center bg-sand text-void text-[44px] font-bold leading-none tabular-nums" data-testid="rush-total">
+          <span className="grid place-items-center mark-gold text-[44px] font-bold leading-none tabular-nums" data-testid="rush-total">
             <span className="rush-total">{run.score}</span>
           </span>
         }
@@ -164,17 +165,17 @@ export const RushResultCard: React.FC<RushResultCardProps> = ({ run, onAgain, on
         }
       />
       <SlabBody>
-        <div className="flex flex-wrap" role="img" aria-label={`${run.score} solved and ${missed.length} missed`}>
+        <div className="flex flex-wrap gap-1.5" role="img" aria-label={`${run.score} solved and ${missed.length} missed`}>
           {run.results.map((r) => (
-            <span key={r.puzzle.id} className={`w-8 h-8 grid place-items-center ${r.solved ? 'odd:bg-sand even:bg-[#B5A98F]' : 'bg-danger text-ivory'}`}>
-              {!r.solved && <X className="w-6 h-6" />}
+            <span key={r.puzzle.id} className={`w-7 h-7 rounded-lg grid place-items-center ${r.solved ? 'mark-gold' : 'mark-red'}`}>
+              {!r.solved && <X className="w-5 h-5" />}
             </span>
           ))}
         </div>
         {missed.length > 0 && (
           <div>
             <h3 className="font-semibold text-ivory">Try the ones you missed</h3>
-            <div className="mt-2 flex flex-wrap gap-px">
+            <div className="mt-2 flex flex-wrap gap-2">
               {missed.map(({ puzzle }) => (
                 <button key={puzzle.id} type="button" onClick={() => onReview(puzzle)} className={QUIET_BUTTON}>
                   {puzzle.motif} <span className="font-normal tabular-nums text-soft">{puzzle.rating}</span>
@@ -189,11 +190,11 @@ export const RushResultCard: React.FC<RushResultCardProps> = ({ run, onAgain, on
               <Row
                 onClick={() => void sendChallenge()}
                 testId="rush-challenge"
-                lead={<Send className="w-9 h-9" />}
+                lead={<Gold of="send" />}
                 title={rival ? 'Send your score back' : 'Challenge a friend'}
                 detail={shareNote ? <span role="status">{shareNote}</span> : undefined}
               />
-              {run.counts && <Row onClick={onOpenBoard} testId="rush-weekly" lead={<ListOrdered className="w-9 h-9" />} title={weekLine(run, board)} />}
+              {run.counts && <Row onClick={onOpenBoard} testId="rush-weekly" lead={<Gold of="list" />} title={weekLine(run, board)} />}
             </List>
           </div>
         )}

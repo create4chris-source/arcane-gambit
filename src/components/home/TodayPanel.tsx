@@ -1,15 +1,16 @@
 import React, { useMemo } from 'react';
-import { BookOpen, Check, Crosshair, Knight, Puzzle, type Icon } from '../icons';
+import { Gold, type GoldName } from '../Art';
+import march from '../../art/scenes/march.webp';
 import { getBotById, isMatchBot } from '../../chess/bots';
 import { getBasicsPath } from '../../chess/basics';
 import { findWeakMotif, pickTodayLesson } from '../../chess/today';
 import { readToday, TODAY_PUZZLES } from '../../chess/todayRecord';
 import type { HomeProps } from './types';
-import { List, Page, PawnPath, PlayButton, Row, Section } from './ui';
+import { List, Page, PawnPath, PlayButton, Row, Scene } from './ui';
 
 export interface TodayTask {
   id: 'mistake' | 'puzzles' | 'lesson' | 'game';
-  icon: Icon;
+  icon: GoldName;
   title: string;
   detail: string;
   done: boolean;
@@ -30,7 +31,7 @@ export function useTodayPlan(props: HomeProps): TodayTask[] {
     waiting > 0 || record.mistakes > 0
       ? {
           id: 'mistake',
-          icon: Crosshair,
+          icon: 'target',
           title: 'Fix one old mistake',
           detail: mistakes.length > 0 ? 'A position from your own game where a better move was there' : waiting > 0 ? 'A puzzle you got wrong before' : 'Done for today',
           done: record.mistakes > 0,
@@ -38,7 +39,7 @@ export function useTodayPlan(props: HomeProps): TodayTask[] {
         }
       : {
           id: 'mistake',
-          icon: Crosshair,
+          icon: 'target',
           title: 'Solve the puzzle of the day',
           detail: 'Everyone gets the same one',
           done: dailySolvedToday,
@@ -49,7 +50,7 @@ export function useTodayPlan(props: HomeProps): TodayTask[] {
     first,
     {
       id: 'puzzles',
-      icon: Puzzle,
+      icon: 'puzzle',
       title: weak ? `Solve three puzzles: ${weak}` : 'Solve three puzzles',
       detail: puzzles > 0 && puzzles < TODAY_PUZZLES ? `${puzzles} of ${TODAY_PUZZLES} solved` : weak ? 'You miss this kind most often' : 'At your level',
       done: puzzles >= TODAY_PUZZLES,
@@ -59,7 +60,7 @@ export function useTodayPlan(props: HomeProps): TodayTask[] {
   if (lesson || record.lessons > 0) {
     tasks.push({
       id: 'lesson',
-      icon: BookOpen,
+      icon: 'book',
       title:
         lesson?.kind === 'line'
           ? `${lesson.repeat ? 'Repeat a line' : 'Learn a line'}: ${lesson.lesson.title}`
@@ -79,7 +80,7 @@ export function useTodayPlan(props: HomeProps): TodayTask[] {
   }
   tasks.push({
     id: 'game',
-    icon: Knight,
+    icon: 'knight',
     title: 'Play one game',
     detail: `Against ${isMatchBot(botId) ? `a bot at level ${bot.elo}` : bot.name}, or anyone else`,
     done: record.games > 0,
@@ -97,17 +98,22 @@ export const TodayPanel: React.FC<HomeProps> = (props) => {
   const basicsLeft = basics.filter((s) => !s.done).length;
   return (
     <Page
+      scene={
+        <Scene
+          art={march}
+          focus="60% 40%"
+          title={next ? 'Your plan for today' : 'Done for today'}
+          note={next ? 'About fifteen minutes, picked from what you need most. A new plan is ready every day.' : 'A little every day works best. A new plan is ready tomorrow.'}
+          aside={`${done} of ${tasks.length}`}
+        />
+      }
       action={
         <PlayButton onClick={() => (next ? next.start() : onGo('play', 'bots'))} testId="today-next">
           {next ? next.title : 'Play another game'}
         </PlayButton>
       }
     >
-      <Section
-        title={next ? 'Your plan for today' : 'Done for today'}
-        note={next ? 'About fifteen minutes, picked from what you need most. A new plan is ready every day.' : 'A little every day works best. A new plan is ready tomorrow.'}
-        aside={`${done} of ${tasks.length}`}
-      >
+      <section className="space-y-5">
         <PawnPath value={done} of={tasks.length} label={`${done} of ${tasks.length} done`} />
         <List>
           {tasks.map((task) => (
@@ -117,21 +123,21 @@ export const TodayPanel: React.FC<HomeProps> = (props) => {
               testId={`today-${task.id}`}
               selected={task.id === next?.id}
               lead={
-                task.done ? <Check className="w-9 h-9" aria-label="Done" /> : <task.icon className="w-9 h-9" aria-hidden="true" />
+                task.done ? <Gold of="check" label="Done" /> : <Gold of={task.icon} />
               }
               title={task.title}
               detail={task.detail}
             />
           ))}
         </List>
-      </Section>
+      </section>
       {basicsLeft > 0 && (
         <List>
           <Row
             onClick={() => onGo('learn', 'basics')}
             testId="today-basics"
             lead={
-              <BookOpen className="w-9 h-9" aria-hidden="true" />
+              <Gold of="book" />
             }
             title={profile.gamesPlayed === 0 ? 'New to chess? Start here' : 'The basics, step by step'}
             detail={`${basics.length - basicsLeft} of ${basics.length} steps done`}

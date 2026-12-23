@@ -1,3 +1,4 @@
+import { Gold } from './Art';
 import React, { useRef } from 'react';
 import { ArrowRight, CalendarClock, Check, Flame } from './icons';
 import type { TacticalPuzzle } from '../chess/types';
@@ -56,14 +57,14 @@ export const PuzzleSolvedCard: React.FC<PuzzleSolvedCardProps> = ({
       shown={shown}
       labelledBy="solved-title"
       testId="puzzle-solved-card"
-      zClass="z-30"
+      zClass="z-[45]"
       actions={
         <>
           <button type="button" onClick={onNext} data-testid="puzzle-next-practice" className={GOLD_BUTTON}>
             {solved.mistake && mistakesLeft > 0 ? 'Next mistake' : 'Next puzzle'}
             <ArrowRight className="w-6 h-6" aria-hidden="true" />
           </button>
-          <div className="grid grid-cols-2 gap-px">
+          <div className="grid grid-cols-2 gap-2.5">
             <button type="button" onClick={onReplay} data-testid="puzzle-replay-line" className={QUIET_BUTTON}>
               Play it again
             </button>
@@ -77,7 +78,7 @@ export const PuzzleSolvedCard: React.FC<PuzzleSolvedCardProps> = ({
       <SlabHead
         titleId="solved-title"
         mark={
-          <span className="grid place-items-center bg-go text-void">
+          <span className="grid place-items-center mark-green">
             <Check className="w-12 h-12" />
           </span>
         }
@@ -105,7 +106,7 @@ export const PuzzleSolvedCard: React.FC<PuzzleSolvedCardProps> = ({
         <p className="text-pretty">{solved.explanation}</p>
         {isDaily && currentStreak > 0 && (
           <p className="flex items-center gap-2 font-semibold text-ivory">
-            <Flame className="w-6 h-6" aria-hidden="true" /> {currentStreak} {currentStreak === 1 ? 'day' : 'days'}
+            <Gold of="flame" className="w-8 h-8" /> {currentStreak} {currentStreak === 1 ? 'day' : 'days'}
           </p>
         )}
         {comesBack !== null && (

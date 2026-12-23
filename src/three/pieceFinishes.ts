@@ -352,7 +352,7 @@ export function createFogMistTexture(): THREE.CanvasTexture {
   grad.addColorStop(0, 'rgba(12, 14, 24, 0.94)');
   grad.addColorStop(0.55, 'rgba(18, 21, 38, 0.86)');
   grad.addColorStop(0.85, 'rgba(26, 22, 48, 0.55)');
-  grad.addColorStop(1, 'rgba(11, 13, 20, 0.0)');
+  grad.addColorStop(1, 'rgba(7, 13, 32, 0.0)');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
 

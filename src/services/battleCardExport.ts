@@ -1,5 +1,5 @@
 import { fitText, wrapText } from './cardText';
-import { drawBoard, drawPiece, INK, loadCardFonts, newCard, square, text, title, write } from './cardCanvas';
+import { drawBoard, drawPiece, INK, loadCardArt, newCard, block, text, title, write } from './cardCanvas';
 import { say } from '../i18n/language';
 import { shouldAwardIronmanLaurel } from '../chess/competitiveRules';
 import type { MatchSummary } from '../chess/types';
@@ -16,7 +16,6 @@ export function renderWhatsAppBattleCardCanvas(summary: MatchSummary, playerDisp
   const isWhite = summary.playerColor === 'w';
 
   // What happened
-  square(ctx, 0, 0, 1080, 290, INK.edge);
   write(ctx, 'Arcane Gambit', 48, 74, title(34), INK.gold);
   write(ctx, 'Free chess, online and offline', 1032, 74, text(26), INK.mute, 'right');
   const headline = summary.result === 'draw' ? 'Draw' : getResultTitle(summary);
@@ -30,7 +29,7 @@ export function renderWhatsAppBattleCardCanvas(summary: MatchSummary, playerDisp
   ctx.fillText(line, 48, 246);
 
   // Where it ended
-  drawBoard(ctx, last?.fenAfter ?? START, summary.playerColor, 0, 290, 800, last ? [last.from, last.to] : []);
+  drawBoard(ctx, last?.fenAfter ?? START, summary.playerColor, 38, 304, 748, last ? [last.from, last.to] : []);
 
   // The numbers, on the squares beside the board
   const facts: [string, string, string?][] = [
@@ -47,27 +46,27 @@ export function renderWhatsAppBattleCardCanvas(summary: MatchSummary, playerDisp
           : ['Best moves', `${summary.moves.filter((m) => m.color === summary.playerColor && m.classification === 'best').length}`],
   ];
   facts.forEach(([name, value, extra], i) => {
-    const y = 290 + i * 200;
-    square(ctx, 800, y, 280, 200, i % 2 ? INK.tile2 : INK.tile);
-    write(ctx, name, 832, y + 56, text(28), INK.mute);
-    write(ctx, value, 832, y + 138, text(76, 700), INK.ivory);
+    const y = 294 + i * 195;
+    block(ctx, 816, y, 232, 183, 'slab');
+    write(ctx, name, 842, y + 54, text(28), INK.mute);
+    write(ctx, value, 842, y + 138, text(70, 700), INK.ivory);
     if (extra) {
       const width = ctx.measureText(value).width;
       const tint = extra.startsWith('+') ? INK.win : extra.startsWith('-') ? INK.danger : INK.mute;
-      write(ctx, extra, 832 + width + 14, y + 138, text(30, 700), tint);
+      write(ctx, extra, 842 + width + 12, y + 138, text(30, 700), tint);
     }
   });
   // The last square is gold when there is something to be proud of
   const honour = trophies > 0 ? (trophies === 1 ? 'Tournament winner' : `${trophies} trophies won`) : isTouchMoveWin ? 'Touch-move win' : null;
-  square(ctx, 800, 890, 280, 200, honour ? INK.gold : INK.tile2);
+  block(ctx, 816, 879, 232, 183, honour ? 'gold' : 'slab');
   if (honour) {
-    ctx.font = title(40);
+    ctx.font = title(38);
     ctx.fillStyle = INK.void;
-    const words = wrapText(ctx, honour, 230, 3);
-    words.forEach((word, i) => ctx.fillText(word, 832, 1004 + (i - (words.length - 1) / 2) * 44));
+    const words = wrapText(ctx, honour, 190, 3);
+    words.forEach((word, i) => ctx.fillText(word, 842, 982 + (i - (words.length - 1) / 2) * 44));
   } else {
     const own = getOwnResult(summary);
-    drawPiece(ctx, own === 'win' ? 'q' : own === 'loss' ? 'p' : 'n', 'w', 856, 906, 168, INK.ivory, INK.void);
+    drawPiece(ctx, own === 'win' ? 'q' : own === 'loss' ? 'p' : 'n', 'w', 846, 884, 172);
   }
 
   // Who played
@@ -76,14 +75,15 @@ export function renderWhatsAppBattleCardCanvas(summary: MatchSummary, playerDisp
     { name: summary.rivalName || summary.botName, accuracy: isWhite ? summary.blackAccuracy : summary.whiteAccuracy, white: !isWhite },
   ];
   sides.forEach(({ name, accuracy, white }, i) => {
-    const x = i * 540;
+    const x = 28 + i * 520;
     const ink = white ? INK.void : INK.ivory;
-    square(ctx, x, 1090, 540, 260, white ? INK.sand : INK.slate);
-    const label = fitText(ctx, name, 444, 44, 28, (size) => text(size, 700));
+    block(ctx, x, 1090, 504, 228, white ? 'pearl' : 'lit');
+    drawPiece(ctx, 'k', white ? 'w' : 'b', x + 322, 1140, 180);
+    const label = fitText(ctx, name, 440, 40, 26, (size) => text(size, 700));
     ctx.fillStyle = ink;
-    ctx.fillText(label, x + 48, 1158);
-    write(ctx, `${accuracy}%`, x + 48, 1264, text(96, 700), ink);
-    write(ctx, 'accuracy', x + 48, 1310, text(30), ink);
+    ctx.fillText(label, x + 34, 1148);
+    write(ctx, `${accuracy}%`, x + 34, 1242, text(88, 700), ink);
+    write(ctx, 'accuracy', x + 34, 1286, text(28), ink);
   });
   return canvas;
 }
@@ -107,7 +107,7 @@ export async function shareOrDownloadBattleCard(
   playerDisplayName: string,
   grandPrixTrophies = 0,
 ): Promise<'shared' | 'downloaded' | 'cancelled'> {
-  await loadCardFonts();
+  await loadCardArt();
   const canvas = renderWhatsAppBattleCardCanvas(summary, playerDisplayName, grandPrixTrophies);
   const blob = await canvasToPngBlob(canvas);
   const isIronmanWin = shouldAwardIronmanLaurel(summary.result, summary.ironmanTouchMove);

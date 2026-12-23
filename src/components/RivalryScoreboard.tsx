@@ -47,7 +47,7 @@ export const RivalryScoreboard: React.FC<RivalryScoreboardProps> = ({
       </div>
 
       {rivals.length > 0 && (
-        <div className="bleed mt-3.5 flex gap-px overflow-x-auto no-scrollbar" role="group" aria-label="Saved friends">
+        <div className="bleed px-(--gutter,0) mt-3.5 pb-3 flex gap-2 overflow-x-auto no-scrollbar" role="group" aria-label="Saved friends">
           {rivals.slice(0, 8).map((rival) => {
             const isSelected = normalizeRivalKey(rival.name) === activeKey;
             return (
@@ -57,9 +57,7 @@ export const RivalryScoreboard: React.FC<RivalryScoreboardProps> = ({
                 onClick={() => onSelectFriend(rival.name)}
                 aria-pressed={isSelected}
                 data-testid={`rival-pick-${rival.id}`}
-                className={`grow shrink-0 min-h-[56px] px-4 text-[17px] font-semibold leading-tight whitespace-nowrap cursor-pointer -outline-offset-2 transition-colors duration-150 ${
-                  isSelected ? 'lit' : 'bg-tile-2 text-soft hover:bg-raised'
-                }`}
+                className={`slab slab-press shrink-0 min-h-[56px] px-5 text-[17px] font-semibold leading-tight whitespace-nowrap cursor-pointer ${isSelected ? 'lit' : 'text-soft'}`}
               >
                 <span className="block">{rival.name}</span>
                 {rival.gamesPlayed > 0 && (

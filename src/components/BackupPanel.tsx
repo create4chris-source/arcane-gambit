@@ -46,7 +46,7 @@ export const BackupPanel: React.FC<{ currentElo: number }> = ({ currentElo }) =>
       <p className="text-[15px] text-mute">
         Keep a copy in a file, or bring one back.
       </p>
-      <div className="grid grid-cols-2 gap-px">
+      <div className="grid grid-cols-2 gap-2.5">
         <button type="button" onClick={handleSave} data-testid="backup-save-btn" className={QUIET_BUTTON}>
           <Download className="w-5 h-5" />
           Save backup
@@ -71,13 +71,13 @@ export const BackupPanel: React.FC<{ currentElo: number }> = ({ currentElo }) =>
         className="hidden"
       />
       {pending && (
-        <div className="bg-tile p-4 space-y-3">
+        <div className="slab p-4 space-y-3">
           <p className="text-[16px] text-ivory">
             Replace what is on this device ({currentElo} Elo) with the backup
             {pending.savedAt ? ` from ${new Date(pending.savedAt).toLocaleDateString(getLocale())}` : ''} (
             {pending.profile.elo} Elo, {pending.history.length} games)? This cannot be undone.
           </p>
-          <div className="grid grid-cols-2 gap-px">
+          <div className="grid grid-cols-2 gap-2.5">
             <button type="button" onClick={() => setPending(null)} className={QUIET_BUTTON}>
               Cancel
             </button>

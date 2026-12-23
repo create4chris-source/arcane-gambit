@@ -14,15 +14,6 @@ const ART: Record<string, string> = { novice, tactician, scholar, enchanter, mas
 const lookOf = (botId: string) => BOT_TIERS[getBotById(botId).tier - 1].id;
 export const botArt = (botId: string): string => ART[lookOf(botId)];
 
-const TINTS: Record<string, string> = {
-  novice: '#22301F',
-  tactician: '#352718',
-  scholar: '#1A2C40',
-  enchanter: '#362B10',
-  master: '#0F3331',
-  archmage: '#3A1E10',
-};
-
 interface WizardAvatarProps {
   botId: string;
   size?: number;
@@ -33,16 +24,16 @@ export const WizardAvatar: React.FC<WizardAvatarProps> = ({ botId, size = 40, cl
   <span
     aria-hidden="true"
     className={`face block shrink-0 overflow-hidden ${className}`}
-    style={{ width: size, height: size, background: TINTS[lookOf(botId)] }}
+    style={{ width: size, height: size }}
   >
-    <img src={botArt(botId)} alt="" className="w-full h-full object-contain p-[6%]" />
+    <img src={botArt(botId)} alt="" className="w-full h-full object-contain py-[4%] drop-shadow-[0_4px_4px_rgba(0,0,0,0.5)]" />
   </span>
 );
 
 export const ArcaneTitleCrest: React.FC<{ className?: string }> = ({ className = 'w-14 h-14' }) => (
   <svg viewBox="0 0 80 80" className={className} aria-hidden="true">
-    <polygon points="40,4 76,40 40,76 4,40" fill="#1A1F2F" stroke="#D4AF37" strokeWidth="3.5" strokeLinejoin="round" />
-    <g fill="#E3C25A">
+    <polygon points="40,4 76,40 40,76 4,40" fill="#12245A" stroke="#E3B341" strokeWidth="3.5" strokeLinejoin="round" />
+    <g fill="#FFD978">
       <rect x="38" y="16" width="4" height="12" rx="1" />
       <rect x="34" y="19.5" width="12" height="3.6" rx="1" />
       <path d="M27 33c0-4 6-6 13-6s13 2 13 6l-4 13H31l-4-13z" />
