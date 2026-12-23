@@ -1,5 +1,17 @@
 [
   {
+    "version": "2.8.0",
+    "title": "A bigger board and stronger colours",
+    "changes": [
+      "On a phone held upright, the board now fills the full width of the screen.",
+      "The coach, player names, clocks, moves and buttons take up less room.",
+      "Tap a long message to read all of it.",
+      "Colours are stronger and the pictures are sharper.",
+      "The board stays still when a message changes.",
+      "Your games, rating and progress are not affected."
+    ]
+  },
+  {
     "version": "2.7.0",
     "title": "Clocks, a clear board and calmer screens",
     "changes": [
