@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Check, Star } from '../icons';
+import { Check, Star } from 'lucide-react';
 import { Chess, type Color } from 'chess.js';
 import { ENDGAME_DOJO_DRILLS, getTotalDojoStars, MAX_DOJO_STARS } from '../../chess/dojo';
 import { getMasteredTrapCount, TOTAL_GRIMOIRE_SPELLS, TRAP_GRIMOIRE_SPELLS } from '../../chess/grimoire';
@@ -52,18 +52,18 @@ const Lessons: React.FC<HomeProps & { section: GrimoireSection }> = ({ section, 
         key={lesson.id}
         onClick={() => onOpenLesson(lesson, record?.learned && !record.mastered ? 'cast' : 'learn')}
         testId={`lesson-${lesson.id}`}
-        lead={<MiniBoard fen={lessonPicture(lesson)} orientation={lesson.playsAs} theme={theme} boardColor={boardColor} size={72} />}
+        lead={<MiniBoard fen={lessonPicture(lesson)} orientation={lesson.playsAs} theme={theme} boardColor={boardColor} size={76} />}
         title={lesson.title}
         detail={
           <>
             <span className="line-clamp-2">{lesson.hook}</span>
-            <span className="mt-1 block text-[14px] text-soft">
+            <span className="mt-1 block text-[12px] text-[#C8CFDC]">
               {lesson.playsAs === 'w' ? 'White' : 'Black'}, {lesson.moveCount} moves
               {record?.learned && !record.mastered && ', now play it from memory'}
             </span>
           </>
         }
-        trail={record?.mastered ? <Check className="w-7 h-7 text-win" aria-label="Mastered" /> : undefined}
+        trail={record?.mastered ? <Check className="w-5 h-5 text-[#8CE8C2]" aria-label="Mastered" /> : undefined}
       />
     );
   };
@@ -82,7 +82,7 @@ const Lessons: React.FC<HomeProps & { section: GrimoireSection }> = ({ section, 
         note="First you are shown each move and why. Then you play it from memory."
         aside={`${all.filter((t) => progress[t.id]?.mastered).length} of ${all.length}`}
       >
-        <div>
+        <div className="mb-3">
           <Choice
             label="Show lessons for"
             value={filter}
@@ -94,13 +94,13 @@ const Lessons: React.FC<HomeProps & { section: GrimoireSection }> = ({ section, 
             onChange={setFilter}
           />
         </div>
-        <div>
+        <div className="space-y-5">
           {groups.map((group) => (
             <div key={group.title}>
               {group.title && (
-                <h3 className="py-3 flex items-baseline justify-between text-[17px] font-semibold text-ivory">
+                <h3 className="mb-2 flex items-baseline justify-between text-[14px] font-semibold text-[#C8CFDC]">
                   <span>{group.title}</span>
-                  <span className="text-[15px] font-normal tabular-nums text-mute">{group.lessons.length}</span>
+                  <span className="text-[13px] font-normal tabular-nums text-[#9AA3B5]">{group.lessons.length}</span>
                 </h3>
               )}
               <List>{group.lessons.map(renderLesson)}</List>
@@ -109,9 +109,9 @@ const Lessons: React.FC<HomeProps & { section: GrimoireSection }> = ({ section, 
         </div>
       </Section>
       {section === 'attack' && (
-        <p className="text-[15px] text-mute">
+        <p className="text-[13px] text-[#9AA3B5]">
           {getMasteredTrapCount(progress)} of {TOTAL_GRIMOIRE_SPELLS} lessons mastered, opening traps included.{' '}
-          <button type="button" onClick={() => onGo('learn', 'traps')} className="min-h-[44px] font-semibold text-gold-hi cursor-pointer">
+          <button type="button" onClick={() => onGo('learn', 'traps')} className="min-h-[44px] font-semibold text-[#F0D27A] cursor-pointer">
             See the traps
           </button>
         </p>
@@ -163,7 +163,7 @@ const Endgames: React.FC<HomeProps> = ({ profile, onOpenDrill }) => {
                       orientation={drill.playerColor}
                       theme={preferences.theme}
                       boardColor={preferences.boardColor}
-                      size={72}
+                      size={64}
                     />
                   }
                   title={drill.title}
@@ -171,7 +171,7 @@ const Endgames: React.FC<HomeProps> = ({ profile, onOpenDrill }) => {
                   trail={
                     <span className="flex" role="img" aria-label={`${stars} of 3 stars`}>
                       {[1, 2, 3].map((n) => (
-                        <Star key={n} className={`w-5 h-5 ${n <= stars ? 'text-gold' : 'text-slate'}`} />
+                        <Star key={n} className={`w-4 h-4 ${n <= stars ? 'text-[#E8C967] fill-[#E8C967]' : 'text-white/25'}`} />
                       ))}
                     </span>
                   }

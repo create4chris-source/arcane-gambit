@@ -1,11 +1,14 @@
 import { say } from '../i18n/language';
 import React, { useEffect, useState } from 'react';
-import { Bell, Check, Copy, Loader2, MessageCircle, Search, Users, WifiOff } from './icons';
+import { Bell, Check, Copy, Loader2, MessageCircle, Search, Users, WifiOff, X } from 'lucide-react';
 import { TIME_CONTROLS, type TimeControlId } from '../chess/clock';
 import type { LiveGame, LiveSnapshot } from '../live/game';
-import { FIELD_CLASS, GOLD_BUTTON, QUIET_BUTTON, Section } from './home/ui';
-import { Slab, SlabBody, SlabHead } from './Slab';
 import { TimeControlPicker } from './TimeControlPicker';
+
+const GOLD_BUTTON =
+  'ui-press min-h-[44px] px-4 rounded-xl bg-[#D4AF37] hover:bg-[#E5C158] text-[#0B0D14] text-[14px] font-bold flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer disabled:opacity-60';
+const QUIET_BUTTON =
+  'ui-press min-h-[44px] px-3 rounded-xl bg-[#1B2133] hover:bg-[#232B42] ring-1 ring-white/[0.1] text-[#F4EFE6] text-[13px] font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-60';
 
 function useBusy(action: () => Promise<void>) {
   const [busy, setBusy] = useState(false);
@@ -37,33 +40,34 @@ export const LivePlayCard: React.FC<LivePlayCardProps> = ({
 }) => {
   const { busy, run } = useBusy(onCreate);
   return (
-    <div data-testid={testId}>
-      <Section
-        title="Play a friend live"
-        note={
-          timeControl === 'none'
+    <div className="rounded-xl bg-[#0F131E] ring-1 ring-[#D4AF37]/35 p-3 space-y-3" data-testid={testId}>
+      <div>
+        <h3 className="text-[15px] font-semibold text-[#F4EFE6]">Play a friend live</h3>
+        <p className="mt-0.5 text-[13px] text-[#9AA3B5] leading-snug">
+          {timeControl === 'none'
             ? 'No clock. Play now, or close the app and move when you like.'
-            : 'With a clock, you both need to be online at the same time.'
-        }
-      >
-        <TimeControlPicker value={timeControl} onChange={onChangeTimeControl} testId={`${testId}-clock`} />
-        <div className="bleed mt-px flex flex-col gap-px">
-          <button type="button" onClick={run} disabled={busy} data-testid={`${testId}-create`} className={GOLD_BUTTON}>
-            {busy ? <Loader2 className="w-6 h-6 animate-spin" /> : <Users className="w-7 h-7" />}
-            <span>Create a live invite</span>
-          </button>
-          <button type="button" onClick={onFindOpponent} data-testid={`${testId}-find`} className={QUIET_BUTTON}>
-            <Search className="w-6 h-6" />
-            <span>Find someone to play</span>
-          </button>
-        </div>
-        <p className="mt-2.5 text-[15px] text-mute leading-snug">A stranger, 10 minutes each. No names or chat, and your rating does not change.</p>
-        {error && (
-          <p role="alert" className="mt-2 text-[16px] text-danger-ink leading-snug">
-            {error}
-          </p>
-        )}
-      </Section>
+            : 'With a clock, you both need to be online at the same time.'}
+        </p>
+      </div>
+      <TimeControlPicker value={timeControl} onChange={onChangeTimeControl} testId={`${testId}-clock`} />
+      <button type="button" onClick={run} disabled={busy} data-testid={`${testId}-create`} className={`${GOLD_BUTTON} w-full`}>
+        {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Users className="w-4 h-4" />}
+        <span>Create a live invite</span>
+      </button>
+      <div className="pt-3 border-t border-white/[0.08] space-y-2">
+        <button type="button" onClick={onFindOpponent} data-testid={`${testId}-find`} className={`${QUIET_BUTTON} w-full`}>
+          <Search className="w-4 h-4 text-[#D4AF37]" />
+          <span>Find someone to play</span>
+        </button>
+        <p className="text-[13px] text-[#9AA3B5] leading-snug">
+          A stranger, 10 minutes each. No names or chat, and your rating does not change.
+        </p>
+      </div>
+      {error && (
+        <p role="alert" className="text-[13px] text-[#FCA5A5] leading-snug">
+          {error}
+        </p>
+      )}
     </div>
   );
 };
@@ -93,60 +97,60 @@ export const LiveJoinSheet: React.FC<LiveJoinSheetProps> = ({
   if (!open) return null;
 
   return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        void run();
-      }}
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="live-join-title"
+      data-testid="live-join-sheet"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
     >
-      <Slab
-        modal
-        shown
-        labelledBy="live-join-title"
-        testId="live-join-sheet"
-        zClass="z-50"
-        actions={
-          <div className="grid grid-cols-[1fr_2fr] gap-px">
-            <button type="button" onClick={onDismiss} className={`${QUIET_BUTTON} min-h-[60px]`}>
-              Not now
-            </button>
-            <button type="submit" disabled={busy} data-testid="live-join-button" className={GOLD_BUTTON}>
-              {busy && <Loader2 className="w-6 h-6 animate-spin" />}
-              {isRejoin ? 'Go back' : 'Join game'}
-            </button>
-          </div>
-        }
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void run();
+        }}
+        className="w-full max-w-sm rounded-3xl bg-[#141824] ring-1 ring-[#D4AF37]/45 p-5 space-y-4"
       >
-        <SlabHead
-          titleId="live-join-title"
-          title={isRejoin ? 'Go back to your live game' : 'Join a live game'}
-          detail={isRejoin ? 'Your game is still open.' : 'A friend invited you to play chess now. No account needed.'}
-        />
-        {(!isRejoin || error) && (
-          <SlabBody>
-            {!isRejoin && (
-              <label className="block">
-                <span className="text-[16px] font-semibold text-soft">Your name</span>
-                <input
-                  type="text"
-                  maxLength={28}
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Your name"
-                  data-testid="live-join-name"
-                  className={`${FIELD_CLASS} mt-1.5`}
-                />
-              </label>
-            )}
-            {error && (
-              <p role="alert" className="text-danger-ink">
-                {error}
-              </p>
-            )}
-          </SlabBody>
+        <div>
+          <h2 id="live-join-title" className="font-display text-[20px] font-bold text-[#F4EFE6]">
+            {isRejoin ? 'Go back to your live game' : 'Join a live game'}
+          </h2>
+          <p className="mt-1 text-[14px] text-[#9AA3B5] leading-snug">
+            {isRejoin
+              ? 'Your game is still open.'
+              : 'A friend invited you to play chess now. No account needed.'}
+          </p>
+        </div>
+        {!isRejoin && (
+          <label className="block">
+            <span className="text-[13px] font-medium text-[#9AA3B5]">Your name</span>
+            <input
+              type="text"
+              maxLength={28}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Your name"
+              data-testid="live-join-name"
+              className="mt-1.5 w-full min-h-[46px] px-3.5 rounded-xl bg-[#0B0D14] ring-1 ring-white/[0.1] focus:ring-2 focus:ring-[#D4AF37] outline-none text-[16px] text-[#F4EFE6] placeholder:text-[#9AA3B5]/60"
+            />
+          </label>
         )}
-      </Slab>
-    </form>
+        {error && (
+          <p role="alert" className="text-[13px] text-[#FCA5A5]">
+            {error}
+          </p>
+        )}
+        <div className="flex gap-2">
+          <button type="button" onClick={onDismiss} className={`${QUIET_BUTTON} flex-1`}>
+            Not now
+          </button>
+          <button type="submit" disabled={busy} data-testid="live-join-button" className={`${GOLD_BUTTON} flex-1`}>
+            {busy && <Loader2 className="w-4 h-4 animate-spin" />}
+            {isRejoin ? 'Go back' : 'Join game'}
+          </button>
+        </div>
+      </form>
+    </div>
   );
 };
 
@@ -166,37 +170,38 @@ export const LiveSearchDialog: React.FC<{
   }, [since]);
   if (!search) return null;
   return (
-    <Slab
-      modal
-      shown
-      labelledBy="live-search-title"
-      testId="live-search"
-      zClass="z-50"
-      actions={
-        <button type="button" autoFocus onClick={onCancel} data-testid="live-search-cancel" className={`${QUIET_BUTTON} min-h-[60px]`}>
-          Stop looking
-        </button>
-      }
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="live-search-title"
+      data-testid="live-search"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
     >
-      <SlabHead
-        titleId="live-search-title"
-        title="Looking for an opponent"
-        detail={
-          <span role="status">
+      <div className="w-full max-w-sm rounded-3xl bg-[#141824] ring-1 ring-[#D4AF37]/45 p-5 space-y-4">
+        <div>
+          <h2 id="live-search-title" className="font-display text-[19px] font-bold text-[#F4EFE6]">
+            Looking for an opponent
+          </h2>
+          <p role="status" className="mt-1 text-[14px] text-[#9AA3B5] leading-snug">
             {!search.connected && seconds > 8
               ? 'Still connecting. Check your internet.'
               : seconds < 40
                 ? 'Keep the app open. The game starts by itself.'
                 : 'Nobody else is looking right now. You can keep waiting, or invite a friend instead.'}
-          </span>
-        }
-        aside={
-          <span className="text-[26px] font-bold leading-none text-ivory">
+          </p>
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <span className="flex items-center gap-2 text-[14px] tabular-nums text-[#F4EFE6]">
+            <Loader2 className="w-4 h-4 animate-spin text-[#D4AF37]" />
             {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
           </span>
-        }
-      />
-    </Slab>
+          <button type="button" autoFocus onClick={onCancel} data-testid="live-search-cancel" className={QUIET_BUTTON}>
+            <X className="w-4 h-4" />
+            Stop looking
+          </button>
+        </div>
+      </div>
+    </div>
   );
 };
 
@@ -206,7 +211,7 @@ const AlertButton: React.FC<{ onEnable: () => Promise<boolean>; label: string }>
   const supported =
     typeof Notification !== 'undefined' && typeof PushManager !== 'undefined' && Notification.permission !== 'denied';
   if (state === 'failed') {
-    return <p className="px-4 py-3 text-[16px] text-mute">Alerts could not be turned on for this phone.</p>;
+    return <p className="text-[13px] text-[#9AA3B5]">Alerts could not be turned on for this phone.</p>;
   }
   if (!supported) return null;
   return (
@@ -220,7 +225,7 @@ const AlertButton: React.FC<{ onEnable: () => Promise<boolean>; label: string }>
         void onEnable().then((ok) => setState(ok ? 'ask' : 'failed'));
       }}
     >
-      <Bell className="w-6 h-6" />
+      <Bell className="w-4 h-4 text-[#D4AF37]" />
       {label}
     </button>
   );
@@ -243,81 +248,81 @@ export const LiveWaitingCard: React.FC<LiveWaitingCardProps> = ({ snapshot, invi
   const text = say('Play me live at chess on Arcane Gambit ({0}). Open this link and tap Join: {1}', clockLabel, inviteUrl);
 
   return (
-    <div data-testid="live-waiting-card" data-phase={phase} className="absolute inset-0 z-30 flex items-center justify-center bg-black/65">
-      <div className="w-full max-w-lg bg-edge" role="status">
-        <SlabHead
-          title={
-            stranger
-              ? 'Opponent found'
-              : phase === 'waiting'
-                ? 'Send this link to your friend'
-                : phase === 'joining'
-                  ? 'Joining the game'
-                  : 'This game is full'
-          }
-          detail={
-            stranger
+    <div
+      data-testid="live-waiting-card"
+      data-phase={phase}
+      className="absolute inset-0 z-30 flex items-center justify-center bg-black/55 p-3"
+    >
+      <div className="w-full max-w-sm rounded-3xl bg-[#141824] ring-1 ring-[#D4AF37]/45 p-5 space-y-4" role="status">
+        <div>
+          <h2 className="font-display text-[19px] font-bold text-[#F4EFE6]">
+            {stranger ? 'Opponent found' : phase === 'waiting' ? 'Send this link to your friend' : phase === 'joining' ? 'Joining the game' : 'This game is full'}
+          </h2>
+          <p className="mt-1 text-[14px] text-[#9AA3B5] leading-snug">
+            {stranger
               ? 'Starting the game.'
               : phase === 'waiting'
-                ? 'The game starts as soon as they join. If you leave the app to send it, come back here after.'
-                : phase === 'joining'
-                  ? 'Waiting for your friend’s phone. If they closed Arcane Gambit, the game starts when they open it.'
-                  : 'Two people are already playing with this link. Ask your friend for a new one.'
-          }
-        />
-        <div className="flex flex-col gap-px">
-          {phase === 'waiting' && !stranger && (
-            <div className="grid grid-cols-2 gap-px">
-              <a
-                href={`https://wa.me/?text=${encodeURIComponent(text)}`}
-                target="_blank"
-                rel="noreferrer"
-                data-testid="live-share-whatsapp"
-                className={GOLD_BUTTON}
-              >
-                <MessageCircle className="w-6 h-6" />
-                WhatsApp
-              </a>
-              <button
-                type="button"
-                data-testid="live-copy-link"
-                className={QUIET_BUTTON}
-                onClick={() => {
-                  navigator.clipboard
-                    ?.writeText(inviteUrl)
-                    .then(() => {
-                      setCopied(true);
-                      window.setTimeout(() => setCopied(false), 1800);
-                    })
-                    .catch(() => {});
-                }}
-              >
-                {copied ? <Check className="w-6 h-6 text-win" /> : <Copy className="w-6 h-6" />}
-                {copied ? 'Copied' : 'Copy link'}
-              </button>
-            </div>
-          )}
-          {phase !== 'full' && !stranger && !snapshot.alertsOn && (
-            <AlertButton onEnable={onEnableAlerts} label={phase === 'waiting' ? 'Alert me when they join' : 'Alert me when it starts'} />
-          )}
-          <div className="pl-4 flex items-center justify-between gap-3 bg-tile">
-            <span className="min-w-0 py-2 flex items-center gap-2.5 text-[16px] text-soft">
-              {phase === 'full' ? null : connected ? (
-                <>
-                  <Loader2 className="w-6 h-6 animate-spin shrink-0" />
-                  <span>{phase === 'waiting' ? 'Waiting for them' : 'Looking for them'}</span>
-                </>
-              ) : (
-                <>
-                  <WifiOff className="w-6 h-6 shrink-0" />
-                  <span>Connecting…</span>
-                </>
-              )}
-            </span>
-            <button type="button" onClick={onCancel} data-testid="live-cancel" className={`${QUIET_BUTTON} shrink-0`}>
-              {phase === 'full' ? 'Close' : 'Cancel'}
+              ? 'The game starts as soon as they join. If you leave the app to send it, come back here after.'
+              : phase === 'joining'
+                ? 'Waiting for your friend’s phone. If they closed Arcane Gambit, the game starts when they open it.'
+                : 'Two people are already playing with this link. Ask your friend for a new one.'}
+          </p>
+        </div>
+
+        {phase === 'waiting' && !stranger && (
+          <div className="grid grid-cols-2 gap-2">
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent(text)}`}
+              target="_blank"
+              rel="noreferrer"
+              data-testid="live-share-whatsapp"
+              className={GOLD_BUTTON}
+            >
+              <MessageCircle className="w-4 h-4" />
+              WhatsApp
+            </a>
+            <button
+              type="button"
+              data-testid="live-copy-link"
+              className={QUIET_BUTTON}
+              onClick={() => {
+                navigator.clipboard
+                  ?.writeText(inviteUrl)
+                  .then(() => {
+                    setCopied(true);
+                    window.setTimeout(() => setCopied(false), 1800);
+                  })
+                  .catch(() => {});
+              }}
+            >
+              {copied ? <Check className="w-4 h-4 text-[#34D399]" /> : <Copy className="w-4 h-4" />}
+              {copied ? 'Copied' : 'Copy link'}
             </button>
           </div>
+        )}
+
+        {phase !== 'full' && !stranger && !snapshot.alertsOn && (
+          <AlertButton onEnable={onEnableAlerts} label={phase === 'waiting' ? 'Alert me when they join' : 'Alert me when it starts'} />
+        )}
+
+        <div className="flex items-center justify-between gap-3">
+          <span className="min-w-0 flex items-center gap-2 text-[13px] text-[#9AA3B5]">
+            {phase === 'full' ? null : connected ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin text-[#D4AF37] shrink-0" />
+                <span>{phase === 'waiting' ? 'Waiting for them' : 'Looking for them'}</span>
+              </>
+            ) : (
+              <>
+                <WifiOff className="w-4 h-4 text-[#F0C15C] shrink-0" />
+                <span>Connecting…</span>
+              </>
+            )}
+          </span>
+          <button type="button" onClick={onCancel} data-testid="live-cancel" className={QUIET_BUTTON}>
+            <X className="w-4 h-4" />
+            {phase === 'full' ? 'Close' : 'Cancel'}
+          </button>
         </div>
       </div>
     </div>
@@ -359,19 +364,19 @@ export const LiveGameBar: React.FC<LiveGameBarProps> = ({ snapshot, isMyTurn, ga
   return (
     <>
     {isUntimed && !snapshot.alertsOn && (
-      <div className="w-full max-w-[var(--column)] mx-auto mb-px">
+      <div className="w-full max-w-2xl mx-auto mb-1.5">
         <AlertButton onEnable={onEnableAlerts} label="Alert me when it’s my move" />
       </div>
     )}
-    <div className="w-full max-w-[var(--column)] mx-auto flex short:flex-wrap items-stretch justify-between gap-2 bg-tile" data-testid="live-game-bar">
-      <span role="status" className="min-w-0 min-h-[52px] pl-4 flex items-center gap-2.5 text-[17px] font-semibold text-ivory">
+    <div className="w-full max-w-2xl mx-auto flex items-center justify-between gap-2 min-h-[44px]" data-testid="live-game-bar">
+      <span role="status" className="min-w-0 flex items-center gap-2 text-[14px] font-medium text-[#F4EFE6]">
         <span
           aria-hidden="true"
-          className={`w-3 h-3 shrink-0 ${connected && friendOnline ? 'bg-go' : 'bg-[#E58F2A]'}`}
+          className={`w-2 h-2 rounded-full shrink-0 ${connected && friendOnline ? 'bg-[#34D399]' : 'bg-[#F0C15C]'}`}
         />
         <span className="truncate">{status}</span>
       </span>
-      <div className="flex items-stretch gap-px shrink-0">
+      <div className="flex items-center gap-1.5 shrink-0">
         {theirOffer ? (
           <>
             <button type="button" className={QUIET_BUTTON} onClick={() => game?.declineDraw()}>
@@ -401,7 +406,7 @@ export const LiveGameBar: React.FC<LiveGameBarProps> = ({ snapshot, isMyTurn, ga
             <button
               type="button"
               data-testid="live-resign"
-              className={`${QUIET_BUTTON} ${confirmResign ? '!bg-danger' : ''}`}
+              className={`${QUIET_BUTTON} ${confirmResign ? 'text-[#FECACA] ring-[#F87171]/70' : ''}`}
               onClick={() => (confirmResign ? game?.resign() : setConfirmResign(true))}
             >
               {confirmResign ? 'Tap to confirm' : 'Resign'}
@@ -421,10 +426,10 @@ export const LiveRematchBar: React.FC<{ snapshot: LiveSnapshot; game: LiveGame |
   return (
     <div
       data-testid="live-rematch-bar"
-      className="fixed inset-x-0 top-0 z-50 pt-[env(safe-area-inset-top)] flex justify-center pointer-events-none"
+      className="fixed inset-x-0 top-0 z-50 px-3 pt-[max(0.5rem,env(safe-area-inset-top))] flex justify-center pointer-events-none"
     >
-      <div className="pointer-events-auto w-full max-w-lg min-h-[56px] pl-4 flex items-center justify-between gap-3 bg-tile-2">
-        <span role="status" className="min-w-0 truncate text-[17px] font-semibold text-ivory">
+      <div className="pointer-events-auto w-full max-w-md flex items-center justify-between gap-2 rounded-2xl bg-[#141824] ring-1 ring-[#D4AF37]/50 pl-4 pr-1.5 py-1.5">
+        <span role="status" className="min-w-0 truncate text-[14px] text-[#F4EFE6]">
           {rematch === 'theirs'
             ? `${friendName} wants a rematch`
             : !friendOnline

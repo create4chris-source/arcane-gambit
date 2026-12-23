@@ -1,14 +1,10 @@
 [
   {
-    "version": "2.5.0",
-    "title": "A new look",
+    "version": "2.5.1",
+    "title": "The earlier design is back",
     "changes": [
-      "The whole app has a new design, in the same colours as before.",
-      "The board is bigger on most phones, and puzzles put it at the top of the screen.",
-      "You can read all of what the coach says without tapping.",
-      "In a game, both players have a bar with their name, clock and captured pieces.",
-      "A light square now shows what is chosen or switched on, and the main button is always gold.",
-      "The game picture you share now shows how the board looked at the end."
+      "Version 2.5.0 changed how the whole app looks. We have put the earlier design back.",
+      "Your games, rating and progress are not affected."
     ]
   },
   {

@@ -1,5 +1,5 @@
 import React, { useState, useSyncExternalStore } from 'react';
-import { X } from './icons';
+import { Sparkles, X } from 'lucide-react';
 import {
   applyUpdate,
   getUpdateState,
@@ -9,7 +9,6 @@ import {
 } from '../services/pwaUpdate';
 import { CURRENT_RELEASE, type Release } from '../services/releases';
 import { BottomSheet } from './BottomSheet';
-import { GOLD_BUTTON, QUIET_BUTTON } from './home/ui';
 
 const NO_NOTES: Release[] = [
   { version: '', title: 'Small fixes', changes: ['Bug fixes and small improvements'] },
@@ -46,15 +45,16 @@ export const UpdateNotice: React.FC<{ isReturningPlayer: boolean }> = ({ isRetur
         <div
           role="status"
           data-testid="update-notice"
-          className="pointer-events-auto shrink-0 bg-edge pl-4 sm:pl-6 pr-1.5 flex items-center gap-2"
+          className="pointer-events-auto mx-4 mt-2 lg:mx-auto lg:w-full lg:max-w-md rounded-2xl bg-[#141824] ring-1 ring-[#D4AF37]/55 pl-4 pr-1.5 py-1.5 flex items-center gap-2"
         >
-          <span className="flex-1 min-w-0 text-[15px] font-semibold text-soft leading-tight">
+          <Sparkles className="w-4 h-4 text-[#D4AF37] shrink-0" aria-hidden="true" />
+          <span className="flex-1 min-w-0 text-[14px] font-semibold text-[#F4EFE6] leading-tight">
             {isReady ? 'Update available' : `Updated to ${version}`}
           </span>
           <button
             type="button"
             onClick={() => setSheetOpen(true)}
-            className="ui-press min-h-[44px] px-2 text-[15px] font-semibold text-ivory underline underline-offset-4 decoration-mute whitespace-nowrap cursor-pointer"
+            className="ui-press min-h-[44px] px-2 rounded-xl text-[14px] font-semibold text-[#E8C967] whitespace-nowrap cursor-pointer"
           >
             What’s new
           </button>
@@ -62,7 +62,7 @@ export const UpdateNotice: React.FC<{ isReturningPlayer: boolean }> = ({ isRetur
             type="button"
             onClick={dismiss}
             aria-label="Dismiss update notice"
-            className="ui-press min-w-[44px] min-h-[44px] flex items-center justify-center text-mute cursor-pointer"
+            className="ui-press min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-[#9AA3B5] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -78,14 +78,14 @@ export const UpdateNotice: React.FC<{ isReturningPlayer: boolean }> = ({ isRetur
         footer={
           isReady ? (
             <div className="space-y-2">
-              <p className="text-[13px] text-soft">
+              <p className="text-[13px] text-[#C8CFDC]">
                 Already downloaded. The app restarts in a few seconds and keeps your games and progress.
               </p>
               <div className="grid grid-cols-2 gap-2.5">
                 <button
                   type="button"
                   onClick={dismiss}
-                  className={QUIET_BUTTON}
+                  className="ui-press min-h-[48px] rounded-xl bg-[#1A1F2E] ring-1 ring-white/[0.08] text-[15px] font-semibold text-[#F4EFE6] cursor-pointer"
                 >
                   Later
                 </button>
@@ -93,7 +93,7 @@ export const UpdateNotice: React.FC<{ isReturningPlayer: boolean }> = ({ isRetur
                   type="button"
                   onClick={applyUpdate}
                   data-testid="apply-update-btn"
-                  className={GOLD_BUTTON}
+                  className="ui-press min-h-[48px] rounded-xl bg-[#D4AF37] hover:bg-[#E5C158] text-[15px] font-semibold text-[#0B0D14] cursor-pointer"
                 >
                   Update now
                 </button>
@@ -103,7 +103,7 @@ export const UpdateNotice: React.FC<{ isReturningPlayer: boolean }> = ({ isRetur
             <button
               type="button"
               onClick={dismiss}
-              className={`${GOLD_BUTTON} w-full`}
+              className="ui-press w-full min-h-[48px] rounded-xl bg-[#D4AF37] hover:bg-[#E5C158] text-[15px] font-semibold text-[#0B0D14] cursor-pointer"
             >
               Got it
             </button>
@@ -113,10 +113,10 @@ export const UpdateNotice: React.FC<{ isReturningPlayer: boolean }> = ({ isRetur
         <div className="space-y-5">
           {releases.map((release) => (
             <section key={release.version}>
-              <h3 className="text-[15px] font-semibold text-ivory">
+              <h3 className="text-[15px] font-semibold text-[#E8C967]">
                 {releases.length > 1 ? `${release.version}: ${release.title}` : release.title}
               </h3>
-              <ul className="mt-2 space-y-2 list-[square] pl-5 text-[15px] leading-snug text-ivory marker:text-sand">
+              <ul className="mt-2 space-y-2 list-disc pl-5 text-[15px] leading-snug text-[#F4EFE6] marker:text-[#D4AF37]">
                 {release.changes.map((change) => (
                   <li key={change}>{change}</li>
                 ))}

@@ -150,6 +150,7 @@ export const CheckmateCinematic: React.FC<CheckmateCinematicProps> = ({ mateKey,
       <span className="mate-heartbeat absolute inset-0" />
       <span className="mate-bar absolute inset-x-0 top-0 h-[9%] bg-black" />
       <span className="mate-bar mate-bar-bottom absolute inset-x-0 bottom-0 h-[9%] bg-black" />
+      <span className="mate-rays absolute left-1/2 top-1/2" />
       <span className="mate-flash absolute inset-0" />
       <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 w-full h-full" />
       <div
@@ -165,12 +166,12 @@ export const CheckmateCinematic: React.FC<CheckmateCinematicProps> = ({ mateKey,
           ))}
         </span>
         <span aria-hidden="true" className="mate-line" />
-        <span aria-hidden="true" className="mate-sub text-[18px] sm:text-[21px] font-semibold text-ivory">
+        <span aria-hidden="true" className="mate-sub text-[15px] sm:text-[18px] font-semibold text-[#F4EFE6]">
           <b className="tabular-nums">{move}</b>
           <span>{headline}</span>
         </span>
       </div>
-      <span className="mate-skip absolute right-3 top-[11%] text-[15px] text-ivory">Tap to skip</span>
+      <span className="mate-skip absolute right-3 top-[11%] text-[12px] text-[#F4EFE6]/70">Tap to skip</span>
     </div>
   );
 };

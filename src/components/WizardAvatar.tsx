@@ -32,7 +32,7 @@ interface WizardAvatarProps {
 export const WizardAvatar: React.FC<WizardAvatarProps> = ({ botId, size = 40, className = '' }) => (
   <span
     aria-hidden="true"
-    className={`face block shrink-0 overflow-hidden ${className}`}
+    className={`block shrink-0 overflow-hidden rounded-xl ${className}`}
     style={{ width: size, height: size, background: TINTS[lookOf(botId)] }}
   >
     <img src={botArt(botId)} alt="" className="w-full h-full object-contain p-[6%]" />

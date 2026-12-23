@@ -186,7 +186,7 @@ export const CLASSIFICATION_META: Record<MoveClassification, ClassificationMeta>
     id: 'blunder',
     label: 'Blunder',
     symbol: '??',
-    color: '#E5534F',
+    color: '#CA3431',
     bgColor: '#CA3431',
     textColor: '#FFFFFF',
     order: 8,

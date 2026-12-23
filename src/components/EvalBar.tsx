@@ -35,22 +35,21 @@ export const EvalBar: React.FC<EvalBarProps> = ({
   if (horizontal) {
     return (
       <div
-        data-eval
-        className="relative w-full h-5 shrink-0 overflow-hidden bg-tile-2 select-none"
+        className="relative w-full h-[18px] rounded-md overflow-hidden bg-[#1B2133] select-none"
         aria-label={`Position evaluation ${label}`}
         data-testid="eval-bar-wide"
       >
         <div
-          className={`absolute inset-0 bg-ivory transition-transform duration-[420ms] [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+          className={`absolute inset-0 bg-[#EDE5D3] transition-transform duration-[420ms] [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
             bottomWhite ? 'origin-left' : 'origin-right'
           }`}
           style={{ transform: `scaleX(${whiteScale})` }}
         />
-        <div className="absolute inset-y-0 left-1/2 w-0.5 -ml-px bg-mute" />
+        <div className="absolute inset-y-0 left-1/2 w-px bg-[#D4AF37]" />
         <span
-          className={`absolute inset-y-0 flex items-center px-2 tabular-nums text-[14px] font-bold ${
+          className={`absolute inset-y-0 flex items-center px-2 tabular-nums text-[12px] font-bold ${
             whiteAdvantage === bottomWhite ? 'left-0' : 'right-0'
-          } ${whiteAdvantage ? 'text-void' : 'text-ivory'}`}
+          } ${whiteAdvantage ? 'text-[#0B0D14]' : 'text-[#F4EFE6]'}`}
         >
           {label}
         </span>
@@ -60,44 +59,44 @@ export const EvalBar: React.FC<EvalBarProps> = ({
 
   return (
     <div
-      className="relative flex flex-col justify-between w-8 h-full overflow-hidden bg-tile shrink-0 select-none"
+      className="relative flex flex-col justify-between w-7 sm:w-8 h-full rounded-xl overflow-hidden bg-[#141824] ring-1 ring-white/[0.08] shadow-[0_8px_22px_rgba(0,0,0,0.45)] shrink-0 select-none"
       aria-label={`Position evaluation ${label}`}
       data-testid="eval-bar"
     >
-      {/* Dynamic White Evaluation Column (GPU-only scaleY) */}
+      {/* Dynamic White Evaluation Column (GPU-only scaleY with spring-damped ease-out-quint) */}
       <div
         className={`absolute inset-x-0 ${
           bottomWhite ? 'bottom-0 origin-bottom' : 'top-0 origin-top'
         } h-full will-change-transform transition-transform duration-[420ms] [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none`}
         style={{
           transform: `scaleY(${whiteScale})`,
-          background: '#F4EFE6',
+          background: 'linear-gradient(180deg, #F4EFE6 0%, #DFD5BF 100%)',
         }}
       />
 
       {/* Midpoint equal-eval hairline */}
-      <div className="absolute inset-x-0 top-1/2 h-0.5 -mt-px bg-mute z-10 pointer-events-none" />
+      <div className="absolute inset-x-0 top-1/2 h-[1px] bg-[#D4AF37]/60 z-10 pointer-events-none" />
 
-      {/* Top Score Readout */}
+      {/* Top Score Readout (tabular Inter) */}
       <span
-        className={`relative z-20 w-full text-center tabular-nums text-[13px] font-bold py-2 px-0.5 leading-none tracking-tight transition-opacity duration-[200ms] [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] ${
+        className={`relative z-20 w-full text-center tabular-nums text-[10px] font-bold py-1.5 px-0.5 leading-none tracking-tight transition-opacity duration-[200ms] [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] ${
           !whiteAdvantage && bottomWhite
-            ? 'text-ivory opacity-100'
+            ? 'text-[#F4EFE6] opacity-100'
             : whiteAdvantage && !bottomWhite
-              ? 'text-void opacity-100'
+              ? 'text-[#0B0D14] opacity-100'
               : 'opacity-0'
         }`}
       >
         {label}
       </span>
 
-      {/* Bottom Score Readout */}
+      {/* Bottom Score Readout (tabular Inter) */}
       <span
-        className={`relative z-20 w-full text-center tabular-nums text-[13px] font-bold py-2 px-0.5 leading-none tracking-tight transition-opacity duration-[200ms] [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] ${
+        className={`relative z-20 w-full text-center tabular-nums text-[10px] font-bold py-1.5 px-0.5 leading-none tracking-tight transition-opacity duration-[200ms] [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] ${
           whiteAdvantage && bottomWhite
-            ? 'text-void opacity-100'
+            ? 'text-[#0B0D14] opacity-100'
             : !whiteAdvantage && !bottomWhite
-              ? 'text-ivory opacity-100'
+              ? 'text-[#F4EFE6] opacity-100'
               : 'opacity-0'
         }`}
       >

@@ -42,7 +42,7 @@ export const MiniBoard: React.FC<MiniBoardProps> = React.memo(({ fen, theme, boa
   return (
     <span
       aria-hidden="true"
-      className={`mini-board relative block shrink-0 aspect-square overflow-hidden ${size ? '' : 'w-full'} ${className}`}
+      className={`relative block shrink-0 aspect-square overflow-hidden ${size ? 'rounded-md' : 'w-full rounded-xl'} ${className}`}
       style={{
         width: size,
         background: `repeating-conic-gradient(${look.board2dDark} 0 25%, ${look.board2dLight} 0 50%) 0 0 / 25% 25%`,

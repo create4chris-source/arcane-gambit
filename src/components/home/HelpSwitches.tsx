@@ -10,7 +10,7 @@ interface HelpSwitchesProps {
 }
 
 export const HelpSwitches: React.FC<HelpSwitchesProps> = ({ preferences, onUpdatePrefs, locks = {} }) => (
-  <div className="space-y-px">
+  <div className="space-y-2">
     <List>
       <Switch
         title="Warn me before I lose a piece"

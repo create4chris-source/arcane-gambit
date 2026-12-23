@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { X } from './icons';
+import { X } from 'lucide-react';
 import { useBackLayer } from '../services/backButton';
 import { useAnimatedPresence } from '../hooks/useAnimatedPresence';
 
@@ -18,7 +18,13 @@ interface BottomSheetProps {
   children: React.ReactNode;
 }
 
-/** A slab that rises from the bottom edge. Swipe it down, tap outside or press Escape to close it. */
+/**
+ * Touch-native iOS/Android Swipeable Bottom Sheet:
+ * - Rounded 24px top corners, visible pill drag handle, dimmed backdrop scrim
+ * - 60fps GPU-only pointer swipe-down-to-dismiss (handle/header + body top overscroll)
+ * - Pinned header/subHeader & internal scrolling body padded for env(safe-area-inset-bottom)
+ * - Interruptible 340ms cubic-bezier(0.22, 1, 0.36, 1) CSS transitions
+ */
 export const BottomSheet: React.FC<BottomSheetProps> = ({
   open,
   onClose,
@@ -189,7 +195,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
     <div
       ref={backdropRef}
       data-state={shown ? 'open' : 'closed'}
-      className="ui-backdrop fixed inset-0 z-50 flex items-end justify-center bg-black/70"
+      className="ui-backdrop fixed inset-0 z-50 flex items-end justify-center bg-black/72 backdrop-blur-[2px] p-0 sm:px-4 sm:pb-4"
       role="dialog"
       aria-modal="true"
       aria-label={ariaLabel}
@@ -199,7 +205,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
       <div
         ref={sheetRef}
         data-state={shown ? 'open' : 'closed'}
-        className={`ui-sheet w-full sm:max-w-lg ${maxHeightClass} flex flex-col bg-edge overflow-hidden`}
+        className={`ui-sheet w-full sm:max-w-lg ${maxHeightClass} flex flex-col rounded-t-[24px] sm:rounded-[24px] bg-[#141824]/96 backdrop-blur-xl shadow-[0_0_0_1px_rgba(255,255,255,0.09),0_-18px_60px_rgba(0,0,0,0.72)] overflow-hidden`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Swipeable Handle + Pinned Header Zone */}
@@ -210,20 +216,36 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
           onPointerCancel={handleDragEnd}
           className="shrink-0 select-none touch-none cursor-grab active:cursor-grabbing"
         >
-          <div className="flex items-stretch bg-tile-2" data-testid="bottom-sheet-handle">
-            {headerLeft}
-            <div className="min-w-0 flex-1 px-4 py-3 flex flex-col justify-center">
-              <h2 className="font-display text-[23px] font-bold leading-[1.15] text-ivory text-balance">{title}</h2>
-              {subtitle && <div className="mt-0.5 text-[16px] leading-snug text-mute">{subtitle}</div>}
+          {/* Visible Native Pill Drag Handle */}
+          <div className="w-full pt-2.5 pb-1 flex items-center justify-center" aria-hidden="true">
+            <span
+              data-testid="bottom-sheet-handle"
+              className="w-10 h-1.5 rounded-full bg-white/25"
+            />
+          </div>
+
+          {/* Pinned Sheet Header */}
+          <div className="flex items-center justify-between gap-3 px-4 sm:px-5 pt-1 pb-3 border-b border-white/[0.08]">
+            <div className="flex items-center gap-3 min-w-0 flex-1">
+              {headerLeft}
+              <div className="min-w-0 flex-1">
+                <h2 className="font-display text-[17px] sm:text-[18px] font-bold text-[#F4EFE6] truncate">
+                  {title}
+                </h2>
+                {subtitle && (
+                  <div className="text-[13px] text-[#9AA3B5] truncate mt-0.5">{subtitle}</div>
+                )}
+              </div>
             </div>
+
             <button
               type="button"
               onClick={onClose}
               aria-label={`Close ${ariaLabel}`}
               data-testid="bottom-sheet-close"
-              className="w-16 min-h-[64px] shrink-0 grid place-items-center text-ivory hover:bg-raised active:bg-raised cursor-pointer -outline-offset-2 transition-colors duration-150"
+              className="ui-press min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-[#9AA3B5] hover:text-[#F4EFE6] hover:bg-[#1B2133] shrink-0 cursor-pointer"
             >
-              <X className="w-7 h-7" />
+              <X className="w-5 h-5" />
             </button>
           </div>
         </div>
@@ -238,14 +260,14 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
           onPointerMove={handleDragMove}
           onPointerUp={handleDragEnd}
           onPointerCancel={handleDragEnd}
-          className="flex-1 min-h-0 overflow-y-auto overscroll-contain gutter in-sheet py-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
+          className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 sm:px-5 py-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
         >
           {children}
         </div>
 
         {/* Optional Pinned Footer */}
         {footer && (
-          <div className="shrink-0 bg-edge pb-[env(safe-area-inset-bottom)]">
+          <div className="shrink-0 px-4 sm:px-5 pt-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] bg-[#0B0D14]/95 border-t border-white/[0.08]">
             {footer}
           </div>
         )}

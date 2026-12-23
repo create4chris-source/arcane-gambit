@@ -3,7 +3,6 @@ import { Chess, type Square } from 'chess.js';
 import { describePiece } from '../chess/describe';
 import { ChessPieceSvg } from './ChessPieceSvg';
 import { BottomSheet } from './BottomSheet';
-import { GOLD_BUTTON, QUIET_BUTTON } from './home/ui';
 
 interface Lesson {
   title: string;
@@ -120,6 +119,7 @@ export const HowToPlaySheet: React.FC<{
     setPlayed({ fen: board.fen(), to, mate: board.isCheckmate() });
   };
   const isLast = index === LESSONS.length - 1;
+  const button = 'ui-press min-h-[48px] rounded-xl text-[15px] font-semibold cursor-pointer disabled:opacity-40';
 
   return (
     <BottomSheet
@@ -130,19 +130,19 @@ export const HowToPlaySheet: React.FC<{
       title="How the pieces move"
       subtitle={`${index + 1} of ${LESSONS.length} · ${lesson.title}`}
       footer={
-        <div className="grid grid-cols-2 gap-px">
+        <div className="grid grid-cols-2 gap-2.5">
           <button
             type="button"
             disabled={index === 0}
             onClick={() => go(index - 1)}
-            className={`${QUIET_BUTTON} min-h-[60px]`}
+            className={`${button} bg-[#1A1F2E] ring-1 ring-white/[0.08] text-[#F4EFE6]`}
           >
             Back
           </button>
           <button
             type="button"
             onClick={() => (isLast ? onPlay() : go(index + 1))}
-            className={GOLD_BUTTON}
+            className={`${button} bg-[#D4AF37] text-[#0B0D14]`}
           >
             {isLast ? playLabel : 'Next'}
           </button>
@@ -150,8 +150,8 @@ export const HowToPlaySheet: React.FC<{
       }
     >
       <div className="space-y-3">
-        <p className="min-h-[4.2em] text-[18px] text-ivory leading-snug text-pretty">{lesson.text}</p>
-        <div className="bleed grid grid-cols-8">
+        <p className="text-[15px] text-[#F4EFE6] leading-snug">{lesson.text}</p>
+        <div className="mx-auto w-full max-w-[min(20rem,44dvh)] grid grid-cols-8 rounded-xl overflow-hidden ring-1 ring-white/[0.1]">
           {SQUARES.map((square, i) => {
             const piece = shown.get(square);
             const canMove = !played && targets.has(square);
@@ -166,7 +166,7 @@ export const HowToPlaySheet: React.FC<{
                 data-lesson-square={square}
                 aria-label={`${square}, ${piece ? describePiece(piece) : 'empty'}${canMove ? ', can move here' : ''}`}
                 className="relative aspect-square flex items-center justify-center text-[clamp(1.2rem,7.5vw,1.9rem)] leading-none"
-                style={{ background: isActive ? '#B99A3A' : isDark ? '#363C4E' : '#C9BEA7' }}
+                style={{ background: isActive ? '#B99A3A' : isDark ? '#3A4058' : '#C9BFA8' }}
               >
                 {piece && (
                   <ChessPieceSvg
@@ -187,14 +187,14 @@ export const HowToPlaySheet: React.FC<{
           })}
         </div>
         <div className="min-h-[44px] flex items-center justify-between gap-3">
-          <p role="status" className="text-[17px] font-semibold text-ivory leading-snug">
+          <p role="status" className="text-[14px] text-[#C8CFDC] leading-snug">
             {played ? (played.mate ? 'Checkmate. That wins the game.' : 'Legal move.') : lesson.task}
           </p>
           {played && (
             <button
               type="button"
               onClick={() => setPlayed(null)}
-              className={`${QUIET_BUTTON} shrink-0`}
+              className="ui-press shrink-0 min-h-[44px] px-4 rounded-xl bg-[#1B2133] ring-1 ring-white/[0.1] text-[14px] font-semibold text-[#F4EFE6] cursor-pointer"
             >
               Try again
             </button>

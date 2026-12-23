@@ -106,7 +106,7 @@ export default defineConfig(() => {
           importScripts: ['sw-update.js'],
           globPatterns: ['**/*.{js,css,html,ico,png,webp,svg,woff,woff2}'],
           // Stockfish is most of the download; keeping it out lets updates install on slow networks
-          globIgnores: ['engine/**', 'sw-update.js', 'assets/aistudio/**', 'screenshots/**', '**/*devanagari*'],
+          globIgnores: ['engine/**', 'sw-update.js', 'assets/aistudio/**', 'screenshots/**'],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           runtimeCaching: [
             {
@@ -120,13 +120,31 @@ export default defineConfig(() => {
               },
             },
             {
-              // Only fetched by players who use Hindi
-              urlPattern: /\/assets\/[\w-]*devanagari[\w-]*\.woff2$/,
+              urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
               handler: 'CacheFirst',
               options: {
-                cacheName: 'hindi-fonts',
-                expiration: { maxEntries: 4 },
-                cacheableResponse: { statuses: [200] },
+                cacheName: 'google-fonts-cache',
+                expiration: {
+                  maxEntries: 10,
+                  maxAgeSeconds: 60 * 60 * 24 * 365,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
+            {
+              urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'gstatic-fonts-cache',
+                expiration: {
+                  maxEntries: 20,
+                  maxAgeSeconds: 60 * 60 * 24 * 365,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
               },
             },
           ],

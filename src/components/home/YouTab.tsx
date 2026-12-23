@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Award, Check, Copy, History, Lock, Target } from '../icons';
+import { Award, Check, Copy, History, Lock, Radar } from 'lucide-react';
 import { getLanguage, LANGUAGES, say, switchLanguage, type LanguageId } from '../../i18n/language';
 import { BOT_TIERS } from '../../chess/bots';
 import { getAchievements, getGameStats } from '../../chess/progress';
@@ -11,7 +11,6 @@ import { BackupPanel } from '../BackupPanel';
 import { ImportGamePanel } from '../ImportGamePanel';
 import { PWAInstallBanner } from '../PWAInstallBanner';
 import { canVibrate } from '../../services/haptics';
-import { WizardAvatar } from '../WizardAvatar';
 import { SyncPanel } from '../SyncPanel';
 import { UpdateCheckButton } from '../UpdateCheckButton';
 import { HelpSwitches } from './HelpSwitches';
@@ -40,23 +39,24 @@ const RatingLine: React.FC<{ points: number[] }> = ({ points }) => {
           aria-label={`Rating over your last ${points.length} games, from ${points[0]} to ${points[points.length - 1]}. Lowest ${low}, highest ${high}.`}
         >
           {[10, 70].map((line) => (
-            <line key={line} x1="0" x2="300" y1={line} y2={line} stroke="#363C4E" vectorEffect="non-scaling-stroke" />
+            <line key={line} x1="0" x2="300" y1={line} y2={line} stroke="rgba(255,255,255,0.1)" vectorEffect="non-scaling-stroke" />
           ))}
           <polyline
             points={points.map((v, i) => `${x(i)},${y(v)}`).join(' ')}
             fill="none"
-            stroke="#C9BEA7"
-            strokeWidth="3"
-            strokeLinejoin="miter"
+            stroke="#D4AF37"
+            strokeWidth="2.5"
+            strokeLinejoin="round"
+            strokeLinecap="round"
             vectorEffect="non-scaling-stroke"
           />
         </svg>
-        <div aria-hidden="true" className="flex flex-col justify-between py-1.5 text-[14px] tabular-nums text-mute">
+        <div aria-hidden="true" className="flex flex-col justify-between py-1.5 text-[12px] tabular-nums text-[#9AA3B5]">
           <span>{low + span}</span>
           <span>{low}</span>
         </div>
       </div>
-      <figcaption className="mt-1 text-[14px] text-mute">Last {points.length} games</figcaption>
+      <figcaption className="mt-1 text-[12px] text-[#9AA3B5]">Last {points.length} games</figcaption>
     </figure>
   );
 };
@@ -74,14 +74,14 @@ const Progress: React.FC<HomeProps> = ({ profile, matchHistory, playerName, onCh
         <NameField label="Your name" value={playerName} onChange={onChangePlayerName} placeholder="Your name" />
         <div className="mt-5 flex items-end justify-between gap-4">
           <div>
-            <div className="text-[16px] text-mute">Rating</div>
-            <div className={`text-[72px] font-bold leading-[0.85] tabular-nums ${borderOn ? 'text-gold' : 'text-ivory'}`}>{profile.elo}</div>
+            <div className="text-[13px] text-[#9AA3B5]">Rating</div>
+            <div className={`text-[44px] font-bold leading-none tabular-nums ${borderOn ? 'text-[#F6D365]' : 'text-[#F4EFE6]'}`}>{profile.elo}</div>
           </div>
-          <div className="text-right text-[16px] leading-snug tabular-nums text-soft">
+          <div className="pb-1 text-right text-[14px] tabular-nums text-[#C8CFDC]">
             <div>
               {profile.wins} won, {profile.draws} drawn, {profile.losses} lost
             </div>
-            <div className="text-mute">Puzzles {profile.puzzleStats.rated > 0 ? profile.puzzleStats.rating : 'not rated yet'}</div>
+            <div className="text-[#9AA3B5]">Puzzles {profile.puzzleStats.rated > 0 ? profile.puzzleStats.rating : 'not rated yet'}</div>
           </div>
         </div>
         <RatingLine points={profile.eloHistory.map((h) => h.elo)} />
@@ -95,7 +95,7 @@ const Progress: React.FC<HomeProps> = ({ profile, matchHistory, playerName, onCh
           <Row
             onClick={onOpenDna}
             testId="open-dna"
-            lead={<Target className="w-9 h-9" aria-hidden="true" />}
+            lead={<Radar className="w-5 h-5 text-[#D4AF37]" aria-hidden="true" />}
             title="Strengths and weak spots"
             detail="Opening, tactics, defence and more, with what to train next"
           />
@@ -124,7 +124,7 @@ const Progress: React.FC<HomeProps> = ({ profile, matchHistory, playerName, onCh
             return (
               <Row
                 key={a.id}
-                lead={<Award className={`w-9 h-9 ${done ? '' : 'opacity-35'}`} aria-hidden="true" />}
+                lead={<Award className={`w-6 h-6 ${done ? 'text-[#E8C967]' : 'text-[#566079]'}`} aria-hidden="true" />}
                 title={a.name}
                 detail={
                   <>
@@ -136,7 +136,7 @@ const Progress: React.FC<HomeProps> = ({ profile, matchHistory, playerName, onCh
                     )}
                   </>
                 }
-                trail={done ? <Check className="w-7 h-7 text-win" aria-label="Earned" /> : `${a.have}/${a.need}`}
+                trail={done ? <Check className="w-5 h-5 text-[#8CE8C2]" aria-label="Earned" /> : `${a.have}/${a.need}`}
               />
             );
           })}
@@ -150,10 +150,9 @@ const Progress: React.FC<HomeProps> = ({ profile, matchHistory, playerName, onCh
             return (
               <Row
                 key={b.id}
-                lead={<WizardAvatar botId={b.id} size={72} className={won ? '' : 'opacity-40'} />}
                 title={b.name}
                 detail={won ? b.badgeName : `Rated ${b.elo}`}
-                trail={won ? <Check className="w-7 h-7 text-win" aria-label={say('Beaten')} /> : <Lock className="w-5 h-5 text-mute" aria-label={say('Not yet')} />}
+                trail={won ? <Check className="w-5 h-5 text-[#8CE8C2]" aria-label={say('Beaten')} /> : <Lock className="w-4 h-4 text-[#8B94A7]" aria-label={say('Not yet')} />}
               />
             );
           })}
@@ -186,7 +185,7 @@ const Progress: React.FC<HomeProps> = ({ profile, matchHistory, playerName, onCh
   );
 };
 
-const RESULT_COLORS = { win: 'text-win', loss: 'text-danger-ink', draw: 'text-soft' } as const;
+const RESULT_COLORS = { win: 'text-[#8CE8C2]', loss: 'text-[#FCA5A5]', draw: 'text-[#F0D27A]' } as const;
 
 const Games: React.FC<HomeProps> = ({ matchHistory, onOpenReview, onImported }) => {
   const [copied, setCopied] = useState<string | null>(null);
@@ -205,19 +204,19 @@ const Games: React.FC<HomeProps> = ({ matchHistory, onOpenReview, onImported }) 
         </Empty>
       ) : (
         <Section title="Your games" aside={matchHistory.length}>
-          <ul className="bleed flex flex-col gap-px">
+          <ul className="rounded-2xl bg-[#141824] overflow-hidden divide-y divide-white/[0.06]">
             {matchHistory.map((m) => (
-              <li key={m.id} className="flex items-stretch bg-tile [content-visibility:auto] [contain-intrinsic-size:auto_72px]">
+              <li key={m.id} className="flex items-stretch [content-visibility:auto] [contain-intrinsic-size:auto_72px]">
                 <button
                   type="button"
                   onClick={() => onOpenReview(m)}
                   data-testid="open-review"
-                  className="flex-1 min-w-0 px-4 py-3 text-left cursor-pointer -outline-offset-2 hover:bg-tile-2 transition-colors duration-150"
+                  className="flex-1 min-w-0 px-3.5 py-2.5 text-left cursor-pointer hover:bg-[#1B2133] transition-colors duration-150"
                 >
-                  <span className="block text-[17px] font-semibold text-ivory truncate">
+                  <span className="block text-[15px] font-semibold text-[#F4EFE6] truncate">
                     <span className={RESULT_COLORS[getOwnResult(m)]}>{getResultTitle(m)}</span> against {m.botName}
                   </span>
-                  <span className="mt-0.5 block text-[15px] tabular-nums text-mute truncate">
+                  <span className="mt-0.5 block text-[13px] tabular-nums text-[#9AA3B5] truncate">
                     {getOwnAccuracy(m) === null ? (
                       <>
                         {Math.ceil(m.totalPlies / 2)} {m.totalPlies > 2 ? 'moves' : 'move'}
@@ -235,9 +234,9 @@ const Games: React.FC<HomeProps> = ({ matchHistory, onOpenReview, onImported }) 
                   type="button"
                   onClick={() => copy(m)}
                   aria-label={`Copy the moves of the game against ${m.botName}`}
-                  className="w-14 shrink-0 flex items-center justify-center text-mute hover:text-ivory cursor-pointer"
+                  className="w-14 shrink-0 flex items-center justify-center text-[#9AA3B5] hover:text-[#F4EFE6] cursor-pointer"
                 >
-                  {copied === m.id ? <Check className="w-5 h-5 text-win" /> : <Copy className="w-5 h-5" />}
+                  {copied === m.id ? <Check className="w-4 h-4 text-[#8CE8C2]" /> : <Copy className="w-4 h-4" />}
                 </button>
               </li>
             ))}
@@ -330,7 +329,7 @@ const Settings: React.FC<HomeProps> = ({ profile, onUpdatePrefs, sync }) => {
             href={`${import.meta.env.BASE_URL}privacy.html`}
             target="_blank"
             rel="noopener"
-            className="inline-flex items-center min-h-[44px] text-[14px] text-soft underline underline-offset-4 decoration-mute hover:text-ivory"
+            className="inline-flex items-center min-h-[44px] text-[14px] text-[#C8CFDC] underline underline-offset-4 decoration-white/25 hover:text-[#F4EFE6]"
           >
             Privacy
           </a>

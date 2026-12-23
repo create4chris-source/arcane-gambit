@@ -1,5 +1,5 @@
 import React, { useState, useSyncExternalStore } from 'react';
-import { RefreshCw } from './icons';
+import { RefreshCw } from 'lucide-react';
 import {
   applyUpdate,
   checkForUpdate,
@@ -40,17 +40,17 @@ export const UpdateCheckButton: React.FC = () => {
         onClick={handleClick}
         disabled={checking}
         data-testid="check-updates-btn"
-        className="ui-press w-full min-h-[56px] px-4 bg-raised hover:bg-slate text-ivory text-[17px] font-semibold flex items-center justify-between gap-3 cursor-pointer disabled:opacity-70"
+        className="ui-press w-full min-h-[48px] px-4 rounded-xl bg-[#1A1F2E] hover:bg-[#22293D] ring-1 ring-white/[0.08] text-[#F4EFE6] text-[14px] font-semibold flex items-center justify-between gap-3 cursor-pointer disabled:opacity-70"
       >
         <span className="inline-flex items-center gap-2.5">
-          <RefreshCw className={`w-5 h-5 shrink-0 ${checking ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`w-4 h-4 text-[#D4AF37] shrink-0 ${checking ? 'animate-spin' : ''}`} />
           {ready ? 'Restart to update' : checking ? 'Checking…' : 'Check for updates'}
         </span>
-        <span className="text-[14px] font-normal text-mute whitespace-nowrap">
+        <span className="text-[12px] font-normal text-[#9AA3B5] whitespace-nowrap">
           Version {import.meta.env.VITE_APP_VERSION}
         </span>
       </button>
-      <p role="status" className="text-[15px] text-soft empty:hidden">
+      <p role="status" className="text-[13px] text-[#C8CFDC] empty:hidden">
         {ready ? 'An update is downloaded and ready.' : result ? MESSAGES[result] : ''}
       </p>
     </div>

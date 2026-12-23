@@ -1,9 +1,10 @@
 import React, { useRef, useState } from 'react';
 import { getLocale } from '../i18n/language';
-import { GOLD_BUTTON, QUIET_BUTTON } from './home/ui';
-import { Download, Upload } from './icons';
+import { Download, Upload } from 'lucide-react';
 import { downloadBackup, readBackupFile, restoreBackup, type Backup } from '../services/backup';
 
+const BUTTON =
+  'ui-press min-h-[48px] px-3 rounded-xl bg-[#1A1F2E] hover:bg-[#22293D] ring-1 ring-white/[0.08] text-[14px] font-semibold text-[#F4EFE6] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70';
 
 export const BackupPanel: React.FC<{ currentElo: number }> = ({ currentElo }) => {
   const fileRef = useRef<HTMLInputElement | null>(null);
@@ -42,22 +43,22 @@ export const BackupPanel: React.FC<{ currentElo: number }> = ({ currentElo }) =>
 
   return (
     <div className="space-y-2">
-      <h3 className="text-[17px] font-semibold text-ivory">Backup file</h3>
-      <p className="text-[15px] text-mute">
+      <h3 className="text-[13px] font-semibold text-[#F4EFE6]">Backup file</h3>
+      <p className="text-[13px] text-[#9AA3B5]">
         Keep a copy in a file, or bring one back.
       </p>
-      <div className="grid grid-cols-2 gap-px">
-        <button type="button" onClick={handleSave} data-testid="backup-save-btn" className={QUIET_BUTTON}>
-          <Download className="w-5 h-5" />
+      <div className="grid grid-cols-2 gap-2.5">
+        <button type="button" onClick={handleSave} data-testid="backup-save-btn" className={BUTTON}>
+          <Download className="w-4 h-4 text-[#D4AF37]" />
           Save backup
         </button>
         <button
           type="button"
           onClick={() => fileRef.current?.click()}
           data-testid="backup-restore-btn"
-          className={QUIET_BUTTON}
+          className={BUTTON}
         >
-          <Upload className="w-5 h-5" />
+          <Upload className="w-4 h-4 text-[#D4AF37]" />
           Restore
         </button>
       </div>
@@ -71,14 +72,14 @@ export const BackupPanel: React.FC<{ currentElo: number }> = ({ currentElo }) =>
         className="hidden"
       />
       {pending && (
-        <div className="bg-tile p-4 space-y-3">
-          <p className="text-[16px] text-ivory">
+        <div className="rounded-xl bg-[#0F131E] ring-1 ring-[#D4AF37]/40 p-3 space-y-3">
+          <p className="text-[14px] text-[#F4EFE6]">
             Replace what is on this device ({currentElo} Elo) with the backup
             {pending.savedAt ? ` from ${new Date(pending.savedAt).toLocaleDateString(getLocale())}` : ''} (
             {pending.profile.elo} Elo, {pending.history.length} games)? This cannot be undone.
           </p>
-          <div className="grid grid-cols-2 gap-px">
-            <button type="button" onClick={() => setPending(null)} className={QUIET_BUTTON}>
+          <div className="grid grid-cols-2 gap-2.5">
+            <button type="button" onClick={() => setPending(null)} className={BUTTON}>
               Cancel
             </button>
             <button
@@ -86,14 +87,14 @@ export const BackupPanel: React.FC<{ currentElo: number }> = ({ currentElo }) =>
               onClick={handleRestore}
               disabled={busy}
               data-testid="backup-confirm-btn"
-              className={GOLD_BUTTON}
+              className="ui-press min-h-[48px] px-3 rounded-xl bg-[#D4AF37] hover:bg-[#E5C158] text-[14px] font-semibold text-[#0B0D14] cursor-pointer disabled:opacity-70"
             >
               Replace
             </button>
           </div>
         </div>
       )}
-      <p role="status" className="text-[15px] text-soft empty:hidden">
+      <p role="status" className="text-[13px] text-[#C8CFDC] empty:hidden">
         {message}
       </p>
     </div>

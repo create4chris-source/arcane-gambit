@@ -1,5 +1,5 @@
 import React from 'react';
-import { Lock } from '../icons';
+import { Check, Lock } from 'lucide-react';
 import { PIECE_FINISHES } from '../../chess/tower';
 import type { PlayerProfile, UserPreferences } from '../../chess/types';
 import { say } from '../../i18n/language';
@@ -20,14 +20,14 @@ export const LookPanel: React.FC<LookPanelProps> = ({ profile, onUpdatePrefs, co
   const { theme, boardColor, viewMode, pieceFinish } = profile.preferences;
   return (
     <div className="space-y-6">
-      <div className={compact ? '' : 'grid sm:grid-cols-[320px_1fr] gap-6 items-start'}>
+      <div className={compact ? '' : 'grid sm:grid-cols-[220px_1fr] gap-5 items-start'}>
         {!compact && (
-          <div className="bleed">
+          <div className="mx-auto w-[220px] max-w-full">
             <MiniBoard fen={SAMPLE} theme={theme} boardColor={boardColor} />
           </div>
         )}
         <Section title="Board colour" note={compact ? undefined : 'Works in 2D and 3D.'}>
-          <div role="group" aria-label="Board colour" className="bleed grid grid-cols-4 gap-px" data-testid="board-colors">
+          <div role="group" aria-label="Board colour" className="grid grid-cols-4 gap-2" data-testid="board-colors">
             {BOARD_COLORS.map((color) => {
               const own = color.id === 'theme' ? THEME_LIST.find((t) => t.id === theme) : null;
               const active = boardColor === color.id;
@@ -38,15 +38,23 @@ export const LookPanel: React.FC<LookPanelProps> = ({ profile, onUpdatePrefs, co
                   aria-pressed={active}
                   onClick={() => onUpdatePrefs({ boardColor: color.id })}
                   data-testid={`board-color-${color.id}`}
-                  className={`min-w-0 flex flex-col text-center cursor-pointer -outline-offset-2 ${active ? 'lit' : 'bg-tile hover:bg-tile-2'}`}
+                  className="ui-press min-w-0 cursor-pointer"
                 >
                   <span
-                    className="block w-full aspect-[8/5]"
+                    className={`relative block aspect-[8/5] rounded-lg overflow-hidden ${active ? 'ring-2 ring-[#D4AF37] ring-offset-2 ring-offset-[#0B0D14]' : ''}`}
                     style={{
                       background: `repeating-conic-gradient(${own?.board2dDark ?? color.dark} 0 25%, ${own?.board2dLight ?? color.light} 0 50%) 0 0 / 50% 80%`,
                     }}
-                  />
-                  <span className="block w-full px-1 py-2.5 text-[14px] font-semibold leading-tight text-soft">
+                  >
+                    {active && (
+                      <span className="absolute inset-0 flex items-center justify-center">
+                        <span className="w-6 h-6 rounded-full bg-[#D4AF37] flex items-center justify-center">
+                          <Check className="w-4 h-4 text-[#0B0D14]" aria-hidden="true" />
+                        </span>
+                      </span>
+                    )}
+                  </span>
+                  <span className={`mt-1.5 block text-[12px] leading-tight ${active ? 'font-semibold text-[#F4EFE6]' : 'text-[#9AA3B5]'}`}>
                     {color.id === 'theme' ? 'From setting' : color.name}
                   </span>
                 </button>
@@ -67,7 +75,7 @@ export const LookPanel: React.FC<LookPanelProps> = ({ profile, onUpdatePrefs, co
           onChange={(next) => onUpdatePrefs({ viewMode: next })}
           testId="view-mode"
         />
-        {!compact && <p className="mt-2 text-[15px] text-mute">2D is quicker on older phones and saves battery.</p>}
+        {!compact && <p className="mt-2 text-[13px] text-[#9AA3B5]">2D is quicker on older phones and saves battery.</p>}
       </Section>
 
       <Section title="Setting" note={compact ? undefined : 'The room, light and pieces around the board.'}>
@@ -79,15 +87,15 @@ export const LookPanel: React.FC<LookPanelProps> = ({ profile, onUpdatePrefs, co
               selected={t.id === theme}
               testId={`theme-option-${t.id}`}
               lead={
-                <span className="flex self-stretch w-full" aria-hidden="true">
+                <span className="flex -space-x-1.5" aria-hidden="true">
                   {t.swatchColors.map((hex) => (
-                    <span key={hex} className="flex-1" style={{ background: hex }} />
+                    <span key={hex} className="w-6 h-6 rounded-full ring-2 ring-[#141824]" style={{ background: hex }} />
                   ))}
                 </span>
               }
               title={t.name}
               detail={compact ? undefined : t.subtitle}
-              trail=""
+              trail={t.id === theme ? <Check className="w-5 h-5 text-[#D4AF37]" aria-hidden="true" /> : ''}
             />
           ))}
         </List>
@@ -105,12 +113,14 @@ export const LookPanel: React.FC<LookPanelProps> = ({ profile, onUpdatePrefs, co
                   disabled={!open}
                   selected={finish.id === pieceFinish}
                   testId={`piece-finish-${finish.id}`}
-                  lead={<span className="block w-11 h-11 rounded-full" style={{ background: finish.swatchGradient }} aria-hidden="true" />}
+                  lead={<span className="block w-9 h-9 rounded-full" style={{ background: finish.swatchGradient }} aria-hidden="true" />}
                   title={finish.name}
                   detail={open ? finish.subtitle : `Beat Tower floor ${finish.unlockFloor} to unlock`}
                   trail={
                     !open ? (
-                      <Lock className="w-5 h-5 text-mute" aria-label={say('Locked')} />
+                      <Lock className="w-4 h-4 text-[#8B94A7]" aria-label={say('Locked')} />
+                    ) : finish.id === pieceFinish ? (
+                      <Check className="w-5 h-5 text-[#D4AF37]" aria-hidden="true" />
                     ) : (
                       ''
                     )

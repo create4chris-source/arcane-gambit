@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Check, Flame, RotateCcw, Search, Trophy } from '../icons';
+import { Check, Flame, RotateCcw, Search, Trophy } from 'lucide-react';
 import {
   createPuzzleStartPosition,
   getDailyPuzzleForDate,
@@ -31,8 +31,8 @@ const PastDays: React.FC<Pick<HomeProps, 'profile' | 'onOpenPuzzle'>> = ({ profi
   });
   return (
     <Section title="Earlier this week">
-      <ul className="bleed grid grid-cols-6">
-        {days.map(({ date, puzzle }, i) => {
+      <ul className="grid grid-cols-6 gap-1.5">
+        {days.map(({ date, puzzle }) => {
           const solved = profile.puzzleStats.solvedIds.includes(puzzle.id);
           return (
             <li key={date.getTime()}>
@@ -40,14 +40,14 @@ const PastDays: React.FC<Pick<HomeProps, 'profile' | 'onOpenPuzzle'>> = ({ profi
                 type="button"
                 onClick={() => onOpenPuzzle(puzzle, false)}
                 data-testid="past-daily"
-                className={`w-full min-h-[72px] flex flex-col items-center justify-center gap-1 cursor-pointer -outline-offset-2 transition-colors duration-150 hover:bg-slate ${i % 2 ? 'bg-tile' : 'bg-raised'}`}
+                className="ui-press w-full min-h-[60px] rounded-xl bg-[#141824] hover:bg-[#1B2133] flex flex-col items-center justify-center gap-1 cursor-pointer"
               >
-                <span className="text-[16px] font-semibold leading-none text-ivory">{DAY_NAMES[date.getDay()]}</span>
+                <span className="text-[13px] font-semibold text-[#C8CFDC]">{DAY_NAMES[date.getDay()]}</span>
                 <span className="sr-only">{solved ? 'solved' : 'not solved'}</span>
                 {solved ? (
-                  <Check className="w-5 h-5 text-win" aria-hidden="true" />
+                  <Check className="w-4 h-4 text-[#8CE8C2]" aria-hidden="true" />
                 ) : (
-                  <span className="text-[14px] tabular-nums leading-5 text-soft">{puzzle.rating}</span>
+                  <span className="text-[12px] tabular-nums leading-4 text-[#9AA3B5]">{puzzle.rating}</span>
                 )}
               </button>
             </li>
@@ -80,20 +80,20 @@ const Solve: React.FC<HomeProps> = ({ profile, dailyPuzzle, dailySolvedToday, ac
         }
         aside={
           activeStreak > 0 ? (
-            <span data-testid="streak" className="flex items-center gap-1">
-              <Flame className="w-5 h-5" aria-hidden="true" /> {activeStreak} {activeStreak === 1 ? 'day' : 'days'}
+            <span data-testid="streak" className="flex items-center gap-1 font-semibold text-[#F0D27A]">
+              <Flame className="w-4 h-4" aria-hidden="true" /> {activeStreak} {activeStreak === 1 ? 'day' : 'days'}
             </span>
           ) : undefined
         }
       >
-        <div className="bleed sm:mx-0 sm:max-w-[420px]">
+        <div className="mx-auto w-full max-w-[340px]">
           <button
             type="button"
             disabled={!dailyPuzzle}
             onClick={() => dailyPuzzle && onOpenPuzzle(dailyPuzzle, true)}
             aria-label={dailySolvedToday ? 'Look at today’s puzzle again' : 'Solve the puzzle of the day'}
             data-testid="daily-puzzle"
-            className="block w-full aspect-square overflow-hidden bg-tile cursor-pointer disabled:cursor-default -outline-offset-2"
+            className="ui-press block w-full aspect-square rounded-2xl overflow-hidden bg-[#141824] cursor-pointer disabled:cursor-default"
           >
             {dailyPuzzle && (
               <MiniBoard fen={startFen(dailyPuzzle)} orientation={getPuzzlePlayerColor(dailyPuzzle)} theme={theme} boardColor={boardColor} />
@@ -103,21 +103,21 @@ const Solve: React.FC<HomeProps> = ({ profile, dailyPuzzle, dailySolvedToday, ac
             type="button"
             disabled={!dailyPuzzle}
             onClick={() => dailyPuzzle && onOpenPuzzle(dailyPuzzle, true)}
-            className={`${QUIET_BUTTON} w-full min-h-[56px]`}
+            className={`${QUIET_BUTTON} mt-3 w-full`}
           >
             {dailySolvedToday ? 'Look at it again' : 'Solve today’s puzzle'}
           </button>
         </div>
       </Section>
-      <dl className="grid grid-cols-3 gap-x-4">
+      <dl className="grid grid-cols-3 rounded-2xl bg-[#141824] py-3.5 text-center divide-x divide-white/[0.07]">
         {[
           ['Your rating', rated > 0 ? rating : 'New'],
           ['Solved', solvedIds.length],
           ['Best streak', bestStreak],
         ].map(([label, value]) => (
-          <div key={label} className="flex flex-col-reverse">
-            <dt className="text-[15px] leading-tight text-mute">{label}</dt>
-            <dd className="text-[34px] font-bold leading-none tabular-nums text-ivory">{value}</dd>
+          <div key={label} className="flex flex-col-reverse px-1">
+            <dt className="text-[12px] text-[#9AA3B5]">{label}</dt>
+            <dd className="text-[20px] font-bold tabular-nums text-[#F4EFE6]">{value}</dd>
           </div>
         ))}
       </dl>
@@ -153,8 +153,8 @@ const Rush: React.FC<HomeProps> = ({ profile, onStartRush, onGo }) => {
               detail={m.detail}
               trail={
                 <span className="block text-right">
-                  <span className="block text-[28px] font-bold leading-none text-ivory">{best[m.id]}</span>
-                  <span className="text-[14px] font-normal leading-none text-mute">best</span>
+                  <span className="block text-[20px] font-bold leading-tight text-[#F4EFE6]">{best[m.id]}</span>
+                  <span className="text-[12px] text-[#9AA3B5]">best</span>
                 </span>
               }
             />
@@ -165,12 +165,12 @@ const Rush: React.FC<HomeProps> = ({ profile, onStartRush, onGo }) => {
         <Row
           onClick={() => onGo('puzzles', 'weekly')}
           testId="open-weekly"
-          lead={<Trophy className="w-9 h-9" aria-hidden="true" />}
+          lead={<Trophy className="w-5 h-5 text-[#D4AF37]" aria-hidden="true" />}
           title="This week’s best scores"
           detail="See how you compare with other players"
         />
       </List>
-      <p className="text-[15px] leading-snug text-mute">After a run you can send a friend the same puzzles and compare scores.</p>
+      <p className="text-[13px] leading-snug text-[#9AA3B5]">After a run you can send a friend the same puzzles and compare scores.</p>
     </Page>
   );
 };
@@ -182,7 +182,7 @@ const Themes: React.FC<HomeProps> = ({ profile, onPractise, dailyPuzzle }) => {
     <Page>
       <Section title="Practise one idea" note="Pick a pattern and get puzzles of that kind near your level until you know it by sight.">
         {themes.length === 0 ? (
-          <p role="status" className="py-8 text-center text-[14px] text-mute">
+          <p role="status" className="py-8 text-center text-[14px] text-[#9AA3B5]">
             Loading the puzzles…
           </p>
         ) : (
@@ -202,7 +202,7 @@ const Themes: React.FC<HomeProps> = ({ profile, onPractise, dailyPuzzle }) => {
                   </>
                 }
                 trail={
-                  t.solved === t.total ? <Check className="w-7 h-7 text-win" aria-label="All solved" /> : `${t.solved}/${t.total}`
+                  t.solved === t.total ? <Check className="w-5 h-5 text-[#8CE8C2]" aria-label="All solved" /> : `${t.solved}/${t.total}`
                 }
               />
             ))}
@@ -219,7 +219,7 @@ const Mistakes: React.FC<HomeProps> = (props) => {
   const missed = missedPuzzles.due.length;
   const later = laterMistakes + missedPuzzles.later;
   const comingBack = later > 0 && (
-    <p data-testid="coming-back" className="text-[15px] leading-snug text-mute">
+    <p data-testid="coming-back" className="text-[13px] leading-snug text-[#9AA3B5]">
       {later} {later === 1 ? 'position' : 'positions'} you fixed will come back later. Each clean solve puts one off for longer: 1 day, then 3, 7 and 21.
     </p>
   );
@@ -262,7 +262,7 @@ const Mistakes: React.FC<HomeProps> = (props) => {
           type="button"
           onClick={onStart}
           aria-label={mistakes.length ? 'Fix the first mistake' : 'Try the first one again'}
-          className="bleed block w-[calc(100%+2*var(--gutter))] sm:max-w-[420px] overflow-hidden cursor-pointer -outline-offset-2"
+          className="ui-press mx-auto block w-full max-w-[340px] rounded-2xl overflow-hidden cursor-pointer"
         >
           <MiniBoard fen={startFen(first)} orientation={getPuzzlePlayerColor(first)} theme={theme} boardColor={boardColor} />
         </button>
@@ -272,7 +272,7 @@ const Mistakes: React.FC<HomeProps> = (props) => {
           <Row
             onClick={onRetryMissed}
             testId="retry-missed"
-            lead={<RotateCcw className="w-9 h-9" aria-hidden="true" />}
+            lead={<RotateCcw className="w-5 h-5 text-[#D4AF37]" aria-hidden="true" />}
             title={missed === 1 ? '1 puzzle you got wrong' : `${missed} puzzles you got wrong`}
             detail="Try again without a slip or a hint"
           />
@@ -280,7 +280,7 @@ const Mistakes: React.FC<HomeProps> = (props) => {
       )}
       {comingBack}
       {mistakes.length === 0 && (
-        <p className="text-[15px] leading-snug text-mute">Big slips from your own games are added here too, after you play or import one.</p>
+        <p className="text-[13px] leading-snug text-[#9AA3B5]">Big slips from your own games are added here too, after you play or import one.</p>
       )}
     </Page>
   );

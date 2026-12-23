@@ -29,7 +29,7 @@ export const SeatingChoice: React.FC<{ preferences: UserPreferences; onUpdatePre
         onChange={(next) => onUpdatePrefs({ facePlayers: next === 'across', autoFlipPassAndPlay: next === 'pass' })}
         testId="seating"
       />
-      <p className="mt-2 text-[15px] leading-snug text-mute">{NOTES[value]}</p>
+      <p className="mt-2 text-[13px] leading-snug text-[#9AA3B5]">{NOTES[value]}</p>
     </div>
   );
 };

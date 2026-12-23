@@ -1,9 +1,15 @@
 import React from 'react';
-import { ArrowRight, BookOpen, Check } from './icons';
+import {
+  ArrowRight,
+  Award,
+  BookOpen,
+  Flame,
+  RotateCcw,
+  ScrollText,
+  Sparkles,
+} from 'lucide-react';
 import type { TrapSpell } from '../chess/types';
 import { useAnimatedPresence } from '../hooks/useAnimatedPresence';
-import { GOLD_BUTTON, QUIET_BUTTON } from './home/ui';
-import { Fact, Slab, SlabBody, SlabHead } from './Slab';
 import type { GrimoireSessionStatus } from '../hooks/useGrimoireSession';
 
 interface GrimoireResultCardProps {
@@ -43,65 +49,51 @@ export const GrimoireResultCard: React.FC<GrimoireResultCardProps> = ({
   const isFlawless = isMastered && wrongAttemptCount === 0;
 
   return (
-    <Slab
-      modal
-      shown={shown}
-      label={isMastered ? 'Lesson mastered' : 'Lesson learned'}
-      testId="grimoire-result-card"
-      actions={
-        <>
-          {!isMastered ? (
-            <button type="button" onClick={onStartCastLive} data-testid="grimoire-start-cast-btn" className={GOLD_BUTTON}>
-              Play it from memory
-            </button>
-          ) : (
-            hasNextTrap && (
-              <button type="button" onClick={onNextTrap} data-testid="grimoire-next-trap-btn" className={GOLD_BUTTON}>
-                <span>{!line ? 'Next lesson' : line.next === 'due' ? 'Next line to repeat' : 'Learn the next line'}</span>
-                <ArrowRight className="w-6 h-6" />
-              </button>
-            )
-          )}
-          <div className="grid grid-cols-2 gap-px">
-            <button type="button" onClick={onReplay} className={QUIET_BUTTON}>
-              {isMastered ? 'Play it again' : 'Show me again'}
-            </button>
-            <button type="button" onClick={onOpenGrimoireMenu} data-testid="grimoire-all-traps-btn" className={QUIET_BUTTON}>
-              {line ? 'Back to openings' : `All ${totalTraps} lessons`}
-            </button>
-          </div>
-        </>
-      }
+    <div
+      className={`fixed inset-0 z-40 flex items-center justify-center p-4 bg-[#070910]/76 backdrop-blur-sm transition-opacity duration-200 motion-reduce:transition-none ${
+        shown ? 'opacity-100' : 'opacity-0 pointer-events-none'
+      }`}
+      role="dialog"
+      aria-modal="true"
+      aria-label={isMastered ? 'Lesson mastered' : 'Lesson learned'}
+      data-testid="grimoire-result-card"
     >
-      <SlabHead
-        mark={
-          isMastered ? (
-            <span className="grid place-items-center bg-go text-void">
-              <Check className="w-12 h-12" />
-            </span>
-          ) : (
-            <span className="grid place-items-center bg-sand text-void">
-              <BookOpen className="w-11 h-11" />
-            </span>
-          )
-        }
-        title={!isMastered ? 'You know the moves' : line ? (isFlawless ? 'Line learned' : 'You got there') : trap.finisherLabel}
-        detail={
-          <>
-            {trap.title}
-            {trap.line && `, line ${trap.line.index + 1} of ${trap.line.total}`}
-          </>
-        }
-        aside={
-          isMastered && !trap.line ? (
-            <span data-testid="grimoire-mastered-stamp" className="text-[16px] font-bold text-win">
-              Mastered
-            </span>
-          ) : undefined
-        }
-      />
-      <SlabBody>
-        <p>
+      <div
+        className={`w-full max-w-sm rounded-2xl bg-[#141824] border border-[#D4AF37]/45 shadow-2xl p-5 text-center transition-[transform,opacity] duration-200 motion-reduce:transition-none [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] ${
+          shown ? 'opacity-100 scale-100 translate-y-0' : 'opacity-0 scale-95 translate-y-2'
+        }`}
+      >
+        {/* Header Icon */}
+        <div
+          className={`w-12 h-12 mx-auto rounded-2xl flex items-center justify-center mb-3 border ${
+            isMastered
+              ? 'bg-[#D4AF37]/20 border-[#D4AF37]/55 text-[#F5DC87]'
+              : 'bg-[#D4AF37]/12 border-[#D4AF37]/35 text-[#D4AF37]'
+          }`}
+        >
+          {isMastered ? <Award className="w-6 h-6" /> : <BookOpen className="w-6 h-6" />}
+        </div>
+
+        {/* Mastered Gold Seal Stamp */}
+        {isMastered && !trap.line && (
+          <div
+            data-testid="grimoire-mastered-stamp"
+            className="inline-flex items-center gap-1.5 px-3 py-1 mb-2.5 rounded-lg bg-[#D4AF37]/18 border border-[#D4AF37]/70 text-[#F5DC87] text-[13px] font-bold shadow-[0_0_18px_rgba(212,175,55,0.28)]"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-[#D4AF37]" />
+            <span>Mastered</span>
+          </div>
+        )}
+
+        <h2 className="font-display text-[18px] font-bold text-[#F4EFE6]">
+          {!isMastered ? 'You know the moves' : line ? (isFlawless ? 'Line learned' : 'You got there') : trap.finisherLabel}
+        </h2>
+        <p className="text-[13px] text-[#9AA3B5] mt-1">
+          {trap.title}
+          {trap.line && `, line ${trap.line.index + 1} of ${trap.line.total}`}
+        </p>
+
+        <p className="text-[13px] text-[#D7DCE8] leading-relaxed mt-3 mb-4">
           {isMastered
             ? trap.line
               ? trap.line.verdict
@@ -110,13 +102,8 @@ export const GrimoireResultCard: React.FC<GrimoireResultCardProps> = ({
                 : 'You played the whole line with no hints.'
             : 'Now play it again from memory with every hint turned off.'}
         </p>
-        {trap.caution && (
-          <p data-testid="grimoire-caution">
-            <strong className="text-ivory">{trap.line ? 'After this:' : 'Good to know:'}</strong> {trap.caution}
-          </p>
-        )}
         {isMastered && line && line.comesBack !== null && (
-          <p data-testid="line-comes-back" className="text-[16px] leading-snug text-mute">
+          <p data-testid="line-comes-back" className="-mt-2 mb-4 text-[13px] font-medium text-[#9AA3B5]">
             {line.comesBack === 0
               ? 'You know this line now. It will not come back.'
               : line.comesBack === 1
@@ -124,15 +111,85 @@ export const GrimoireResultCard: React.FC<GrimoireResultCardProps> = ({
                 : `It comes back in ${line.comesBack} days, to see if it stuck.`}
           </p>
         )}
-        <dl className="grid grid-cols-2 gap-4">
-          {isMastered ? (
-            <Fact name="Wrong tries" value={wrongAttemptCount} />
+
+        {trap.caution && (
+          <p
+            data-testid="grimoire-caution"
+            className="my-3 rounded-xl bg-[#0B0D14] border border-white/[0.08] px-3 py-2.5 text-left text-[13px] leading-snug text-[#D7DCE8]"
+          >
+            <strong className="text-[#E8C967]">{trap.line ? 'After this:' : 'Good to know:'}</strong>{' '}
+            {trap.caution}
+          </p>
+        )}
+
+        {/* Stats Row */}
+        <div className="grid grid-cols-2 gap-2 mb-4 text-left">
+          <div className="rounded-xl bg-[#0B0D14] border border-white/[0.08] px-3 py-2">
+            <div className="text-[12px] text-[#9AA3B5]">
+              {isMastered ? 'Accuracy' : 'Length'}
+            </div>
+            <div className="text-[15px] font-semibold text-[#F4EFE6] tabular-nums">
+              {isMastered
+                ? isFlawless
+                  ? 'No mistakes'
+                  : `${wrongAttemptCount} wrong ${wrongAttemptCount === 1 ? 'try' : 'tries'}`
+                : `${trap.moveCount} moves`}
+            </div>
+          </div>
+          <div className="rounded-xl bg-[#0B0D14] border border-white/[0.08] px-3 py-2">
+            <div className="text-[12px] text-[#9AA3B5]">{line ? 'Lines learned' : 'Lessons mastered'}</div>
+            <div className="text-[15px] font-semibold text-[#D4AF37] tabular-nums">
+              {line ? `${line.learned} / ${line.total}` : `${masteredCount} / ${totalTraps}`}
+            </div>
+          </div>
+        </div>
+
+        {/* Action Buttons */}
+        <div className="flex flex-col gap-2">
+          {!isMastered ? (
+            <button
+              type="button"
+              onClick={onStartCastLive}
+              data-testid="grimoire-start-cast-btn"
+              className="ui-press w-full min-h-[46px] px-4 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#B89027] text-[#0B0D14] font-semibold text-[15px] flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <Flame className="w-4 h-4" />
+              <span>Play it from memory</span>
+            </button>
           ) : (
-            <Fact name="Length" value={`${trap.moveCount} moves`} />
+            hasNextTrap && (
+              <button
+                type="button"
+                onClick={onNextTrap}
+                data-testid="grimoire-next-trap-btn"
+                className="ui-press w-full min-h-[46px] px-4 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#B89027] text-[#0B0D14] font-semibold text-[15px] flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <span>{!line ? 'Next lesson' : line.next === 'due' ? 'Next line to repeat' : 'Learn the next line'}</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            )
           )}
-          <Fact name={line ? 'Lines learned' : 'Lessons mastered'} value={line ? `${line.learned} / ${line.total}` : `${masteredCount} / ${totalTraps}`} />
-        </dl>
-      </SlabBody>
-    </Slab>
+
+          <button
+            type="button"
+            onClick={onReplay}
+            className="ui-press w-full min-h-[44px] px-4 rounded-xl bg-[#1B2133] hover:bg-[#242C44] border border-white/[0.08] text-[#F4EFE6] text-[14px] font-medium flex items-center justify-center gap-1.5 cursor-pointer"
+          >
+            <RotateCcw className="w-4 h-4" />
+            <span>{isMastered ? 'Play it again' : 'Show me again'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenGrimoireMenu}
+            data-testid="grimoire-all-traps-btn"
+            className="ui-press w-full min-h-[44px] px-4 rounded-xl bg-transparent hover:bg-white/[0.05] border border-white/[0.08] text-[#9AA3B5] hover:text-[#F4EFE6] text-[13px] font-medium flex items-center justify-center gap-1.5 cursor-pointer"
+          >
+            <ScrollText className="w-4 h-4 text-[#D4AF37]" />
+            <span>{line ? 'Back to openings' : `All ${totalTraps} lessons`}</span>
+          </button>
+        </div>
+      </div>
+    </div>
   );
 };

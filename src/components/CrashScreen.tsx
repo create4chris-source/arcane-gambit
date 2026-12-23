@@ -21,30 +21,30 @@ export class CrashScreen extends React.Component<{ children: React.ReactNode }, 
 
   render() {
     if (this.state.message === null) return this.props.children;
-    const button = 'ui-press w-full min-h-[60px] px-5 text-[18px] font-bold text-left cursor-pointer';
+    const button = 'ui-press w-full min-h-[48px] px-4 rounded-xl text-[15px] font-semibold cursor-pointer';
     return (
       <main
         role="alert"
         data-testid="crash-screen"
-        className="min-h-[100dvh] flex flex-col justify-center gap-5 bg-void text-ivory"
+        className="min-h-[100dvh] flex flex-col items-center justify-center gap-4 p-6 bg-[#0B0D14] text-[#F4EFE6] text-center"
       >
-        <h1 className="px-5 font-display text-[34px] font-bold leading-[1.1]">Something went wrong</h1>
-        <p className="px-5 max-w-md text-[18px] leading-relaxed text-soft">
+        <h1 className="font-display text-[24px] font-bold">Something went wrong</h1>
+        <p className="max-w-sm text-[15px] text-[#C8CFDC]">
           Your rating, history and progress are saved on this phone. Restart to carry on.
         </p>
-        <div className="w-full max-w-md flex flex-col gap-px">
-          <button type="button" onClick={() => void this.restart(false)} className={`${button} bg-gold text-void`}>
+        <div className="w-full max-w-sm space-y-2.5">
+          <button type="button" onClick={() => void this.restart(false)} className={`${button} bg-[#D4AF37] text-[#0B0D14]`}>
             Restart the app
           </button>
           <button
             type="button"
             onClick={() => void this.restart(true)}
-            className={`${button} bg-raised`}
+            className={`${button} bg-[#141824] ring-1 ring-white/[0.1]`}
           >
             Restart without the unfinished game
           </button>
         </div>
-        <p className="px-5 max-w-md text-[14px] text-mute break-words">{this.state.message.slice(0, 200)}</p>
+        <p className="max-w-sm text-[12px] text-[#9AA3B5] break-words">{this.state.message.slice(0, 200)}</p>
       </main>
     );
   }

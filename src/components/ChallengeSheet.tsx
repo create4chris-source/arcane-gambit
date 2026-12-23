@@ -3,7 +3,6 @@ import { RUSH_MODES } from '../chess/rush';
 import { hasPlayedSeed, readChallenge, type RushChallenge } from '../chess/challenge';
 import type { RushMode } from '../chess/types';
 import { replaceUrl, useBackLayer } from '../services/backButton';
-import { Slab, SlabBody } from './Slab';
 import { GOLD_BUTTON, QUIET_BUTTON } from './home/ui';
 
 interface ChallengeSheetProps {
@@ -40,52 +39,42 @@ export const ChallengeSheet: React.FC<ChallengeSheetProps> = ({ ready, onAccept 
 
   const spec = RUSH_MODES.find((m) => m.id === challenge.mode)!;
   return (
-    <Slab
-      modal
-      shown
-      labelledBy="challenge-title"
-      testId="challenge-sheet"
-      zClass="z-50"
-      actions={
-        <div className="grid grid-cols-[1fr_2fr] gap-px">
-          <button type="button" onClick={close} className={`${QUIET_BUTTON} min-h-[60px]`}>
-            Not now
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            data-testid="challenge-accept"
-            onClick={async () => {
-              setBusy(true);
-              const outcome = await onAccept(challenge.mode, challenge);
-              setBusy(false);
-              if (outcome === 'started') close();
-              else setTrouble(outcome);
-            }}
-            className={GOLD_BUTTON}
-          >
-            {busy ? 'Getting the puzzles…' : 'Start'}
-          </button>
-        </div>
-      }
-    >
-      <div className="flex items-stretch bg-tile-2">
-        <p className="min-w-32 px-4 grid place-items-center bg-sand text-void text-[72px] font-bold leading-none tabular-nums">{challenge.score}</p>
-        <h2 id="challenge-title" className="px-4 py-6 font-display text-[23px] font-bold leading-[1.15] text-ivory text-balance">
+    <div role="dialog" aria-modal="true" aria-labelledby="challenge-title" data-testid="challenge-sheet" className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75">
+      <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl bg-[#141824] px-5 pt-7 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+        <p className="text-center text-[72px] font-bold leading-none tabular-nums text-[#F0D27A]">{challenge.score}</p>
+        <h2 id="challenge-title" className="mt-3 text-center text-[20px] font-bold leading-snug text-[#F4EFE6] text-balance">
           <bdi>{challenge.name}</bdi> challenges you to beat this
         </h2>
-      </div>
-      <SlabBody>
-        <p>
+        <p className="mt-2 text-center text-[14px] leading-relaxed text-[#C8CFDC]">
           Puzzle Rush, {spec.seconds === null ? 'no clock' : spec.name}. You get the same puzzles in the same order, and three mistakes end the run.
         </p>
-        {hasPlayedSeed(challenge.seed) && <p className="text-mute">You have played these puzzles before, so this run is only for fun.</p>}
+        {hasPlayedSeed(challenge.seed) && (
+          <p className="mt-3 text-center text-[13px] text-[#F0C15C]">You have played these puzzles before, so this run is only for fun.</p>
+        )}
         {trouble && (
-          <p role="alert" className="text-danger-ink">
+          <p role="alert" className="mt-3 text-center text-[13px] text-[#FCA5A5]">
             {TROUBLE[trouble]}
           </p>
         )}
-      </SlabBody>
-    </Slab>
+        <button
+          type="button"
+          disabled={busy}
+          data-testid="challenge-accept"
+          onClick={async () => {
+            setBusy(true);
+            const outcome = await onAccept(challenge.mode, challenge);
+            setBusy(false);
+            if (outcome === 'started') close();
+            else setTrouble(outcome);
+          }}
+          className={`${GOLD_BUTTON} mt-5 w-full`}
+        >
+          {busy ? 'Getting the puzzles…' : 'Start'}
+        </button>
+        <button type="button" onClick={close} className={`${QUIET_BUTTON} mt-2 w-full`}>
+          Not now
+        </button>
+      </div>
+    </div>
   );
 };

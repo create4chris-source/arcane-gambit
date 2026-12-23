@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useState } from 'react';
-import { Check, Pawn } from '../icons';
+import { Check } from 'lucide-react';
 import { FIRST_PUZZLE_MOTIF, getBasicsPath, type BasicsStepId } from '../../chess/basics';
 import { BOT_TIERS } from '../../chess/bots';
 import { getDojoDrillById } from '../../chess/dojo';
@@ -71,13 +71,13 @@ export const BasicsPanel: React.FC<HomeProps> = (props) => {
               testId={`basics-${step.id}`}
               selected={step.id === next?.id}
               lead={
-                step.done ? (
-                  <Check className="w-9 h-9" aria-label="Done" />
-                ) : step.id === next?.id ? (
-                  <Pawn className="w-14 h-14 text-gold" />
-                ) : (
-                  <span className="font-display text-[28px] font-bold leading-none tabular-nums">{i + 1}</span>
-                )
+                <span
+                  className={`w-9 h-9 rounded-full grid place-items-center text-[15px] font-bold tabular-nums ${
+                    step.done ? 'bg-[#1E3A31] text-[#8CE8C2]' : step.id === next?.id ? 'bg-[#D4AF37] text-[#0B0D14]' : 'bg-[#2A3249] text-[#C8CFDC]'
+                  }`}
+                >
+                  {step.done ? <Check className="w-4 h-4" aria-label="Done" /> : i + 1}
+                </span>
               }
               title={step.title}
               detail={step.why}

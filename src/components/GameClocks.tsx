@@ -31,20 +31,65 @@ export function useClockText(color: Color, running: boolean, version: number, ge
   return { text, isLow: low };
 }
 
-/** A player's time, at the end of their plate. The clock that is running is the light square. */
-export const Clock: React.FC<ClockFaceProps> = ({ color, name, running, version, getMs }) => {
+const ClockFace: React.FC<ClockFaceProps> = ({ color, name, running, version, getMs }) => {
   const { text, isLow: low } = useClockText(color, running, version, getMs);
   return (
-    <span
-      role="timer"
-      aria-label={`${name}, time left`}
+    <div
       data-testid={`clock-${color}`}
       data-running={running ? 'true' : undefined}
-      className={`shrink-0 self-stretch min-w-[104px] short:min-w-[76px] px-3 short:px-2 grid place-items-center text-[26px] short:text-[22px] font-bold leading-none tabular-nums transition-colors duration-150 ${
-        low ? 'bg-danger text-ivory' : running ? 'bg-sand text-void' : 'bg-tile-2 text-mute'
+      className={`min-w-0 flex items-center justify-between gap-2 min-h-[36px] px-3 rounded-xl ring-1 ${
+        running
+          ? low
+            ? 'bg-[#CA3431]/25 ring-[#F87171]/70 text-[#FECACA]'
+            : 'bg-[#1E2436] ring-[#D4AF37]/60 text-[#F4EFE6]'
+          : 'bg-[#141824] ring-white/[0.08] text-[#9AA3B5]'
       }`}
     >
-      {text}
-    </span>
+      <span className="min-w-0 flex items-center gap-1.5 text-[13px] font-medium">
+        <span
+          aria-hidden="true"
+          className={`w-3 h-3 shrink-0 rounded-full ring-1 ring-white/40 ${color === 'w' ? 'bg-[#F4EFE6]' : 'bg-[#0B0D14]'}`}
+        />
+        <span className="truncate">{name}</span>
+      </span>
+      <span
+        role="timer"
+        aria-label={`${name}, time left`}
+        className="tabular-nums text-[17px] font-bold shrink-0"
+      >
+        {text}
+      </span>
+    </div>
   );
 };
+
+interface GameClocksProps {
+  whiteName: string;
+  blackName: string;
+  orientation: Color;
+  running: Color | null;
+  version: number;
+  getMs: (color: Color) => number;
+}
+
+export const GameClocks: React.FC<GameClocksProps> = ({
+  whiteName,
+  blackName,
+  orientation,
+  running,
+  version,
+  getMs,
+}) => (
+  <div className="w-full max-w-2xl mx-auto grid grid-cols-2 short:grid-cols-1 gap-1.5" data-testid="game-clocks">
+    {([orientation === 'w' ? 'b' : 'w', orientation] as const).map((color) => (
+      <ClockFace
+        key={color}
+        color={color}
+        name={color === 'w' ? whiteName : blackName}
+        running={running === color}
+        version={version}
+        getMs={getMs}
+      />
+    ))}
+  </div>
+);
