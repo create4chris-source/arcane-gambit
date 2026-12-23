@@ -1,7 +1,7 @@
 import { say } from '../i18n/language';
 import { shouldAwardIronmanLaurel } from '../chess/competitiveRules';
 import type { MatchSummary } from '../chess/types';
-import { getResultTitle } from '../chess/review';
+import { getOwnResult, getResultTitle } from '../chess/review';
 
 function drawRoundedRect(
   ctx: CanvasRenderingContext2D,
@@ -164,7 +164,7 @@ export function renderWhatsAppBattleCardCanvas(
   const glow = ctx.createRadialGradient(W / 2, 310, 30, W / 2, 310, 480);
   glow.addColorStop(
     0,
-    summary.result === 'win'
+    getOwnResult(summary) === 'win'
       ? 'rgba(212, 175, 55, 0.24)'
       : summary.result === 'draw'
         ? 'rgba(154, 163, 181, 0.16)'
@@ -193,7 +193,7 @@ export function renderWhatsAppBattleCardCanvas(
   const headline =
     summary.result === 'draw' ? 'DRAW' : getResultTitle(summary).toUpperCase();
   ctx.fillStyle =
-    summary.result === 'win' ? '#F4EFE6' : summary.result === 'draw' ? '#D6DBE6' : '#FCA5A5';
+    getOwnResult(summary) === 'win' ? '#F4EFE6' : summary.result === 'draw' ? '#D6DBE6' : '#FCA5A5';
   ctx.font = '700 80px "Cinzel", Georgia, serif';
   ctx.fillText(headline, W / 2, 214);
 
@@ -424,7 +424,7 @@ export async function shareOrDownloadBattleCard(
   const playerAcc = summary.playerColor === 'w' ? summary.whiteAccuracy : summary.blackAccuracy;
   const opp = summary.rivalName || summary.botName;
   const line =
-    summary.result === 'win'
+    getOwnResult(summary) === 'win'
       ? say('I won against {0} on Arcane Gambit, with {1}% accuracy.', opp, playerAcc)
       : summary.result === 'draw'
         ? say('I drew with {0} on Arcane Gambit, with {1}% accuracy.', opp, playerAcc)

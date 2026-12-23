@@ -400,6 +400,22 @@ export function recordRivalryMatchResult(
   return [updated, ...seeded.filter((r) => r.id !== updated.id)];
 }
 
+/** Puts right what a finished game added, once moves that were still waiting have been graded. */
+export function correctRivalryMatch(
+  rivals: RivalProfile[],
+  rivalName: string,
+  change: { accuracy: number; brilliantMoves: number },
+): RivalProfile[] {
+  const rival = findRivalByName(rivals, rivalName);
+  if (!rival || rival.gamesPlayed === 0) return rivals;
+  const corrected: RivalProfile = {
+    ...rival,
+    accuracySum: Math.max(0, Math.round((rival.accuracySum + change.accuracy) * 10) / 10),
+    brilliantMoves: Math.max(0, rival.brilliantMoves + change.brilliantMoves),
+  };
+  return rivals.map((r) => (r.id === rival.id ? corrected : r));
+}
+
 export function getRivalAverageAccuracy(rival: RivalProfile): number {
   if (!rival || rival.gamesPlayed <= 0) return 0;
   return Math.round((rival.accuracySum / rival.gamesPlayed) * 10) / 10;

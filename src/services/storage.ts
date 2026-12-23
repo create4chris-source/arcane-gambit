@@ -1,3 +1,4 @@
+import type { Color } from 'chess.js';
 import type { LiveSession } from '../live/game';
 import type { SyncState } from './sync';
 import type {
@@ -340,7 +341,9 @@ export async function replaceMatchHistory(history: MatchSummary[]): Promise<void
 
 export async function saveMatchSummary(summary: MatchSummary): Promise<MatchSummary[]> {
   const existing = await loadMatchHistory();
-  const next = [summary, ...existing.filter((m) => m.id !== summary.id)].slice(0, 40);
+  const known = existing.some((m) => m.id === summary.id);
+  // An older game that is graded later keeps its place in the list
+  const next = known ? existing.map((m) => (m.id === summary.id ? summary : m)) : [summary, ...existing].slice(0, 40);
   await kvSet('match_history', next);
   return next;
 }
@@ -348,6 +351,24 @@ export async function saveMatchSummary(summary: MatchSummary): Promise<MatchSumm
 export const loadLiveSession = (): Promise<LiveSession | null> => kvGet<LiveSession>('live_session');
 export const saveLiveSession = (session: LiveSession): Promise<void> => kvSet('live_session', session);
 export const clearLiveSession = (): Promise<void> => kvDelete('live_session');
+
+type MatchSides = [id: string, side: Color][];
+
+/** Which side this phone plays in a WhatsApp game. The link alone cannot tell whose it is. */
+export function readMatchSide(id: string): Color | null {
+  const sides = readLocal<MatchSides>('match_sides');
+  return (Array.isArray(sides) && sides.find(([key]) => key === id)?.[1]) || null;
+}
+
+export function rememberMatchSide(id: string, side: Color): void {
+  const sides = readLocal<MatchSides>('match_sides');
+  const others = Array.isArray(sides) ? sides.filter(([key]) => key !== id) : [];
+  try {
+    localStorage.setItem(`${LS_PREFIX}match_sides`, JSON.stringify([[id, side], ...others].slice(0, 40)));
+  } catch {
+    // Then the link decides, as it does on a phone that has not seen this game
+  }
+}
 
 /** The code that ties this player's phones together. Null when progress stays on this phone only. */
 export function readSyncState(): SyncState | null {

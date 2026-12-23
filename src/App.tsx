@@ -18,6 +18,7 @@ import {
   decodeWhatsAppMatchPayload,
   extractCompactMovetext,
   isRealName,
+  correctRivalryMatch,
   recordRivalryMatchResult,
   winsText,
 } from './chess/rivalry';
@@ -182,14 +183,14 @@ export default function App() {
   const ironmanEligibleRef = useRef<boolean>(false);
   // Rewinding makes a bot game unrated
   const rewindUsedRef = useRef<boolean>(false);
-  const pendingEndRef = useRef<{ run: () => void; timer: number } | null>(null);
+  const pendingEndRef = useRef<{ run: () => void; timer: number; session: number } | null>(null);
   /** Opens the result once the final animation has played, or at once when it is skipped. */
   const scheduleGameEnd = useCallback((run: () => void, delayMs: number) => {
     const end = () => {
       pendingEndRef.current = null;
       run();
     };
-    pendingEndRef.current = { run: end, timer: window.setTimeout(end, delayMs) };
+    pendingEndRef.current = { run: end, timer: window.setTimeout(end, delayMs), session: gameSessionIdRef.current };
   }, []);
   const skipGameEnd = useCallback(() => {
     if (!pendingEndRef.current) return;
@@ -235,6 +236,16 @@ export default function App() {
   confirmMovesRef.current = profile.preferences.confirmMoves;
   const profileRef = useRef(profile);
   profileRef.current = profile;
+  const savedGameRef = useRef(savedGame);
+  savedGameRef.current = savedGame;
+  const matchHistoryRef = useRef(matchHistory);
+  matchHistoryRef.current = matchHistory;
+  /** A WhatsApp game lives in its link, so it never takes the place of another unfinished game. */
+  const keepsOtherSave = useCallback(
+    (playing: GameMode) =>
+      playing === 'whatsapp_rivalry' && Boolean(savedGameRef.current) && savedGameRef.current?.mode !== 'whatsapp_rivalry',
+    [],
+  );
   const [dnaDrawerOpen, setDnaDrawerOpen] = useState(false);
   // The home needs no 3D, so the engine is fetched once the page is up and quiet
   const wants3D = profile.preferences.viewMode === '3d';
@@ -258,6 +269,8 @@ export default function App() {
   // Post-Game Review, Replay Scrubber & Cinematic Highlight Reel
   const [reviewSummary, setReviewSummary] = useState<MatchSummary | null>(null);
   const importedGame = reviewSummary?.id.startsWith('import_') ? reviewSummary : null;
+  /** Set further down. A finished WhatsApp link opens its review through it. */
+  const openReviewRef = useRef<(summary: MatchSummary) => void>(() => {});
   const [replayPly, setReplayPly] = useState<number>(0);
 
   const highlightReel = useHighlightReel({
@@ -411,6 +424,12 @@ export default function App() {
     setMenuOpen,
     setScreen,
     setSavedGame,
+    openFinishedMatch: ({ id, pgn }) => {
+      const plies = pgn ? pgn.split(' ').filter((token) => !/^\d+\.$/.test(token)).length : 0;
+      const finished = matchHistoryRef.current.find((m) => m.rivalryMatchId === id && m.totalPlies === plies);
+      if (finished) openReviewRef.current(finished);
+      return Boolean(finished);
+    },
   });
 
   // Modular Daily & Practice Puzzle Session hook
@@ -485,6 +504,8 @@ export default function App() {
     },
   });
 
+  // The clock of an earlier game stays set, but the Tower and friend links do not use it
+  const isClockInPlay = clock.hasClock && (mode === 'bot' || mode === 'pass_and_play');
   const inTournament = activeGrandPrixRoundRef.current !== null;
   const suggestionsAllowed = !reviewSummary && canSuggestMoves(mode, inTournament);
   const suggestionsOn = suggestionsAllowed && profile.preferences.moveSuggestions;
@@ -539,6 +560,10 @@ export default function App() {
     () => getBotById(mode === 'tower' ? tower.activeTowerSpec.botId : botId),
     [mode, tower.activeTowerSpec.botId, botId],
   );
+
+  // An older game opened for review has its own mode and opponent
+  const shownMode = reviewSummary?.mode ?? mode;
+  const shownBot = reviewSummary?.botId ? getBotById(reviewSummary.botId) : activeBot;
 
   // Mirror screen state to document.body.dataset.state for clean state-machine observability
   useEffect(() => {
@@ -635,6 +660,7 @@ export default function App() {
       tower.setTowerFloor(loadedProfile.towerProgress.highestUnlockedFloor);
       audioEngine.setMuted(loadedProfile.preferences.muted);
       setMatchHistory(loadedHistory);
+      matchHistoryRef.current = loadedHistory; // read below, before the next render
 
       if (loadedSaved && loadedSaved.moves.length > 0) {
         setSavedGame(loadedSaved);
@@ -1019,7 +1045,10 @@ export default function App() {
   }, [moves.length]);
 
   // Moves played just before the end, or while the app was closed, get their grade in the review
+  const gradingIdsRef = useRef(new Set<string>());
   const gradeLeftovers = useCallback(async (summary: MatchSummary) => {
+    if (gradingIdsRef.current.has(summary.id)) return;
+    gradingIdsRef.current.add(summary.id);
     const graded = [...summary.moves];
     for (let i = 0; i < graded.length; i++) {
       const move = graded[i];
@@ -1041,7 +1070,40 @@ export default function App() {
     };
     setReviewSummary((shown) => (shown?.id === summary.id ? complete : shown));
     setMatchHistory(await saveMatchSummary(complete));
+    gradingIdsRef.current.delete(summary.id);
+
+    // The score against a friend was booked with the grades known at the end of the game
+    if (!summary.rivalName || !isRealName(summary.rivalName)) return;
+    const side: Color = summary.mode === 'pass_and_play' ? 'w' : summary.playerColor;
+    const own = (match: MatchSummary) => ({
+      accuracy: side === 'w' ? match.whiteAccuracy : match.blackAccuracy,
+      brilliant: match.moves.filter((m) => m.color === side && !m.pending && m.classification === 'brilliant').length,
+    });
+    const [before, after] = [own(summary), own(complete)];
+    const fixed: PlayerProfile = {
+      ...profileRef.current,
+      rivals: correctRivalryMatch(profileRef.current.rivals, summary.rivalName, {
+        accuracy: after.accuracy - before.accuracy,
+        brilliantMoves: after.brilliant - before.brilliant,
+      }),
+    };
+    setProfile(fixed);
+    await saveProfile(fixed);
   }, []);
+
+  /** Opens a finished game again. Grades that were cut short are finished now. */
+  const openReview = useCallback(
+    (summary: MatchSummary) => {
+      gameSessionIdRef.current++;
+      setOrientation(summary.playerColor);
+      setReviewSummary(summary);
+      setReplayPly(summary.moves.length);
+      setScreen('gameover');
+      if (summary.mode !== 'analysis' && summary.moves.some((m) => m.pending)) void gradeLeftovers(summary);
+    },
+    [gradeLeftovers],
+  );
+  openReviewRef.current = openReview;
 
   // Finish match, compute Elo + unlocked badges + Tower progression + Head-to-Head Rivalry stats
   const finalizeGame = useCallback(
@@ -1295,7 +1357,7 @@ export default function App() {
 
       const updatedHistory = await saveMatchSummary(summary);
       setMatchHistory(updatedHistory);
-      if (mode !== 'live') {
+      if (mode !== 'live' && !keepsOtherSave(mode)) {
         await clearActiveGame();
         setSavedGame(null);
       }
@@ -1321,6 +1383,7 @@ export default function App() {
       rivalry.syncWhatsAppHash,
       withBotGrades,
       gradeLeftovers,
+      keepsOtherSave,
     ],
   );
   finalizeGameRef.current = finalizeGame;
@@ -1835,7 +1898,7 @@ export default function App() {
         grandPrixRound: activeGrandPrixRoundRef.current,
         ...clock.forSave(evaluatedList.length),
       };
-      if (effMode !== 'live') {
+      if (effMode !== 'live' && !keepsOtherSave(effMode)) {
         saveActiveGame(savePayload).catch(() => {});
         setSavedGame(savePayload);
       }
@@ -1891,6 +1954,7 @@ export default function App() {
       live.gameRef,
       triggerBotTurn,
       withBotGrades,
+      keepsOtherSave,
     ],
   );
   executePlayerMoveRef.current = executePlayerMove;
@@ -1899,7 +1963,7 @@ export default function App() {
     profile.preferences.safetyCheck &&
     (mode === 'bot' || mode === 'tower') &&
     !engineHelpSealed &&
-    !clock.hasClock &&
+    !isClockInPlay &&
     tower.towerClockMs === null &&
     !profile.preferences.touchMoveIronman;
   // The question belongs to one position
@@ -2231,6 +2295,8 @@ export default function App() {
     triggerBotTurn,
     resetClock: clock.reset,
     clockForSave: clock.forSave,
+    finishGame: (finished) => void finalizeGameRef.current(finished),
+    keepsOtherSave,
   });
 
   // Puts a live game on the board, either fresh or as it stood before the app was closed
@@ -2393,6 +2459,12 @@ export default function App() {
   const handleReturnToTitle = useCallback(
     (playClick = false) => {
       if (playClick) audioEngine.playUiClick();
+      if (pendingEndRef.current?.session === gameSessionIdRef.current) {
+        // The game is decided and only its last animation is still playing, so it must be counted
+        setMenuOpen(false);
+        skipGameEnd();
+        return;
+      }
       gameSessionIdRef.current++;
       activeGrandPrixRoundRef.current = null;
       clearCompetitiveTurnState();
@@ -2401,7 +2473,7 @@ export default function App() {
       puzzle.endRush();
       setScreen('title');
     },
-    [clearCompetitiveTurnState, puzzle.endRush],
+    [clearCompetitiveTurnState, puzzle.endRush, skipGameEnd],
   );
 
   const handleResignAndReview = useCallback(() => {
@@ -2520,8 +2592,26 @@ export default function App() {
   const startTower = (floor: number, trial: boolean) =>
     startOverSaved(() => {
       activeGrandPrixRoundRef.current = null;
+      rewindUsedRef.current = false;
+      clearCompetitiveTurnState();
       tower.handleStartTowerFloor(floor, trial);
     });
+
+  /** Plays the opponent of a finished game again, from where that game started. */
+  const playAgain = (summary: MatchSummary) => {
+    const start = getCustomStart(summary.moves);
+    if (summary.mode === 'tower') {
+      rewindUsedRef.current = false;
+      clearCompetitiveTurnState();
+      tower.handleStartTowerFloor(summary.towerFloor ?? undefined, Boolean(summary.towerTrialId));
+    } else if (summary.mode === 'whatsapp_rivalry') {
+      rivalry.handleStartWhatsAppRivalry(summary.playerColor, summary.rivalName);
+    } else if (summary.mode === 'analysis' && importedGame) {
+      launchers.handleSwitchGameMode('bot', botId, summary.playerColor);
+    } else {
+      launchers.handleSwitchGameMode(summary.mode, summary.botId ?? botId, summary.playerColor, start);
+    }
+  };
 
   /** Leaves whatever is open for one section of the home screen. */
   const openHome = (tab: HomeTab, segment?: HomeSegment) => {
@@ -2579,7 +2669,7 @@ export default function App() {
   }, [sync.incoming, profileLoaded]);
   useBackLayer(Boolean(live.invite) && live.invite !== live.secret && profileLoaded, live.dismissInvite);
   useScreenAwake(
-    screen === 'playing' && !reviewSummary && (mode === 'live' || clock.hasClock || tower.towerClockMs !== null),
+    screen === 'playing' && !reviewSummary && (mode === 'live' || isClockInPlay || tower.towerClockMs !== null),
   );
 
   // Keyboard shortcuts: Escape exits Highlight Reel or toggles Menu / Library
@@ -2638,6 +2728,7 @@ export default function App() {
     !tower.trialDisablesRewind &&
     mode !== 'live' &&
     moves.length > 0 &&
+    ((mode !== 'bot' && mode !== 'tower') || moves.some((m) => m.color === playerColor)) &&
     (mode === 'whatsapp_rivalry'
       ? moves.length > rivalry.rivalryMinPlyForUndo
       : (mode !== 'bot' && mode !== 'tower') || profile.preferences.trainingMode);
@@ -2767,7 +2858,7 @@ export default function App() {
             !highlightReel.isPlaying && (
               <header className="relative z-20 shrink-0 px-2.5 sm:px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-1 flex flex-col gap-1.5">
                 {/* Slim Wizard's Tower Campaign Floor & Trial Timer Strip */}
-                {mode === 'tower' && (
+                {mode === 'tower' && !reviewSummary && (
                   <TowerHudBanner
                     floorSpec={tower.activeTowerSpec}
                     trialEnabled={tower.towerTrialEnabled}
@@ -2795,19 +2886,19 @@ export default function App() {
 
                 {/* Slim Opponent Strip with live material advantage & captured piece silhouettes */}
                 <OpponentStrip
-                  mode={importedGame ? 'pass_and_play' : mode}
-                  bot={activeBot}
-                  towerFloor={mode === 'tower' ? tower.towerFloor : undefined}
+                  mode={importedGame ? 'pass_and_play' : shownMode}
+                  bot={shownBot}
+                  towerFloor={shownMode === 'tower' ? (reviewSummary?.towerFloor ?? tower.towerFloor) : undefined}
                   whiteName={
-                    importedGame
-                      ? importedGame.whiteName
+                    reviewSummary
+                      ? reviewSummary.whiteName
                       : mode === 'whatsapp_rivalry' || mode === 'pass_and_play' || mode === 'live'
                         ? rivalry.rivalryWhiteName
                         : undefined
                   }
                   blackName={
-                    importedGame
-                      ? importedGame.blackName
+                    reviewSummary
+                      ? reviewSummary.blackName
                       : mode === 'whatsapp_rivalry' || mode === 'pass_and_play' || mode === 'live'
                         ? rivalry.rivalryBlackName
                         : undefined
@@ -3456,12 +3547,7 @@ export default function App() {
             })
           }
           onOpenDna={handleOpenDnaDrawer}
-          onOpenReview={(summary) => {
-            setOrientation(summary.playerColor);
-            setReviewSummary(summary);
-            setReplayPly(summary.moves.length);
-            setScreen('gameover');
-          }}
+          onOpenReview={openReview}
           onImported={(summary) => {
             saveMatchSummary(summary).then(setMatchHistory).catch(() => {});
             setOrientation(summary.playerColor);
@@ -3507,7 +3593,16 @@ export default function App() {
         onCancelPromotion={() => setPendingPromotion(null)}
         onCloseMenu={() => setMenuOpen(false)}
         onCloseDnaDrawer={() => setDnaDrawerOpen(false)}
-        onLaunchDnaTarget={launchers.handleLaunchDnaTarget}
+        onLaunchDnaTarget={(action) => {
+          if (action.type === 'puzzle') {
+            launchers.handleLaunchDnaTarget(action);
+            return;
+          }
+          startOverSaved(() => {
+            activeGrandPrixRoundRef.current = null;
+            launchers.handleLaunchDnaTarget(action);
+          });
+        }}
         onLaunchDrill={dojo.launchDojoDrill}
         onLaunchLesson={grimoire.launchTrap}
         onFlipBoard={() => setOrientation((o) => (o === 'w' ? 'b' : 'w'))}
@@ -3516,9 +3611,14 @@ export default function App() {
             live.gameRef.current?.requestRematch();
             return;
           }
+          if (reviewSummary?.mode === 'live') {
+            openHome('friends', 'live');
+            return;
+          }
           startOverSaved(() => {
             activeGrandPrixRoundRef.current = null;
-            launchers.handleStartNewMatch();
+            if (reviewSummary) playAgain(reviewSummary);
+            else launchers.handleStartNewMatch();
           });
         }}
         onPlayFromHere={(from) => {
@@ -3532,10 +3632,7 @@ export default function App() {
         onResignAndReview={handleResignAndReview}
         onSetReplayPly={setReplayPly}
         onWatchHighlightReel={highlightReel.startReel}
-        onCloseReview={() => {
-          setReviewSummary(null);
-          setScreen('title');
-        }}
+        onCloseReview={() => handleReturnToTitle()}
       />
 
       {mode === 'live' && screen === 'gameover' && liveSnapshot && (

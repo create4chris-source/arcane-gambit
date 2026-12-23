@@ -192,7 +192,7 @@ function extractPlayerMoves(matchHistory: MatchSummary[]): {
   for (const match of matchHistory) {
     if (!Array.isArray(match.moves) || match.moves.length === 0) continue;
     const targetColor: Color = match.playerColor ?? 'w';
-    const ownMoves = match.moves.filter((m) => m.color === targetColor);
+    const ownMoves = match.moves.filter((m) => m.color === targetColor && !m.pending);
     if (ownMoves.length > 0) {
       matchesWithMoves++;
       playerMoves.push(...ownMoves);

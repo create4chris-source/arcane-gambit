@@ -89,6 +89,8 @@ export interface UseModeLaunchersParams {
   ) => Promise<void>;
   resetClock: (id: TimeControlId | undefined, saved?: { times?: ClockTimes; plies: number }) => void;
   clockForSave: (plies: number) => Pick<SavedGameState, 'timeControl' | 'clock'>;
+  finishGame: (moves: EvaluatedMove[]) => void;
+  keepsOtherSave: (mode: GameMode) => boolean;
 }
 
 export function useModeLaunchers({
@@ -156,12 +158,16 @@ export function useModeLaunchers({
   triggerBotTurn,
   resetClock,
   clockForSave,
+  finishGame,
+  keepsOtherSave,
 }: UseModeLaunchersParams) {
   const launchGameRef = useRef<(mode: GameMode, botId: string, color: Color, startFen?: string | null) => void>(() => {});
 
   // Start a fresh match
   const handleStartNewMatch = useCallback(() => {
     if (mode === 'tower') {
+      onClearCompetitiveState();
+      rewindUsedRef.current = false;
       handleStartTowerFloor(towerFloor, towerTrialEnabled);
       return;
     }
@@ -189,6 +195,8 @@ export function useModeLaunchers({
     setRivalryWhiteName,
     towerFloor,
     towerTrialEnabled,
+    onClearCompetitiveState,
+    rewindUsedRef,
   ]);
 
   // Start a game in any mode, optionally from another position than the usual one
@@ -393,6 +401,15 @@ export function useModeLaunchers({
     onRestoreIronman(Boolean(savedGame.ironmanTouchMove && profile.preferences.touchMoveIronman));
     setScreen('playing');
 
+    if (restored.isGameOver()) {
+      // The app was closed between the last move and the result
+      const sid = gameSessionIdRef.current;
+      setTimeout(() => {
+        if (gameSessionIdRef.current === sid) finishGame(savedGame.moves);
+      }, 600);
+      return;
+    }
+
     if (isSavedVsBot && restored.turn() !== savedGame.playerColor && !restored.isGameOver()) {
       const sid = gameSessionIdRef.current;
       setTimeout(
@@ -436,12 +453,15 @@ export function useModeLaunchers({
     triggerBotTurn,
     resetClock,
     profile.preferences.timeControl,
+    finishGame,
   ]);
 
   // Undo / Time-Turner Rewind
   const handleUndo = useCallback(() => {
     if (moves.length === 0 || reviewSummary || trialDisablesRewind) return;
     if (mode === 'whatsapp_rivalry' && moves.length <= rivalryMinPlyForUndo) return;
+    // The bot opened and there is no move of the player's to take back
+    if ((mode === 'bot' || mode === 'tower') && !moves.some((m) => m.color === playerColor)) return;
     audioEngine.playUiClick();
     gameSessionIdRef.current++; // cancel any in-flight bot calculation
     if (mode === 'bot' || mode === 'tower') rewindUsedRef.current = true;
@@ -498,6 +518,7 @@ export function useModeLaunchers({
       });
     }
 
+    if (keepsOtherSave(mode)) return;
     if (remaining.length === 0) {
       clearActiveGame().catch(() => {});
       setSavedGame(null);
@@ -524,6 +545,8 @@ export function useModeLaunchers({
           mode === 'whatsapp_rivalry' || mode === 'pass_and_play' ? rivalryBlackName : undefined,
         rivalryMatchId: mode === 'whatsapp_rivalry' ? rivalryMatchId : undefined,
         rivalryLastMoveTs: mode === 'whatsapp_rivalry' ? rivalryLastMoveTs : undefined,
+        ironmanTouchMove: savedGame?.ironmanTouchMove,
+        grandPrixRound: savedGame?.grandPrixRound,
         ...clockForSave(remaining.length),
       };
       saveActiveGame(payload).catch(() => {});
@@ -564,6 +587,8 @@ export function useModeLaunchers({
     trialDisablesRewind,
     onClearCompetitiveState,
     clockForSave,
+    keepsOtherSave,
+    savedGame,
   ]);
 
   return {

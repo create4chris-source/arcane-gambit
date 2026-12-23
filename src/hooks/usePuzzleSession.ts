@@ -288,8 +288,12 @@ export function usePuzzleSession({
     [setProfile, updateProfile],
   );
 
+  /** Whether the score of the current run is in the profile already. */
+  const rushBookedRef = useRef(false);
   const finishRush = useCallback(
     (run: RushRun) => {
+      if (rushBookedRef.current) return;
+      rushBookedRef.current = true;
       gameSessionIdRef.current++; // a reply or the next puzzle may still be on its way
       rushRef.current = { ...run, finished: true };
       setRush(rushRef.current);
@@ -335,6 +339,7 @@ export function usePuzzleSession({
         counts: !challenge || !hasPlayedSeed(challenge.seed),
       });
       markSeedPlayed(run.seed);
+      rushBookedRef.current = false;
       rushRef.current = run;
       setRush(run);
       openNextRushPuzzle(run);
@@ -346,15 +351,17 @@ export function usePuzzleSession({
   /** Ends a run early. Anything solved still counts. True if there is a result to show. */
   const stopRush = useCallback((): boolean => {
     const run = rushRef.current;
-    if (!run || run.finished || run.score === 0) return false;
+    if (!run || run.score === 0 || rushBookedRef.current) return false;
     finishRush(run);
     return true;
   }, [finishRush]);
 
+  /** Leaves the rush. A run that is still going is booked first, as the Back button skips the result. */
   const endRush = useCallback(() => {
+    if (rushRef.current) finishRush(rushRef.current);
     rushRef.current = null;
     setRush(null);
-  }, []);
+  }, [finishRush]);
 
   /** Books the current rush puzzle as solved or missed and moves on after a short beat. */
   const advanceRush = useCallback(

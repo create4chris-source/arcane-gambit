@@ -1,5 +1,6 @@
 import { getTotalDojoStars } from './dojo';
 import { getMasteredTrapCount } from './grimoire';
+import { getOwnAccuracy } from './review';
 import type { MatchSummary, PlayerProfile } from './types';
 
 export interface Achievement {
@@ -22,7 +23,7 @@ export function getAchievements(profile: PlayerProfile, history: MatchSummary[])
     ['ten_wins', 'Ten wins', 'Win 10 games against bots', profile.wins, 10],
     ['fifty_games', 'Fifty games', 'Play 50 rated games', profile.gamesPlayed, 50],
     ['brilliant', 'Brilliant mind', 'Play a brilliant move', ownMoves.filter((m) => m.classification === 'brilliant').length, 1],
-    ['clean_game', 'Clean game', 'Finish a game with 90% accuracy', Math.max(0, ...history.filter((m) => m.totalPlies >= 20 && m.mode !== 'analysis').map((m) => Math.round(m.playerColor === 'w' ? m.whiteAccuracy : m.blackAccuracy))), 90],
+    ['clean_game', 'Clean game', 'Finish a game with 90% accuracy', Math.max(0, ...history.filter((m) => m.totalPlies >= 20 && m.mode !== 'analysis').map((m) => Math.round(getOwnAccuracy(m) ?? 0))), 90],
     ['rating_1200', 'Rated 1200', 'Reach a rating of 1200', peak, 1200],
     ['rating_1600', 'Rated 1600', 'Reach a rating of 1600', peak, 1600],
     ['streak_7', 'Seven-day streak', 'Solve the daily puzzle 7 days running', puzzles.bestStreak, 7],
@@ -63,7 +64,7 @@ export function getGameStats(history: MatchSummary[]): GameStats {
     const games = own.filter((m) => m.playerColor === color);
     return { games: games.length, points: games.reduce((sum, m) => sum + POINTS[m.result], 0) };
   };
-  const graded = own.filter((m) => m.totalPlies >= 10);
+  const graded = own.filter((m) => m.totalPlies >= 10).flatMap((m) => getOwnAccuracy(m) ?? []);
   const openings = new Map<string, OpeningRecord>();
   for (const match of own) {
     if (!match.openingName) continue;
@@ -79,7 +80,7 @@ export function getGameStats(history: MatchSummary[]): GameStats {
   return {
     games: own.length,
     accuracy: graded.length
-      ? Math.round(graded.reduce((sum, m) => sum + (m.playerColor === 'w' ? m.whiteAccuracy : m.blackAccuracy), 0) / graded.length)
+      ? Math.round(graded.reduce((sum, accuracy) => sum + accuracy, 0) / graded.length)
       : null,
     asWhite: side('w'),
     asBlack: side('b'),

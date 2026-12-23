@@ -3,7 +3,7 @@ import { Award, Check, Copy, History, Lock, Radar } from 'lucide-react';
 import { getLanguage, LANGUAGES, say, switchLanguage, type LanguageId } from '../../i18n/language';
 import { BOT_TIERS } from '../../chess/bots';
 import { getAchievements, getGameStats } from '../../chess/progress';
-import { getResultTitle } from '../../chess/review';
+import { getOwnAccuracy, getOwnResult, getResultTitle } from '../../chess/review';
 import { getRivalAverageAccuracy } from '../../chess/rivalry';
 import { ARCHMAGE_PROFILE_BORDER_ID } from '../../chess/tower';
 import type { MatchSummary } from '../../chess/types';
@@ -214,11 +214,20 @@ const Games: React.FC<HomeProps> = ({ matchHistory, onOpenReview, onImported }) 
                   className="flex-1 min-w-0 px-3.5 py-2.5 text-left cursor-pointer hover:bg-[#1B2133] transition-colors duration-150"
                 >
                   <span className="block text-[15px] font-semibold text-[#F4EFE6] truncate">
-                    <span className={RESULT_COLORS[m.result]}>{getResultTitle(m)}</span> against {m.botName}
+                    <span className={RESULT_COLORS[getOwnResult(m)]}>{getResultTitle(m)}</span> against {m.botName}
                   </span>
                   <span className="mt-0.5 block text-[13px] tabular-nums text-[#9AA3B5] truncate">
-                    {m.playerColor === 'w' ? m.whiteAccuracy : m.blackAccuracy}% accuracy, {Math.ceil(m.totalPlies / 2)} {m.totalPlies > 2 ? 'moves' : 'move'}
-                    {m.openingName ? `, ${m.openingName}` : ''}
+                    {getOwnAccuracy(m) === null ? (
+                      <>
+                        {Math.ceil(m.totalPlies / 2)} {m.totalPlies > 2 ? 'moves' : 'move'}
+                        {m.openingName ? `, ${m.openingName}` : ''}
+                      </>
+                    ) : (
+                      <>
+                        {getOwnAccuracy(m)}% accuracy, {Math.ceil(m.totalPlies / 2)} {m.totalPlies > 2 ? 'moves' : 'move'}
+                        {m.openingName ? `, ${m.openingName}` : ''}
+                      </>
+                    )}
                   </span>
                 </button>
                 <button

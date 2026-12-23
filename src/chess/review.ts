@@ -48,6 +48,13 @@ export function gameAccuracy(averageMoveScore: number): number {
   return Math.round(100 * Math.pow(Math.max(0, Math.min(100, averageMoveScore)) / 100, GAME_ACCURACY_POWER));
 }
 
+/** The accuracy of the player's own moves, or null while most of them still wait for a grade. */
+export function getOwnAccuracy(match: MatchSummary): number | null {
+  const own = match.moves.filter((m) => m.color === match.playerColor);
+  if (own.length > 0 && own.filter((m) => m.pending).length * 2 >= own.length) return null;
+  return match.playerColor === 'w' ? match.whiteAccuracy : match.blackAccuracy;
+}
+
 /** Saved games keep the grade of every move, so their accuracy can follow the current scoring. */
 export function withCurrentAccuracy(match: MatchSummary): MatchSummary {
   if (!Array.isArray(match.moves)) return match;
@@ -168,6 +175,12 @@ export function evalToWhitePercent(cp: number, mateIn: number | null): number {
   // Logistic mapping clamped smoothly between 4% and 96%
   const sigmoid = 1 / (1 + Math.exp(-cp / 320));
   return Math.max(4, Math.min(96, sigmoid * 100));
+}
+
+/** How the game went for the player. An imported game keeps its result from White's side. */
+export function getOwnResult(summary: Pick<MatchSummary, 'id' | 'playerColor' | 'result'>): MatchSummary['result'] {
+  if (!summary.id.startsWith('import_') || summary.playerColor === 'w' || summary.result === 'draw') return summary.result;
+  return summary.result === 'win' ? 'loss' : 'win';
 }
 
 /** Headline for a finished game. Two people on one phone get a winner, not a "Defeat". */

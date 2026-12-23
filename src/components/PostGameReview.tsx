@@ -28,7 +28,7 @@ import {
   type MoveClassification,
   type PieceFinishId,
 } from '../chess/types';
-import { computeReviewAnalytics, getResultTitle } from '../chess/review';
+import { computeReviewAnalytics, getOwnResult, getResultTitle } from '../chess/review';
 import { useAnimatedPresence } from '../hooks/useAnimatedPresence';
 import { shareOrDownloadBattleCard } from '../services/battleCardExport';
 
@@ -292,7 +292,7 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
         <div className="flex items-center gap-2.5">
           <Trophy
             className={`w-5 h-5 ${
-              activeSummary.result === 'win'
+              getOwnResult(activeSummary) === 'win'
                 ? 'text-[#D4AF37]'
                 : activeSummary.result === 'draw'
                   ? 'text-[#F0C15C]'
@@ -497,8 +497,10 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
             );
           })()}
 
-        {/* WhatsApp Rivalry Final Move Share Banner */}
-        {activeSummary.mode === 'whatsapp_rivalry' && activeSummary.shareHashUrl && (() => {
+        {/* Only the player who made the last move still has it to send */}
+        {activeSummary.mode === 'whatsapp_rivalry' &&
+          activeSummary.shareHashUrl &&
+          activeSummary.moves[activeSummary.moves.length - 1]?.color === activeSummary.playerColor && (() => {
           const lastMove = activeSummary.moves[activeSummary.moves.length - 1] ?? null;
           const senderName =
             activeSummary.playerColor === 'w'

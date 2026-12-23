@@ -31,7 +31,7 @@ import type {
 } from '../chess/types';
 import { replaceUrl } from '../services/backButton';
 import { audioEngine } from '../services/audio';
-import { clearActiveGame, saveProfile } from '../services/storage';
+import { clearActiveGame, readMatchSide, rememberMatchSide, saveProfile } from '../services/storage';
 import type { AppScreenState } from './usePuzzleSession';
 
 export interface UseWhatsAppRivalryParams {
@@ -70,6 +70,8 @@ export interface UseWhatsAppRivalryParams {
   setMenuOpen: Dispatch<SetStateAction<boolean>>;
   setScreen: Dispatch<SetStateAction<AppScreenState>>;
   setSavedGame: Dispatch<SetStateAction<SavedGameState | null>>;
+  /** Shows the result again when this link holds a game that already ended on this phone. */
+  openFinishedMatch: (payload: WhatsAppMatchPayload) => boolean;
 }
 
 export function useWhatsAppRivalry({
@@ -102,6 +104,7 @@ export function useWhatsAppRivalry({
   setMenuOpen,
   setScreen,
   setSavedGame,
+  openFinishedMatch,
 }: UseWhatsAppRivalryParams) {
   const [playerName, setPlayerName] = useState<string>('You');
   const [friendName, setFriendName] = useState<string>('');
@@ -163,21 +166,23 @@ export function useWhatsAppRivalry({
 
   // Launch a fresh serverless WhatsApp Rivalry match ("Challenge Friend via Link")
   const handleStartWhatsAppRivalry = useCallback(
-    (sideOverride?: Color) => {
+    (sideOverride?: Color, friendOverride?: string) => {
       audioEngine.playUiClick();
       if (document.activeElement instanceof HTMLElement) {
         document.activeElement.blur();
       }
       const chosenColor = sideOverride ?? playerColor;
       const cleanMe = sanitizePlayerName(playerName, profile.displayName || 'You');
-      const cleanFriend = sanitizePlayerName(friendName, 'Friend');
+      const typedFriend = friendOverride ?? friendName;
+      const cleanFriend = sanitizePlayerName(typedFriend, 'Friend');
       const wName = chosenColor === 'w' ? cleanMe : cleanFriend;
       const bName = chosenColor === 'w' ? cleanFriend : cleanMe;
       const matchId = createRivalryMatchId();
       const nowTs = Date.now();
+      rememberMatchSide(matchId, chosenColor);
 
       // Automatically save the friend profile locally in IndexedDB if named
-      if (friendName.trim()) {
+      if (typedFriend.trim()) {
         setProfile((prev) => {
           const { rivals } = upsertRivalProfile(prev.rivals, cleanFriend);
           const next: PlayerProfile = { ...prev, displayName: cleanMe, rivals };
@@ -270,6 +275,7 @@ export function useWhatsAppRivalry({
   // Load an incoming serverless `#match=...` WhatsApp Turn Link and animate opponent's last move
   const loadWhatsAppHashMatch = useCallback(
     (payload: WhatsAppMatchPayload) => {
+      if (openFinishedMatch(payload)) return;
       const fullChess = new Chess();
       if (payload.pgn) {
         try {
@@ -281,8 +287,11 @@ export function useWhatsAppRivalry({
 
       const sessionId = ++gameSessionIdRef.current;
       const verboseHistory = fullChess.history({ verbose: true });
-      const turnColor = fullChess.turn();
-      const localColor: Color = turnColor;
+      // The link comes from whoever moved last, unless this phone already plays the other side:
+      // then it is the player's own link, opened again before the friend has answered
+      const localColor: Color = readMatchSide(payload.id) ?? fullChess.turn();
+      rememberMatchSide(payload.id, localColor);
+      const isOwnLink = verboseHistory.length > 0 && fullChess.turn() !== localColor;
       const names = namesFromLink(payload, localColor, playerName);
       const opponentName = names[localColor === 'w' ? 'b' : 'w'];
       const myName = names[localColor];
@@ -346,7 +355,7 @@ export function useWhatsAppRivalry({
           accuracy: 85,
           bestMoveUci: null,
           bestMoveSan: null,
-          explanation: isLast
+          explanation: isLast && !isOwnLink
             ? `${opponentName} played ${applied.san}. Checking the move…`
             : `${applied.san} was played.`,
           openingName: detectedOpening,
@@ -355,7 +364,7 @@ export function useWhatsAppRivalry({
           isCastle: applied.flags.includes('k') || applied.flags.includes('q'),
           isEnPassant: applied.flags.includes('e'),
           isDraw: !replayChess.isCheckmate() && replayChess.isDraw(),
-          pending: isLast,
+          pending: true, // graded once the game is over
         });
       }
 
@@ -366,7 +375,7 @@ export function useWhatsAppRivalry({
       setRivalryBlackName(names.b);
       setRivalryMatchId(payload.id);
       setRivalryLastMoveTs(payload.ts);
-      setRivalryMinPlyForUndo(rebuiltMoves.length);
+      setRivalryMinPlyForUndo(rebuiltMoves.length - (isOwnLink ? 1 : 0));
       setTowerClockMs(null);
       setOpeningName(detectedOpening);
       setSelectedSquare(null);
@@ -509,6 +518,7 @@ export function useWhatsAppRivalry({
       finalizeGameRef,
       gameSessionIdRef,
       moveNonceRef,
+      openFinishedMatch,
       playerName,
       setCoachExpanded,
       setEvalCp,
