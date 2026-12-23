@@ -1,5 +1,16 @@
 [
   {
+    "version": "2.8.2",
+    "title": "Arrows under the pieces",
+    "changes": [
+      "The green arrow now lies under the pieces and no longer covers them.",
+      "When a piece can be taken, the arrow stops beside it.",
+      "The arrow is brighter, so it is easier to see on a green board.",
+      "Fork, pin and check lines also run under the pieces.",
+      "Your games, rating and progress are not affected."
+    ]
+  },
+  {
     "version": "2.8.1",
     "title": "Lesson labels off the pieces",
     "changes": [
