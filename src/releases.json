@@ -1,5 +1,19 @@
 [
   {
+    "version": "2.7.0",
+    "title": "Clocks, a clear board and calmer screens",
+    "changes": [
+      "Games against bots now have a clock. Pick your time before you start, or choose No clock.",
+      "Messages stay at the top of the screen and never cover the board.",
+      "Checkmate plays to the end before the result opens.",
+      "Every move grade has its own sign on the piece.",
+      "The rook and the queen have their own way of moving.",
+      "You can offer a bot a draw from the game menu.",
+      "Threats are now off until you turn them on.",
+      "Your games, rating and progress are not affected."
+    ]
+  },
+  {
     "version": "2.6.0",
     "title": "Gold, dark blue and a carved chess set",
     "changes": [
