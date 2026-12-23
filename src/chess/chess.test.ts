@@ -27,7 +27,7 @@ import { detectTacticalMotif } from './motifs';
 import { identifyOpening, isBookMoveInPosition, lookupBookMoves } from './openings';
 import { CURATED_PUZZLES } from './puzzles';
 import { computeThreatRadar } from './radar';
-import { calculateNewElo, computeReviewAnalytics, evalToWhitePercent, formatEvalLabel } from './review';
+import { calculateNewElo, computeReviewAnalytics, evalToWhitePercent, formatEvalLabel, gameAccuracy } from './review';
 import {
   buildWhatsAppDeepLink,
   buildWhatsAppShareText,
@@ -170,7 +170,7 @@ test('Post-Game Review analytics, Elo calculation, and Eval formatting work accu
   ];
   const analytics = computeReviewAnalytics(sampleMoves);
   assert.equal(analytics.whiteAccuracy, 100);
-  assert.equal(analytics.blackAccuracy, 24);
+  assert.equal(analytics.blackAccuracy, gameAccuracy(24));
   assert.equal(analytics.whiteCounts.book, 1);
   assert.equal(analytics.blackCounts.blunder, 1);
   assert.equal(analytics.turningPoints.length, 1);
@@ -652,9 +652,9 @@ test('Wizard DNA calculates 5 axes accurately and maps dominant archetype + weak
   assert.equal(report.blunderCount, 1);
 
   const byId = Object.fromEntries(report.axes.map((a) => [a.id, a]));
-  assert.equal(byId.opening.score, Math.round((92 + 90 + 95 + 88) / 4)); // 91
+  assert.equal(byId.opening.score, gameAccuracy((92 + 90 + 95 + 88) / 4));
   assert.equal(byId.tactics.score, Math.round((5 / 8) * 100)); // 63
-  assert.equal(byId.endgame.score, Math.round((40 + 25 + 45) / 3)); // 37
+  assert.equal(byId.endgame.score, gameAccuracy((40 + 25 + 45) / 3));
   assert.equal(byId.endgame.hasDirectSample, true);
   assert.equal(report.checkCount, 3);
   assert.equal(report.captureCount, 3);

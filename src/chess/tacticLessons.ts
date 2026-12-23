@@ -1,4 +1,5 @@
 import { Chess, type Color, type Square } from 'chess.js';
+import { MORE_TRAPS } from './trapLessons';
 import type { GrimoireSection, LessonSpellId, TrapSpell, TrapStep } from './types';
 
 /**
@@ -7,7 +8,7 @@ import type { GrimoireSection, LessonSpellId, TrapSpell, TrapStep } from './type
  */
 type LessonMove = [san: string, headline: string, explanation: string, bait?: Square] | [san: string, explanation: string];
 
-interface LessonSource {
+export interface LessonSource {
   id: LessonSpellId;
   title: string;
   openingFamily: string;
@@ -628,8 +629,9 @@ const ATTACKS: LessonSource[] = [
 
 /** Lessons added after the original eight traps. Each line is checked against Stockfish in dojoAccuracy.test.ts. */
 export function buildLessonSpells(firstOrder: number): TrapSpell[] {
+  const openings = [...OPENINGS, ...MORE_TRAPS];
   return [
-    ...OPENINGS.map((source, i) => toSpell(source, firstOrder + i, 'opening')),
-    ...ATTACKS.map((source, i) => toSpell(source, firstOrder + OPENINGS.length + i, 'attack')),
+    ...openings.map((source, i) => toSpell(source, firstOrder + i, 'opening')),
+    ...ATTACKS.map((source, i) => toSpell(source, firstOrder + openings.length + i, 'attack')),
   ];
 }

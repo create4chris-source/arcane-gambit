@@ -1467,5 +1467,9 @@
 "Black wins": "काले की जीत",
 "accuracy": "सटीकता",
 "{0} moments": "{0} पल",
-"1 moment": "1 पल"
+"1 moment": "1 पल",
+"After 1.e4 e5": "1.e4 e5 के बाद",
+"Other replies to 1.e4": "1.e4 के दूसरे जवाब",
+"After 1.d4": "1.d4 के बाद",
+"Other first moves": "दूसरी पहली चालें"
 }

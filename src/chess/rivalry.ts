@@ -1,5 +1,6 @@
 import { say } from '../i18n/language';
 import { Chess, type Color } from 'chess.js';
+import { gameAccuracy } from './review';
 import {
   CLASSIFICATION_META,
   type MoveClassification,
@@ -303,7 +304,9 @@ export function normalizeRivals(raw?: RivalProfile[] | null): RivalProfile[] {
     const losses = Math.max(0, Math.floor(Number(item.losses) || 0));
     const draws = Math.max(0, Math.floor(Number(item.draws) || 0));
     const gamesPlayed = Math.max(wins + losses + draws, Math.floor(Number(item.gamesPlayed) || 0));
-    const accuracySum = Math.max(0, Number(item.accuracySum) || 0);
+    const storedSum = Math.max(0, Number(item.accuracySum) || 0);
+    const accuracySum =
+      item.accuracyScale === 2 || gamesPlayed === 0 ? storedSum : gameAccuracy(storedSum / gamesPlayed) * gamesPlayed;
     const brilliantMoves = Math.max(0, Math.floor(Number(item.brilliantMoves) || 0));
     seen.set(key, {
       id: typeof item.id === 'string' && item.id.trim() ? item.id.trim() : `rival_${key}`,
@@ -313,6 +316,7 @@ export function normalizeRivals(raw?: RivalProfile[] | null): RivalProfile[] {
       draws,
       gamesPlayed,
       accuracySum,
+      accuracyScale: 2,
       brilliantMoves,
       lastPlayedIso:
         typeof item.lastPlayedIso === 'string' && item.lastPlayedIso
@@ -353,6 +357,7 @@ export function upsertRivalProfile(
     draws: 0,
     gamesPlayed: 0,
     accuracySum: 0,
+    accuracyScale: 2,
     brilliantMoves: 0,
     lastPlayedIso: nowIso,
   };

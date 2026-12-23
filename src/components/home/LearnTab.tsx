@@ -24,6 +24,14 @@ function lessonPicture(lesson: TrapSpell): string {
   return fen;
 }
 
+/** Where each opening trap belongs, by its first moves. */
+const GROUPS: { title: string; has: (first: string, reply: string) => boolean }[] = [
+  { title: 'After 1.e4 e5', has: (first, reply) => first === 'e2e4' && reply === 'e7e5' },
+  { title: 'Other replies to 1.e4', has: (first, reply) => first === 'e2e4' && reply !== 'e7e5' },
+  { title: 'After 1.d4', has: (first) => first === 'd2d4' },
+  { title: 'Other first moves', has: (first) => first !== 'e2e4' && first !== 'd2d4' },
+];
+
 type Filter = 'all' | Color;
 const Lessons: React.FC<HomeProps & { section: GrimoireSection }> = ({ section, profile, onOpenLesson, onGo }) => {
   const [filter, setFilter] = useState<Filter>('all');
@@ -33,6 +41,32 @@ const Lessons: React.FC<HomeProps & { section: GrimoireSection }> = ({ section, 
   const shown = all.filter((t) => filter === 'all' || t.playsAs === filter);
   const next = shown.find((t) => !progress[t.id]?.mastered) ?? shown[0];
   const nextStage = progress[next?.id]?.learned ? 'cast' : 'learn';
+  const groups =
+    section === 'opening'
+      ? GROUPS.map(({ title, has }) => ({ title, lessons: shown.filter((t) => has(t.steps[0].uci, t.steps[1].uci)) })).filter((g) => g.lessons.length > 0)
+      : [{ title: '', lessons: shown }];
+  const renderLesson = (lesson: TrapSpell) => {
+    const record = progress[lesson.id];
+    return (
+      <Row
+        key={lesson.id}
+        onClick={() => onOpenLesson(lesson, record?.learned && !record.mastered ? 'cast' : 'learn')}
+        testId={`lesson-${lesson.id}`}
+        lead={<MiniBoard fen={lessonPicture(lesson)} orientation={lesson.playsAs} theme={theme} boardColor={boardColor} size={76} />}
+        title={lesson.title}
+        detail={
+          <>
+            <span className="line-clamp-2">{lesson.hook}</span>
+            <span className="mt-1 block text-[12px] text-[#C8CFDC]">
+              {lesson.playsAs === 'w' ? 'White' : 'Black'}, {lesson.moveCount} moves
+              {record?.learned && !record.mastered && ', now play it from memory'}
+            </span>
+          </>
+        }
+        trail={record?.mastered ? <Check className="w-5 h-5 text-[#8CE8C2]" aria-label="Mastered" /> : undefined}
+      />
+    );
+  };
   return (
     <Page
       action={
@@ -60,30 +94,19 @@ const Lessons: React.FC<HomeProps & { section: GrimoireSection }> = ({ section, 
             onChange={setFilter}
           />
         </div>
-        <List>
-          {shown.map((lesson) => {
-            const record = progress[lesson.id];
-            return (
-              <Row
-                key={lesson.id}
-                onClick={() => onOpenLesson(lesson, record?.learned && !record.mastered ? 'cast' : 'learn')}
-                testId={`lesson-${lesson.id}`}
-                lead={<MiniBoard fen={lessonPicture(lesson)} orientation={lesson.playsAs} theme={theme} boardColor={boardColor} size={76} />}
-                title={lesson.title}
-                detail={
-                  <>
-                    <span className="line-clamp-2">{lesson.hook}</span>
-                    <span className="mt-1 block text-[12px] text-[#C8CFDC]">
-                      {lesson.playsAs === 'w' ? 'White' : 'Black'}, {lesson.moveCount} moves
-                      {record?.learned && !record.mastered && ', now play it from memory'}
-                    </span>
-                  </>
-                }
-                trail={record?.mastered ? <Check className="w-5 h-5 text-[#8CE8C2]" aria-label="Mastered" /> : undefined}
-              />
-            );
-          })}
-        </List>
+        <div className="space-y-5">
+          {groups.map((group) => (
+            <div key={group.title}>
+              {group.title && (
+                <h3 className="mb-2 flex items-baseline justify-between text-[14px] font-semibold text-[#C8CFDC]">
+                  <span>{group.title}</span>
+                  <span className="text-[13px] font-normal tabular-nums text-[#9AA3B5]">{group.lessons.length}</span>
+                </h3>
+              )}
+              <List>{group.lessons.map(renderLesson)}</List>
+            </div>
+          ))}
+        </div>
       </Section>
       {section === 'attack' && (
         <p className="text-[13px] text-[#9AA3B5]">

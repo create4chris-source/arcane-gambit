@@ -36,6 +36,29 @@ function emptyCounts(): Record<MoveClassification, number> {
   };
 }
 
+/**
+ * How strictly a game is scored. A plain average of the moves reads about 16 points too high, because
+ * a long run of easy moves hides the blunders. This power was chosen on 60 real games so the result
+ * matches the accuracy Chess.com gave the same players, then checked on 60 others in accuracy.test.ts.
+ */
+const GAME_ACCURACY_POWER = 2.4;
+
+/** Turns the average of a player's move scores (0–100) into the accuracy of the game. */
+export function gameAccuracy(averageMoveScore: number): number {
+  return Math.round(100 * Math.pow(Math.max(0, Math.min(100, averageMoveScore)) / 100, GAME_ACCURACY_POWER));
+}
+
+/** Saved games keep the grade of every move, so their accuracy can follow the current scoring. */
+export function withCurrentAccuracy(match: MatchSummary): MatchSummary {
+  if (!Array.isArray(match.moves)) return match;
+  const analytics = computeReviewAnalytics(match.moves);
+  return {
+    ...match,
+    whiteAccuracy: analytics.whiteMoves > 0 ? analytics.whiteAccuracy : match.whiteAccuracy,
+    blackAccuracy: analytics.blackMoves > 0 ? analytics.blackAccuracy : match.blackAccuracy,
+  };
+}
+
 export function computeReviewAnalytics(moves: EvaluatedMove[]): ReviewAnalytics {
   const whiteCounts = emptyCounts();
   const blackCounts = emptyCounts();
@@ -97,8 +120,8 @@ export function computeReviewAnalytics(moves: EvaluatedMove[]): ReviewAnalytics 
   });
 
   return {
-    whiteAccuracy: wN > 0 ? Math.round(wSum / wN) : 100,
-    blackAccuracy: bN > 0 ? Math.round(bSum / bN) : 100,
+    whiteAccuracy: wN > 0 ? gameAccuracy(wSum / wN) : 100,
+    blackAccuracy: bN > 0 ? gameAccuracy(bSum / bN) : 100,
     whiteMoves: wN,
     blackMoves: bN,
     whiteCounts,

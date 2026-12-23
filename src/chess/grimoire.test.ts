@@ -16,8 +16,8 @@ import { concealMoveInFog } from './tower';
 import type { EvaluatedMove } from './types';
 
 test('All Trap Grimoire spells execute 100% legally from start position and reach authentic tactical finales', () => {
-  assert.equal(TRAP_GRIMOIRE_SPELLS.length, 31);
-  assert.equal(new Set(TRAP_GRIMOIRE_SPELLS.map((t) => t.id)).size, 31);
+  assert.equal(TRAP_GRIMOIRE_SPELLS.length, 64);
+  assert.equal(new Set(TRAP_GRIMOIRE_SPELLS.map((t) => t.id)).size, 64);
 
   const checkmateIds = new Set([
     'legals-mate-trap',
@@ -37,11 +37,20 @@ test('All Trap Grimoire spells execute 100% legally from start position and reac
     'boden-mate',
     'opera-mate',
     'greek-gift',
+    'scholars-mate',
+    'greco-italian',
+    'traxler-mate',
+    'reti-tartakower',
+    'sicilian-smothered',
+    'greco-owen',
+    'dutch-bg6',
+    'froms-gambit',
+    'fools-mate',
   ]);
 
   for (const trap of TRAP_GRIMOIRE_SPELLS) {
     const chess = new Chess(trap.startFen);
-    assert.ok(trap.steps.length >= (trap.section === 'opening' ? 10 : 3), `${trap.id} should have full opening sequence`);
+    assert.ok(trap.steps.length >= (trap.section === 'opening' && trap.id !== 'fools-mate' ? 7 : 3), `${trap.id} should have full opening sequence`);
     assert.ok(trap.hook.length >= 20, `${trap.id} should have a punchy 1-line hook`);
 
     for (let i = 0; i < trap.steps.length; i++) {

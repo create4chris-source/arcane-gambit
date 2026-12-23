@@ -1,5 +1,6 @@
 import type { Color } from 'chess.js';
 import type { EvaluatedMove, MatchSummary, PlayerProfile } from './types';
+import { gameAccuracy } from './review';
 import { CURATED_PUZZLES } from './puzzles';
 
 export type DnaAxisId =
@@ -409,13 +410,13 @@ export function computeWizardDna(
 
   // Overall accuracy
   const overallAccuracySum = playerMoves.reduce((sum, m) => sum + (Number.isFinite(m.accuracy) ? m.accuracy : 0), 0);
-  const overallAccuracy = clampScore(overallAccuracySum / totalMoves);
+  const overallAccuracy = gameAccuracy(overallAccuracySum / totalMoves);
 
   // 1. Opening Precision (Moves 1–10)
   const openingMoves = playerMoves.filter((m) => getMoveFullNumber(m.ply) <= 10);
   const openingScore =
     openingMoves.length > 0
-      ? clampScore(
+      ? gameAccuracy(
           openingMoves.reduce((sum, m) => sum + m.accuracy, 0) / openingMoves.length,
         )
       : overallAccuracy;
@@ -461,14 +462,14 @@ export function computeWizardDna(
   const lateMiddlegameMoves = playerMoves.filter((m) => getMoveFullNumber(m.ply) > 20);
   const hasDirectEndgame = endgameMoves.length > 0;
   const endgameScore = hasDirectEndgame
-    ? clampScore(
+    ? gameAccuracy(
         endgameMoves.reduce((sum, m) => sum + m.accuracy, 0) / endgameMoves.length,
       )
     : lateMiddlegameMoves.length > 0
       ? clampScore(
-          (lateMiddlegameMoves.reduce((sum, m) => sum + m.accuracy, 0) /
-            lateMiddlegameMoves.length) *
-            0.96,
+          gameAccuracy(
+            lateMiddlegameMoves.reduce((sum, m) => sum + m.accuracy, 0) / lateMiddlegameMoves.length,
+          ) * 0.96,
         )
       : clampScore(overallAccuracy * 0.92);
 

@@ -481,6 +481,8 @@ export interface RivalProfile {
   draws: number;
   gamesPlayed: number;
   accuracySum: number;
+  /** 2 once the sum uses the scoring in review.ts. Older sums were plain averages and read too high. */
+  accuracyScale?: 2;
   brilliantMoves: number;
   lastPlayedIso: string;
 }
@@ -612,7 +614,40 @@ export type LessonSpellId =
   | 'greek-gift'
   | 'royal-fork'
   | 'windmill'
-  | 'double-bishop-sacrifice';
+  | 'double-bishop-sacrifice'
+  | 'scholars-mate'
+  | 'kings-gambit-declined'
+  | 'tarrasch-trap'
+  | 'dresden-trap'
+  | 'ruy-exchange-h5'
+  | 'greco-italian'
+  | 'philidor-qd5'
+  | 'traxler-mate'
+  | 'petrov-qe2'
+  | 'berlin-discovery'
+  | 'latvian-punish'
+  | 'wurzburger-trap'
+  | 'milner-barry-trap'
+  | 'caro-advance-cage'
+  | 'reti-tartakower'
+  | 'sicilian-smothered'
+  | 'sicilian-qa4'
+  | 'magnus-smith-trap'
+  | 'morra-queen-win'
+  | 'dragon-ne6'
+  | 'scandinavian-bb5'
+  | 'alekhine-hunt'
+  | 'modern-bxf7'
+  | 'greco-owen'
+  | 'rubinstein-trap'
+  | 'cambridge-springs-trap'
+  | 'fajarowicz-trap'
+  | 'trompowsky-qa5'
+  | 'london-punish-b2'
+  | 'london-beat-bf5'
+  | 'dutch-bg6'
+  | 'froms-gambit'
+  | 'fools-mate';
 
 /** Openings start from move one. Attacks start from a middlegame position. */
 export type GrimoireSection = 'opening' | 'attack';

@@ -15,6 +15,7 @@ import {
   DEFAULT_TOWER_PROGRESS,
   normalizeTowerProgress,
 } from '../chess/tower';
+import { withCurrentAccuracy } from '../chess/review';
 import { normalizeRivals, sanitizePlayerName } from '../chess/rivalry';
 import { normalizeDojoProgress } from '../chess/dojo';
 import { normalizeGrimoireProgress } from '../chess/grimoire';
@@ -330,7 +331,7 @@ export async function clearActiveGame(): Promise<void> {
 
 export async function loadMatchHistory(): Promise<MatchSummary[]> {
   const list = await kvGet<MatchSummary[]>('match_history');
-  return Array.isArray(list) ? list : [];
+  return Array.isArray(list) ? list.map(withCurrentAccuracy) : [];
 }
 
 export async function replaceMatchHistory(history: MatchSummary[]): Promise<void> {
