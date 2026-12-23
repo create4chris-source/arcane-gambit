@@ -1,6 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import type { Color } from 'chess.js';
-import { ListOrdered, Send, Trophy, X } from 'lucide-react';
+import { ListOrdered, Send, X } from './icons';
+import { SideMark, Speech } from './GameParts';
+import { GOLD_BUTTON, List, QUIET_BUTTON, Row } from './home/ui';
+import { Slab, SlabBody, SlabHead } from './Slab';
 import { challengeHash, challengeText, packSize } from '../chess/challenge';
 import { RUSH_MODES, RUSH_STRIKES, type RushRun } from '../chess/rush';
 import type { TacticalPuzzle } from '../chess/types';
@@ -29,51 +32,48 @@ export const RushHud: React.FC<{ run: RushRun; playerColor: Color; onQuit: () =>
   const left = useSecondsLeft(run.endsAt, run.finished);
   const last = run.results[run.results.length - 1];
   return (
-    <header className="relative z-20 shrink-0 px-3 sm:px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-1" data-testid="rush-hud">
-      <div className="mx-auto w-full max-w-2xl flex items-center gap-3">
-        <button
-          type="button"
-          onClick={onQuit}
-          aria-label="Stop this run"
-          className="ui-press w-11 h-11 shrink-0 rounded-xl bg-[#141824] text-[#C8CFDC] hover:text-[#F4EFE6] flex items-center justify-center cursor-pointer"
-        >
-          <X className="w-5 h-5" />
-        </button>
-        <div
-          key={run.results.length}
-          data-testid="rush-score"
-          aria-label={`${run.score} solved`}
-          className={`rush-score min-w-[2ch] text-[38px] font-bold leading-none tabular-nums ${last && !last.solved ? 'text-[#FCA5A5]' : 'text-[#F0D27A]'}`}
-        >
-          {run.score}
-        </div>
-        <div className="flex gap-1.5" role="img" aria-label={`${run.strikes} of ${RUSH_STRIKES} mistakes`}>
-          {Array.from({ length: RUSH_STRIKES }, (_, i) => (
-            <span
-              key={i}
-              className={`w-6 h-6 rounded-md flex items-center justify-center ${i < run.strikes ? 'bg-[#C93A3E] text-white' : 'bg-[#1B2133] text-transparent'}`}
-            >
-              <X className="w-4 h-4" strokeWidth={3} aria-hidden="true" />
+    <header className="relative z-20 flex flex-col" data-testid="rush-hud">
+      <div className="lesson-head w-full max-w-[var(--column)] mx-auto shrink-0 bg-edge">
+        <div className="h-[72px] flex items-stretch">
+          <button
+            type="button"
+            onClick={onQuit}
+            aria-label="Stop this run"
+            className="w-14 shrink-0 grid place-items-center text-ivory hover:bg-raised active:bg-raised cursor-pointer -outline-offset-2 transition-colors duration-150"
+          >
+            <X className="w-7 h-7" />
+          </button>
+          <div className="min-w-[72px] px-3 grid place-items-center bg-sand text-void" data-testid="rush-score" aria-label={`${run.score} solved`}>
+            <span key={run.results.length} className={`text-[42px] font-bold leading-none tabular-nums ${last ? 'rush-score' : ''}`}>
+              {run.score}
             </span>
-          ))}
-        </div>
-        <div
-          className={`ml-auto text-[26px] font-bold leading-none tabular-nums ${left !== null && left <= 10 ? 'text-[#FCA5A5]' : 'text-[#F4EFE6]'}`}
-          role="timer"
-        >
-          {left === null ? 'Survival' : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`}
+          </div>
+          <div className="flex" role="img" aria-label={`${run.strikes} of ${RUSH_STRIKES} mistakes`}>
+            {Array.from({ length: RUSH_STRIKES }, (_, i) => (
+              <span key={i} className={`w-11 grid place-items-center odd:bg-slate even:bg-raised ${i < run.strikes ? '!bg-danger text-ivory' : ''}`}>
+                {i < run.strikes && <X className="w-8 h-8" aria-hidden="true" />}
+              </span>
+            ))}
+          </div>
+          <div
+            className={`ml-auto px-4 self-center text-[30px] font-bold leading-none tabular-nums ${left !== null && left <= 10 ? 'text-danger-ink' : 'text-ivory'}`}
+            role="timer"
+          >
+            {left === null ? 'Survival' : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`}
+          </div>
         </div>
       </div>
-      <p className="mx-auto mt-2 w-full max-w-2xl flex items-center gap-2 text-[15px] font-semibold text-[#F4EFE6]">
-        <span className={`w-4 h-4 rounded-full ring-1 ring-white/40 ${playerColor === 'w' ? 'bg-[#F4EFE6]' : 'bg-[#0B0D14]'}`} aria-hidden="true" />
-        {playerColor === 'w' ? 'White' : 'Black'} to move
-      </p>
+      <Speech
+        mark={<SideMark color={playerColor} />}
+        title={
+          <>
+            {playerColor === 'w' ? 'White' : 'Black'} to move
+          </>
+        }
+      />
     </header>
   );
 };
-
-const RESULT_BUTTON =
-  'ui-press mt-2 w-full min-h-[48px] px-4 rounded-xl bg-[#1B2133] hover:bg-[#232B42] text-[15px] font-semibold text-[#F4EFE6] flex items-center justify-center gap-2 cursor-pointer';
 
 interface RushResultCardProps {
   run: RushRun | null;
@@ -121,82 +121,83 @@ export const RushResultCard: React.FC<RushResultCardProps> = ({ run, onAgain, on
   const missed = run.results.filter((r) => !r.solved);
   const hardest = Math.max(0, ...run.results.filter((r) => r.solved).map((r) => r.puzzle.rating));
   return (
-    <div role="dialog" aria-modal="true" aria-label="Puzzle Rush result" data-testid="rush-result" className="fixed inset-0 z-40 flex items-end sm:items-center justify-center">
-      <div data-state={shown ? 'open' : 'closed'} className="ui-backdrop absolute inset-0 bg-black/75" />
-      <div
-        data-state={shown ? 'open' : 'closed'}
-        className="ui-sheet relative w-full sm:max-w-md max-h-[92dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-[#141824] px-5 pt-7 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-center"
-      >
-        {rival && (
-          <p className="mb-2 text-[20px] font-bold leading-snug text-[#F4EFE6]" data-testid="rush-duel">
-            {lead > 0 ? 'You beat ' : lead < 0 ? 'Not this time. ' : 'Level with '}
-            <bdi>{rival.name}</bdi>
-            {lead < 0 && ' stays ahead'}, {run.score} to {rival.score}
-          </p>
-        )}
-        {record && (
-          <p className="mb-1 flex items-center justify-center gap-1.5 text-[15px] font-semibold text-[#F0D27A]">
-            <Trophy className="w-4 h-4" aria-hidden="true" /> New personal best
-          </p>
-        )}
-        <div className="rush-total text-[84px] font-bold leading-none tabular-nums text-[#F4EFE6]" data-testid="rush-total">
-          {run.score}
-        </div>
-        <p className="mt-2 text-[15px] text-[#C8CFDC]">
-          {RUSH_MODES.find((m) => m.id === run.mode)?.name}, best {run.counts ? Math.max(run.score, run.previousBest) : run.previousBest}
-          {hardest > 0 && `. Hardest solved: ${hardest}`}
-        </p>
-        <div className="mt-5 flex flex-wrap justify-center gap-1.5" role="img" aria-label={`${run.score} solved and ${missed.length} missed`}>
+    <Slab
+      modal
+      shown={shown}
+      label="Puzzle Rush result"
+      testId="rush-result"
+      actions={
+        <>
+          <button type="button" onClick={onAgain} data-testid="rush-again" className={GOLD_BUTTON}>
+            {rival ? 'Play new puzzles' : 'Go again'}
+          </button>
+          <button type="button" onClick={onHome} className={QUIET_BUTTON}>
+            Back to puzzles
+          </button>
+        </>
+      }
+    >
+      <SlabHead
+        mark={
+          <span className="grid place-items-center bg-sand text-void text-[44px] font-bold leading-none tabular-nums" data-testid="rush-total">
+            <span className="rush-total">{run.score}</span>
+          </span>
+        }
+        title={
+          rival ? (
+            <span data-testid="rush-duel">
+              {lead > 0 ? 'You beat ' : lead < 0 ? 'Not this time. ' : 'Level with '}
+              <bdi>{rival.name}</bdi>
+              {lead < 0 && ' stays ahead'}, {run.score} to {rival.score}
+            </span>
+          ) : record ? (
+            'New personal best'
+          ) : (
+            `${run.score} solved`
+          )
+        }
+        detail={
+          <>
+            {RUSH_MODES.find((m) => m.id === run.mode)?.name}, best {run.counts ? Math.max(run.score, run.previousBest) : run.previousBest}
+            {hardest > 0 && `. Hardest solved: ${hardest}`}
+          </>
+        }
+      />
+      <SlabBody>
+        <div className="flex flex-wrap" role="img" aria-label={`${run.score} solved and ${missed.length} missed`}>
           {run.results.map((r) => (
-            <span key={r.puzzle.id} className={`w-3 h-3 rounded-full ${r.solved ? 'bg-[#34D399]' : 'bg-[#E5484D]'}`} />
+            <span key={r.puzzle.id} className={`w-8 h-8 grid place-items-center ${r.solved ? 'odd:bg-sand even:bg-[#B5A98F]' : 'bg-danger text-ivory'}`}>
+              {!r.solved && <X className="w-6 h-6" />}
+            </span>
           ))}
         </div>
         {missed.length > 0 && (
-          <div className="mt-5 text-left">
-            <h3 className="text-[14px] font-semibold text-[#F4EFE6]">Try the ones you missed</h3>
-            <div className="mt-2 flex flex-wrap gap-2">
+          <div>
+            <h3 className="font-semibold text-ivory">Try the ones you missed</h3>
+            <div className="mt-2 flex flex-wrap gap-px">
               {missed.map(({ puzzle }) => (
-                <button
-                  key={puzzle.id}
-                  type="button"
-                  onClick={() => onReview(puzzle)}
-                  className="ui-press min-h-[44px] px-3 rounded-xl bg-[#1B2133] hover:bg-[#232B42] text-[13px] font-semibold text-[#F4EFE6] cursor-pointer"
-                >
-                  {puzzle.motif} <span className="tabular-nums text-[#9AA3B5]">{puzzle.rating}</span>
+                <button key={puzzle.id} type="button" onClick={() => onReview(puzzle)} className={QUIET_BUTTON}>
+                  {puzzle.motif} <span className="font-normal tabular-nums text-soft">{puzzle.rating}</span>
                 </button>
               ))}
             </div>
           </div>
         )}
-        <button
-          type="button"
-          onClick={onAgain}
-          data-testid="rush-again"
-          className="ui-press mt-6 w-full min-h-[52px] rounded-2xl bg-[#D4AF37] hover:bg-[#E5C158] text-[#0B0D14] text-[16px] font-bold cursor-pointer"
-        >
-          {rival ? 'Play new puzzles' : 'Go again'}
-        </button>
         {run.score > 0 && (
-          <button type="button" onClick={() => void sendChallenge()} data-testid="rush-challenge" className={RESULT_BUTTON}>
-            <Send className="w-4 h-4 text-[#F0D27A]" aria-hidden="true" />
-            {rival ? 'Send your score back' : 'Challenge a friend'}
-          </button>
+          <div className="[--gutter:1rem]">
+            <List>
+              <Row
+                onClick={() => void sendChallenge()}
+                testId="rush-challenge"
+                lead={<Send className="w-9 h-9" />}
+                title={rival ? 'Send your score back' : 'Challenge a friend'}
+                detail={shareNote ? <span role="status">{shareNote}</span> : undefined}
+              />
+              {run.counts && <Row onClick={onOpenBoard} testId="rush-weekly" lead={<ListOrdered className="w-9 h-9" />} title={weekLine(run, board)} />}
+            </List>
+          </div>
         )}
-        {shareNote && (
-          <p role="status" className="mt-1.5 text-[13px] text-[#C8CFDC]">
-            {shareNote}
-          </p>
-        )}
-        {run.counts && run.score > 0 && (
-          <button type="button" onClick={onOpenBoard} data-testid="rush-weekly" className={RESULT_BUTTON}>
-            <ListOrdered className="w-4 h-4 text-[#F0D27A]" aria-hidden="true" />
-            {weekLine(run, board)}
-          </button>
-        )}
-        <button type="button" onClick={onHome} className="ui-press mt-2 w-full min-h-[48px] rounded-xl text-[15px] font-semibold text-[#C8CFDC] hover:text-[#F4EFE6] cursor-pointer">
-          Back to puzzles
-        </button>
-      </div>
-    </div>
+      </SlabBody>
+    </Slab>
   );
 };

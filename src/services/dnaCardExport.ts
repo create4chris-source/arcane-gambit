@@ -1,293 +1,99 @@
-import { wrapText } from './cardText';
+import { fitText, wrapText } from './cardText';
+import { INK, loadCardFonts, newCard, square, text, title, write } from './cardCanvas';
 import { say } from '../i18n/language';
 import type { WizardDnaReport } from '../chess/dna';
 import { ARCHMAGE_PROFILE_BORDER_ID, CAMPAIGN_COMPLETION_BADGE_ID } from '../chess/tower';
 import type { PlayerProfile } from '../chess/types';
 
-function drawRoundedRect(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: number,
-) {
-  const radius = Math.min(r, w / 2, h / 2);
-  ctx.beginPath();
-  ctx.moveTo(x + radius, y);
-  ctx.arcTo(x + w, y, x + w, y + h, radius);
-  ctx.arcTo(x + w, y + h, x, y + h, radius);
-  ctx.arcTo(x, y + h, x, y, radius);
-  ctx.arcTo(x, y, x + w, y, radius);
-  ctx.closePath();
-}
+/** The picture of a player's strengths (1080x1350): the style, the five sides of it, and what to work on. */
+export function renderWizardDnaCardCanvas(report: WizardDnaReport, profile: PlayerProfile): HTMLCanvasElement {
+  const { canvas, ctx } = newCard();
+  const hasTower = profile.profileBorder === ARCHMAGE_PROFILE_BORDER_ID || profile.unlockedBadges.includes(CAMPAIGN_COMPLETION_BADGE_ID);
 
-/**
- * Renders a crisp 1080x1350 (4:5 portrait) WhatsApp-ready Obsidian & Brushed Gold
- * Wizard's Chess DNA share card completely offline using HTML5 2D Canvas.
- */
-export function renderWizardDnaCardCanvas(
-  report: WizardDnaReport,
-  profile: PlayerProfile,
-): HTMLCanvasElement {
-  const W = 1080;
-  const H = 1350;
-  const canvas = document.createElement('canvas');
-  canvas.width = W;
-  canvas.height = H;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return canvas;
+  // Who, and what kind of player
+  square(ctx, 0, 0, 1080, 356, INK.edge);
+  write(ctx, 'Arcane Gambit', 48, 74, title(34), INK.gold);
+  write(ctx, 'Free chess, online and offline', 1032, 74, text(26), INK.mute, 'right');
+  const name = fitText(ctx, `${(profile.displayName || 'Player').trim()}, ${profile.elo}`, 984, 40, 26, (size) => text(size, 700));
+  ctx.fillStyle = INK.soft;
+  ctx.textAlign = 'left';
+  ctx.fillText(name, 48, 150);
+  const style = fitText(ctx, report.archetype.title, 984, 104, 56, title);
+  ctx.fillStyle = INK.ivory;
+  ctx.fillText(style, 48, 254);
+  ctx.font = text(32, 500);
+  ctx.fillStyle = INK.soft;
+  wrapText(ctx, report.archetype.subtitle, 984, 2).forEach((line, i) => ctx.fillText(line, 48, 308 + i * 38));
 
-  const hasArchmage = profile.profileBorder === ARCHMAGE_PROFILE_BORDER_ID;
-  const hasCampaignBadge = profile.unlockedBadges.includes(CAMPAIGN_COMPLETION_BADGE_ID);
-  const accent = report.archetype.accentHex || '#D4AF37';
-
-  // 1. Deep Obsidian Cathedral background with subtle warm radial bloom
-  ctx.fillStyle = '#0B0D14';
-  ctx.fillRect(0, 0, W, H);
-
-  const radial = ctx.createRadialGradient(W * 0.5, H * 0.42, 40, W * 0.5, H * 0.42, 680);
-  radial.addColorStop(0, hasArchmage ? 'rgba(212, 175, 55, 0.16)' : 'rgba(212, 175, 55, 0.11)');
-  radial.addColorStop(0.52, 'rgba(23, 29, 46, 0.45)');
-  radial.addColorStop(1, 'rgba(11, 13, 20, 0)');
-  ctx.fillStyle = radial;
-  ctx.fillRect(0, 0, W, H);
-
-  // Subtle corner filigree border frame
-  drawRoundedRect(ctx, 36, 36, W - 72, H - 72, 34);
-  ctx.strokeStyle = hasArchmage ? 'rgba(246, 211, 101, 0.65)' : 'rgba(212, 175, 55, 0.34)';
-  ctx.lineWidth = hasArchmage ? 3 : 2;
-  ctx.stroke();
-
-  if (hasArchmage) {
-    drawRoundedRect(ctx, 50, 50, W - 100, H - 100, 26);
-    ctx.strokeStyle = 'rgba(167, 139, 250, 0.35)';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-  }
-
-  // 2. Top Brand & Player Header
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#D4AF37';
-  ctx.font = '700 22px "Cinzel", Georgia, serif';
-  ctx.fillText('ARCANE GAMBIT  ·  MY CHESS STYLE', W / 2, 114);
-
-  const playerDisplay = (profile.displayName || 'Player').trim().slice(0, 22);
-  ctx.fillStyle = '#F3EFE6';
-  ctx.font = '700 46px "Cinzel", Georgia, serif';
-  ctx.fillText(playerDisplay, W / 2, 174);
-
-  // Unboxed metadata line
-  const metaParts = [
-    `Rating ${profile.elo}`,
-    `${profile.wins} won, ${profile.losses} lost, ${profile.draws} drawn`,
-    `${report.matchesAnalyzed} ${report.matchesAnalyzed === 1 ? 'game' : 'games'}`,
-  ];
-  if (hasArchmage || hasCampaignBadge) {
-    metaParts.unshift('ARCHMAGE');
-  }
-  ctx.fillStyle = '#A9B1C2';
-  ctx.font = '600 22px "JetBrains Mono", ui-monospace, monospace';
-  ctx.fillText(metaParts.join('   ·   '), W / 2, 218);
-
-  // Hairline divider
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(120, 252);
-  ctx.lineTo(W - 120, 252);
-  ctx.stroke();
-
-  // 3. Playstyle Archetype Banner
-  ctx.fillStyle = accent;
-  ctx.font = '700 20px "Plus Jakarta Sans", system-ui, sans-serif';
-  ctx.fillText(
-    report.isProvisional ? 'STYLE SO FAR' : 'PLAYING STYLE',
-    W / 2,
-    298,
-  );
-
-  ctx.fillStyle = '#F3EFE6';
-  ctx.font = '700 52px "Cinzel", Georgia, serif';
-  ctx.fillText(report.archetype.title, W / 2, 358);
-
-  ctx.fillStyle = '#B8C0D0';
-  ctx.font = '500 23px "Plus Jakarta Sans", system-ui, sans-serif';
-  ctx.fillText(report.archetype.subtitle, W / 2, 398);
-
-  // 4. High-DPI 5-Axis Tactical Radar Chart
-  const cx = W / 2;
-  const cy = 712;
-  const radius = 208;
-  const axes = report.axes;
-  const count = axes.length;
-
-  const angleFor = (idx: number) => -Math.PI / 2 + (idx * Math.PI * 2) / count;
-  const pointFor = (idx: number, ratio: number) => {
-    const a = angleFor(idx);
-    return {
-      x: cx + Math.cos(a) * radius * ratio,
-      y: cy + Math.sin(a) * radius * ratio,
-    };
+  // The five sides
+  const cx = 540;
+  const cy = 684;
+  const radius = 205;
+  const { axes } = report;
+  const at = (i: number, ratio: number) => {
+    const a = -Math.PI / 2 + (i * Math.PI * 2) / axes.length;
+    return { x: cx + Math.cos(a) * radius * ratio, y: cy + Math.sin(a) * radius * ratio };
   };
-
-  // Concentric pentagon web rings (20%, 40%, 60%, 80%, 100%)
-  for (let ring = 1; ring <= 5; ring++) {
-    const ratio = ring / 5;
+  const outline = (ratio: (i: number) => number) => {
     ctx.beginPath();
-    for (let i = 0; i < count; i++) {
-      const p = pointFor(i, ratio);
+    axes.forEach((_, i) => {
+      const p = at(i, ratio(i));
       if (i === 0) ctx.moveTo(p.x, p.y);
       else ctx.lineTo(p.x, p.y);
-    }
+    });
     ctx.closePath();
-    ctx.strokeStyle = ring === 5 ? 'rgba(212, 175, 55, 0.34)' : 'rgba(255, 255, 255, 0.1)';
-    ctx.lineWidth = ring === 5 ? 2 : 1.25;
+  };
+  ctx.strokeStyle = INK.slate;
+  ctx.lineWidth = 2;
+  for (let ring = 1; ring <= 5; ring++) {
+    outline(() => ring / 5);
     ctx.stroke();
   }
-
-  // Radial spokes
-  for (let i = 0; i < count; i++) {
-    const outer = pointFor(i, 1);
+  axes.forEach((_, i) => {
+    const p = at(i, 1);
     ctx.beginPath();
     ctx.moveTo(cx, cy);
-    ctx.lineTo(outer.x, outer.y);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
-    ctx.lineWidth = 1.25;
+    ctx.lineTo(p.x, p.y);
     ctx.stroke();
-  }
-
-  // Filled Radar Polygon
-  const polyGrad = ctx.createRadialGradient(cx, cy, 12, cx, cy, radius);
-  polyGrad.addColorStop(0, 'rgba(232, 201, 103, 0.38)');
-  polyGrad.addColorStop(1, 'rgba(27, 173, 166, 0.18)');
-
-  ctx.beginPath();
-  for (let i = 0; i < count; i++) {
-    const ratio = Math.max(0.08, axes[i].score / 100);
-    const p = pointFor(i, ratio);
-    if (i === 0) ctx.moveTo(p.x, p.y);
-    else ctx.lineTo(p.x, p.y);
-  }
-  ctx.closePath();
-  ctx.fillStyle = polyGrad;
+  });
+  const share = (i: number) => Math.max(0.08, axes[i].score / 100);
+  outline(share);
+  ctx.fillStyle = 'rgba(201, 190, 167, 0.32)';
   ctx.fill();
-  ctx.strokeStyle = '#E8C967';
-  ctx.lineWidth = 4;
-  ctx.lineJoin = 'round';
+  ctx.strokeStyle = INK.sand;
+  ctx.lineWidth = 5;
   ctx.stroke();
-
-  // Vertex Nodes & Axis Labels + Numeric Scores
-  for (let i = 0; i < count; i++) {
-    const axis = axes[i];
-    const ratio = Math.max(0.08, axis.score / 100);
-    const pt = pointFor(i, ratio);
-    const isStrongest = report.hasData && axis.id === report.strongestAxis;
+  axes.forEach((axis, i) => {
+    const p = at(i, share(i));
     const isWeakest = report.hasData && axis.id === report.weakestAxis;
+    square(ctx, p.x - 10, p.y - 10, 20, 20, isWeakest ? '#E58F2A' : INK.ivory);
+    const spot = at(i, 1.12);
+    const align: CanvasTextAlign = i === 0 ? 'center' : i < 3 ? 'left' : 'right';
+    const y = i === 0 ? spot.y - 44 : i === 1 || i === 4 ? spot.y : spot.y + 24;
+    write(ctx, axis.shortLabel, spot.x, y, text(32), INK.soft, align);
+    write(ctx, String(axis.score), spot.x, y + 44, text(46, 700), INK.ivory, align);
+  });
 
-    // Glow halo
-    ctx.beginPath();
-    ctx.arc(pt.x, pt.y, isStrongest ? 13 : 9, 0, Math.PI * 2);
-    ctx.fillStyle = isStrongest
-      ? 'rgba(232, 201, 103, 0.35)'
-      : isWeakest
-        ? 'rgba(229, 143, 42, 0.32)'
-        : 'rgba(232, 201, 103, 0.22)';
-    ctx.fill();
-
-    // Solid dot
-    ctx.beginPath();
-    ctx.arc(pt.x, pt.y, isStrongest ? 7 : 5.5, 0, Math.PI * 2);
-    ctx.fillStyle = isWeakest ? '#E58F2A' : '#F6D365';
-    ctx.fill();
-
-    // Axis label positioned cleanly outside the pentagon
-    const labelPos = pointFor(i, 1.24);
-    let lx = labelPos.x;
-    let ly = labelPos.y;
-    if (i === 0) {
-      ly -= 10;
-    } else if (i === 1) {
-      lx += 24;
-      ly -= 4;
-    } else if (i === 4) {
-      lx -= 24;
-      ly -= 4;
-    } else if (i === 2) {
-      lx += 14;
-      ly += 16;
-    } else if (i === 3) {
-      lx -= 14;
-      ly += 16;
-    }
-
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#F3EFE6';
-    ctx.font = '700 22px "Plus Jakarta Sans", system-ui, sans-serif';
-    ctx.fillText(axis.shortLabel.toUpperCase(), lx, ly);
-
-    ctx.fillStyle = isWeakest ? '#F0C15C' : '#E8C967';
-    ctx.font = '700 26px "JetBrains Mono", ui-monospace, monospace';
-    ctx.fillText(String(axis.score), lx, ly + 31);
-  }
-
-  // 5. Compact Stat Strip
-  const stripY = 1018;
-  drawRoundedRect(ctx, 84, stripY, W - 168, 92, 18);
-  ctx.fillStyle = 'rgba(20, 24, 36, 0.92)';
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
-
-  const stats = [
-    { label: 'ACCURACY', value: report.hasData ? `${report.overallAccuracy}%` : '—' },
-    { label: 'BRILLIANT MOVES', value: String(report.brilliantCount) },
-    { label: 'MOVES', value: String(report.playerMovesAnalyzed) },
+  // The numbers
+  const facts: [string, string][] = [
+    ['Accuracy', report.hasData ? `${report.overallAccuracy}%` : '–'],
+    ['Games won', String(profile.wins)],
+    ['Brilliant', String(report.brilliantCount)],
+    hasTower ? ['Tower', '6/6'] : ['Moves', String(report.playerMovesAnalyzed)],
   ];
-  const colW = (W - 168) / stats.length;
-  stats.forEach((st, idx) => {
-    const sx = 84 + colW * idx + colW / 2;
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#E8C967';
-    ctx.font = '700 30px "JetBrains Mono", ui-monospace, monospace';
-    ctx.fillText(st.value, sx, stripY + 46);
-    ctx.fillStyle = '#8B95AA';
-    ctx.font = '600 16px "Plus Jakarta Sans", system-ui, sans-serif';
-    ctx.fillText(st.label, sx, stripY + 74);
+  facts.forEach(([label, value], i) => {
+    const light = i % 2 === 0;
+    square(ctx, i * 270, 950, 270, 180, light ? INK.sand : INK.slate);
+    write(ctx, value, i * 270 + 32, 1044, text(66, 700), light ? INK.void : INK.ivory);
+    write(ctx, label, i * 270 + 32, 1092, text(28), light ? INK.void : INK.ivory);
   });
 
-  // 6. #1 Weakness Focus Box
-  const focusY = 1134;
-  drawRoundedRect(ctx, 84, focusY, W - 168, 114, 18);
-  ctx.fillStyle = 'rgba(24, 29, 43, 0.9)';
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(212, 175, 55, 0.25)';
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
-
-  ctx.textAlign = 'left';
-  ctx.fillStyle = '#F0C15C';
-  ctx.font = '700 18px "Plus Jakarta Sans", system-ui, sans-serif';
-  ctx.fillText(
-    `WORK ON NEXT · ${report.prescription.weakestLabel.toUpperCase()}`,
-    114,
-    focusY + 38,
-  );
-
-  ctx.fillStyle = '#D6DBE6';
-  ctx.font = '500 21px "Plus Jakarta Sans", system-ui, sans-serif';
-  const wrapped = wrapText(ctx, report.prescription.diagnosis, W - 228, 2);
-  wrapped.forEach((line, idx) => {
-    ctx.fillText(line, 114, focusY + 70 + idx * 28);
-  });
-
-  // Footer
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#6E788E';
-  ctx.font = '600 19px "JetBrains Mono", ui-monospace, monospace';
-  ctx.fillText('FREE CHESS, ONLINE AND OFFLINE', W / 2, H - 56);
-
+  // What to work on
+  square(ctx, 0, 1130, 1080, 220, INK.tile);
+  write(ctx, `Working on: ${report.prescription.weakestLabel}`, 48, 1194, title(38), INK.ivory);
+  ctx.font = text(30, 500);
+  ctx.fillStyle = INK.soft;
+  wrapText(ctx, report.prescription.diagnosis, 984, 3).forEach((line, i) => ctx.fillText(line, 48, 1240 + i * 38));
   return canvas;
 }
 
@@ -309,6 +115,7 @@ export async function shareOrDownloadDnaCard(
   report: WizardDnaReport,
   profile: PlayerProfile,
 ): Promise<'shared' | 'downloaded' | 'cancelled'> {
+  await loadCardFonts();
   const canvas = renderWizardDnaCardCanvas(report, profile);
   const blob = await canvasToPngBlob(canvas);
   const filename = 'arcane-gambit-chess-dna.png';

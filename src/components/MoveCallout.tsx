@@ -70,47 +70,31 @@ export const MoveCallout: React.FC<MoveCalloutProps> = ({ latestMove, enabled, h
   const isOpponent = humanColor !== null && shown.color !== humanColor;
 
   const celebrated = CELEBRATED.has(shown.classification) && !isOpponent;
-  const vars = { '--grade': meta.color, '--callout-ms': `${VISIBLE_MS[shown.classification]}ms` } as React.CSSProperties;
+  const vars = { '--callout-ms': `${VISIBLE_MS[shown.classification]}ms` } as React.CSSProperties;
 
   return (
     <React.Fragment key={`${shown.ply}${shown.classification}`}>
-      {celebrated && headline && (
-        <span aria-hidden="true" style={vars} className="grade-edge pointer-events-none absolute inset-0 z-20" />
-      )}
       <div
         data-testid="move-callout"
         data-grade={shown.classification}
         role="status"
         aria-live="polite"
-        className={`move-callout pointer-events-none absolute ${landedHigh ? 'bottom-2.5' : 'top-2.5'} left-1/2 z-30 w-max max-w-[calc(100%-20px)] flex items-center gap-3 overflow-hidden rounded-2xl px-3.5 py-2 ${
-          celebrated ? 'grade-shine' : ''
-        }`}
+        className={`move-callout pointer-events-none absolute ${landedHigh ? 'bottom-0' : 'top-0'} left-1/2 z-30 w-max max-w-full flex items-stretch overflow-hidden`}
         style={vars}
       >
         <span
           aria-hidden="true"
-          className={`shrink-0 grid place-items-center rounded-full font-bold leading-none ${
-            headline ? 'w-11 h-11 text-[20px]' : 'w-7 h-7 text-[13px]'
-          } ${celebrated ? 'grade-medal' : ''}`}
+          className={`shrink-0 grid place-items-center font-bold leading-none ${headline ? 'w-14 min-h-14 text-[26px]' : 'w-11 min-h-11 text-[20px]'}`}
           style={{ backgroundColor: meta.bgColor, color: meta.textColor }}
         >
-          {meta.symbol}
+          <span className={celebrated ? 'grade-medal' : ''}>{meta.symbol}</span>
         </span>
-        <span className="min-w-0">
-          <span
-            className={`block font-display font-bold leading-none whitespace-nowrap ${
-              headline ? 'text-[22px] sm:text-[30px]' : 'text-[15px] sm:text-[17px]'
-            }`}
-            style={{ color: meta.color }}
-          >
-            {isOpponent && <span className="text-[#F4EFE6]/85 text-[0.6em]">Opponent: </span>}
-            {meta.label}
-          </span>
-          {headline && (
-            <span className="mt-1.5 block max-w-[320px] text-[12px] sm:text-[13px] leading-snug text-[#F4EFE6]">
-              {shown.explanation}
-            </span>
-          )}
+        <span
+          className={`px-4 self-center font-display font-bold leading-none whitespace-nowrap ${headline ? 'text-[26px]' : 'text-[19px]'}`}
+          style={{ color: meta.color }}
+        >
+          {isOpponent && <span className="text-ivory text-[0.7em]">Opponent: </span>}
+          {meta.label}
         </span>
       </div>
     </React.Fragment>

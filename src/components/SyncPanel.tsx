@@ -1,13 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { getLocale } from '../i18n/language';
-import { Check, Copy, Loader2, Smartphone } from 'lucide-react';
+import { FIELD_CLASS, GOLD_BUTTON, QUIET_BUTTON } from './home/ui';
+import { Check, Copy, Loader2 } from './icons';
 import type { SyncControls } from '../hooks/useSync';
 import type { SyncState } from '../services/sync';
 
-const BUTTON =
-  'ui-press min-h-[48px] px-3 rounded-xl bg-[#1A1F2E] hover:bg-[#22293D] ring-1 ring-white/[0.08] text-[14px] font-semibold text-[#F4EFE6] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70';
-const GOLD =
-  'ui-press min-h-[48px] px-3 rounded-xl bg-[#D4AF37] hover:bg-[#E5C158] text-[14px] font-semibold text-[#0B0D14] cursor-pointer disabled:opacity-70';
 
 interface SyncPanelProps {
   sync: SyncControls;
@@ -81,13 +78,12 @@ export const SyncPanel: React.FC<SyncPanelProps> = ({ sync, currentElo, gamesHer
 
   return (
     <div ref={panelRef} className="space-y-2" data-testid="sync-panel">
-      <h3 className="text-[13px] font-semibold text-[#F4EFE6] flex items-center gap-2">
-        <Smartphone className="w-4 h-4 text-[#D4AF37]" />
+      <h3 className="text-[17px] font-semibold text-ivory">
         Same progress on all your phones
       </h3>
       {state && !entering ? (
         <>
-          <p role="status" className="text-[13px] text-[#9AA3B5]" data-testid="sync-status">
+          <p role="status" className="text-[15px] text-mute" data-testid="sync-status">
             {status === 'working'
               ? 'Syncing…'
               : status === 'failed'
@@ -97,36 +93,36 @@ export const SyncPanel: React.FC<SyncPanelProps> = ({ sync, currentElo, gamesHer
                   : 'Waiting to sync.'}{' '}
             Open the link on your other phone to add it. Anyone with the link can see your progress, so do not post it.
           </p>
-          <div className="grid grid-cols-2 gap-2.5">
-            <button type="button" onClick={handleCopy} data-testid="sync-copy" className={BUTTON}>
-              {copied ? <Check className="w-4 h-4 text-[#34D399]" /> : <Copy className="w-4 h-4 text-[#D4AF37]" />}
+          <div className="grid grid-cols-2 gap-px">
+            <button type="button" onClick={handleCopy} data-testid="sync-copy" className={QUIET_BUTTON}>
+              {copied ? <Check className="w-5 h-5 text-go" /> : <Copy className="w-5 h-5" />}
               {copied ? 'Copied' : 'Copy link'}
             </button>
-            <button type="button" onClick={sync.stop} data-testid="sync-stop" className={BUTTON}>
+            <button type="button" onClick={sync.stop} data-testid="sync-stop" className={QUIET_BUTTON}>
               Stop syncing here
             </button>
           </div>
         </>
       ) : found ? (
-        <div className="rounded-xl bg-[#0F131E] ring-1 ring-[#D4AF37]/40 p-3 space-y-3" data-testid="sync-found">
-          <p className="text-[14px] text-[#F4EFE6]">
+        <div className="bg-tile p-4 space-y-3" data-testid="sync-found">
+          <p className="text-[16px] text-ivory">
             Found {found.games} {found.games === 1 ? 'game' : 'games'}, {found.elo} Elo.
             {gamesHere > 0
               ? ` This phone has ${gamesHere} at ${currentElo} Elo. They will be combined, and the rating from the phone with more games is kept.`
               : ' Bring it to this phone?'}
           </p>
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-2 gap-px">
             <button
               type="button"
               onClick={() => {
                 setFound(null);
                 setEntering(false);
               }}
-              className={BUTTON}
+              className={QUIET_BUTTON}
             >
               Cancel
             </button>
-            <button type="button" onClick={handleJoin} disabled={busy} data-testid="sync-join" className={GOLD}>
+            <button type="button" onClick={handleJoin} disabled={busy} data-testid="sync-join" className={GOLD_BUTTON}>
               {busy ? 'Syncing…' : 'Sync'}
             </button>
           </div>
@@ -147,34 +143,34 @@ export const SyncPanel: React.FC<SyncPanelProps> = ({ sync, currentElo, gamesHer
             placeholder="Paste the link from your other phone"
             data-testid="sync-code"
             autoComplete="off"
-            className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#0B0D14] ring-1 ring-white/[0.1] focus:ring-2 focus:ring-[#D4AF37] outline-none text-[16px] text-[#F4EFE6] placeholder:text-[#9AA3B5]"
+            className={FIELD_CLASS}
           />
-          <div className="grid grid-cols-2 gap-2.5">
-            <button type="button" onClick={() => setEntering(false)} className={BUTTON}>
+          <div className="grid grid-cols-2 gap-px">
+            <button type="button" onClick={() => setEntering(false)} className={QUIET_BUTTON}>
               Cancel
             </button>
-            <button type="submit" disabled={busy || !text.trim()} className={GOLD}>
+            <button type="submit" disabled={busy || !text.trim()} className={GOLD_BUTTON}>
               {busy ? 'Looking…' : 'Find'}
             </button>
           </div>
         </form>
       ) : (
         <>
-          <p className="text-[13px] text-[#9AA3B5]">
+          <p className="text-[15px] text-mute">
             No account. Your progress is locked with a private link before it leaves this phone.
           </p>
-          <div className="grid grid-cols-2 gap-2.5">
-            <button type="button" onClick={handleStart} disabled={busy} data-testid="sync-start" className={BUTTON}>
-              {busy && <Loader2 className="w-4 h-4 animate-spin" />}
+          <div className="grid grid-cols-2 gap-px">
+            <button type="button" onClick={handleStart} disabled={busy} data-testid="sync-start" className={QUIET_BUTTON}>
+              {busy && <Loader2 className="w-5 h-5 animate-spin" />}
               Turn on
             </button>
-            <button type="button" onClick={() => setEntering(true)} data-testid="sync-enter" className={BUTTON}>
+            <button type="button" onClick={() => setEntering(true)} data-testid="sync-enter" className={QUIET_BUTTON}>
               I have a link
             </button>
           </div>
         </>
       )}
-      <p role="alert" className="text-[13px] text-[#C8CFDC] break-all empty:hidden">
+      <p role="alert" className="text-[15px] text-soft break-all empty:hidden">
         {message}
       </p>
     </div>

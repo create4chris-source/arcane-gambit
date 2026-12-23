@@ -1,16 +1,6 @@
 import React from 'react';
-import {
-  ArrowRight,
-  Award,
-  BookOpen,
-  Eye,
-  EyeOff,
-  Flame,
-  GraduationCap,
-  Library,
-  ScrollText,
-  Star,
-} from 'lucide-react';
+import { ArrowRight } from './icons';
+import { Choice, QUIET_BUTTON } from './home/ui';
 import { getNextDojoDrill, getTotalDojoStars, MAX_DOJO_STARS } from '../chess/dojo';
 import {
   getMasteredTrapCount,
@@ -18,13 +8,11 @@ import {
   TOTAL_GRIMOIRE_SPELLS,
 } from '../chess/grimoire';
 import {
-  CURATED_PUZZLES,
   getPuzzleDifficulty,
   getPuzzlePlayerColor,
 } from '../chess/puzzles';
 import {
   CLASSIFICATION_META,
-  type DojoCoachGuide,
   type DojoProgress,
   type EndgameDrill,
   type EvaluatedMove,
@@ -35,6 +23,53 @@ import {
   type TrapSpell,
 } from '../chess/types';
 import { audioEngine } from '../services/audio';
+
+const Panel: React.FC<{ title: React.ReactNode; note?: React.ReactNode; children: React.ReactNode; actions?: React.ReactNode }> = ({
+  title,
+  note,
+  children,
+  actions,
+}) => (
+  <aside className="hidden lg:flex w-80 shrink-0 flex-col bg-edge">
+    <div className="px-5 pt-5 pb-4">
+      <h2 className="font-display text-[23px] font-bold leading-[1.15] text-ivory">{title}</h2>
+      {note && <p className="mt-0.5 text-[16px] leading-snug text-mute">{note}</p>}
+    </div>
+    {children}
+    {actions && <div className="mt-auto flex flex-col gap-px">{actions}</div>}
+  </aside>
+);
+
+const Facts: React.FC<{ rows: [React.ReactNode, React.ReactNode, string?][] }> = ({ rows }) => (
+  <dl className="px-5 pb-4 space-y-1.5 text-[16px] leading-snug">
+    {rows.map(([name, value, testId], i) => (
+      <div key={i} className="flex items-baseline justify-between gap-4">
+        <dt className="text-mute">{name}</dt>
+        <dd className="text-right font-semibold tabular-nums text-ivory" data-testid={testId}>
+          {value}
+        </dd>
+      </div>
+    ))}
+  </dl>
+);
+
+/** The moves so far, two to a row. */
+const Moves: React.FC<{ sans: string[]; empty: string }> = ({ sans, empty }) => (
+  <div className="flex-1 min-h-0 overflow-y-auto">
+    {sans.length === 0 ? (
+      <p className="px-5 py-3 text-[16px] text-mute">{empty}</p>
+    ) : (
+      <ol className="grid grid-cols-[3rem_1fr_1fr] text-[17px] tabular-nums" translate="no">
+        {sans.map((san, i) => (
+          <React.Fragment key={i}>
+            {i % 2 === 0 && <li className="pl-5 py-1.5 bg-tile text-mute">{i / 2 + 1}.</li>}
+            <li className={`px-3 py-1.5 font-semibold text-ivory ${i % 2 ? 'bg-tile-2' : 'bg-tile'} ${i === sans.length - 1 ? 'lit' : ''}`}>{san}</li>
+          </React.Fragment>
+        ))}
+      </ol>
+    )}
+  </div>
+);
 
 export interface PuzzleChronicleSidebarProps {
   activePuzzle: TacticalPuzzle;
@@ -58,103 +93,40 @@ export const PuzzleChronicleSidebar: React.FC<PuzzleChronicleSidebarProps> = ({
   const diff = getPuzzleDifficulty(activePuzzle.rating);
 
   return (
-    <aside className="hidden lg:flex w-72 shrink-0 flex-col bg-[#10141F] border-l border-white/8 p-4">
-      <div className="flex items-center justify-between pb-3 border-b border-white/8">
-        <div>
-          <h2 className="font-display text-sm font-semibold text-[#F3EFE6]">
-            Puzzle
-          </h2>
-          <p className="text-xs text-[#A9B1C2] truncate max-w-[180px]">
-            {isDailySession ? 'Daily puzzle' : 'Practice'}
-          </p>
-        </div>
-        <span className="inline-flex items-center gap-1 font-mono-chess text-xs text-[#D4AF37]">
-          <Flame className="w-3.5 h-3.5" />
-          {activeStreak}d
-        </span>
-      </div>
-
-      <div className="py-3 border-b border-white/8 space-y-1.5 text-xs">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-[#768096]">Difficulty</span>
-          <span
-            data-testid="sidebar-puzzle-difficulty"
-            className={`px-2 py-0.5 rounded-md border text-[11px] font-semibold tracking-wide whitespace-nowrap ${diff.bgClass} ${diff.borderClass} ${diff.textClass}`}
+    <Panel
+      title="Puzzle"
+      note={isDailySession ? 'Daily puzzle' : 'Practice'}
+      actions={
+        <>
+          <button type="button" onClick={onNext} className={QUIET_BUTTON}>
+            <span>Next puzzle</span>
+            <ArrowRight className="w-5 h-5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              audioEngine.playUiClick();
+              onOpenLibrary();
+            }}
+            className={QUIET_BUTTON}
           >
-            {diff.label}
-          </span>
-        </div>
-        <div className="flex items-center justify-between">
-          <span className="text-[#768096]">Theme</span>
-          <span className="text-[#F3EFE6] font-medium">{activePuzzle.motif}</span>
-        </div>
-        <div className="flex items-center justify-between">
-          <span className="text-[#768096]">Rating</span>
-          <span className="font-mono-chess text-[#D4AF37]">{activePuzzle.rating}</span>
-        </div>
-        <div className="flex items-center justify-between">
-          <span className="text-[#768096]">Side</span>
-          <span className="text-[#F3EFE6]">
-            {getPuzzlePlayerColor(activePuzzle) === 'w' ? 'White' : 'Black'}
-          </span>
-        </div>
-        <div className="flex items-center justify-between">
-          <span className="text-[#768096]">Solved</span>
-          <span className="font-mono-chess text-[#7CEAE4]">
-            {solvedIds.length}/{CURATED_PUZZLES.length}
-          </span>
-        </div>
-      </div>
-
-      <div className="flex-1 overflow-y-auto py-3">
-        <div className="text-[11px] font-semibold text-[#768096] uppercase tracking-wider mb-2">
-          Moves
-        </div>
-        {puzzleMovesSan.length === 0 ? (
-          <p className="text-xs text-[#768096] py-4">
-            Find a winning move.
-          </p>
-        ) : (
-          <div className="flex flex-wrap gap-1.5 font-mono-chess text-xs">
-            {puzzleMovesSan.map((san, idx) => (
-              <span
-                key={`${san}-${idx}`}
-                className={`px-2 py-1 rounded-lg border ${
-                  idx % 2 === 0
-                    ? 'bg-[#1D2438] border-[#96BC4B]/40 text-[#C7E78B]'
-                    : 'bg-[#141824] border-white/10 text-[#A9B1C2]'
-                }`}
-              >
-                {idx % 2 === 0 ? `${Math.floor(idx / 2) + 1}. ` : ''}
-                {san}
-              </span>
-            ))}
-          </div>
-        )}
-      </div>
-
-      <div className="pt-3 border-t border-white/8 flex flex-col gap-2">
-        <button
-          type="button"
-          onClick={onNext}
-          className="ui-press w-full min-h-[44px] px-3 rounded-xl bg-[#1D2438] hover:bg-[#252E47] border border-[#D4AF37]/40 text-[#F3EFE6] text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer"
-        >
-          <span>Next puzzle</span>
-          <ArrowRight className="w-3.5 h-3.5 text-[#D4AF37]" />
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            audioEngine.playUiClick();
-            onOpenLibrary();
-          }}
-          className="ui-press w-full min-h-[44px] px-3 rounded-xl bg-[#0F131E] hover:bg-[#192033] border border-white/10 text-[#A9B1C2] hover:text-[#F3EFE6] text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer"
-        >
-          <Library className="w-3.5 h-3.5 text-[#7CEAE4]" />
-          <span>All puzzles</span>
-        </button>
-      </div>
-    </aside>
+            All puzzles
+          </button>
+        </>
+      }
+    >
+      <Facts
+        rows={[
+          ['Difficulty', diff.label, 'sidebar-puzzle-difficulty'],
+          ['Theme', activePuzzle.motif],
+          ['Rating', activePuzzle.rating],
+          ['Side', getPuzzlePlayerColor(activePuzzle) === 'w' ? 'White' : 'Black'],
+          ['Solved', solvedIds.length],
+          ['Days in a row', activeStreak],
+        ]}
+      />
+      <Moves sans={puzzleMovesSan} empty="Find a winning move." />
+    </Panel>
   );
 };
 
@@ -162,9 +134,6 @@ export interface DojoChronicleSidebarProps {
   activeDrill: EndgameDrill;
   dojoProgress: DojoProgress;
   dojoMovesSan: string[];
-  coachOverlayEnabled: boolean;
-  dojoGuide: DojoCoachGuide | null;
-  onToggleCoachOverlay: () => void;
   onLaunchDojoDrill: (drill: EndgameDrill) => void;
   onOpenDojoLibrary: () => void;
 }
@@ -173,9 +142,6 @@ export const DojoChronicleSidebar: React.FC<DojoChronicleSidebarProps> = ({
   activeDrill,
   dojoProgress,
   dojoMovesSan,
-  coachOverlayEnabled,
-  dojoGuide,
-  onToggleCoachOverlay,
   onLaunchDojoDrill,
   onOpenDojoLibrary,
 }) => {
@@ -184,122 +150,43 @@ export const DojoChronicleSidebar: React.FC<DojoChronicleSidebarProps> = ({
   const nextDrill = getNextDojoDrill(activeDrill.id);
 
   return (
-    <aside className="hidden lg:flex w-72 shrink-0 flex-col bg-[#10141F] border-l border-white/8 p-4">
-      <div className="flex items-center justify-between pb-3 border-b border-white/8">
-        <div>
-          <h2 className="font-display text-sm font-semibold text-[#F3EFE6]">
-            Endgame
-          </h2>
-          <p className="text-xs text-[#A9B1C2] truncate max-w-[175px]">
-            {activeDrill.category}
-          </p>
-        </div>
-        <span className="inline-flex items-center gap-1 font-mono-chess text-xs text-[#E8C967]">
-          <Star className="w-3.5 h-3.5 fill-[#E8C967]" />
-          {totalStars}/{MAX_DOJO_STARS}
-        </span>
-      </div>
-
-      <div className="py-3 border-b border-white/8 space-y-1.5 text-xs">
-        <div className="flex items-center justify-between">
-          <span className="text-[#768096]">Objective</span>
-          <span className="text-[#7CEAE4] font-mono-chess font-medium">
-            {activeDrill.objectiveLabel}
-          </span>
-        </div>
-        <div className="flex items-center justify-between">
-          <span className="text-[#768096]">Opponent</span>
-          <span className="text-[#F3EFE6] font-medium">Stockfish</span>
-        </div>
-        {activeDrill.objective !== 'hold_draw' && (
-          <div className="flex items-center justify-between">
-            <span className="text-[#768096]">Stars</span>
-            <span className="font-mono-chess text-[11px] text-[#E8C967]">
-              3★ ≤{activeDrill.starThresholds[0]} · 2★ ≤{activeDrill.starThresholds[1]}
-            </span>
-          </div>
-        )}
-        <div className="flex items-center justify-between">
-          <span className="text-[#768096]">Best Record</span>
-          <span className="inline-flex items-center gap-0.5 font-mono-chess text-[#E8C967]">
-            {bestRec ? `${bestRec.stars}★ (${bestRec.bestMoves}m)` : 'Unmastered'}
-          </span>
-        </div>
-      </div>
-
-      {/* Coach Overlay Card */}
-      <div className="py-3 border-b border-white/8 space-y-2">
-        <div className="flex items-center justify-between">
-          <span className="text-[11px] font-semibold text-[#768096] uppercase tracking-wider">
-            Coach
-          </span>
+    <Panel
+      title="Endgame"
+      note={activeDrill.category}
+      actions={
+        <>
+          {nextDrill && (
+            <button type="button" onClick={() => onLaunchDojoDrill(nextDrill)} className={QUIET_BUTTON}>
+              <span>Next endgame</span>
+              <ArrowRight className="w-5 h-5" />
+            </button>
+          )}
           <button
             type="button"
-            onClick={onToggleCoachOverlay}
-            className="text-xs text-[#7CEAE4] hover:underline inline-flex items-center gap-1 cursor-pointer"
+            onClick={() => {
+              audioEngine.playUiClick();
+              onOpenDojoLibrary();
+            }}
+            className={QUIET_BUTTON}
           >
-            {coachOverlayEnabled ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-            <span>{coachOverlayEnabled ? 'On' : 'Off'}</span>
+            All endgames
           </button>
-        </div>
-        {dojoGuide && (
-          <p className="text-xs text-[#D7ECEB] leading-relaxed bg-[#141A2B] border border-white/8 rounded-xl p-2.5">
-            {dojoGuide.tip}
-          </p>
-        )}
-      </div>
-
-      <div className="flex-1 overflow-y-auto py-3">
-        <div className="text-[11px] font-semibold text-[#768096] uppercase tracking-wider mb-2">
-          Moves
-        </div>
-        {dojoMovesSan.length === 0 ? (
-          <p className="text-xs text-[#768096] py-4">
-            Make your first move.
-          </p>
-        ) : (
-          <div className="flex flex-wrap gap-1.5 font-mono-chess text-xs">
-            {dojoMovesSan.map((san, idx) => (
-              <span
-                key={`${san}-${idx}`}
-                className={`px-2 py-1 rounded-lg border ${
-                  idx % 2 === 0
-                    ? 'bg-[#1D2438] border-[#D4AF37]/35 text-[#F3EFE6]'
-                    : 'bg-[#141824] border-white/10 text-[#A9B1C2]'
-                }`}
-              >
-                {idx % 2 === 0 ? `${Math.floor(idx / 2) + 1}. ` : ''}
-                {san}
-              </span>
-            ))}
-          </div>
-        )}
-      </div>
-
-      <div className="pt-3 border-t border-white/8 flex flex-col gap-2">
-        {nextDrill && (
-          <button
-            type="button"
-            onClick={() => onLaunchDojoDrill(nextDrill)}
-            className="ui-press w-full min-h-[44px] px-3 rounded-xl bg-[#1D2438] hover:bg-[#252E47] border border-[#D4AF37]/40 text-[#F3EFE6] text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer"
-          >
-            <span>Next endgame</span>
-            <ArrowRight className="w-3.5 h-3.5 text-[#D4AF37]" />
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={() => {
-            audioEngine.playUiClick();
-            onOpenDojoLibrary();
-          }}
-          className="ui-press w-full min-h-[44px] px-3 rounded-xl bg-[#0F131E] hover:bg-[#192033] border border-white/10 text-[#A9B1C2] hover:text-[#F3EFE6] text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer"
-        >
-          <GraduationCap className="w-3.5 h-3.5 text-[#E8C967]" />
-          <span>All endgames</span>
-        </button>
-      </div>
-    </aside>
+        </>
+      }
+    >
+      <Facts
+        rows={[
+          ['Objective', activeDrill.objectiveLabel],
+          ['Opponent', 'Stockfish'],
+          ...(activeDrill.objective !== 'hold_draw'
+            ? ([['Three stars', `${activeDrill.starThresholds[0]} moves`]] as [string, string][])
+            : []),
+          ['Your best', bestRec ? `${bestRec.bestMoves} moves` : 'Not yet'],
+          ['Stars, all endgames', `${totalStars} / ${MAX_DOJO_STARS}`],
+        ]}
+      />
+      <Moves sans={dojoMovesSan} empty="Make your first move." />
+    </Panel>
   );
 };
 
@@ -328,126 +215,53 @@ export const GrimoireChronicleSidebar: React.FC<GrimoireChronicleSidebarProps> =
   const isLearn = stage === 'learn';
 
   return (
-    <aside className="hidden lg:flex w-72 shrink-0 flex-col bg-[#10141F] border-l border-white/[0.08] p-4">
-      <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
-        <div>
-          <h2 className="font-display text-[14px] font-semibold text-[#F4EFE6]">
-            {activeTrap.line ? 'Opening trainer' : 'Lesson'}
-          </h2>
-          <p className="text-[12px] text-[#9AA3B5] truncate max-w-[175px]">
-            {activeTrap.line ? `${activeTrap.title}, line ${activeTrap.line.index + 1} of ${activeTrap.line.total}` : activeTrap.openingFamily}
-          </p>
-        </div>
-        {!activeTrap.line && (
-          <span className="inline-flex items-center gap-1 tabular-nums text-[12px] font-semibold text-[#D4AF37]">
-            <Award className="w-3.5 h-3.5" />
-            {masteredCount}/{TOTAL_GRIMOIRE_SPELLS}
-          </span>
-        )}
-      </div>
-
-      <div className="py-3 border-b border-white/[0.08] space-y-2 text-[12px]">
-        <div className="flex items-center justify-between">
-          <span className="text-[#9AA3B5]">You play</span>
-          <span className="text-[#F4EFE6] font-medium">
-            {activeTrap.playsAs === 'w' ? 'White' : 'Black'}
-          </span>
-        </div>
-        <div className="flex items-center justify-between">
-          <span className="text-[#9AA3B5]">Length</span>
-          <span className="text-[#E8C967] tabular-nums font-medium">
-            {activeTrap.moveCount} moves
-          </span>
-        </div>
-        {!activeTrap.line && (
-          <div className="flex items-center justify-between">
-            <span className="text-[#9AA3B5]">Status</span>
-            <span className={record?.mastered ? 'text-[#D4AF37] font-semibold' : 'text-[#9AA3B5]'}>
-              {record?.mastered ? 'Mastered' : record?.learned ? 'Learned' : 'New'}
-            </span>
-          </div>
-        )}
-
-        {/* 2-Stage Switcher */}
-        <div className="grid grid-cols-2 gap-1.5 pt-1">
+    <Panel
+      title={activeTrap.line ? 'Opening trainer' : 'Lesson'}
+      note={activeTrap.line ? `${activeTrap.title}, line ${activeTrap.line.index + 1} of ${activeTrap.line.total}` : activeTrap.openingFamily}
+      actions={
+        <>
+          {nextTrap && (
+            <button type="button" onClick={() => onLaunchTrap(nextTrap, 'learn')} className={QUIET_BUTTON}>
+              <span className="truncate">Next: {nextTrap.title}</span>
+              <ArrowRight className="w-5 h-5 shrink-0" />
+            </button>
+          )}
           <button
             type="button"
-            onClick={() => onSwitchStage('learn')}
-            className={`ui-press min-h-[40px] px-2 rounded-xl text-[12px] font-semibold flex items-center justify-center gap-1 cursor-pointer ${
-              isLearn
-                ? 'bg-[#D4AF37]/20 border border-[#D4AF37]/55 text-[#F5DC87]'
-                : 'bg-[#141824] border border-white/[0.08] text-[#9AA3B5] hover:text-[#F4EFE6]'
-            }`}
+            onClick={() => {
+              audioEngine.playUiClick();
+              onOpenGrimoireLibrary();
+            }}
+            className={QUIET_BUTTON}
           >
-            <BookOpen className="w-3.5 h-3.5" />
-            <span>Learn</span>
+            {activeTrap.line ? 'Back to openings' : `All ${TOTAL_GRIMOIRE_SPELLS} lessons`}
           </button>
-          <button
-            type="button"
-            onClick={() => onSwitchStage('cast')}
-            className={`ui-press min-h-[40px] px-2 rounded-xl text-[12px] font-semibold flex items-center justify-center gap-1 cursor-pointer ${
-              !isLearn
-                ? 'bg-[#D4AF37]/20 border border-[#D4AF37]/55 text-[#F5DC87]'
-                : 'bg-[#141824] border border-white/[0.08] text-[#9AA3B5] hover:text-[#F4EFE6]'
-            }`}
-          >
-            <Flame className="w-3.5 h-3.5" />
-            <span>From memory</span>
-          </button>
-        </div>
-      </div>
-
-      <div className="flex-1 overflow-y-auto py-3">
-        <div className="text-[12px] font-semibold text-[#9AA3B5] mb-2">Moves</div>
-        {movesSan.length === 0 ? (
-          <p className="text-[12px] text-[#9AA3B5] py-3">
-            {isLearn
-              ? 'Follow the arrow and play each move.'
-              : 'Play the moves from memory. Hints are off.'}
-          </p>
-        ) : (
-          <div className="flex flex-wrap gap-1.5 text-[12px] tabular-nums">
-            {movesSan.map((san, idx) => (
-              <span
-                key={`${san}-${idx}`}
-                className={`px-2 py-1 rounded-lg border ${
-                  idx % 2 === 0
-                    ? 'bg-[#1D2438] border-[#D4AF37]/35 text-[#F4EFE6]'
-                    : 'bg-[#141824] border-white/[0.08] text-[#9AA3B5]'
-                }`}
-              >
-                {idx % 2 === 0 ? `${Math.floor(idx / 2) + 1}. ` : ''}
-                {san}
-              </span>
-            ))}
-          </div>
-        )}
-      </div>
-
-      <div className="pt-3 border-t border-white/[0.08] flex flex-col gap-2">
-        {nextTrap && (
-          <button
-            type="button"
-            onClick={() => onLaunchTrap(nextTrap, 'learn')}
-            className="ui-press w-full min-h-[44px] px-3 rounded-xl bg-[#1D2438] hover:bg-[#252E47] border border-[#D4AF37]/40 text-[#F4EFE6] text-[12px] font-medium flex items-center justify-center gap-1.5 cursor-pointer"
-          >
-            <span className="truncate">Next: {nextTrap.title}</span>
-            <ArrowRight className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={() => {
-            audioEngine.playUiClick();
-            onOpenGrimoireLibrary();
-          }}
-          className="ui-press w-full min-h-[44px] px-3 rounded-xl bg-[#0F131E] hover:bg-[#192033] border border-white/[0.08] text-[#9AA3B5] hover:text-[#F4EFE6] text-[12px] font-medium flex items-center justify-center gap-1.5 cursor-pointer"
-        >
-          <ScrollText className="w-3.5 h-3.5 text-[#D4AF37]" />
-          <span>{activeTrap.line ? 'Back to openings' : `All ${TOTAL_GRIMOIRE_SPELLS} lessons`}</span>
-        </button>
-      </div>
-    </aside>
+        </>
+      }
+    >
+      <Facts
+        rows={[
+          ['You play', activeTrap.playsAs === 'w' ? 'White' : 'Black'],
+          ['Length', `${activeTrap.moveCount} moves`],
+          ...(!activeTrap.line
+            ? ([
+                ['Status', record?.mastered ? 'Mastered' : record?.learned ? 'Learned' : 'New'],
+                ['Lessons mastered', `${masteredCount} / ${TOTAL_GRIMOIRE_SPELLS}`],
+              ] as [string, string][])
+            : []),
+        ]}
+      />
+      <Choice
+        label="How to practise"
+        value={stage}
+        options={[
+          { id: 'learn', label: 'Learn' },
+          { id: 'cast', label: 'From memory' },
+        ]}
+        onChange={onSwitchStage}
+      />
+      <Moves sans={movesSan} empty={isLearn ? 'Follow the arrow and play each move.' : 'Play the moves from memory. Hints are off.'} />
+    </Panel>
   );
 };
 
@@ -467,75 +281,46 @@ export const MatchChronicleSidebar: React.FC<MatchChronicleSidebarProps> = ({
   trialSealsRadarAndEval,
   effectiveThreatRadar,
   threats,
-}) => (
-  <aside className="hidden lg:flex w-72 shrink-0 flex-col bg-[#10141F] border-l border-white/8 p-4">
-    <div className="flex items-center justify-between pb-3 border-b border-white/8">
-      <div>
-        <h2 className="font-display text-sm font-semibold text-[#F3EFE6]">
-          Moves
-        </h2>
-        <p className="text-xs text-[#A9B1C2] truncate max-w-[180px]">
-          {openingName || 'Opening'}
-        </p>
+}) => {
+  const last = moveRows[moveRows.length - 1];
+  const cell = (move: EvaluatedMove | undefined, tone: string) => {
+    const meta = move && CLASSIFICATION_META[move.classification];
+    const isLast = move && move === (last?.black ?? last?.white);
+    return (
+      <li className={`px-3 py-1.5 flex items-baseline justify-between gap-2 font-semibold text-ivory ${isLast ? 'lit' : tone}`}>
+        {move && <span>{move.san}</span>}
+        {meta && (
+          <span className="text-[15px] font-bold" style={{ color: meta.color }}>
+            {meta.symbol}
+          </span>
+        )}
+      </li>
+    );
+  };
+  return (
+    <Panel title="Moves" note={openingName || <>Elo {elo}</>}>
+      <div className="flex-1 min-h-0 overflow-y-auto">
+        {moveRows.length === 0 ? (
+          <p className="px-5 py-3 text-[16px] text-mute">No moves played yet. Select a piece to begin.</p>
+        ) : (
+          <ol className="grid grid-cols-[3rem_1fr_1fr] text-[17px] tabular-nums" translate="no">
+            {moveRows.map((row) => (
+              <React.Fragment key={row.num}>
+                <li className="pl-5 py-1.5 bg-tile text-mute">{row.num}.</li>
+                {cell(row.white, 'bg-tile')}
+                {cell(row.black, 'bg-tile-2')}
+              </React.Fragment>
+            ))}
+          </ol>
+        )}
       </div>
-      <span className="font-mono-chess text-xs text-[#D4AF37]">Elo {elo}</span>
-    </div>
-
-    <div className="flex-1 overflow-y-auto py-3 space-y-1">
-      {moveRows.length === 0 ? (
-        <p className="text-xs text-[#768096] py-8 text-center">
-          No moves played yet. Select a piece to begin.
-        </p>
-      ) : (
-        moveRows.map((row) => (
-          <div
-            key={row.num}
-            className="grid grid-cols-12 items-center text-xs font-mono-chess py-1 px-2 rounded-lg hover:bg-white/4"
-          >
-            <span className="col-span-2 text-[#768096]">{row.num}.</span>
-            <span className="col-span-5 flex items-center gap-1.5 text-[#F3EFE6]">
-              {row.white && (
-                <>
-                  <span>{row.white.san}</span>
-                  <span
-                    className="text-[10px] font-bold"
-                    style={{
-                      color: CLASSIFICATION_META[row.white.classification].color,
-                    }}
-                  >
-                    {CLASSIFICATION_META[row.white.classification].symbol}
-                  </span>
-                </>
-              )}
-            </span>
-            <span className="col-span-5 flex items-center gap-1.5 text-[#F3EFE6]">
-              {row.black && (
-                <>
-                  <span>{row.black.san}</span>
-                  <span
-                    className="text-[10px] font-bold"
-                    style={{
-                      color: CLASSIFICATION_META[row.black.classification].color,
-                    }}
-                  >
-                    {CLASSIFICATION_META[row.black.classification].symbol}
-                  </span>
-                </>
-              )}
-            </span>
-          </div>
-        ))
-      )}
-    </div>
-
-    <div className="pt-3 border-t border-white/8 text-[11px] text-[#768096] flex items-center justify-between">
-      <span>
+      <p className="px-5 py-4 text-[16px] text-mute">
         {trialSealsRadarAndEval
           ? 'Threats are hidden in this game'
           : effectiveThreatRadar
             ? `Pieces in danger: ${threats.hangingSquares.length}`
             : 'Threats are off'}
-      </span>
-    </div>
-  </aside>
-);
+      </p>
+    </Panel>
+  );
+};

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X } from 'lucide-react';
+import { X } from '../icons';
 import { dismissLanguageOffer, getLanguageOffer, LANGUAGES, switchLanguage, type LanguageId } from '../../i18n/language';
 
 /** Written in the language itself: whoever needs this cannot read the English settings. */
@@ -21,13 +21,13 @@ export const LanguageOffer: React.FC = () => {
       translate="no"
       lang={LANGUAGES.find((l) => l.id === offer)!.locale}
       data-testid="language-offer"
-      className="shrink-0 px-4 lg:px-8 border-b border-white/[0.08]"
+      className="shrink-0 px-4 lg:px-8 bg-edge"
     >
       <div className="mx-auto w-full max-w-3xl flex items-center justify-between">
         <button
           type="button"
           onClick={() => switchLanguage(offer)}
-          className="min-h-[44px] text-left text-[14px] font-semibold text-[#F0D27A] cursor-pointer"
+          className="min-h-[44px] text-left text-[14px] font-semibold text-ivory cursor-pointer"
         >
           {ask}
         </button>
@@ -38,7 +38,7 @@ export const LanguageOffer: React.FC = () => {
             dismissLanguageOffer();
             setOffer(null);
           }}
-          className="-mr-3 min-w-[44px] min-h-[44px] flex items-center justify-center text-[#9AA3B5] hover:text-[#F4EFE6] cursor-pointer"
+          className="-mr-3 min-w-[44px] min-h-[44px] flex items-center justify-center text-mute hover:text-ivory cursor-pointer"
         >
           <X className="w-4 h-4" aria-hidden="true" />
         </button>

@@ -79,14 +79,14 @@ export const VisionTrainer: React.FC<HomeProps> = ({ profile, onVisionScore }) =
     <Page
       action={
         running && drill === 'colour' ? (
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-2">
             {[true, false].map((light) => (
               <button
                 key={String(light)}
                 type="button"
                 onClick={() => answer(isLight(target) === light, target)}
-                className={`ui-press min-h-[56px] rounded-2xl text-[17px] font-bold cursor-pointer ${
-                  light ? 'bg-[#F4EFE6] text-[#0B0D14]' : 'bg-[#2A3249] text-[#F4EFE6]'
+                className={`min-h-[72px] text-[20px] font-bold cursor-pointer -outline-offset-2 active:opacity-85 ${
+                  light ? 'bg-sand text-void' : 'bg-slate text-ivory'
                 }`}
               >
                 {light ? 'Light' : 'Dark'}
@@ -109,7 +109,7 @@ export const VisionTrainer: React.FC<HomeProps> = ({ profile, onVisionScore }) =
         }
         aside={`Best ${profile.visionBest}`}
       >
-        <div className="grid sm:grid-cols-2 gap-2">
+        <div className="bleed [--gutter:0rem] grid sm:grid-cols-2 gap-px">
           <Choice
             label="Exercise"
             value={drill}
@@ -137,16 +137,16 @@ export const VisionTrainer: React.FC<HomeProps> = ({ profile, onVisionScore }) =
         </div>
       </Section>}
 
-      <div className="mx-auto w-full max-w-[400px]">
-        <div className="mb-3 flex items-baseline justify-between tabular-nums" aria-live="polite">
-          <span className="w-16 text-[17px] font-semibold text-[#C8CFDC]">{running ? `${left} s` : ''}</span>
-          <span data-testid="vision-target" className="text-[34px] font-bold leading-none text-[#F0D27A]">
+      <div className="bleed sm:mx-auto sm:w-full sm:max-w-[440px]">
+        <div className="mb-3 px-4 sm:px-0 flex items-baseline justify-between tabular-nums" aria-live="polite">
+          <span className="w-16 text-[20px] font-semibold text-soft">{running ? `${left} s` : ''}</span>
+          <span data-testid="vision-target" className="font-display text-[52px] font-bold leading-none text-ivory">
             {running ? target : lastRun === null ? '' : `${lastRun} right`}
           </span>
-          <span className="w-16 text-right text-[17px] font-semibold text-[#C8CFDC]">{running ? score : ''}</span>
+          <span className="w-16 text-right text-[20px] font-semibold text-soft">{running ? score : ''}</span>
         </div>
         {drill === 'find' && (
-          <div role="group" aria-label="Chessboard" className="grid grid-cols-8 aspect-square rounded-xl overflow-hidden select-none touch-manipulation">
+          <div role="group" aria-label="Chessboard" className="grid grid-cols-8 aspect-square overflow-hidden select-none touch-manipulation">
             {ranks.flatMap((rank) =>
               files.map((file) => {
                 const square = `${file}${rank}`;
@@ -163,7 +163,7 @@ export const VisionTrainer: React.FC<HomeProps> = ({ profile, onVisionScore }) =
                     style={{ background: isLight(square) ? look.board2dLight : look.board2dDark }}
                   >
                     {lit && (
-                      <span key={lit.id} aria-hidden="true" className={`vision-flash absolute inset-0 ${lit.good ? 'bg-[#34D399]' : 'bg-[#E5484D]'}`} />
+                      <span key={lit.id} aria-hidden="true" className={`vision-flash absolute inset-0 ${lit.good ? 'bg-go' : 'bg-[#E5484D]'}`} />
                     )}
                   </button>
                 );

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { Color } from 'chess.js';
-import { Check, Copy, MessageCircle, RotateCcw, Send } from 'lucide-react';
+import { Check, Copy, RotateCcw, Send } from './icons';
+import { GOLD_BUTTON, QUIET_BUTTON } from './home/ui';
 import {
   buildWhatsAppDeepLink,
   buildWhatsAppShareText,
@@ -23,12 +24,7 @@ interface WhatsAppTurnBannerProps {
   onUndoBeforeSend: () => void;
 }
 
-/**
- * Compact serverless WhatsApp Rivalry Turn Banner.
- * Prompts Move 1 / Reply Move when it's your turn, and displays the burnished gold
- * "Send on WhatsApp" button (Web Share API with wa.me & Copy Link fallback)
- * right after you commit your move.
- */
+/** A game by message: whose turn it is, and the button that sends the move. */
 export const WhatsAppTurnBanner: React.FC<WhatsAppTurnBannerProps> = ({
   whiteName,
   blackName,
@@ -87,107 +83,46 @@ export const WhatsAppTurnBanner: React.FC<WhatsAppTurnBannerProps> = ({
     }
   };
 
+  const status =
+    isMyTurn && totalPlies === 0
+      ? `Make the first move, then send it to ${friendName}`
+      : isMyTurn && latestMove
+        ? `${friendName} played ${latestMove.san}. Your move`
+        : totalPlies === 0
+          ? `Send the invite to ${friendName}. They play White and start`
+          : isGameOver
+            ? `Game over. Send the last move to ${friendName}`
+            : `You played ${latestMove?.san}. Now send it to ${friendName}`;
+  const send = (
+    <>
+      <Send className="w-6 h-6 shrink-0" />
+      <span>{shareFeedback ?? 'Send on WhatsApp'}</span>
+    </>
+  );
   return (
-    <div
-      data-testid="whatsapp-turn-banner"
-      className="w-full max-w-2xl mx-auto rounded-xl bg-[#141824] ring-1 ring-[#D4AF37]/30 px-3 py-2 flex flex-wrap items-center justify-between gap-2"
-    >
-      {/* Left Status Readout */}
-      <div className="min-w-0 basis-full sm:basis-0 grow flex items-center gap-2">
-        <MessageCircle className="w-4 h-4 text-[#D4AF37] shrink-0" aria-hidden="true" />
-        <div className="min-w-0">
-          {isMyTurn && totalPlies === 0 ? (
-            <div className="text-[13px] text-[#F4EFE6] font-medium truncate">
-              {`Make the first move, then send it to ${friendName}`}
-            </div>
-          ) : isMyTurn && latestMove ? (
-            <div className="flex items-center gap-1.5 text-[13px] min-w-0">
-              <span className="text-[#F4EFE6] font-medium truncate">
-                {`${friendName} played ${latestMove.san}. Your move`}
-              </span>
-              <span className="text-[#9AA3B5] hidden sm:inline shrink-0" aria-hidden="true">
-                ·
-              </span>
-              <span className="text-[12px] text-[#9AA3B5] hidden sm:inline whitespace-nowrap shrink-0">
-                {formatRelativeMoveTime(lastMoveTimestamp)}
-              </span>
-            </div>
-          ) : (
-            <div className="text-[13px] text-[#F4EFE6] font-medium truncate">
-              {totalPlies === 0 ? (
-                <>
-                  {`Send the invite to ${friendName}. They play White and start`}
-                </>
-              ) : isGameOver ? (
-                <>
-                  {`Game over. Send the last move to ${friendName}`}
-                </>
-              ) : (
-                <>
-                  {`You played ${latestMove?.san}. Now send it to ${friendName}`}
-                </>
-              )}
-            </div>
-          )}
-        </div>
+    <div data-testid="whatsapp-turn-banner" className="w-full max-w-[var(--column)] mx-auto shrink-0 bg-tile">
+      <div className="px-4 py-3">
+        <p className="text-[18px] font-bold leading-snug text-ivory text-pretty">{status}</p>
+        {isMyTurn && latestMove && <p className="text-[15px] text-mute">{formatRelativeMoveTime(lastMoveTimestamp)}</p>}
       </div>
-
-      {/* Right Action Buttons when Turn is Ready to Share */}
       {readyToSend && (
-        <div className="w-full sm:w-auto flex items-center justify-end gap-1.5 shrink-0">
+        <div className="flex short:flex-wrap items-stretch gap-px">
           {canUndoBeforeSend && !isGameOver && (
-            <button
-              type="button"
-              onClick={onUndoBeforeSend}
-              aria-label="Undo move before sending"
-              data-testid="whatsapp-undo-turn"
-              className="ui-press min-h-[44px] min-w-[44px] px-2.5 rounded-xl bg-[#1B2133] hover:bg-[#232B42] text-[#9AA3B5] hover:text-[#F4EFE6] text-[13px] font-medium inline-flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
-            >
-              <RotateCcw className="w-3.5 h-3.5 shrink-0" />
-              <span className="hidden sm:inline">Undo</span>
+            <button type="button" onClick={onUndoBeforeSend} aria-label="Undo move before sending" data-testid="whatsapp-undo-turn" className={QUIET_BUTTON}>
+              <RotateCcw className="w-6 h-6" />
             </button>
           )}
-
-          <button
-            type="button"
-            onClick={handleCopyLink}
-            data-testid="whatsapp-copy-link"
-            aria-label="Copy match link"
-            className="ui-press min-h-[44px] px-3 rounded-xl bg-[#1B2133] hover:bg-[#232B42] ring-1 ring-white/[0.08] text-[#F4EFE6] text-[13px] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
-          >
-            {copied ? (
-              <>
-                <Check className="w-3.5 h-3.5 text-[#34D399] shrink-0" />
-                <span className="text-[#34D399]">Copied</span>
-              </>
-            ) : (
-              <>
-                <Copy className="w-3.5 h-3.5 text-[#9AA3B5] shrink-0" />
-                <span>Copy link</span>
-              </>
-            )}
+          <button type="button" onClick={handleCopyLink} data-testid="whatsapp-copy-link" aria-label="Copy match link" className={QUIET_BUTTON}>
+            {copied ? <Check className="w-6 h-6 text-win" /> : <Copy className="w-6 h-6" />}
+            <span className="max-sm:sr-only">{copied ? 'Copied' : 'Copy link'}</span>
           </button>
-
           {canUseWebShare ? (
-            <button
-              type="button"
-              onClick={handleWebShare}
-              data-testid="send-whatsapp-turn-btn"
-              className="ui-press min-h-[44px] px-3.5 rounded-xl bg-[#D4AF37] hover:bg-[#E5C158] text-[#0B0D14] text-[13px] font-bold inline-flex items-center justify-center gap-1.5 shadow-[0_6px_18px_rgba(212,175,55,0.28)] cursor-pointer whitespace-nowrap"
-            >
-              <Send className="w-3.5 h-3.5 shrink-0" />
-              <span>{shareFeedback ?? 'Send on WhatsApp'}</span>
+            <button type="button" onClick={handleWebShare} data-testid="send-whatsapp-turn-btn" className={`${GOLD_BUTTON} flex-1`}>
+              {send}
             </button>
           ) : (
-            <a
-              href={waHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              data-testid="send-whatsapp-turn-btn"
-              className="ui-press min-h-[44px] px-3.5 rounded-xl bg-[#D4AF37] hover:bg-[#E5C158] text-[#0B0D14] text-[13px] font-bold inline-flex items-center justify-center gap-1.5 shadow-[0_6px_18px_rgba(212,175,55,0.28)] cursor-pointer whitespace-nowrap"
-            >
-              <Send className="w-3.5 h-3.5 shrink-0" />
-              <span>Send on WhatsApp</span>
+            <a href={waHref} target="_blank" rel="noopener noreferrer" data-testid="send-whatsapp-turn-btn" className={`${GOLD_BUTTON} flex-1`}>
+              {send}
             </a>
           )}
         </div>

@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, Flag, FlipVertical2, RefreshCw } from 'lucide-react';
+import { ArrowLeft, Flag, FlipVertical2, RefreshCw } from './icons';
 import type { GameMode, PlayerProfile, UserPreferences } from '../chess/types';
 import { isFriendMode } from '../chess/help';
 import { SeatingChoice } from './home/SeatingChoice';
@@ -51,17 +51,17 @@ export const GameMenu: React.FC<GameMenuProps> = ({
         <List>
           <Row
             onClick={then(onFlipBoard)}
-            lead={<FlipVertical2 className="w-5 h-5 text-[#D4AF37]" aria-hidden="true" />}
+            lead={<FlipVertical2 className="w-9 h-9" aria-hidden="true" />}
             title="Turn the board around"
             trail=""
           />
           {mode !== 'live' && (
-            <Row onClick={then(onRestart)} testId="menu-restart" lead={<RefreshCw className="w-5 h-5 text-[#D4AF37]" aria-hidden="true" />} title="Start again" trail="" />
+            <Row onClick={then(onRestart)} testId="menu-restart" lead={<RefreshCw className="w-9 h-9" aria-hidden="true" />} title="Start again" trail="" />
           )}
           <Row
             onClick={then(onLeave)}
             testId="menu-leave"
-            lead={<ArrowLeft className="w-5 h-5 text-[#D4AF37]" aria-hidden="true" />}
+            lead={<ArrowLeft className="w-9 h-9" aria-hidden="true" />}
             title="Go home"
             detail={mode === 'live' ? undefined : 'Your game is saved'}
             trail=""
@@ -69,14 +69,14 @@ export const GameMenu: React.FC<GameMenuProps> = ({
           <Row
             onClick={then(onResign)}
             testId="menu-resign"
-            lead={<Flag className="w-5 h-5 text-[#F87171]" aria-hidden="true" />}
-            title={<span className="text-[#FCA5A5]">{mode === 'live' || mode === 'bot' || mode === 'tower' ? 'Resign' : 'End and review'}</span>}
+            lead={<Flag className="w-9 h-9" aria-hidden="true" />}
+            title={<span className="text-danger-ink">{mode === 'live' || mode === 'bot' || mode === 'tower' ? 'Resign' : 'End and review'}</span>}
             trail=""
           />
         </List>
 
         {friends ? (
-          <p className="text-[14px] leading-snug text-[#C8CFDC]" data-testid="friend-help-note">
+          <p className="text-[17px] leading-snug text-soft" data-testid="friend-help-note">
             Hints, suggestions and move grades are off for both players. You get the full review after the game.
           </p>
         ) : (

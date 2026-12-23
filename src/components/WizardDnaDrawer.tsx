@@ -1,17 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import {
-  ArrowRight,
-  Check,
-  Crown,
-  Download,
-  Flame,
-  Radar,
-  Share2,
-  Shield,
-  Sparkles,
-  Swords,
-  Target,
-} from 'lucide-react';
+import { Check, Crown, Download, Flame, Puzzle, Radar, Share2, Shield, Swords, Target, Zap } from './icons';
+import { Bar, GOLD_BUTTON, List, Row, Section } from './home/ui';
 import {
   computeWizardDna,
   type DnaAxisId,
@@ -31,34 +20,22 @@ interface WizardDnaDrawerProps {
   onLaunchTarget: (action: DnaTargetAction) => void;
 }
 
-function ArchetypeGlyph({ id, color }: { id: WizardArchetypeId; color: string }) {
-  const cls = 'w-5 h-5 shrink-0';
-  switch (id) {
-    case 'chaos_tactician':
-      return <Sparkles className={cls} style={{ color }} />;
-    case 'grandmaster_architect':
-      return <Crown className={cls} style={{ color }} />;
-    case 'endgame_reaper':
-      return <Target className={cls} style={{ color }} />;
-    case 'iron_fortress':
-      return <Shield className={cls} style={{ color }} />;
-    case 'gambit_trickster':
-      return <Flame className={cls} style={{ color }} />;
-    default:
-      return <Radar className={cls} style={{ color }} />;
-  }
-}
+const GLYPHS: Partial<Record<WizardArchetypeId, typeof Zap>> = {
+  chaos_tactician: Zap,
+  grandmaster_architect: Crown,
+  endgame_reaper: Target,
+  iron_fortress: Shield,
+  gambit_trickster: Flame,
+};
 
 interface RadarChartProps {
   axes: { id: DnaAxisId; shortLabel: string; score: number }[];
-  strongestAxis: DnaAxisId;
   weakestAxis: DnaAxisId;
   hasData: boolean;
 }
 
 const TacticalRadarSvg: React.FC<RadarChartProps> = ({
   axes,
-  strongestAxis,
   weakestAxis,
   hasData,
 }) => {
@@ -96,21 +73,14 @@ const TacticalRadarSvg: React.FC<RadarChartProps> = ({
       data-testid="wizard-dna-radar-svg"
       className="w-full max-w-[350px] mx-auto block select-none overflow-visible"
     >
-      <defs>
-        <radialGradient id="wizard-dna-fill" cx="50%" cy="50%" r="60%">
-          <stop offset="0%" stopColor="#E8C967" stopOpacity={hasData ? 0.36 : 0.14} />
-          <stop offset="100%" stopColor="#1BADA6" stopOpacity={hasData ? 0.16 : 0.05} />
-        </radialGradient>
-      </defs>
-
       {/* Concentric pentagon grid rings */}
       {ringPolygons.map((pts, idx) => (
         <polygon
           key={idx}
           points={pts}
           fill="none"
-          stroke={idx === 4 ? 'rgba(212, 175, 55, 0.30)' : 'rgba(255, 255, 255, 0.09)'}
-          strokeWidth={idx === 4 ? 1.25 : 0.9}
+          stroke={idx === 4 ? '#5A6377' : '#363C4E'}
+         
         />
       ))}
 
@@ -124,8 +94,8 @@ const TacticalRadarSvg: React.FC<RadarChartProps> = ({
             y1={cy}
             x2={outer.x}
             y2={outer.y}
-            stroke="rgba(255, 255, 255, 0.09)"
-            strokeWidth={0.9}
+            stroke="#363C4E"
+           
           />
         );
       })}
@@ -133,17 +103,17 @@ const TacticalRadarSvg: React.FC<RadarChartProps> = ({
       {/* Player DNA data polygon */}
       <polygon
         points={dataPolygonStr}
-        fill="url(#wizard-dna-fill)"
-        stroke={hasData ? '#E8C967' : 'rgba(212, 175, 55, 0.48)'}
-        strokeWidth={hasData ? 2.2 : 1.5}
+        fill={hasData ? 'rgba(201, 190, 167, 0.32)' : 'rgba(201, 190, 167, 0.12)'}
+        strokeWidth={2.5}
+        stroke={hasData ? '#C9BEA7' : '#9AA3B5'}
+       
         strokeDasharray={hasData ? undefined : '4 4'}
-        strokeLinejoin="round"
+        strokeLinejoin="miter"
       />
 
       {/* Vertex nodes & crisp axis labels */}
       {axes.map((axis, i) => {
         const node = dataPoints[i];
-        const isStrongest = hasData && axis.id === strongestAxis;
         const isWeakest = hasData && axis.id === weakestAxis;
 
         // Position axis label comfortably around the pentagon
@@ -174,36 +144,25 @@ const TacticalRadarSvg: React.FC<RadarChartProps> = ({
 
         return (
           <g key={axis.id}>
-            <circle
-              cx={node.x}
-              cy={node.y}
-              r={isStrongest ? 5.5 : 4.2}
-              fill={isWeakest ? 'rgba(229, 143, 42, 0.28)' : 'rgba(232, 201, 103, 0.26)'}
-            />
-            <circle
-              cx={node.x}
-              cy={node.y}
-              r={isStrongest ? 3.2 : 2.5}
-              fill={isWeakest ? '#E58F2A' : '#F6D365'}
-            />
+            <rect x={node.x - 4.5} y={node.y - 4.5} width="9" height="9" fill={isWeakest ? '#E58F2A' : '#F4EFE6'} />
             <text
               x={lx}
               y={ly}
               textAnchor={anchor}
-              fill="#D6DBE6"
-              fontSize="13"
+              fill="#C8CFDC"
+              fontSize="15"
               fontWeight="600"
             >
               {axis.shortLabel}
             </text>
             <text
               x={lx}
-              y={ly + 14}
+              y={ly + 18}
               textAnchor={anchor}
-              fill={isWeakest ? '#F0C15C' : '#E8C967'}
-              fontSize="14"
+              fill="#F4EFE6"
+              fontSize="17"
               fontWeight="700"
-              className="font-mono-chess tabular-nums"
+              className="tabular-nums"
             >
               {hasData ? axis.score : '—'}
             </text>
@@ -229,6 +188,7 @@ export const WizardDnaDrawer: React.FC<WizardDnaDrawerProps> = ({
   );
 
   const hasArchmageBorder = profile.profileBorder === ARCHMAGE_PROFILE_BORDER_ID;
+  const Glyph = GLYPHS[report.archetype.id] ?? Radar;
 
   const handleShareCard = async () => {
     if (shareState === 'working') return;
@@ -255,19 +215,19 @@ export const WizardDnaDrawer: React.FC<WizardDnaDrawerProps> = ({
       onClick={handleShareCard}
       disabled={shareState === 'working'}
       data-testid="share-dna-card-btn"
-      className="ui-press w-full min-h-[48px] px-4 rounded-xl bg-[#D4AF37] hover:bg-[#E5C158] text-[#0B0D14] font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70"
+      className={`${GOLD_BUTTON} w-full min-h-[60px]`}
     >
       {shareState === 'shared' || shareState === 'downloaded' ? (
         <>
-          <Check className="w-4 h-4 shrink-0" />
+          <Check className="w-6 h-6 shrink-0" />
           <span>{shareState === 'shared' ? 'Shared' : 'Picture saved'}</span>
         </>
       ) : (
         <>
           {typeof navigator !== 'undefined' && typeof navigator.share === 'function' ? (
-            <Share2 className="w-4 h-4 shrink-0" />
+            <Share2 className="w-6 h-6 shrink-0" />
           ) : (
-            <Download className="w-4 h-4 shrink-0" />
+            <Download className="w-6 h-6 shrink-0" />
           )}
           <span>{shareState === 'working' ? 'Making the picture…' : 'Share as a picture'}</span>
         </>
@@ -286,154 +246,71 @@ export const WizardDnaDrawer: React.FC<WizardDnaDrawerProps> = ({
         <span className="tabular-nums">{`${profile.wins} won, ${profile.draws} drawn, ${profile.losses} lost`}</span>
       }
       headerLeft={
-        <div
-          className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-            hasArchmageBorder
-              ? 'bg-gradient-to-br from-[#2C204C] via-[#1B1E32] to-[#3B2B0E] border border-[#F6D365]/65 shadow-[0_0_16px_rgba(246,211,101,0.25)]'
-              : 'bg-[#1A1F2E] border border-white/10'
-          }`}
-        >
-          <ArchetypeGlyph id={report.archetype.id} color={report.archetype.accentHex} />
-        </div>
+        <span className={`w-20 shrink-0 grid place-items-center ${hasArchmageBorder ? 'bg-gold text-void' : 'bg-sand text-void'}`} aria-hidden="true">
+          <Glyph className="w-11 h-11" />
+        </span>
       }
       footer={footer}
       maxHeightClass="max-h-[88dvh]"
     >
-      <div className="space-y-5">
-        {/* Dynamic Playstyle Archetype Header */}
-        <section className="text-center space-y-1">
-          <p
-            className="text-[13px] font-semibold"
-            style={{ color: report.archetype.accentHex }}
-          >
-            {report.isProvisional ? 'Your style so far' : 'Your style'}
-          </p>
-          <h3
-            data-testid="dna-archetype-title"
-            className="font-display text-2xl font-bold text-[#F3EFE6] tracking-wide"
-          >
+      <div className="space-y-8">
+        <section>
+          <p className="text-[16px] font-semibold text-soft">{report.isProvisional ? 'Your style so far' : 'Your style'}</p>
+          <h3 data-testid="dna-archetype-title" className="mt-0.5 font-display text-[34px] font-bold leading-[1.05] text-ivory text-balance">
             {report.archetype.title}
           </h3>
-          <p className="text-xs text-[#A9B1C2] max-w-sm mx-auto leading-relaxed">
-            {report.archetype.subtitle}
-          </p>
-          <p className="pt-1 font-mono-chess tabular-nums text-[12px] text-[#9AA3B5]">
+          <p className="mt-2 text-[17px] leading-relaxed text-soft text-pretty">{report.archetype.subtitle}</p>
+          <p className="mt-2 text-[15px] tabular-nums text-mute">
             {report.hasData
               ? `${report.matchesAnalyzed} ${report.matchesAnalyzed === 1 ? 'game' : 'games'} · ${report.playerMovesAnalyzed} moves · ${report.overallAccuracy}% accuracy`
               : 'Worked out on your phone from the games you play'}
           </p>
         </section>
 
-        {/* Clean 5-Axis Tactical Radar Chart (SVG) */}
-        <section className="py-1">
-          <TacticalRadarSvg
-            axes={report.axes}
-            strongestAxis={report.strongestAxis}
-            weakestAxis={report.weakestAxis}
-            hasData={report.hasData}
-          />
-        </section>
+        <TacticalRadarSvg axes={report.axes} weakestAxis={report.weakestAxis} hasData={report.hasData} />
 
-        {/* #1 Weakness Diagnosis + 1-Tap Targeted Practice Jump */}
-        <section className="pt-4 border-t border-white/8 space-y-3">
-          <div className="space-y-1">
-            <div className="flex items-center justify-between gap-2 text-[13px]">
-              <span className="font-semibold text-[#F0C15C]">
-                {report.hasData ? 'Work on this first' : 'Start here'}
-              </span>
-              {report.hasData && (
-                <span className="font-mono-chess tabular-nums text-[#A9B1C2]">
-                  {report.prescription.weakestLabel} · {report.prescription.weakestScore}/100
-                </span>
-              )}
-            </div>
-            <p
-              data-testid="dna-weakness-diagnosis"
-              className="text-sm text-[#E2E6F0] leading-snug"
-            >
-              {report.prescription.diagnosis}
-            </p>
-          </div>
+        <Section
+          title={report.hasData ? 'Work on this first' : 'Start here'}
+          aside={report.hasData ? `${report.prescription.weakestScore}/100` : undefined}
+        >
+          <p data-testid="dna-weakness-diagnosis" className="-mt-1.5 mb-3.5 text-[17px] leading-relaxed text-soft">
+            {report.prescription.diagnosis}
+          </p>
+          <List>
+            <Row
+              onClick={() => {
+                onClose();
+                onLaunchTarget(report.prescription.action);
+              }}
+              testId="dna-target-practice-btn"
+              lead={report.prescription.action.type === 'puzzle' ? <Puzzle className="w-9 h-9" /> : <Swords className="w-9 h-9" />}
+              title={report.prescription.ctaLabel}
+            />
+          </List>
+        </Section>
 
-          <button
-            type="button"
-            onClick={() => {
-              onClose();
-              onLaunchTarget(report.prescription.action);
-            }}
-            data-testid="dna-target-practice-btn"
-            className="ui-press w-full min-h-[48px] px-4 rounded-xl bg-[#1A2032] hover:bg-[#232B42] border border-[#D4AF37]/35 text-[#F3EFE6] text-sm font-medium flex items-center justify-between gap-3 cursor-pointer"
-          >
-            <span className="flex items-center gap-2.5 min-w-0">
-              {report.prescription.action.type === 'puzzle' ? (
-                <Sparkles className="w-4 h-4 text-[#1BADA6] shrink-0" />
-              ) : (
-                <Swords className="w-4 h-4 text-[#D4AF37] shrink-0" />
-              )}
-              <span className="truncate">{report.prescription.ctaLabel}</span>
-            </span>
-            <ArrowRight className="w-4 h-4 text-[#E8C967] shrink-0" />
-          </button>
-        </section>
-
-        {/* 5-In detail Rows (hairline-divided, zero pill clutter) */}
-        <section className="pt-4 border-t border-white/8">
-          <div className="flex items-center justify-between mb-2">
-            <h4 className="text-[14px] font-semibold text-[#F3EFE6]">
-              In detail
-            </h4>
-            <span className="font-mono-chess tabular-nums text-[12px] text-[#9AA3B5]">
-              {report.brilliantCount} brilliant, {report.greatCount} great, {report.blunderCount} blunders
-            </span>
-          </div>
-
-          <div className="divide-y divide-white/8">
+        <Section title="In detail" note={`${report.brilliantCount} brilliant, ${report.greatCount} great, ${report.blunderCount} blunders`}>
+          <ul className="space-y-5">
             {report.axes.map((axis) => {
               const isStrongest = report.hasData && axis.id === report.strongestAxis;
               const isWeakest = report.hasData && axis.id === report.weakestAxis;
-              const barColor = isWeakest
-                ? '#E58F2A'
-                : isStrongest
-                  ? '#E8C967'
-                  : '#5C8BB0';
-
               return (
-                <div key={axis.id} className="py-2.5 space-y-1.5">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="text-xs font-medium text-[#F3EFE6] truncate">
+                <li key={axis.id}>
+                  <div className="mb-1.5 flex items-baseline justify-between gap-3">
+                    <span className="text-[17px] font-semibold text-ivory">
                       {axis.label}
-                      {isStrongest && (
-                        <span className="ml-2 text-[12px] font-semibold text-[#E8C967]">
-                          Your best
-                        </span>
-                      )}
-                      {isWeakest && (
-                        <span className="ml-2 text-[12px] font-semibold text-[#F0C15C]">
-                          Work on this
-                        </span>
-                      )}
+                      {isStrongest && <span className="ml-2 text-[15px] text-win">Your best</span>}
+                      {isWeakest && <span className="ml-2 text-[15px] text-[#F0A860]">Work on this</span>}
                     </span>
-                    <span className="font-mono-chess tabular-nums text-xs font-semibold text-[#F3EFE6] shrink-0">
-                      {report.hasData ? axis.score : '—'}
-                    </span>
+                    <span className="shrink-0 text-[20px] font-bold leading-none tabular-nums text-ivory">{report.hasData ? axis.score : '–'}</span>
                   </div>
-
-                  <div className="h-1.5 w-full rounded-full bg-white/8 overflow-hidden">
-                    <div
-                      className="h-full rounded-full transition-[width] duration-300"
-                      style={{
-                        width: `${report.hasData ? Math.max(4, axis.score) : 50}%`,
-                        backgroundColor: report.hasData ? barColor : 'rgba(255,255,255,0.18)',
-                      }}
-                    />
-                  </div>
-
-                  <p className="text-[12px] text-[#9AA3B5]">{axis.detail}</p>
-                </div>
+                  <Bar value={report.hasData ? axis.score : 0} of={100} label={axis.label} />
+                  <p className="mt-1.5 text-[15px] leading-snug text-mute">{axis.detail}</p>
+                </li>
               );
             })}
-          </div>
-        </section>
+          </ul>
+        </Section>
       </div>
     </BottomSheet>
   );

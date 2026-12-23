@@ -1,5 +1,5 @@
 import React from 'react';
-import { CloudFog, EyeOff, Flame, Lock, Timer } from 'lucide-react';
+import { CloudFog, EyeOff, Flame, Lock, Timer } from './icons';
 import { formatClockMs, type TowerFloorSpec } from '../chess/tower';
 
 interface TowerHudBannerProps {
@@ -43,14 +43,14 @@ export const TowerHudBanner: React.FC<TowerHudBannerProps> = ({
   return (
     <div
       data-testid="tower-hud-banner"
-      className="w-full max-w-2xl mx-auto rounded-xl bg-[#141824] ring-1 ring-[#D4AF37]/30 overflow-hidden"
+      className="w-full max-w-[var(--column)] mx-auto shrink-0 bg-void overflow-hidden"
     >
-      <div className="px-3 py-2 flex items-center justify-between gap-2 text-[13px]">
+      <div className="pl-4 min-h-[36px] flex items-stretch justify-between gap-3">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="tabular-nums text-[12px] font-semibold px-2 py-0.5 rounded-md bg-[#D4AF37]/16 text-[#D4AF37] shrink-0">
+          <span className="tabular-nums text-[15px] font-semibold text-soft shrink-0">
             Floor {floorSpec.floor}/6
           </span>
-          <span className="text-[13px] font-semibold text-[#F4EFE6] truncate">
+          <span className="text-[15px] text-mute truncate">
             {floorSpec.realmTitle}
           </span>
         </div>
@@ -59,10 +59,10 @@ export const TowerHudBanner: React.FC<TowerHudBannerProps> = ({
           {trial && (
             <span
               data-testid="active-tower-trial"
-              className="inline-flex items-center gap-1 text-[12px] font-medium whitespace-nowrap"
+              className="inline-flex items-center gap-1 pr-4 text-[15px] font-semibold whitespace-nowrap"
               style={{ color: trial.accentColor }}
             >
-              {TrialIcon && <TrialIcon className="w-3.5 h-3.5 shrink-0" />}
+              {TrialIcon && <TrialIcon className="w-5 h-5 shrink-0" />}
               <span>{trial.name}</span>
             </span>
           )}
@@ -70,12 +70,12 @@ export const TowerHudBanner: React.FC<TowerHudBannerProps> = ({
           {clockMs !== null && maxMs !== null && (
             <span
               data-testid="tower-clock-readout"
-              className={`tabular-nums text-[13px] font-bold px-2 py-0.5 rounded-md ${
+              className={`self-stretch px-3 grid place-items-center tabular-nums text-[20px] font-bold leading-none ${
                 isUrgent
-                  ? 'bg-[#CA3431]/28 text-[#FCA5A5]'
+                  ? 'bg-danger text-ivory'
                   : isPlayerTurn
-                    ? 'bg-[#D4AF37]/20 text-[#D4AF37]'
-                    : 'bg-white/6 text-[#9AA3B5]'
+                    ? 'bg-sand text-void'
+                    : 'bg-tile-2 text-mute'
               }`}
               aria-label={`${formatClockMs(clockMs)} left`}
             >
@@ -87,7 +87,7 @@ export const TowerHudBanner: React.FC<TowerHudBannerProps> = ({
 
       {/* Time left */}
       {ratio !== null && (
-        <div className="h-[3px] w-full bg-white/[0.08] overflow-hidden" aria-hidden="true">
+        <div className="h-1 w-full bg-slate overflow-hidden" aria-hidden="true">
           <div
             className="h-full w-full origin-left transition-transform duration-150 ease-linear"
             style={{

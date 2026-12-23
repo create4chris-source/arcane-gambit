@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react';
 import { Chess, DEFAULT_POSITION, type Color, type Move, type PieceSymbol, type Square } from 'chess.js';
-import { Crosshair, Shield, Sparkles, Zap } from 'lucide-react';
+import { Crosshair, Lock, Lightbulb, Swords, Timer } from './components/icons';
 import { getBotById, isHumanBot, isMatchBot, suggestBotId } from './chess/bots';
 import {
   isPremoveSupportedMode,
@@ -55,7 +55,6 @@ import { BoardKeyboard } from './components/BoardKeyboard';
 import { TablePlayer } from './components/TablePlayer';
 import { SafetyPrompt, type SafetyWarning } from './components/SafetyPrompt';
 import { ConfirmDialog, type ConfirmRequest } from './components/ConfirmDialog';
-import { GameClocks } from './components/GameClocks';
 import { LiveGameBar, LiveJoinSheet, LiveRematchBar, LiveSearchDialog, LiveWaitingCard } from './components/LivePanels';
 import { BottomDock } from './components/BottomDock';
 import { ChessBoard2D } from './components/ChessBoard2D';
@@ -76,7 +75,8 @@ import { EvalBar } from './components/EvalBar';
 import { GrimoireBanner } from './components/GrimoireBanner';
 import { GrimoireBottomDock } from './components/GrimoireBottomDock';
 import { HighlightReelOverlay } from './components/HighlightReelOverlay';
-import { OpponentStrip } from './components/OpponentStrip';
+import { GameActions, PlayerPlate, type PlateClock } from './components/PlayerPlate';
+import { BoardNote } from './components/GameParts';
 import { PuzzleBanner } from './components/PuzzleBanner';
 import { PuzzleBottomDock } from './components/PuzzleBottomDock';
 import { getCustomStart } from './chess/startPositions';
@@ -255,6 +255,7 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [profileLoaded, wants3D]);
   const isNarrow = useMediaQuery('(max-width: 639px) and (orientation: portrait)');
+  const isShort = useMediaQuery('(orientation: landscape) and (max-height: 500px)');
   const [homePlace, setHomePlace] = useState<HomePlace>(START_PLACE);
   const goHomeTab = useCallback((tab: HomeTab, segment?: HomeSegment) => {
     audioEngine.playUiClick();
@@ -2750,6 +2751,65 @@ export default function App() {
     />
   );
 
+  // The two players, one above the board and one below
+  const isSolo = !importedGame && (shownMode === 'bot' || shownMode === 'tower');
+  const ownColor = reviewSummary?.playerColor ?? playerColor;
+  const plateClock: PlateClock | null = reviewSummary
+    ? null
+    : mode === 'live' && liveSnapshot && liveSnapshot.timeControl !== 'none'
+      ? {
+          running: liveSnapshot.phase === 'playing' && liveSnapshot.moves.length >= 2 ? currentTurn : null,
+          version: moves.length + liveSnapshot.gameNumber,
+          getMs: live.timeLeft,
+        }
+      : clock.hasClock && (mode === 'bot' || mode === 'pass_and_play')
+        ? clock
+        : null;
+  const canEnd = !reviewSummary && moves.length > 0 && mode !== 'live';
+  const playerPlate = (color: Color) => {
+    const own = isSolo && color === ownColor;
+    const isBot = isSolo && !own;
+    const isTurn = !reviewSummary && currentTurn === color;
+    const typedName = reviewSummary
+      ? color === 'w'
+        ? reviewSummary.whiteName
+        : reviewSummary.blackName
+      : isFriendMode(mode)
+        ? color === 'w'
+          ? rivalry.rivalryWhiteName
+          : rivalry.rivalryBlackName
+        : undefined;
+    const sideName = color === 'w' ? 'White' : 'Black';
+    return (
+      <PlayerPlate
+        testId={color === orientation ? 'player-plate' : 'opponent-strip'}
+        color={color}
+        own={own}
+        name={isBot ? shownBot.name : typedName || sideName}
+        botId={isBot ? shownBot.id : undefined}
+        rating={isBot ? shownBot.elo : undefined}
+        status={isBot && isBotThinking ? 'Thinking…' : reviewSummary ? sideName : isTurn ? (own ? 'Your move' : `${sideName} to move`) : 'Waiting'}
+        isTurn={isTurn}
+        material={material}
+        clock={plateClock}
+      >
+        {color === orientation && !reviewSummary && (
+          <GameActions
+            endLabel={!canEnd ? null : isSolo ? 'Resign' : mode === 'analysis' ? 'Review' : 'End'}
+            onEnd={handleResignAndReview}
+            compact={Boolean(plateClock)}
+            voiceSupported={voiceCommand.isSupported}
+            voiceListening={voiceCommand.isListening}
+            onToggleVoice={voiceCommand.toggleListening}
+          />
+        )}
+      </PlayerPlate>
+    );
+  };
+  const topColor: Color = orientation === 'w' ? 'b' : 'w';
+  const isFlat = viewMode !== '3d' && !highlightReel.isPlaying;
+  const hasCoach = screen !== 'playing' || !friendSealed;
+
   const mateWinner = displayedLastMove?.color ?? 'w';
   const hasOwnSide = screen !== 'playing' || (mode !== 'pass_and_play' && mode !== 'analysis');
   const mateTone = hasOwnSide && screen === 'playing' && mateWinner !== playerColor ? 'loss' : 'win';
@@ -2780,14 +2840,17 @@ export default function App() {
           : currentTurn;
 
   return (
-    <div className="relative w-full h-[100dvh] overflow-hidden bg-[#0B0D14] text-[#F3EFE6] flex flex-col">
+    <div className="relative w-full h-[100dvh] overflow-hidden bg-void text-ivory flex flex-col">
       {/* Main Interactive Workspace */}
       <div className="relative flex-1 min-h-0 flex flex-col lg:flex-row">
-        {/* Center Game Column: Top Coach Pill + Dominant Board + Bottom Dock */}
+        {/* The coach, the board between its two players, and the controls */}
         {/* On wide screens the review stands beside the board, not on it */}
         <div
+          data-flat={isFlat || undefined}
+          data-quiet={!hasCoach || undefined}
+          data-review={Boolean(reviewSummary) || undefined}
           className={`game-column relative flex-1 min-w-0 min-h-0 flex flex-col short:flex-row ${
-            reviewSummary && !highlightReel.isPlaying ? 'md:roomy:pr-[424px]' : ''
+            reviewSummary && !highlightReel.isPlaying ? 'md:roomy:pr-[420px]' : ''
           }`}
         >
           {/* Top Compact HUD Bar: Match Coach vs Puzzle Banner vs Endgame Dojo Banner */}
@@ -2813,7 +2876,6 @@ export default function App() {
                 audioEngine.playUiClick();
                 updatePrefs({ threatRadar: !profile.preferences.threatRadar });
               }}
-              onHint={puzzle.handlePuzzleHint}
               onRevealStep={puzzle.handlePuzzleRevealStep}
               onBackToTitle={() => handleReturnToTitle(true)}
             />
@@ -2827,7 +2889,6 @@ export default function App() {
               guide={dojo.dojoGuide}
               slip={dojo.dojoSlip}
               muted={profile.preferences.muted}
-              onToggleCoachOverlay={dojo.toggleCoachOverlay}
               onToggleMute={() => updatePrefs({ muted: !profile.preferences.muted })}
               onBackToTitle={() => handleReturnToTitle(true)}
             />
@@ -2844,19 +2905,18 @@ export default function App() {
               currentStep={grimoire.currentStep}
               lastOpponentNote={grimoire.lastOpponentNote}
               muted={profile.preferences.muted}
-              onSwitchStage={grimoire.switchStage}
               onToggleMute={() => updatePrefs({ muted: !profile.preferences.muted })}
               onBackToTitle={() => handleReturnToTitle(true)}
             />
           ) : faceToFace ? (
-            <header className="relative z-20 shrink-0 px-2.5 pt-[max(0.5rem,env(safe-area-inset-top))] pb-1 flex flex-col gap-1.5 short:justify-between">
-              {tablePlayer(orientation === 'w' ? 'b' : 'w')}
-              <div className="hidden short:block">{tablePlayer(orientation)}</div>
+            <header className="relative z-20 pt-[env(safe-area-inset-top)] flex flex-col short:justify-between">
+              {tablePlayer(topColor)}
+              {isShort && tablePlayer(orientation)}
             </header>
           ) : (
             screen !== 'title' &&
             !highlightReel.isPlaying && (
-              <header className="relative z-20 shrink-0 px-2.5 sm:px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-1 flex flex-col gap-1.5">
+              <header className="relative z-20 pt-[env(safe-area-inset-top)] flex flex-col">
                 {/* Slim Wizard's Tower Campaign Floor & Trial Timer Strip */}
                 {mode === 'tower' && !reviewSummary && (
                   <TowerHudBanner
@@ -2884,60 +2944,6 @@ export default function App() {
                   />
                 )}
 
-                {/* Slim Opponent Strip with live material advantage & captured piece silhouettes */}
-                <OpponentStrip
-                  mode={importedGame ? 'pass_and_play' : shownMode}
-                  bot={shownBot}
-                  towerFloor={shownMode === 'tower' ? (reviewSummary?.towerFloor ?? tower.towerFloor) : undefined}
-                  whiteName={
-                    reviewSummary
-                      ? reviewSummary.whiteName
-                      : mode === 'whatsapp_rivalry' || mode === 'pass_and_play' || mode === 'live'
-                        ? rivalry.rivalryWhiteName
-                        : undefined
-                  }
-                  blackName={
-                    reviewSummary
-                      ? reviewSummary.blackName
-                      : mode === 'whatsapp_rivalry' || mode === 'pass_and_play' || mode === 'live'
-                        ? rivalry.rivalryBlackName
-                        : undefined
-                  }
-                  orientation={orientation}
-                  currentTurn={currentTurn}
-                  isBotThinking={isBotThinking}
-                  material={material}
-                  muted={profile.preferences.muted}
-                  canReview={!reviewSummary && moves.length > 0 && mode !== 'live'}
-                  voiceSupported={voiceCommand.isSupported && !reviewSummary}
-                  voiceListening={voiceCommand.isListening}
-                  onToggleVoice={voiceCommand.toggleListening}
-                  onToggleMute={() => updatePrefs({ muted: !profile.preferences.muted })}
-                  onFinishAndReview={handleResignAndReview}
-                />
-
-                {!reviewSummary && mode === 'live' && liveSnapshot && liveSnapshot.timeControl !== 'none' && (
-                  <GameClocks
-                    whiteName={rivalry.rivalryWhiteName}
-                    blackName={rivalry.rivalryBlackName}
-                    orientation={orientation}
-                    running={
-                      liveSnapshot.phase === 'playing' && liveSnapshot.moves.length >= 2 ? currentTurn : null
-                    }
-                    version={moves.length + liveSnapshot.gameNumber}
-                    getMs={live.timeLeft}
-                  />
-                )}
-                {!reviewSummary && clock.hasClock && (mode === 'bot' || mode === 'pass_and_play') && (
-                  <GameClocks
-                    whiteName={mode === 'bot' ? (playerColor === 'w' ? 'You' : activeBot.name) : rivalry.rivalryWhiteName}
-                    blackName={mode === 'bot' ? (playerColor === 'b' ? 'You' : activeBot.name) : rivalry.rivalryBlackName}
-                    orientation={orientation}
-                    running={clock.running}
-                    version={clock.version}
-                    getMs={clock.getMs}
-                  />
-                )}
                 {liveSealed && liveSnapshot && (
                   <LiveGameBar
                     snapshot={liveSnapshot}
@@ -2947,65 +2953,49 @@ export default function App() {
                   />
                 )}
 
-                {!reviewSummary && !fogState && <MoveStrip moves={moves} ply={peekedMove ? peekPly : null} onLook={setPeekPly} />}
+                {isShort && playerPlate(topColor)}
 
-                {/* Compact Single-Line Translucent Coach Pill -> Swipeable Coach Bottom Sheet */}
                 {!friendSealed && (
-                <CoachPill
-                  latestMove={coachMove}
-                  evalSealed={tower.trialSealsRadarAndEval && !reviewSummary}
-                  openingName={shownOpeningName}
-                  isEvaluating={isEvaluating}
-                  isBotThinking={isBotThinking}
-                  botName={activeBot.name}
-                  expanded={coachExpanded}
-                  onToggleExpand={() => setCoachExpanded((p) => !p)}
-                  onCloseExpand={() => setCoachExpanded(false)}
-                  showBestMoveArrow={showBestMoveArrow}
-                  onToggleBestMoveArrow={() => setShowBestMoveArrow((p) => !p)}
-                  canRewindBlunder={canUndo}
-                  onRewindBlunder={launchers.handleUndo}
-                />
+                  <CoachPill
+                    latestMove={coachMove}
+                    evalSealed={tower.trialSealsRadarAndEval && !reviewSummary}
+                    openingName={shownOpeningName}
+                    isEvaluating={isEvaluating}
+                    expanded={coachExpanded}
+                    onToggleExpand={() => setCoachExpanded((p) => !p)}
+                    onCloseExpand={() => setCoachExpanded(false)}
+                    showBestMoveArrow={showBestMoveArrow}
+                    onToggleBestMoveArrow={() => setShowBestMoveArrow((p) => !p)}
+                    canRewindBlunder={canUndo}
+                    onRewindBlunder={launchers.handleUndo}
+                  />
                 )}
+                {!isShort && playerPlate(topColor)}
+                {isShort && <div className="mt-auto">{playerPlate(orientation)}</div>}
               </header>
             )
           )}
 
-          {/* Board Stage (edge-to-edge full bleed on Title Screen & Highlight Reel, clean framed stage in Match/Puzzle) */}
           <div
             data-board-stage
-            className={`relative flex-1 min-h-0 flex items-stretch max-sm:mb-[var(--review-sheet,0px)] ${isNarrow ? 'flex-col' : ''} ${
-              screen === 'title' || highlightReel.isPlaying
-                ? 'p-0'
-                : 'gap-1 sm:gap-2 px-0.5 sm:px-3 py-1'
-            }`}
+            className={`relative min-h-0 flex items-stretch justify-center ${isNarrow ? 'flex-col' : ''}`}
           >
-            {screen !== 'title' &&
-              screen !== 'puzzle' &&
-              screen !== 'dojo' &&
-              screen !== 'grimoire' &&
-              !highlightReel.isPlaying && (
-                <div className={isNarrow ? 'px-0.5 pb-1' : 'py-4 flex items-stretch'}>
-                    <EvalBar
-                      evalCp={latestMove ? latestMove.evalAfterCp : evalCp}
-                      mateIn={latestMove ? latestMove.mateIn ?? null : mateIn}
-                      orientation={orientation}
-                      visible={effectiveShowEvalBar}
-                      horizontal={isNarrow}
-                      isMate={Boolean(latestMove?.isCheckmate)}
-                    />
-                </div>
-              )}
+            {screen === 'playing' && !highlightReel.isPlaying && (
+              <EvalBar
+                evalCp={latestMove ? latestMove.evalAfterCp : evalCp}
+                mateIn={latestMove ? latestMove.mateIn ?? null : mateIn}
+                orientation={orientation}
+                visible={effectiveShowEvalBar}
+                horizontal={isNarrow}
+                isMate={Boolean(latestMove?.isCheckmate)}
+              />
+            )}
 
-            <div
-              className={`relative flex-1 min-w-0 min-h-0 overflow-hidden ${
-                screen === 'title' || highlightReel.isPlaying ? '' : 'rounded-2xl'
-              }`}
-            >
+            <div data-board className="relative flex-1 min-w-0 min-h-0 overflow-hidden">
               {!profileLoaded || screen === 'title' ? null : viewMode === '3d' || highlightReel.isPlaying ? (
                 <Suspense
                   fallback={
-                    <div className="absolute inset-0 grid place-items-center text-[15px] text-[#9AA3B5]">Setting up the board…</div>
+                    <div className="absolute inset-0 grid place-items-center text-[15px] text-mute">Setting up the board…</div>
                   }
                 >
                   <ChessScene3D
@@ -3201,111 +3191,62 @@ export default function App() {
               {helpNote && screen === 'playing' && (
                 <div
                   role="status"
-                  className="pointer-events-none absolute bottom-2.5 left-1/2 -translate-x-1/2 z-30 w-max max-w-[92%] px-3.5 py-2 rounded-xl bg-[#0B0D14]/94 ring-1 ring-[#D4AF37]/45 text-[13px] text-center text-[#F4EFE6]"
+                  className="pointer-events-none absolute bottom-0 left-1/2 -translate-x-1/2 z-30 w-max max-w-full"
                 >
-                  {helpNote}
+                  <BoardNote icon={Lightbulb}>{helpNote}</BoardNote>
                 </div>
               )}
 
-              {/* Subtle Competitive Micro-Status Indicator (Premove Queued / Touch-Move Locked) */}
+              {/* A move waiting its turn, or a piece that has to move */}
               {screen === 'playing' && !reviewSummary && (queuedPremove || touchMoveLockedSquare) && (
                 <div
                   data-testid={queuedPremove ? 'premove-queued-pill' : 'touch-move-lock-pill'}
                   aria-live="polite"
-                  className={`pointer-events-none absolute left-1/2 -translate-x-1/2 z-20 ${
-                    voiceCommand.isListening || voiceCommand.feedbackMessage
-                      ? 'bottom-15'
-                      : 'bottom-2.5'
+                  className={`pointer-events-none absolute left-1/2 -translate-x-1/2 z-20 w-max max-w-full ${
+                    voiceCommand.isListening || voiceCommand.feedbackMessage ? 'bottom-12' : 'bottom-0'
                   }`}
                 >
                   {queuedPremove ? (
-                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#1C0E16]/92 ring-1 ring-[#F43F5E]/55 text-[12px] font-semibold text-[#FDA4AF] whitespace-nowrap shadow-[0_6px_20px_rgba(0,0,0,0.55)]">
-                      <Zap className="w-3.5 h-3.5 text-[#FB7185] shrink-0" />
-                      <span>
-                        Premove {queuedPremove.from}→{queuedPremove.to} · Tap to cancel
-                      </span>
-                    </div>
+                    <BoardNote icon={Timer} tint="#FDA4AF">
+                      Next: {queuedPremove.from} to {queuedPremove.to}. Tap to cancel
+                    </BoardNote>
                   ) : touchMoveLockedSquare ? (
-                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#19160E]/92 ring-1 ring-[#D4AF37]/55 text-[12px] font-semibold text-[#F5DC87] whitespace-nowrap shadow-[0_6px_20px_rgba(0,0,0,0.55)]">
-                      <Shield className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
-                      <span>Touch-move: you must move {touchMoveLockedSquare}</span>
-                    </div>
+                    <BoardNote icon={Lock}>You must move the piece on {touchMoveLockedSquare}</BoardNote>
                   ) : null}
                 </div>
               )}
 
-              {/* Crisp "EN PASSANT" Phantom Strike Micro-Banner (GPU transform + opacity only) */}
               {screen !== 'title' && !highlightReel.isPlaying && (
                 <div
                   data-testid="en-passant-banner"
                   aria-live="polite"
-                  className={`pointer-events-none absolute top-3.5 left-1/2 z-20 -translate-x-1/2 transition-[transform,opacity] duration-300 motion-reduce:transition-none [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] ${
-                    enPassantBannerVisible
-                      ? 'opacity-100 translate-y-0 scale-100'
-                      : 'opacity-0 -translate-y-2 scale-95'
-                  }`}
+                  className={`board-note absolute top-0 left-1/2 z-20 w-max max-w-full ${enPassantBannerVisible ? 'is-shown' : ''}`}
                 >
-                  <div className="px-3.5 py-1 bg-[#0B0D14]/90 border border-[#5CE6DD]/55 shadow-[0_8px_24px_rgba(0,0,0,0.55)] backdrop-blur-sm">
-                    <span className="font-display text-[11px] font-semibold tracking-[0.26em] uppercase text-[#B8FAF5]">
-                      En passant
-                    </span>
-                  </div>
+                  <BoardNote>En passant</BoardNote>
                 </div>
               )}
 
-              {/* Real-Time Tactical Motif Kinetic Micro-Banner (Fork, Pin, Skewer, Discovered Check) */}
+              {/* The tactic just played: a fork, pin, skewer or discovered check */}
               {screen !== 'title' && !reviewSummary && shownMotif && (
                 <div
                   data-testid="tactical-motif-banner"
                   data-motif-type={shownMotif.type}
                   aria-live="polite"
-                  className={`pointer-events-none absolute left-1/2 z-20 -translate-x-1/2 transition-[transform,opacity] duration-250 motion-reduce:transition-none [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] ${
-                    enPassantBannerVisible ? 'top-12' : 'top-3.5'
-                  } ${
-                    motifBannerVisible
-                      ? 'opacity-100 translate-y-0 scale-100'
-                      : 'opacity-0 -translate-y-2 scale-95'
+                  className={`board-note absolute left-1/2 z-20 w-max max-w-full ${enPassantBannerVisible ? 'top-11' : 'top-0'} ${
+                    motifBannerVisible ? 'is-shown' : ''
                   }`}
                 >
-                  <div
-                    className={`flex items-center gap-1.5 px-3.5 py-1.5 bg-[#0B0D14]/92 border backdrop-blur-sm shadow-[0_10px_28px_rgba(0,0,0,0.62)] ${
-                      shownMotif.type === 'royal_fork' || shownMotif.type === 'fork'
-                        ? 'border-[#5CF6EE]/65 shadow-[0_0_22px_rgba(92,246,238,0.28)]'
-                        : shownMotif.type === 'absolute_pin' ||
-                            shownMotif.type === 'skewer'
-                          ? 'border-[#E8455A]/70 shadow-[0_0_22px_rgba(232,69,90,0.3)]'
-                          : 'border-[#FFD966]/70 shadow-[0_0_22px_rgba(255,217,102,0.32)]'
-                    }`}
-                  >
-                    {shownMotif.type === 'royal_fork' || shownMotif.type === 'fork' ? (
-                      <Zap className="w-3.5 h-3.5 text-[#5CF6EE] shrink-0" />
-                    ) : shownMotif.type === 'absolute_pin' ||
-                      shownMotif.type === 'skewer' ? (
-                      <Crosshair className="w-3.5 h-3.5 text-[#FF5A6E] shrink-0" />
-                    ) : (
-                      <Sparkles className="w-3.5 h-3.5 text-[#FFD966] shrink-0" />
-                    )}
-                    <span
-                      className={`font-display text-[11px] font-semibold tracking-[0.24em] whitespace-nowrap ${
-                        shownMotif.type === 'royal_fork' || shownMotif.type === 'fork'
-                          ? 'text-[#E8FEFC]'
-                          : shownMotif.type === 'absolute_pin' ||
-                              shownMotif.type === 'skewer'
-                            ? 'text-[#FFD4DA]'
-                            : 'text-[#FFF2BE]'
-                      }`}
-                    >
-                      {shownMotif.label}
-                    </span>
-                  </div>
+                  <BoardNote icon={shownMotif.type === 'absolute_pin' || shownMotif.type === 'skewer' ? Crosshair : Swords}>
+                    {shownMotif.label}
+                  </BoardNote>
                 </div>
               )}
             </div>
           </div>
 
-          {/* Sleek Mobile-First Bottom Dock (Match vs Puzzle vs Endgame Dojo) */}
+          {/* The row under the board */}
           {screen === 'puzzle' && puzzle.rush ? null : screen === 'puzzle' && puzzle.activePuzzle ? (
-            <footer className="relative z-20 shrink-0 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1">
+            <footer className="relative z-20 pb-[env(safe-area-inset-bottom)] flex flex-col">
               <PuzzleBottomDock
                 viewMode={profile.preferences.viewMode}
                 hintLevel={puzzle.puzzleHintLevel}
@@ -3332,7 +3273,7 @@ export default function App() {
               />
             </footer>
           ) : screen === 'dojo' && dojo.activeDrill ? (
-            <footer className="relative z-20 shrink-0 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1">
+            <footer className="relative z-20 pb-[env(safe-area-inset-bottom)] flex flex-col">
               <DojoBottomDock
                 viewMode={profile.preferences.viewMode}
                 coachOverlayEnabled={dojo.coachOverlayEnabled}
@@ -3357,7 +3298,7 @@ export default function App() {
               />
             </footer>
           ) : screen === 'grimoire' && grimoire.activeTrap ? (
-            <footer className="relative z-20 shrink-0 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1">
+            <footer className="relative z-20 pb-[env(safe-area-inset-bottom)] flex flex-col">
               <GrimoireBottomDock
                 viewMode={profile.preferences.viewMode}
                 stage={grimoire.stage}
@@ -3379,8 +3320,11 @@ export default function App() {
           ) : (
             screen !== 'title' &&
             !highlightReel.isPlaying && (
-              <footer className="relative z-20 shrink-0 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1">
-                {faceToFace && <div className="px-2.5 pb-1.5 short:hidden">{tablePlayer(orientation)}</div>}
+              <footer className="relative z-20 pb-[env(safe-area-inset-bottom)] flex flex-col">
+                {!isShort && (faceToFace ? tablePlayer(orientation) : playerPlate(orientation))}
+                {!faceToFace && !reviewSummary && !fogState && (
+                  <MoveStrip moves={moves} ply={peekedMove ? peekPly : null} onLook={setPeekPly} />
+                )}
                 <BottomDock
                   viewMode={viewMode}
                   flatOnly={faceToFace}
@@ -3436,9 +3380,6 @@ export default function App() {
             activeDrill={dojo.activeDrill}
             dojoProgress={profile.dojoProgress}
             dojoMovesSan={dojo.dojoMovesSan}
-            coachOverlayEnabled={dojo.coachOverlayEnabled}
-            dojoGuide={dojo.dojoGuide}
-            onToggleCoachOverlay={dojo.toggleCoachOverlay}
             onLaunchDojoDrill={dojo.launchDojoDrill}
             onOpenDojoLibrary={() => openHome('learn', 'endgames')}
           />

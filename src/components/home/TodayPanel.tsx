@@ -1,15 +1,15 @@
 import React, { useMemo } from 'react';
-import { Check, Crosshair, GraduationCap, Puzzle, Swords, type LucideIcon } from 'lucide-react';
+import { BookOpen, Check, Crosshair, Knight, Puzzle, type Icon } from '../icons';
 import { getBotById, isMatchBot } from '../../chess/bots';
 import { getBasicsPath } from '../../chess/basics';
 import { findWeakMotif, pickTodayLesson } from '../../chess/today';
 import { readToday, TODAY_PUZZLES } from '../../chess/todayRecord';
 import type { HomeProps } from './types';
-import { Bar, List, Page, PlayButton, Row, Section } from './ui';
+import { List, Page, PawnPath, PlayButton, Row, Section } from './ui';
 
 export interface TodayTask {
   id: 'mistake' | 'puzzles' | 'lesson' | 'game';
-  icon: LucideIcon;
+  icon: Icon;
   title: string;
   detail: string;
   done: boolean;
@@ -59,7 +59,7 @@ export function useTodayPlan(props: HomeProps): TodayTask[] {
   if (lesson || record.lessons > 0) {
     tasks.push({
       id: 'lesson',
-      icon: GraduationCap,
+      icon: BookOpen,
       title:
         lesson?.kind === 'line'
           ? `${lesson.repeat ? 'Repeat a line' : 'Learn a line'}: ${lesson.lesson.title}`
@@ -79,7 +79,7 @@ export function useTodayPlan(props: HomeProps): TodayTask[] {
   }
   tasks.push({
     id: 'game',
-    icon: Swords,
+    icon: Knight,
     title: 'Play one game',
     detail: `Against ${isMatchBot(botId) ? `a bot at level ${bot.elo}` : bot.name}, or anyone else`,
     done: record.games > 0,
@@ -108,9 +108,7 @@ export const TodayPanel: React.FC<HomeProps> = (props) => {
         note={next ? 'About fifteen minutes, picked from what you need most. A new plan is ready every day.' : 'A little every day works best. A new plan is ready tomorrow.'}
         aside={`${done} of ${tasks.length}`}
       >
-        <div className="mb-3">
-          <Bar value={done} of={tasks.length} label={`${done} of ${tasks.length} done`} />
-        </div>
+        <PawnPath value={done} of={tasks.length} label={`${done} of ${tasks.length} done`} />
         <List>
           {tasks.map((task) => (
             <Row
@@ -119,9 +117,7 @@ export const TodayPanel: React.FC<HomeProps> = (props) => {
               testId={`today-${task.id}`}
               selected={task.id === next?.id}
               lead={
-                <span className={`w-10 h-10 rounded-full grid place-items-center ${task.done ? 'bg-[#1E3A31] text-[#8CE8C2]' : 'bg-[#2A3249] text-[#F0D27A]'}`}>
-                  {task.done ? <Check className="w-5 h-5" aria-label="Done" /> : <task.icon className="w-5 h-5" aria-hidden="true" />}
-                </span>
+                task.done ? <Check className="w-9 h-9" aria-label="Done" /> : <task.icon className="w-9 h-9" aria-hidden="true" />
               }
               title={task.title}
               detail={task.detail}
@@ -135,9 +131,7 @@ export const TodayPanel: React.FC<HomeProps> = (props) => {
             onClick={() => onGo('learn', 'basics')}
             testId="today-basics"
             lead={
-              <span className="w-10 h-10 rounded-full grid place-items-center bg-[#2A3249] text-[#F0D27A]">
-                <GraduationCap className="w-5 h-5" aria-hidden="true" />
-              </span>
+              <BookOpen className="w-9 h-9" aria-hidden="true" />
             }
             title={profile.gamesPlayed === 0 ? 'New to chess? Start here' : 'The basics, step by step'}
             detail={`${basics.length - basicsLeft} of ${basics.length} steps done`}

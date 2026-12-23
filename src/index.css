@@ -1,5 +1,73 @@
 @import "tailwindcss";
 
+/* The two faces of the app, served with it so they also work offline.
+   Eczar: carved, heavy, for titles. Anek: wide and clear, for everything that is read or tapped.
+   Both have a Devanagari cut, which is only fetched when Hindi is on the screen. */
+@font-face {
+  font-family: 'Eczar';
+  font-weight: 400 800;
+  font-display: swap;
+  src: url('./fonts/eczar-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Eczar';
+  font-weight: 400 800;
+  font-display: swap;
+  src: url('./fonts/eczar-devanagari-wght-normal.woff2') format('woff2');
+  unicode-range: U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF, U+11B00-11B09;
+}
+@font-face {
+  font-family: 'Eczar';
+  font-weight: 400 800;
+  font-display: swap;
+  src: url('./fonts/eczar-latin-wght-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Anek';
+  font-weight: 100 800;
+  font-display: swap;
+  src: url('./fonts/anek-latin-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Anek';
+  font-weight: 100 800;
+  font-display: swap;
+  src: url('./fonts/anek-devanagari-devanagari-wght-normal.woff2') format('woff2');
+  unicode-range: U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF, U+11B00-11B09;
+}
+@font-face {
+  font-family: 'Anek';
+  font-weight: 100 800;
+  font-display: swap;
+  src: url('./fonts/anek-latin-latin-wght-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@theme {
+  --font-sans: 'Anek', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Eczar', Georgia, 'Times New Roman', serif;
+
+  --color-void: #0b0d14;
+  --color-edge: #10131d;
+  --color-tile: #141824;
+  --color-tile-2: #1b2133;
+  --color-raised: #2a3249;
+  --color-slate: #363c4e;
+  --color-sand: #c9bea7;
+  --color-ivory: #f4efe6;
+  --color-soft: #c8cfdc;
+  --color-mute: #9aa3b5;
+  --color-gold: #d4af37;
+  --color-gold-hi: #e5c158;
+  --color-win: #8ce8c2;
+  --color-go: #34d399;
+  --color-danger: #ca3431;
+  --color-danger-ink: #fca5a5;
+}
+
 /* Gate ALL Tailwind hover:* utilities strictly behind fine-pointer hover devices
    so mobile touch phones never get stuck in hover states after tapping. */
 @custom-variant hover {
@@ -28,30 +96,215 @@
   }
 }
 
+/* Everything in the game column is as wide as the board. The board gets what the fixed rows leave. */
+.game-column {
+  --column: max(26rem, min(100vw - 5rem, 100dvh - 16.5rem));
+}
+.game-column:has(.lesson-head) {
+  --column: max(26rem, min(100vw - 5rem, 100dvh - 13rem));
+}
+@media (min-width: 1024px) {
+  .game-column {
+    --column: max(26rem, min(100vw - 25rem, 100dvh - 16.5rem));
+  }
+  .game-column:has(.lesson-head) {
+    --column: max(26rem, min(100vw - 25rem, 100dvh - 13rem));
+  }
+}
+.game-column > header,
+.game-column > footer {
+  flex: none;
+}
+.game-column > [data-board-stage] {
+  flex: 1 1 0%;
+}
+@media (min-width: 640px), (orientation: landscape) {
+  .game-column[data-flat] > [data-board-stage] {
+    container-type: size;
+  }
+  .game-column[data-flat] [data-board] {
+    flex: none;
+    width: min(100cqw - 5rem, 100cqh);
+  }
+  /* Hangs off the left of the board, so the board and the names stay in one line */
+  .game-column[data-flat] [data-testid='eval-bar'] {
+    margin-left: -2rem;
+  }
+}
+@media (max-width: 639px) and (orientation: portrait) {
+  .game-column,
+  .game-column:has(.lesson-head) {
+    --column: 100%;
+  }
+  /* A flat board takes the full width and the coach takes the rest */
+  .game-column[data-flat] > header {
+    flex: 1 1 0%;
+  }
+  .game-column[data-flat] > [data-board-stage] {
+    flex: 0 1 100vw;
+  }
+  .game-column[data-flat] > [data-board-stage]:has([data-eval]) {
+    flex-basis: calc(100vw + 1.25rem);
+  }
+  /* Puzzles and lessons: the board right under the title, what to do under the board */
+  .game-column > header:has(.lesson-head) {
+    display: contents;
+  }
+  .game-column > .lesson-head,
+  .game-column > header > .lesson-head {
+    padding-top: env(safe-area-inset-top);
+  }
+  .game-column > header:has(.lesson-head) ~ [data-board-stage] {
+    order: 1;
+  }
+  .game-column > header > .lesson-head ~ .speech {
+    order: 2;
+  }
+  .game-column > header:has(.lesson-head) ~ footer {
+    order: 3;
+  }
+  .game-column:not([data-flat]) > header > .lesson-head ~ .speech {
+    flex: none;
+  }
+  /* No coach: the board sits in the middle, between its two players */
+  .game-column[data-flat][data-quiet] > header {
+    justify-content: flex-end;
+  }
+  .game-column[data-flat][data-quiet] > footer {
+    flex: 1 1 0%;
+  }
+  .game-column[data-quiet] > footer > nav {
+    margin-top: auto;
+  }
+  /* The review slides over the lower half, so the board moves up and stays in view */
+  .game-column[data-review] {
+    padding-bottom: var(--review-sheet, 0px);
+  }
+  .game-column[data-review] > header {
+    justify-content: flex-end;
+  }
+  .game-column[data-review] > header .speech,
+  .game-column[data-review] > footer > nav {
+    display: none;
+  }
+}
 @media (orientation: landscape) and (max-height: 500px) {
+  .game-column,
+  .game-column:has(.lesson-head) {
+    --column: 100%;
+  }
+  .game-column[data-flat] [data-board] {
+    width: min(100cqw - 4rem, 100cqh);
+  }
+  .game-column[data-review] > header .speech {
+    visibility: hidden;
+  }
   .game-column > header {
-    width: 15.5rem;
-    padding-left: max(0.625rem, env(safe-area-inset-left));
-    padding-bottom: 0.5rem;
-    overflow-y: auto;
+    width: 16rem;
+    padding-left: env(safe-area-inset-left);
   }
   .game-column > footer {
-    display: flex;
-    align-items: center;
-    overflow-y: auto;
+    width: 4.5rem;
     padding-right: env(safe-area-inset-right);
   }
   .game-column > footer > nav {
-    width: 5rem;
+    flex: 1;
     flex-direction: column;
-    padding-inline: 0.5rem;
-    margin-block: auto;
   }
-  .game-column > footer > nav > div {
-    width: 100%;
-    flex: none;
-    flex-direction: column;
-    grid-template-columns: minmax(0, 1fr);
+  .game-column > footer > nav > button {
+    min-height: 2.75rem;
+  }
+}
+
+/* A small phone, or one with the browser's own bars showing: the rows get slimmer so the board keeps its full width */
+@media (max-width: 639px) and (max-height: 720px) and (orientation: portrait) {
+  .game-column .player-plate {
+    height: 2.75rem;
+  }
+  .game-column .player-plate > :first-child {
+    width: 2.75rem !important;
+    height: 2.75rem !important;
+  }
+  .game-column .move-strip,
+  .game-column .move-strip button {
+    height: 2.75rem;
+    min-height: 2.75rem;
+  }
+  .game-column > header .speech {
+    min-height: 4.75rem;
+  }
+  .game-column > footer > nav > button {
+    min-height: 3.25rem;
+  }
+}
+
+/* The speech box grows its letters with the room it has */
+.speech {
+  container-type: size;
+}
+.speech-square {
+  width: 3.5rem;
+}
+.speech-mark {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+.speech-symbol {
+  font-size: 1.625rem;
+}
+.speech-title {
+  font-size: 1.125rem;
+}
+.speech-text {
+  margin-top: 0.25rem;
+  font-size: 1rem;
+}
+/* Only when there is a line to spare */
+.speech-extra {
+  display: none;
+}
+@container (min-height: 8rem) {
+  .speech-extra {
+    display: block;
+  }
+}
+@container (min-height: 10rem) {
+  .speech-square {
+    width: 5rem;
+  }
+  .speech-mark {
+    width: 3.75rem;
+    height: 3.75rem;
+  }
+  .speech-symbol {
+    font-size: 2.5rem;
+  }
+  .speech-title {
+    font-size: 1.375rem;
+  }
+  .speech-text {
+    margin-top: 0.375rem;
+    font-size: 1.125rem;
+  }
+}
+
+/* A line that drops onto the edge of the board and leaves again */
+.board-note {
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -100%);
+  transition:
+    transform 180ms var(--ease-out-quint),
+    opacity 120ms linear;
+}
+.board-note.is-shown {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .board-note {
+    transform: translate(-50%, 0);
+    transition: opacity 120ms linear;
   }
 }
 
@@ -86,6 +339,9 @@
 }
 
 @layer base {
+  html {
+    color-scheme: dark;
+  }
   html,
   body,
   #root {
@@ -96,7 +352,7 @@
     overflow-x: hidden;
     background-color: var(--bg-void);
     color: var(--ink-primary);
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: var(--font-sans);
     -webkit-tap-highlight-color: transparent;
     overscroll-behavior: none;
   }
@@ -112,129 +368,72 @@
 }
 
 /* ==========================================================================
-   PRECISION 60FPS GPU-ONLY MOTION UTILITIES
-   Only composite properties (transform, opacity) and discrete colors animate.
+   MOTION
+   Slabs and pieces slide and stop. Nothing bounces. Leaving is quicker than arriving.
    ========================================================================== */
 
-/* Tactile physical press feedback for buttons, cards, and dock icons */
+/* The tiles sit edge to edge, so a pressed one dims at once instead of shrinking away from its neighbours */
 .ui-press {
-  transition-property: transform, opacity, background-color, border-color, color;
-  transition-duration: var(--dur-micro);
-  transition-timing-function: var(--ease-out-quint);
+  transition:
+    opacity 160ms var(--ease-out-quint),
+    background-color 160ms ease,
+    color 160ms ease;
 }
 .ui-press:active:not(:disabled) {
-  transform: scale(0.97);
+  opacity: 0.78;
+  transition-duration: 0ms;
 }
 
-/* Smoothly sliding segmented control pill (pure transform translate3d) */
-.ui-segmented-pill {
-  transition: transform var(--dur-pill) var(--ease-out-quint), opacity var(--dur-micro) var(--ease-out-quint);
-  will-change: transform;
-}
-
-/* Interruptible backdrop fade (modals & sheets) */
-.ui-backdrop {
-  opacity: 0;
-  transition: opacity var(--dur-sheet) var(--ease-out-quint);
-  will-change: opacity;
-}
-.ui-backdrop[data-state='open'] {
-  opacity: 1;
-}
-
-/* Fast interruptible backdrop fade for popovers & promotion pickers */
+.ui-backdrop,
 .ui-backdrop-fast {
   opacity: 0;
-  transition: opacity var(--dur-popover) var(--ease-out-expo);
-  will-change: opacity;
+  transition: opacity 180ms var(--ease-out-quint);
 }
+.ui-backdrop[data-state='open'],
 .ui-backdrop-fast[data-state='open'] {
   opacity: 1;
 }
+.ui-backdrop[data-state='open'] {
+  transition-duration: var(--dur-sheet);
+}
 
-/* Popover / Promotion Picker: scales from 0.95 (never 0) anchored to trigger origin */
+/* A small choice next to the square it belongs to */
 .ui-popover {
   opacity: 0;
   transform: translate3d(0, var(--popover-offset-y, -4px), 0) scale(0.95);
   transition:
     transform var(--dur-popover) var(--ease-out-expo),
     opacity var(--dur-micro) var(--ease-out-expo);
-  will-change: transform, opacity;
 }
 .ui-popover[data-state='open'] {
   opacity: 1;
-  transform: translate3d(0, 0, 0) scale(1);
+  transform: none;
 }
 
-/* Large Bottom Sheet (mobile) / Dialog Modal (sm+): 300ms-380ms budget */
-.ui-sheet {
-  opacity: 0;
-  transform: translate3d(0, 28px, 0) scale(0.98);
-  transform-origin: bottom center;
-  transition:
-    transform var(--dur-sheet) var(--ease-out-quint),
-    opacity 240ms var(--ease-out-quint);
-  will-change: transform, opacity;
-}
-.ui-sheet[data-state='open'] {
-  opacity: 1;
-  transform: translate3d(0, 0, 0) scale(1);
-}
-
-@media (min-width: 640px) {
-  .ui-sheet {
-    transform: translate3d(0, 10px, 0) scale(0.95);
-    transform-origin: center center;
-  }
-  .ui-sheet[data-state='open'] {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-}
-
-/* Side-anchored Review Sheet (bottom sheet on mobile, right slide on desktop) */
+/* A slab comes up from the edge it stands on. On a larger screen it is in the middle, so it only settles. */
+.ui-sheet,
 .ui-review-sheet {
-  opacity: 0;
-  transform: translate3d(0, 28px, 0) scale(0.98);
-  transform-origin: bottom center;
-  transition:
-    transform var(--dur-sheet) var(--ease-out-quint),
-    opacity 240ms var(--ease-out-quint);
-  will-change: transform, opacity;
+  transform: translate3d(0, 100%, 0);
+  transition: transform 200ms var(--ease-out-quint);
 }
+.ui-sheet[data-state='open'],
 .ui-review-sheet[data-state='open'] {
-  opacity: 1;
-  transform: translate3d(0, 0, 0) scale(1);
+  transform: none;
+  transition-duration: var(--dur-sheet);
 }
-
 @media (min-width: 640px) {
-  .ui-review-sheet {
-    transform: translate3d(24px, 0, 0) scale(0.97);
-    transform-origin: right center;
+  .ui-sheet:not([data-state='open']) {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0);
   }
-  .ui-review-sheet[data-state='open'] {
-    transform: translate3d(0, 0, 0) scale(1);
+  .ui-sheet {
+    transition:
+      transform 200ms var(--ease-out-quint),
+      opacity 160ms var(--ease-out-quint);
   }
-}
-
-/* Floating toast / solved banner entrance (scales from 0.95, 220ms) */
-.ui-toast {
-  opacity: 0;
-  transform: translate3d(0, 14px, 0) scale(0.95);
-  transform-origin: bottom center;
-  transition:
-    transform 220ms var(--ease-out-expo),
-    opacity 180ms var(--ease-out-expo);
-  will-change: transform, opacity;
-}
-.ui-toast[data-state='open'] {
-  opacity: 1;
-  transform: translate3d(0, 0, 0) scale(1);
-}
-
-/* GPU-only micro-transition for rotating chevrons & indicators */
-.ui-chevron {
-  transition: transform var(--dur-micro) var(--ease-out-quint);
-  will-change: transform;
+  .ui-review-sheet:not([data-state='open']) {
+    transform: translate3d(100%, 0, 0);
+  }
 }
 
 /* Interruptible GPU-composited move classification badge fallback */
@@ -272,89 +471,6 @@
   will-change: transform, opacity;
 }
 
-@keyframes badge-shimmer-sweep {
-  0% {
-    opacity: 0;
-    transform: translate3d(-140%, 0, 0) skewX(-18deg);
-  }
-  20% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translate3d(145%, 0, 0) skewX(-18deg);
-  }
-}
-
-.badge-shimmer-sweep {
-  animation: badge-shimmer-sweep 520ms var(--ease-out-quint) 120ms both;
-  will-change: transform, opacity;
-}
-
-@keyframes badge-spark-ring {
-  0% {
-    opacity: 0;
-    transform: rotate(var(--spark-angle, 0deg)) translate3d(0, -10px, 0) scale(0.35);
-  }
-  26% {
-    opacity: 1;
-    transform: rotate(var(--spark-angle, 0deg)) translate3d(0, -21px, 0) scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: rotate(var(--spark-angle, 0deg)) translate3d(0, -32px, 0) scale(0.2);
-  }
-}
-
-.badge-spark-dot {
-  position: absolute;
-  left: -2px;
-  top: -2px;
-  width: 4px;
-  height: 4px;
-  border-radius: 1px;
-  animation: badge-spark-ring 540ms var(--ease-out-expo) var(--spark-delay, 60ms) both;
-  will-change: transform, opacity;
-}
-
-/* Blunder (??) tight 3-tick ±4px horizontal shake */
-@keyframes badge-blunder-shake {
-  0% {
-    transform: translate3d(0, 0, 0);
-  }
-  16% {
-    transform: translate3d(4px, 0, 0);
-  }
-  33% {
-    transform: translate3d(-4px, 0, 0);
-  }
-  50% {
-    transform: translate3d(4px, 0, 0);
-  }
-  67% {
-    transform: translate3d(-4px, 0, 0);
-  }
-  84% {
-    transform: translate3d(3px, 0, 0);
-  }
-  100% {
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-.badge-blunder-shake {
-  animation: badge-blunder-shake 300ms var(--ease-out-quint) 210ms both;
-  will-change: transform;
-}
-
-
-
-
-
-
-
-
-
 .no-scrollbar {
   scrollbar-width: none;
   -ms-overflow-style: none;
@@ -364,13 +480,13 @@
 }
 
 .font-display {
-  font-family: 'Cinzel', Georgia, 'Times New Roman', serif;
-  letter-spacing: -0.02em;
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
 }
 
-/* Strictly Inter + tabular-nums for all ELO, timers, move counters, and chess metrics */
+/* Tabular figures for all ELO, timers, move counters, and chess metrics */
 .font-mono-chess {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
 }
 
@@ -387,12 +503,11 @@
   background: rgba(11, 13, 20, 0.5);
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(212, 175, 55, 0.28);
-  border-radius: 3px;
+  background: var(--color-slate);
 }
 @media (hover: hover) and (pointer: fine) {
   ::-webkit-scrollbar-thumb:hover {
-    background: rgba(212, 175, 55, 0.5);
+    background: var(--color-mute);
   }
 }
 
@@ -432,24 +547,6 @@
 
 .voice-ring-flash {
   animation: voice-ring-flash 650ms var(--ease-out-expo) both;
-  will-change: transform, opacity;
-}
-
-/* Guided Play Sixth-Sense critical turning point pill & piece aura pulse (GPU-only) */
-@keyframes critical-pill-pulse {
-  0%,
-  100% {
-    opacity: 0.92;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    opacity: 1;
-    transform: translate3d(0, -1px, 0) scale(1.025);
-  }
-}
-
-.critical-pill-pulse {
-  animation: critical-pill-pulse 2.2s var(--ease-out-quint) infinite;
   will-change: transform, opacity;
 }
 
@@ -496,11 +593,7 @@
 }
 
 .move-callout {
-  background: rgba(11, 13, 20, 0.93);
-  border: 1px solid var(--grade);
-  box-shadow:
-    0 10px 30px rgba(0, 0, 0, 0.6),
-    0 0 22px color-mix(in srgb, var(--grade) 38%, transparent);
+  background: var(--color-void);
   transform: translate3d(-50%, 0, 0);
   /* The grade is often ready before the piece has landed, so hold it back a moment */
   animation: move-callout var(--callout-ms) linear var(--verdict-delay) both;
@@ -556,19 +649,6 @@
   }
   100% {
     opacity: 0;
-  }
-}
-@keyframes mate-rays {
-  0% {
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(0.2) rotate(0);
-  }
-  18% {
-    opacity: 0.5;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(1.5) rotate(50deg);
   }
 }
 @keyframes mate-letter {
@@ -631,26 +711,15 @@
   background: var(--mate-flash);
   animation: mate-flash 620ms ease-out var(--mate-hit) both;
 }
-.mate-rays {
-  opacity: 0;
-  width: 150vmax;
-  height: 150vmax;
-  background: repeating-conic-gradient(var(--mate-glow) 0 5deg, transparent 5deg 18deg);
-  mask-image: radial-gradient(circle, #000 5%, transparent 58%);
-  animation: mate-rays 3.4s ease-out var(--mate-hit) both;
-}
 .mate-title {
   padding: 1.4rem 0 1.2rem;
-  background: linear-gradient(transparent, rgba(6, 7, 12, 0.86) 28%, rgba(6, 7, 12, 0.86) 74%, transparent);
+  background: rgba(6, 7, 12, 0.9);
   animation: mate-fade 3.7s ease calc(var(--mate-hit) + 1.05s) both;
 }
 .mate-word {
   color: var(--mate-ink);
   font-size: clamp(36px, 11.5vw, 84px);
   letter-spacing: 0.03em;
-  text-shadow:
-    0 2px 0 rgba(0, 0, 0, 0.6),
-    0 0 28px var(--mate-glow);
   animation: mate-thud 0.12s linear calc(var(--mate-hit) + 1.35s) 6;
 }
 .mate-letter {
@@ -661,7 +730,7 @@
   margin: 0.7rem 0 0.6rem;
   height: 2px;
   width: min(64%, 420px);
-  background: linear-gradient(90deg, transparent, var(--mate-ink), transparent);
+  background: var(--mate-ink);
   animation: mate-line 0.5s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--mate-hit) + 2.15s) both;
 }
 .mate-sub {
@@ -676,54 +745,20 @@
   animation: mate-fade 6.6s ease both;
 }
 
-/* Emblem for a strong move: a medal that flips in, with a light passing over it */
+/* The symbol of a strong move */
 @keyframes grade-medal {
   0% {
-    transform: scale(0) rotateY(-540deg);
+    transform: scale(0.6);
   }
-  60% {
-    transform: scale(1.18) rotateY(20deg);
+  55% {
+    transform: scale(1.12);
   }
   100% {
     transform: none;
   }
 }
-@keyframes grade-shine {
-  from {
-    transform: translateX(-160%) skewX(-20deg);
-  }
-  to {
-    transform: translateX(260%) skewX(-20deg);
-  }
-}
-@keyframes grade-edge {
-  0%,
-  100% {
-    opacity: 0;
-  }
-  20% {
-    opacity: 1;
-  }
-}
 .grade-medal {
-  background: radial-gradient(circle at 32% 26%, #fff8, transparent 46%), var(--grade);
-  box-shadow:
-    inset 0 0 0 2px rgba(255, 255, 255, 0.45),
-    0 0 22px var(--grade);
-  animation: grade-medal 0.72s cubic-bezier(0.2, 0.9, 0.3, 1) calc(var(--verdict-delay) + 60ms) both;
-}
-.grade-shine::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  width: 45%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
-  animation: grade-shine 0.9s ease-in-out calc(var(--verdict-delay) + 0.5s) both;
-}
-.grade-edge {
-  opacity: 0;
-  box-shadow: inset 0 0 70px 10px color-mix(in srgb, var(--grade) 60%, transparent);
-  animation: grade-edge 1.6s ease-out var(--verdict-delay) both;
+  animation: grade-medal 0.32s var(--ease-out-quint) var(--verdict-delay) both;
 }
 
 /* ==========================================================================
@@ -737,26 +772,17 @@
     scroll-behavior: auto !important;
   }
 
-  .ui-press,
-  .ui-press:active:not(:disabled),
   .ui-popover,
   .ui-popover[data-state='open'],
   .ui-sheet,
   .ui-sheet[data-state='open'],
   .ui-review-sheet,
   .ui-review-sheet[data-state='open'],
-  .ui-toast,
-  .ui-toast[data-state='open'],
   .ui-badge-enter,
   .ui-badge-enter[data-state='open'],
-  
   .badge-spring-pop,
-  .badge-blunder-shake,
-  .badge-shimmer-sweep,
-  .badge-spark-dot,
   .voice-wave-bar,
   .voice-ring-flash,
-  .critical-pill-pulse,
   .guided-aura-pulse {
     animation: none !important;
     transform: none !important;
@@ -771,21 +797,13 @@
 
   .mate-bar,
   .mate-flash,
-  .mate-rays,
-  .mate-heartbeat,
-  .grade-edge,
-  .grade-shine::after,
-  .badge-shimmer-sweep {
+  .mate-heartbeat {
     display: none !important;
   }
 
-  .ui-segmented-pill,
   .ui-backdrop,
-  .ui-backdrop-fast,
-  .ui-chevron,
-  
-  .ui-particle-burst {
-    display: none !important;
+  .ui-backdrop-fast {
+    transition: none !important;
   }
 }
 
@@ -798,6 +816,15 @@
   from {
     opacity: 0;
     transform: translateY(6px);
+  }
+}
+/* The pawn walks onto the step to take next */
+.pawn-step {
+  animation: pawn-step 420ms var(--ease-out-quint) 120ms backwards;
+}
+@keyframes pawn-step {
+  from {
+    transform: translateX(var(--step, 0));
   }
 }
 .bot-arrive {
@@ -821,6 +848,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .home-page,
+  .pawn-step,
   .bot-arrive {
     animation: none;
   }
@@ -847,4 +875,116 @@
   .rush-total {
     animation: none;
   }
+}
+
+
+/* ==========================================================================
+   THE BOARD IS THE INTERFACE
+   Square, flush tiles. The light square is the chosen one, dark squares are the rest.
+   ========================================================================== */
+
+/* Content keeps a gutter; lists and pickers run through it to the edge of the screen. */
+.gutter {
+  --gutter: 1rem;
+  padding-inline: var(--gutter);
+}
+@media (min-width: 640px) {
+  .gutter {
+    --gutter: 0rem;
+    padding-inline: 1.5rem;
+  }
+}
+.bleed {
+  margin-inline: calc(var(--gutter, 0rem) * -1);
+}
+/* Already at the edge: a second one inside has nothing left to pull */
+.bleed > * {
+  --gutter: 0rem;
+}
+
+/* A chosen tile is the light square, and everything on it turns to dark ink. */
+.lit {
+  background-color: var(--color-sand);
+  color: var(--color-void);
+}
+.lit :not(.sq, .sq *, .keep, .keep *) {
+  color: inherit !important;
+}
+
+/* The square every row starts with. Down a list they alternate like a file of the board. */
+.sq {
+  width: 72px;
+  flex: none;
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  background-color: var(--color-slate);
+  color: var(--color-ivory);
+}
+li:nth-child(odd) > * > .sq {
+  background-color: var(--color-sand);
+  color: var(--color-void);
+}
+li > .lit > .sq {
+  background-color: var(--color-slate);
+  color: var(--color-ivory);
+}
+.sq > .face {
+  width: 72px !important;
+  height: 100% !important;
+  min-height: 72px;
+}
+/* A diagram needs room to be read */
+.sq:has(> .mini-board) {
+  width: 104px;
+  background-color: var(--color-slate) !important;
+}
+.sq > .mini-board {
+  width: 104px !important;
+}
+@media (min-width: 768px) {
+  .two-up > li:nth-child(4n + 1) > * > .sq,
+  .two-up > li:nth-child(4n) > * > .sq {
+    background-color: var(--color-sand);
+    color: var(--color-void);
+  }
+  .two-up > li:nth-child(4n + 2) > * > .sq,
+  .two-up > li:nth-child(4n + 3) > * > .sq {
+    background-color: var(--color-slate);
+    color: var(--color-ivory);
+  }
+}
+
+/* A slider drawn as a ruler: a flat track and a square handle. */
+.ruler {
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+.ruler::-webkit-slider-runnable-track {
+  height: 10px;
+  background: linear-gradient(var(--color-sand), var(--color-sand)) 0 / var(--at, 0%) 100% no-repeat var(--color-slate);
+}
+.ruler::-webkit-slider-thumb {
+  appearance: none;
+  width: 22px;
+  height: 34px;
+  margin-top: -12px;
+  border: 3px solid var(--color-tile);
+  background: var(--color-ivory);
+}
+.ruler::-moz-range-track {
+  height: 10px;
+  background: var(--color-slate);
+}
+.ruler::-moz-range-progress {
+  height: 10px;
+  background: var(--color-sand);
+}
+.ruler::-moz-range-thumb {
+  width: 16px;
+  height: 28px;
+  border: 3px solid var(--color-tile);
+  border-radius: 0;
+  background: var(--color-ivory);
 }

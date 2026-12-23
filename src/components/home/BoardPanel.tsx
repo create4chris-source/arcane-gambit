@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { RefreshCw, Trophy, WifiOff } from 'lucide-react';
+import { RefreshCw, Trophy, WifiOff } from '../icons';
 import type { Leaderboard } from '../../hooks/useLeaderboard';
 import {
   BOARD_IDS,
@@ -12,7 +12,7 @@ import {
   type NicknameProblem,
 } from '../../services/boardRules';
 import type { HomeProps } from './types';
-import { Choice, Empty, FIELD_CLASS, GOLD_BUTTON, Page, PlayButton, QUIET_BUTTON, Section } from './ui';
+import { Choice, Empty, FIELD_CLASS, Page, PlayButton, QUIET_BUTTON, Section } from './ui';
 
 const TABS: Record<BoardId, { label: string; name: string }> = {
   three: { label: '3 min', name: '3 minute Rush' },
@@ -48,7 +48,7 @@ const NameForm: React.FC<{ initial: string; label: string; onSave: (name: string
       }}
     >
       <label className="block">
-        <span className="block mb-1.5 text-[13px] font-medium text-[#C8CFDC]">Nickname everyone will see</span>
+        <span className="block mb-1.5 text-[15px] font-medium text-soft">Nickname everyone will see</span>
         <input
           type="text"
           value={name}
@@ -64,11 +64,11 @@ const NameForm: React.FC<{ initial: string; label: string; onSave: (name: string
           className={FIELD_CLASS}
         />
       </label>
-      <p id="nickname-help" role={problem ? 'alert' : undefined} className={`mt-1.5 text-[13px] leading-snug ${problem ? 'text-[#FCA5A5]' : 'text-[#9AA3B5]'}`}>
+      <p id="nickname-help" role={problem ? 'alert' : undefined} className={`mt-1.5 text-[15px] leading-snug ${problem ? 'text-danger-ink' : 'text-mute'}`}>
         {problem ? PROBLEMS[problem] : 'Only this name and your scores are sent. You can take them down at any time.'}
       </p>
       <div className="mt-3 flex gap-2">
-        <button type="submit" data-testid="board-join" className={`${GOLD_BUTTON} flex-1`}>
+        <button type="submit" data-testid="board-join" className={`${QUIET_BUTTON} flex-1`}>
           {label}
         </button>
         {onCancel && (
@@ -87,29 +87,29 @@ function timeLeft(week: string, now = Date.now()): string {
   return `${Math.floor(hours / 24)} days left`;
 }
 
-const MEDALS = ['text-[#F0D27A]', 'text-[#D7DCE8]', 'text-[#E0A070]'];
+const MEDALS = ['text-ivory', 'text-ivory', 'text-ivory'];
 
 const Rows: React.FC<{ board: Leaderboard; id: BoardId }> = ({ board, id }) => {
   const rows = board.boards!.boards[id];
   const total = board.boards!.counts[id];
   return (
     <>
-      <ol className="rounded-2xl bg-[#141824] overflow-hidden divide-y divide-white/[0.06]" data-testid="board-rows">
+      <ol className="bleed flex flex-col gap-px" data-testid="board-rows">
         {rows.map((row, i) => {
           const mine = row.id === board.myId;
           return (
-            <li key={row.id} className={`min-h-[52px] px-3.5 flex items-center gap-3 ${mine ? 'bg-[#D4AF37]/14' : ''}`}>
-              <span className={`w-8 shrink-0 text-[15px] font-bold tabular-nums ${MEDALS[i] ?? 'text-[#9AA3B5]'}`}>{i + 1}</span>
-              <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-[#F4EFE6]">
+            <li key={row.id} className={`min-h-[56px] px-4 flex items-center gap-3 ${mine ? 'lit' : 'bg-tile'}`}>
+              <span className={`w-8 shrink-0 text-[20px] font-bold tabular-nums ${MEDALS[i] ?? 'text-mute'}`}>{i + 1}</span>
+              <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-ivory">
                 <bdi>{row.name}</bdi>
-                {mine && <span className="ml-2 text-[13px] font-medium text-[#F0D27A]">You</span>}
+                {mine && <span className="ml-2 text-[14px] font-medium">You</span>}
               </span>
-              <span className="shrink-0 text-[17px] font-bold tabular-nums text-[#F4EFE6]">{row.score}</span>
+              <span className="shrink-0 text-[22px] font-bold tabular-nums text-ivory">{row.score}</span>
             </li>
           );
         })}
       </ol>
-      {total > rows.length && <p className="mt-2 text-[13px] text-[#9AA3B5]">The top {rows.length} of {total} players</p>}
+      {total > rows.length && <p className="mt-2 text-[15px] text-mute">The top {rows.length} of {total} players</p>}
     </>
   );
 };
@@ -152,21 +152,21 @@ export const BoardPanel: React.FC<HomeProps> = ({ board, profile, onStartRush, o
     >
       <Section title="This week’s best" note="A new list starts every Monday. You only need the internet to look at it or join it." aside={timeLeft(week)}>
         <Choice label="Which list" value={id} options={BOARD_IDS.map((b) => ({ id: b, label: TABS[b].label }))} onChange={setId} testId="board-choice" />
-        {line && <p className="mt-3 text-[14px] leading-snug text-[#C8CFDC]" data-testid="board-own">{line}</p>}
+        {line && <p className="mt-3 text-[14px] leading-snug text-soft" data-testid="board-own">{line}</p>}
         <div className="mt-3">
           {status === 'failed' && (
-            <div role="status" className="mb-3 flex items-center gap-3 rounded-xl bg-[#1B2133] pl-3.5 pr-1.5 py-1.5">
+            <div role="status" className="bleed mb-3 flex items-center gap-3 bg-tile-2 pl-4 pr-1.5 py-1.5">
               <WifiOff className="w-4 h-4 shrink-0 text-[#F0C15C]" aria-hidden="true" />
-              <span className="flex-1 text-[14px] text-[#F4EFE6]">
+              <span className="flex-1 text-[14px] text-ivory">
                 {boards ? 'No connection. This is the list as you last saw it.' : 'The list needs a connection.'}
               </span>
-              <button type="button" onClick={() => void refresh(true)} className="ui-press min-h-[44px] px-3 rounded-lg text-[14px] font-semibold text-[#F0D27A] cursor-pointer">
+              <button type="button" onClick={() => void refresh(true)} className="ui-press min-h-[44px] px-3 text-[14px] font-semibold text-ivory cursor-pointer">
                 Try again
               </button>
             </div>
           )}
           {!boards && status !== 'failed' && (
-            <p role="status" className="py-10 text-center text-[14px] text-[#9AA3B5]">
+            <p role="status" className="py-10 text-center text-[14px] text-mute">
               Loading the list…
             </p>
           )}
@@ -185,8 +185,8 @@ export const BoardPanel: React.FC<HomeProps> = ({ board, profile, onStartRush, o
             {winners.map((row, i) => (
               <li key={row.id} className="flex items-baseline gap-3 text-[14px]">
                 <span className={`w-4 font-bold tabular-nums ${MEDALS[i]}`}>{i + 1}</span>
-                <bdi className="min-w-0 flex-1 truncate text-[#F4EFE6]">{row.name}</bdi>
-                <span className="tabular-nums font-semibold text-[#C8CFDC]">{row.score}</span>
+                <bdi className="min-w-0 flex-1 truncate text-ivory">{row.name}</bdi>
+                <span className="tabular-nums font-semibold text-soft">{row.score}</span>
               </li>
             ))}
           </ol>
@@ -223,7 +223,7 @@ export const BoardPanel: React.FC<HomeProps> = ({ board, profile, onStartRush, o
             </button>
           </div>
           {leaveFailed && (
-            <p role="alert" className="mt-2 text-[13px] text-[#FCA5A5]">
+            <p role="alert" className="mt-2 text-[15px] text-danger-ink">
               That needs a connection. You are still listed, so try again later.
             </p>
           )}

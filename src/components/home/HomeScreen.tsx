@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useEffect } from 'react';
-import { CircleUser, Download, GraduationCap, Puzzle, Swords, Users, type LucideIcon } from 'lucide-react';
+import { BookOpen, Download, Knight, Pawn, Puzzle, Users, type Icon } from '../icons';
 import { usePWAInstall } from '../../hooks/usePWAInstall';
 import { useBackLayer } from '../../services/backButton';
 import { LoadErrorBoundary } from '../LazyMount';
@@ -19,12 +19,12 @@ const LearnTab = lazy(() => loadLearn().then((m) => ({ default: m.LearnTab })));
 const FriendsTab = lazy(() => loadFriends().then((m) => ({ default: m.FriendsTab })));
 const YouTab = lazy(() => loadYou().then((m) => ({ default: m.YouTab })));
 
-const ICONS: Record<HomeTab, LucideIcon> = {
-  play: Swords,
+const ICONS: Record<HomeTab, Icon> = {
+  play: Knight,
   puzzles: Puzzle,
-  learn: GraduationCap,
+  learn: BookOpen,
   friends: Users,
-  you: CircleUser,
+  you: Pawn,
 };
 const TABS: Record<HomeTab, React.ComponentType<HomeProps>> = {
   play: PlayTab,
@@ -67,16 +67,16 @@ export const HomeScreen: React.FC<HomeProps> = (props) => {
   const Content = TABS[tab];
 
   return (
-    <div data-testid="home" className="absolute inset-0 z-30 bg-[#0B0D14] flex flex-col-reverse lg:flex-row short:flex-row">
+    <div data-testid="home" className="absolute inset-0 z-30 bg-void flex flex-col-reverse lg:flex-row short:flex-row">
       <nav
         aria-label="Main"
-        className="shrink-0 bg-[#10131D] border-t lg:border-t-0 lg:border-r short:border-t-0 short:border-r border-white/[0.07] pb-[env(safe-area-inset-bottom)] lg:w-60 lg:px-3 lg:py-5 short:w-20 short:pl-[env(safe-area-inset-left)] short:overflow-y-auto"
+        className="shrink-0 bg-edge pb-[env(safe-area-inset-bottom)] lg:w-64 lg:overflow-y-auto short:w-20 short:pl-[env(safe-area-inset-left)] short:overflow-y-auto"
       >
-        <div className="hidden lg:flex items-center gap-2.5 px-2.5 pb-6">
-          <ArcaneTitleCrest className="w-9 h-9" />
-          <span className="font-display text-[17px] font-bold text-[#F4EFE6]">Arcane Gambit</span>
+        <div className="hidden lg:flex items-center gap-3 px-5 py-6">
+          <ArcaneTitleCrest className="w-10 h-10" />
+          <span className="font-display text-[22px] font-bold leading-none text-ivory">Arcane Gambit</span>
         </div>
-        <ul className="grid grid-cols-5 lg:flex lg:flex-col lg:gap-1 short:flex short:flex-col">
+        <ul className="grid grid-cols-5 lg:flex lg:flex-col short:flex short:flex-col">
           {HOME_TABS.map((id) => {
             const Icon = ICONS[id];
             const active = id === tab;
@@ -87,21 +87,21 @@ export const HomeScreen: React.FC<HomeProps> = (props) => {
                   aria-current={active ? 'page' : undefined}
                   onClick={() => onGo(id)}
                   data-testid={`tab-${id}`}
-                  className={`relative w-full min-h-[58px] short:min-h-[52px] flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors duration-150 lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:rounded-xl ${
-                    active ? 'text-[#F0D27A] lg:bg-[#1E2435]' : 'text-[#9AA3B5] hover:text-[#F4EFE6]'
+                  className={`relative w-full min-h-[64px] short:min-h-[54px] flex flex-col items-center justify-center gap-0.5 cursor-pointer -outline-offset-2 transition-colors duration-150 lg:min-h-[72px] lg:flex-row lg:justify-start lg:gap-4 lg:px-5 ${
+                    active ? 'lit [--figure-line:var(--color-sand)]' : 'text-mute hover:text-ivory hover:bg-tile-2 [--figure-line:var(--color-edge)]'
                   }`}
                 >
                   <span className="relative">
-                    <Icon className="w-[23px] h-[23px]" strokeWidth={active ? 2.3 : 1.8} aria-hidden="true" />
+                    <Icon className="w-7 h-7 lg:w-8 lg:h-8" aria-hidden="true" />
                     {news[id] && (
-                      <span className="absolute -top-0.5 -right-1.5 w-2.5 h-2.5 rounded-full bg-[#E5484D] ring-2 ring-[#10131D]">
+                      <span className="keep absolute -top-0.5 -right-1.5 w-3 h-3 rounded-full bg-danger">
                         <span className="sr-only">{news[id]}</span>
                       </span>
                     )}
                   </span>
                   <span className="lg:text-left">
-                    <span className="block text-[12px] lg:text-[15px] font-semibold leading-none lg:leading-tight">{HOME_PLACES[id].label}</span>
-                    <span className="hidden lg:block text-[12px] leading-tight mt-0.5 text-[#9AA3B5]">{HOME_PLACES[id].about}</span>
+                    <span className="block text-[13px] lg:text-[18px] font-semibold leading-none lg:leading-tight">{HOME_PLACES[id].label}</span>
+                    <span className="hidden lg:block text-[14px] leading-tight text-mute">{HOME_PLACES[id].about}</span>
                   </span>
                 </button>
               </li>
@@ -111,27 +111,27 @@ export const HomeScreen: React.FC<HomeProps> = (props) => {
       </nav>
 
       <main className="flex-1 min-w-0 min-h-0 flex flex-col pt-[env(safe-area-inset-top)]">
-        <header className="shrink-0 lg:hidden short:hidden px-4 h-[52px] flex items-center justify-between gap-3">
-          <span className="flex items-center gap-2 min-w-0">
-            <ArcaneTitleCrest className="w-7 h-7" />
-            <span className="font-display text-[16px] font-bold text-[#F4EFE6] truncate">Arcane Gambit</span>
+        <header className="shrink-0 lg:hidden short:hidden pl-4 pr-2 h-14 flex items-center justify-between gap-3">
+          <span className="flex items-center gap-2.5 min-w-0">
+            <ArcaneTitleCrest className="w-7 h-7 shrink-0" />
+            <span className="font-display text-[20px] font-bold leading-none text-ivory truncate">Arcane Gambit</span>
           </span>
-          <span className="flex items-center gap-1">
+          <span className="flex items-center">
             {isInstallable && (
               <button
                 type="button"
                 onClick={() => void install()}
                 data-testid="install-app"
-                className="ui-press min-h-[44px] px-2.5 flex items-center gap-1.5 text-[13px] font-semibold text-[#F0D27A] cursor-pointer"
+                className="ui-press min-h-[44px] px-2 flex items-center gap-1 text-[15px] font-semibold text-soft cursor-pointer"
               >
-                <Download className="w-4 h-4" aria-hidden="true" /> Install
+                <Download className="w-5 h-5" aria-hidden="true" /> Install
               </button>
             )}
             <button
               type="button"
               onClick={() => onGo('you', 'progress')}
               aria-label={`Your rating is ${profile.elo}. Open your progress`}
-              className="ui-press min-h-[44px] px-1 text-[15px] font-bold tabular-nums text-[#F4EFE6] cursor-pointer"
+              className="ui-press min-h-[44px] px-2 text-[20px] font-bold tabular-nums text-ivory cursor-pointer"
             >
               {profile.elo}
             </button>
@@ -141,10 +141,10 @@ export const HomeScreen: React.FC<HomeProps> = (props) => {
         <div
           role="tablist"
           aria-label={HOME_PLACES[tab].label}
-          className="shrink-0 px-2 lg:px-8 lg:pt-4 border-b border-white/[0.08] overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="shrink-0 bg-tile overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
-          <div className="mx-auto w-full max-w-3xl flex lg:gap-3">
-            {segments.map(([id, label]) => (
+          <div className="mx-auto w-full max-w-4xl flex sm:px-6">
+            {segments.map(([id, label], i) => (
               <button
                 key={id}
                 type="button"
@@ -153,17 +153,11 @@ export const HomeScreen: React.FC<HomeProps> = (props) => {
                 ref={id === segment ? showSegment : undefined}
                 onClick={() => onGo(tab, id)}
                 data-testid={`segment-${id}`}
-                className={`relative flex-auto lg:flex-none min-h-[46px] px-2 max-[350px]:px-1.5 lg:px-3 text-[14px] max-[350px]:text-[13px] sm:text-[15px] font-semibold whitespace-nowrap cursor-pointer transition-colors duration-150 ${
-                  id === segment ? 'text-[#F4EFE6]' : 'text-[#9AA3B5] hover:text-[#F4EFE6]'
+                className={`flex-auto min-h-[48px] short:min-w-11 min-h-[42px] px-2 max-[379px]:px-1 lg:px-6 text-[15px] max-[379px]:text-[14px] sm:text-[17px] font-semibold whitespace-nowrap cursor-pointer -outline-offset-2 transition-colors duration-150 ${
+                  id === segment ? 'lit' : `${i % 2 ? 'bg-tile-2' : 'bg-tile'} text-soft hover:bg-raised hover:text-ivory`
                 }`}
               >
                 {label}
-                <span
-                  aria-hidden="true"
-                  className={`absolute inset-x-2 bottom-0 h-[3px] rounded-full bg-[#D4AF37] transition-transform duration-200 ${
-                    id === segment ? 'scale-x-100' : 'scale-x-0'
-                  }`}
-                />
               </button>
             ))}
           </div>

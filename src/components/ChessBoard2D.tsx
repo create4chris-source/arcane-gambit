@@ -175,15 +175,14 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
     : null;
 
   return (
-    <div className="w-full h-full flex items-center justify-center sm:p-3 select-none [container-type:size]">
+    <div className="w-full h-full flex items-center justify-center select-none [container-type:size]">
       <div
-        className="relative aspect-square w-[min(100cqw,100cqh)] shrink-0 rounded-lg sm:rounded-xl p-1 sm:p-2 shadow-2xl border border-white/10"
-        style={{ backgroundColor: theme.board2dFrame }}
+        className="relative aspect-square w-[min(100cqw,100cqh)] shrink-0"
         data-testid="chess-2d-board"
       >
         <div
           ref={boardRef}
-          className="relative w-full h-full grid grid-cols-8 grid-rows-8 rounded-[4px] sm:rounded-lg overflow-hidden"
+          className="relative w-full h-full grid grid-cols-8 grid-rows-8 overflow-hidden"
           style={{ touchAction: dragColor ? 'none' : undefined }}
         >
           {displayRanks.map((rank, rIdx) =>
@@ -245,7 +244,7 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
                   data-voice-ambiguous={isVoiceAmbiguous ? 'true' : undefined}
                   data-voice-confirm={isVoiceConfirmed ? 'true' : undefined}
                   data-premove={premoveRole}
-                  className="relative flex items-center justify-center w-full h-full p-0 border-0 focus-visible:outline-2 focus-visible:outline-[#D4AF37] focus-visible:z-20 cursor-pointer"
+                  className="relative flex items-center justify-center w-full h-full p-0 border-0 focus-visible:outline-2 focus-visible:outline-gold focus-visible:z-20 cursor-pointer"
                   style={{
                     backgroundColor: isLight ? theme.board2dLight : theme.board2dDark,
                   }}
@@ -314,21 +313,16 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
                   {isGuidedAura && (
                     <span
                       aria-hidden="true"
-                      className="guided-aura-pulse absolute inset-[3px] rounded-full pointer-events-none z-10 border-2 border-[#F7DF84]"
-                      style={{
-                        backgroundColor: 'rgba(232, 201, 103, 0.24)',
-                        boxShadow: 'inset 0 0 12px rgba(247, 223, 132, 0.52), 0 0 10px rgba(212, 175, 55, 0.4)',
-                      }}
+                      className="guided-aura-pulse absolute inset-0 pointer-events-none z-10 border-4 border-gold-hi"
                     />
                   )}
 
                   {/* Wizard Voice Command amber candidate highlight ring */}
                   {isVoiceAmbiguous && (
                     <span
-                      className="absolute inset-0.5 rounded-lg pointer-events-none z-10 border-2 border-[#F59E0B]"
+                      className="absolute inset-0 pointer-events-none z-10 border-4 border-[#F59E0B]"
                       style={{
                         backgroundColor: 'rgba(245, 158, 11, 0.30)',
-                        boxShadow: 'inset 0 0 12px rgba(251, 191, 36, 0.55)',
                       }}
                     />
                   )}
@@ -358,24 +352,18 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
                     </svg>
                   )}
 
-                  {/* King in Check radial glow */}
+                  {/* King in check */}
                   {isCheckedKing && (
                     <span
                       className="absolute inset-0 pointer-events-none"
-                      style={{
-                        background:
-                          'radial-gradient(circle, rgba(202,52,49,0.85) 0%, rgba(202,52,49,0.22) 72%, transparent 100%)',
-                      }}
+                      style={{ backgroundColor: 'rgba(202, 52, 49, 0.82)' }}
                     />
                   )}
 
                   {/* Threat Radar subtle red aura */}
                   {isThreatened && (
                     <span
-                      className="absolute inset-1 rounded-md border-2 border-[#CA3431]/85 pointer-events-none"
-                      style={{
-                        boxShadow: 'inset 0 0 12px rgba(202, 52, 49, 0.45)',
-                      }}
+                      className="absolute inset-0 border-[3px] border-danger pointer-events-none"
                     />
                   )}
 
@@ -386,16 +374,15 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
                     return (
                       <span
                         data-dojo-highlight={guideSq.tone}
-                        className="absolute inset-[3px] rounded-md pointer-events-none z-10 flex items-end justify-start p-0.5"
+                        className="absolute inset-0 pointer-events-none z-10 flex items-end justify-start"
                         style={{
                           backgroundColor: tone.bg,
-                          border: `2px solid ${tone.border}`,
-                          boxShadow: `inset 0 0 10px ${tone.bg}`,
+                          border: `3px solid ${tone.border}`,
                         }}
                       >
                         {guideSq.label && (
                           <span
-                            className="text-[8px] sm:text-[9px] font-mono-chess font-bold uppercase tracking-tight leading-none px-1 py-0.5 rounded bg-[#0B0D14]/75"
+                            className="text-[11px] sm:text-[13px] font-bold leading-none px-1 py-0.5 bg-void"
                             style={{ color: tone.text }}
                           >
                             {guideSq.label}
@@ -408,7 +395,7 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
                   {/* Coordinates on left file & bottom rank */}
                   {fIdx === 0 && (
                     <span
-                      className="absolute top-0.5 left-1 text-[10px] font-mono-chess font-semibold leading-none pointer-events-none opacity-80"
+                      className="absolute top-0.5 left-1 text-[12px] sm:text-[14px] font-bold leading-none pointer-events-none"
                       style={{ color: isLight ? theme.board2dCoordLight : theme.board2dCoordDark }}
                     >
                       {rank}
@@ -416,7 +403,7 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
                   )}
                   {rIdx === 7 && (
                     <span
-                      className="absolute bottom-0.5 right-1 text-[10px] font-mono-chess font-semibold leading-none pointer-events-none opacity-80"
+                      className="absolute bottom-0.5 right-1 text-[12px] sm:text-[14px] font-bold leading-none pointer-events-none"
                       style={{ color: isLight ? theme.board2dCoordLight : theme.board2dCoordDark }}
                     >
                       {file}
@@ -473,7 +460,7 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
 
                   {/* Legal Move Indicator */}
                   {isLegal && !isCapture && (
-                    <span className="w-[30%] h-[30%] rounded-full bg-[#0B0D14]/35 border border-white/25 pointer-events-none z-15" />
+                    <span className={`w-[32%] h-[32%] rounded-full pointer-events-none z-15 ${isLight ? 'bg-void/40' : 'bg-ivory/40'}`} />
                   )}
                   {isLegal && isCapture && (
                     <span className="absolute inset-1 rounded-full border-[4px] border-[#E58F2A]/85 pointer-events-none z-15" />
@@ -483,7 +470,7 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
                   {badgeMeta && (
                     <span
                       key={lastMove?.nonce}
-                      className="badge-spring-pop absolute -top-1.5 -right-1.5 z-20 flex items-center justify-center w-6 h-6 sm:w-7 sm:h-7 rounded-full font-mono-chess font-bold text-[10px] sm:text-xs shadow-md border-2 border-[#0B0D14] pointer-events-none"
+                      className="badge-spring-pop absolute -top-1.5 -right-1.5 z-20 flex items-center justify-center w-6 h-6 sm:w-7 sm:h-7 rounded-full font-bold text-[13px] sm:text-[14px] border-2 border-void pointer-events-none"
                       style={{
                         animationDelay: lastMove?.isCheckmate ? '1800ms' : undefined,
                         backgroundColor: badgeMeta.bgColor,
@@ -501,7 +488,7 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
           {/* Trails, dust and impact rings from useBoardMotion2D. React never touches its children. */}
           <div ref={layerRef} aria-hidden="true" className="absolute inset-0 z-10 pointer-events-none" />
 
-          {/* Endgame Dojo "Rule of the Square" Glowing Perimeter Border */}
+          {/* The "rule of the square" outline */}
           {ruleRect && (
             <svg
               viewBox="0 0 100 100"

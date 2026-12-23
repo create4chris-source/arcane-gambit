@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import type { Color, PieceSymbol, Square } from 'chess.js';
-import { Eraser, Hand } from 'lucide-react';
+import { Eraser, Hand } from '../icons';
 import { describePiece } from '../../chess/describe';
 import { EMPTY_BOARD_FEN, readPosition, START_FEN, writePosition } from '../../chess/startPositions';
 import type { BoardColorId, ThemeId } from '../../chess/types';
@@ -86,7 +86,7 @@ export const PositionEditor: React.FC<{
       <div
         role="group"
         aria-label="Your position"
-        className="grid grid-cols-8 aspect-square w-full short:w-[236px] short:shrink-0 short:sticky short:top-1 rounded-xl overflow-hidden"
+        className="bleed grid grid-cols-8 grid-rows-8 aspect-square w-[calc(100%+2*var(--gutter,0rem))] short:mx-0 short:w-[236px] short:shrink-0 short:sticky short:top-1 overflow-hidden"
         style={{ background: `repeating-conic-gradient(${look.board2dDark} 0 25%, ${look.board2dLight} 0 50%) 0 0 / 25% 25%` }}
       >
         {SQUARES.map((square) => (
@@ -97,18 +97,18 @@ export const PositionEditor: React.FC<{
             aria-label={`${square}, ${pieces[square] ? name(pieces[square]) : 'empty'}`}
             aria-pressed={held === square}
             data-testid={`edit-${square}`}
-            className={`min-w-0 min-h-0 flex items-center justify-center cursor-pointer touch-manipulation ${held === square ? 'bg-[#D4AF37]/60' : ''}`}
+            className={`min-w-0 min-h-0 flex items-center justify-center cursor-pointer touch-manipulation ${held === square ? 'bg-gold' : ''}`}
           >
             {pieces[square] && drawing(pieces[square], 'w-full h-full pointer-events-none')}
           </button>
         ))}
       </div>
 
-      <div className="mt-3 short:mt-0 short:flex-1 min-w-0 space-y-3">
-        <div role="group" aria-label="Pieces" className="space-y-1">
-          {ROWS.map((row) => (
-            <div key={row[0]} className="grid grid-cols-7 gap-1">
-              {row.map((item) => (
+      <div className="mt-px short:mt-0 short:flex-1 min-w-0 space-y-4">
+        <div role="group" aria-label="Pieces" className="bleed">
+          {ROWS.map((row, r) => (
+            <div key={row[0]} className="grid grid-cols-7">
+              {row.map((item, c) => (
                 <button
                   key={item}
                   type="button"
@@ -119,14 +119,14 @@ export const PositionEditor: React.FC<{
                     setTool(item);
                     setHeld(null);
                   }}
-                  className={`ui-press h-[46px] rounded-lg flex items-center justify-center cursor-pointer ${
-                    tool === item ? 'ring-2 ring-[#D4AF37] bg-[#5E6A85]' : 'bg-[#3B455E] hover:bg-[#4A5571]'
+                  className={`h-[52px] flex items-center justify-center cursor-pointer -outline-offset-2 ${
+                    tool === item ? 'bg-sand text-void' : `${(r + c) % 2 ? 'bg-slate' : 'bg-[#475069]'} text-ivory hover:bg-mute`
                   }`}
                 >
                   {item === 'move' ? (
-                    <Hand className="w-5 h-5 text-[#F4EFE6]" aria-hidden="true" />
+                    <Hand className="w-7 h-7" aria-hidden="true" />
                   ) : item === 'erase' ? (
-                    <Eraser className="w-5 h-5 text-[#F4EFE6]" aria-hidden="true" />
+                    <Eraser className="w-7 h-7" aria-hidden="true" />
                   ) : (
                     drawing(item, 'w-9 h-9 pointer-events-none')
                   )}
@@ -135,7 +135,7 @@ export const PositionEditor: React.FC<{
             </div>
           ))}
         </div>
-        <p className="text-[13px] leading-snug text-[#9AA3B5]">
+        <p className="text-[15px] leading-snug text-mute">
           {tool === 'move'
             ? 'Tap a piece, then its new square. To add one, pick it here first.'
             : tool === 'erase'
@@ -144,7 +144,7 @@ export const PositionEditor: React.FC<{
         </p>
 
         {problem && (
-          <p role="alert" ref={showProblem} data-testid="position-problem" className="text-[14px] text-[#FCA5A5]">
+          <p role="alert" ref={showProblem} data-testid="position-problem" className="text-[14px] text-danger-ink">
             {problem}
           </p>
         )}
@@ -159,7 +159,7 @@ export const PositionEditor: React.FC<{
           </button>
         </div>
         <label className="block">
-          <span className="block mb-1.5 text-[13px] font-medium text-[#C8CFDC]">Or paste a FEN code</span>
+          <span className="block mb-1.5 text-[15px] font-medium text-soft">Or paste a FEN code</span>
           <input
             type="text"
             value={fen}

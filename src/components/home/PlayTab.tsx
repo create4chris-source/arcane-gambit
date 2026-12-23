@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import type { Color } from 'chess.js';
-import { CalendarCheck, Check, GraduationCap, Lock, RotateCcw, Trophy } from 'lucide-react';
+import { BookOpen, CalendarCheck, Check, Lock, Play, Trophy, Users } from '../icons';
 import stage from '../../art/stage.webp';
 import { prepareMaia } from '../../chess/maia/client';
 import { BOT_TIERS, getBotById, HUMAN_TIERS, isHumanBot, isMatchBot, MATCH_MAX, MATCH_MIN, matchBotId } from '../../chess/bots';
@@ -54,7 +54,7 @@ const pickSide = (side: Side): Color => (side === 'random' ? (Math.random() < 0.
 /** A component, so that its text is looked up when it is shown and not before the language has loaded. */
 const SideLabel: React.FC<{ fill: string; text: string }> = ({ fill, text }) => (
   <>
-    <span aria-hidden="true" className="w-3 h-3 rounded-full ring-1 ring-white/40 shrink-0" style={{ background: fill }} />
+    <span aria-hidden="true" className="keep w-4 h-4 rounded-full ring-1 ring-mute shrink-0" style={{ background: fill }} />
     {text}
   </>
 );
@@ -80,7 +80,7 @@ const Unfinished: React.FC<HomeProps> = ({ savedGame, onResumeGame, savedLiveFri
         <Row
           onClick={onRejoinLive}
           testId="rejoin-live"
-          lead={<span className={`block w-2.5 h-2.5 rounded-full ${isLiveFriendWaiting ? 'bg-[#34D399]' : 'bg-[#D4AF37]'}`} />}
+          lead={<Users className="w-9 h-9" />}
           title={
             isLiveFriendWaiting
               ? `${savedLiveFriend || 'Your friend'} is waiting for you`
@@ -95,7 +95,7 @@ const Unfinished: React.FC<HomeProps> = ({ savedGame, onResumeGame, savedLiveFri
         <Row
           onClick={onResumeGame}
           testId="resume-saved-match"
-          lead={<RotateCcw className="w-5 h-5 text-[#D4AF37]" aria-hidden="true" />}
+          lead={<Play className="w-9 h-9" aria-hidden="true" />}
           title="Continue your game"
           detail={`${count} ${count === 1 ? 'move' : 'moves'} played ${against}`}
         />
@@ -118,9 +118,9 @@ const TodayRow: React.FC<HomeProps> = (props) => {
         testId={isNew ? 'start-here' : 'today-row'}
         lead={
           isNew ? (
-            <GraduationCap className="w-5 h-5 text-[#D4AF37]" aria-hidden="true" />
+            <BookOpen className="w-8 h-8" aria-hidden="true" />
           ) : (
-            <CalendarCheck className="w-5 h-5 text-[#D4AF37]" aria-hidden="true" />
+            <CalendarCheck className="w-8 h-8" aria-hidden="true" />
           )
         }
         title={isNew ? 'New to chess? Start here' : 'Your plan for today'}
@@ -132,13 +132,14 @@ const TodayRow: React.FC<HomeProps> = (props) => {
 };
 
 const Bots: React.FC<HomeProps> = (props) => {
-  const { profile, botId, onSelectBot, playerColor, onSelectColor, onStartGame, onUpdatePrefs } = props;
+  const { profile, botId, onSelectBot, playerColor, onSelectColor, onStartGame, onUpdatePrefs, savedGame, savedLiveFriend } = props;
   const [side, setSide] = useState<Side>(playerColor);
   const bot = getBotById(botId);
   const { preferences } = profile;
   const isMatch = isMatchBot(botId);
-  const level = isMatch ? bot.elo : getBotById(matchBotId(profile.elo)).elo;
+  const level = Math.min(MATCH_MAX, Math.max(MATCH_MIN, bot.elo));
   const beaten = profile.unlockedBadges.includes(bot.id);
+  const isNew = profile.gamesPlayed === 0 && profile.puzzleStats.totalSolved === 0;
   return (
     <Page
       action={
@@ -147,109 +148,117 @@ const Bots: React.FC<HomeProps> = (props) => {
         </PlayButton>
       }
     >
-      <Unfinished {...props} />
-
-      <TodayRow {...props} />
-
-      <div>
-        <div className="relative h-[196px] sm:h-[300px] short:h-[170px] rounded-3xl overflow-hidden bg-[#0B0D14]" data-testid="bot-stage">
-          <img src={stage} alt="" className="absolute inset-0 w-full h-full object-cover object-[50%_72%]" />
-          <img
-            key={botArt(bot.id)}
-            src={botArt(bot.id)}
-            alt=""
-            className="bot-arrive absolute left-[4%] sm:left-[14%] bottom-[7%] h-[88%] drop-shadow-[0_14px_10px_rgba(0,0,0,0.65)]"
-          />
-          <div className="absolute inset-y-0 right-0 w-[50%] sm:w-[48%] pr-3 flex flex-col justify-center [text-shadow:0_1px_8px_#0B0D14,0_0_2px_#0B0D14]">
-            <h1 className="font-display text-[20px] sm:text-[24px] font-bold leading-tight text-[#F4EFE6] text-balance">{bot.name}</h1>
-            <p className="mt-1 text-[14px] font-semibold tabular-nums text-[#F0D27A]">
-              {isHumanBot(bot.id) ? 'Human style' : LEVELS[bot.tier - 1]}, about {bot.elo}
-            </p>
-            {beaten && (
-              <p className="mt-1.5 text-[13px] font-medium text-[#8CE8C2] flex items-center gap-1">
-                <Check className="w-3.5 h-3.5" aria-hidden="true" /> Beaten
+      <div className="bleed md:grid md:grid-cols-2 md:gap-x-8 md:items-start">
+        <div>
+          {(savedGame || savedLiveFriend !== null) && <Unfinished {...props} />}
+          {isNew && <TodayRow {...props} />}
+          <div className="relative h-[212px] sm:h-[300px] short:h-[190px] overflow-hidden bg-void" data-testid="bot-stage">
+            <img src={stage} alt="" className="absolute inset-0 w-full h-full object-cover object-[50%_72%]" />
+            <img
+              key={botArt(bot.id)}
+              src={botArt(bot.id)}
+              alt=""
+              className="bot-arrive absolute left-[2%] sm:left-[6%] bottom-[6%] h-[90%] drop-shadow-[0_14px_10px_rgba(0,0,0,0.65)]"
+            />
+            <div className="absolute inset-y-0 right-0 w-[52%] pr-4 flex flex-col justify-center [text-shadow:0_1px_8px_#0B0D14,0_0_2px_#0B0D14]">
+              <h1 className="font-display text-[27px] sm:text-[32px] font-bold leading-[1.05] text-ivory text-balance">{bot.name}</h1>
+              <p className="mt-1.5 text-[16px] font-semibold leading-tight tabular-nums text-soft">
+                {isHumanBot(bot.id) ? 'Human style' : LEVELS[bot.tier - 1]}, about {bot.elo}
               </p>
-            )}
+              {beaten && (
+                <p className="mt-1.5 text-[15px] font-semibold text-win flex items-center gap-1">
+                  <Check className="w-5 h-5" aria-hidden="true" /> Beaten
+                </p>
+              )}
+            </div>
           </div>
-        </div>
-        <div role="group" aria-label="Choose a bot" className="mt-2.5 grid grid-cols-6 gap-1.5 sm:gap-2.5">
-          {BOT_TIERS.map((b) => (
-            <button
-              key={b.id}
-              type="button"
-              onClick={() => onSelectBot(b.id)}
-              aria-pressed={b.id === bot.id}
-              data-testid={`bot-${b.id}`}
-              className={`ui-press min-w-0 pt-1 pb-1.5 rounded-xl flex flex-col items-center cursor-pointer ${
-                b.id === bot.id ? 'bg-[#2A3249] ring-2 ring-[#D4AF37]' : 'bg-[#141824] hover:bg-[#1B2133]'
-              }`}
-            >
-              <span className="sr-only">{b.name}</span>
-              <span className="sr-only">{LEVELS[b.tier - 1]}</span>
-              <img src={botArt(b.id)} alt="" className="h-11 sm:h-14 w-full object-contain" />
-              <span className="mt-0.5 text-[12px] font-semibold tabular-nums text-[#C8CFDC]">{b.elo}</span>
-            </button>
-          ))}
-        </div>
-        <div className={`mt-2.5 rounded-xl px-3.5 pt-2.5 pb-1 ${isMatch ? 'bg-[#2A3249] ring-2 ring-[#D4AF37]' : 'bg-[#141824]'}`}>
-          <label htmlFor="bot-level" className="flex items-baseline justify-between text-[14px] font-semibold text-[#F4EFE6]">
-            Or set the exact level <span className="text-[16px] tabular-nums">{level}</span>
-          </label>
-          <input
-            id="bot-level"
-            type="range"
-            min={MATCH_MIN}
-            max={MATCH_MAX}
-            step={50}
-            value={level}
-            onChange={(e) => onSelectBot(matchBotId(Number(e.target.value)))}
-            onClick={() => !isMatch && onSelectBot(matchBotId(level))}
-            data-testid="bot-level"
-            className="w-full h-11 accent-[#D4AF37] cursor-pointer"
-          />
-        </div>
-        <div className="mt-2.5 rounded-xl bg-[#141824] px-3.5 pt-2.5 pb-3">
-          <h2 className="text-[14px] font-semibold text-[#F4EFE6]">Or one that plays like a person</h2>
-          <div role="group" aria-label="Bots that play like people" className="mt-2 grid grid-cols-3 gap-1.5">
-            {HUMAN_TIERS.map((b) => (
+          <div role="group" aria-label="Choose a bot" className="grid grid-cols-6">
+            {BOT_TIERS.map((b, i) => (
               <button
                 key={b.id}
                 type="button"
+                onClick={() => onSelectBot(b.id)}
                 aria-pressed={b.id === bot.id}
                 data-testid={`bot-${b.id}`}
-                onClick={() => {
-                  onSelectBot(b.id);
-                  prepareMaia(b.maia!);
-                }}
-                className={`ui-press min-h-[52px] px-1 rounded-lg flex flex-col items-center justify-center cursor-pointer ${
-                  b.id === bot.id ? 'bg-[#2A3249] ring-2 ring-[#D4AF37]' : 'bg-[#1B2133] hover:bg-[#232B42]'
+                className={`min-w-0 pt-1.5 pb-1.5 flex flex-col items-center cursor-pointer -outline-offset-2 transition-colors duration-150 ${
+                  b.id === bot.id ? 'lit' : `${i % 2 ? 'bg-tile' : 'bg-raised'} hover:bg-slate`
                 }`}
               >
-                <span className="text-[13px] font-semibold leading-tight text-[#F4EFE6]">{b.name.split(' ')[0]}</span>
-                <span className="mt-0.5 text-[12px] tabular-nums text-[#C8CFDC]">{b.elo}</span>
+                <span className="sr-only">{b.name}</span>
+                <span className="sr-only">{LEVELS[b.tier - 1]}</span>
+                <img src={botArt(b.id)} alt="" className="h-12 sm:h-16 w-full object-contain" />
+                <span className="mt-1 text-[15px] font-semibold leading-none tabular-nums text-soft">{b.elo}</span>
               </button>
             ))}
           </div>
+          <div className="px-4 pt-3 pb-1 bg-edge">
+            <label htmlFor="bot-level" className="flex items-baseline justify-between text-[15px] font-semibold text-soft">
+              Or set the exact level <span className="text-[20px] leading-none tabular-nums text-ivory">{level}</span>
+            </label>
+            <input
+              id="bot-level"
+              type="range"
+              min={MATCH_MIN}
+              max={MATCH_MAX}
+              step={50}
+              value={level}
+              style={{ '--at': `${((level - MATCH_MIN) / (MATCH_MAX - MATCH_MIN)) * 100}%` } as React.CSSProperties}
+              onChange={(e) => onSelectBot(matchBotId(Number(e.target.value)))}
+              onClick={() => !isMatch && onSelectBot(matchBotId(level))}
+              data-testid="bot-level"
+              className="ruler w-full h-11"
+            />
+          </div>
+          <p className="px-4 sm:px-0 pt-3 text-[16px] leading-relaxed text-soft text-pretty">
+            {bot.description}
+            {bot.maia && ' Needs a connection the first time (1.3 MB), then works offline.'}
+          </p>
         </div>
-        <p className="mt-3 text-[14px] leading-relaxed text-[#C8CFDC] text-pretty">
-          {bot.description}
-          {bot.maia && ' Needs a connection the first time (1.3 MB), then works offline.'}
-        </p>
+
+        <div className="mt-6 md:mt-0 space-y-6">
+          <div>
+            <h2 className="mb-2 px-4 sm:px-0 text-[15px] font-semibold text-soft">Your side</h2>
+            <Choice
+              label="Your side"
+              value={side}
+              options={SIDE_OPTIONS}
+              onChange={(next) => {
+                setSide(next);
+                if (next !== 'random') onSelectColor(next);
+              }}
+              testId="side"
+            />
+          </div>
+          <div className="[--gutter:1rem] px-4 sm:px-0 sm:[--gutter:0rem]">
+            <TimeControlPicker value={preferences.timeControl} onChange={(timeControl) => onUpdatePrefs({ timeControl })} testId="clock" />
+          </div>
+          <div>
+            <h2 className="mb-2 px-4 sm:px-0 text-[15px] font-semibold text-soft">Or one that plays like a person</h2>
+            <div role="group" aria-label="Bots that play like people" className="grid grid-cols-3 gap-px">
+              {HUMAN_TIERS.map((b) => (
+                <button
+                  key={b.id}
+                  type="button"
+                  aria-pressed={b.id === bot.id}
+                  data-testid={`bot-${b.id}`}
+                  onClick={() => {
+                    onSelectBot(b.id);
+                    prepareMaia(b.maia!);
+                  }}
+                  className={`min-h-[60px] px-1 flex flex-col items-center justify-center cursor-pointer -outline-offset-2 transition-colors duration-150 ${
+                    b.id === bot.id ? 'lit' : 'bg-tile-2 hover:bg-raised'
+                  }`}
+                >
+                  <span className="text-[16px] font-semibold leading-tight text-ivory">{b.name.split(' ')[0]}</span>
+                  <span className="text-[15px] leading-tight tabular-nums text-mute">{b.elo}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
       </div>
 
-      <div className="space-y-3">
-        <Choice
-          label="Your side"
-          value={side}
-          options={SIDE_OPTIONS}
-          onChange={(next) => {
-            setSide(next);
-            if (next !== 'random') onSelectColor(next);
-          }}
-          testId="side"
-        />
-        <TimeControlPicker value={preferences.timeControl} onChange={(timeControl) => onUpdatePrefs({ timeControl })} testId="clock" />
-      </div>
+      {!isNew && <TodayRow {...props} />}
 
       <Section title="Help during the game" note="A game counts for your rating as long as you do not use suggestions or Rewind.">
         <List>
@@ -300,7 +309,7 @@ const Tower: React.FC<HomeProps> = ({ profile, towerFloor, onSelectTowerFloor, o
         aside={`${clearedFloors.length} of 6`}
       >
         <List>
-          {TOWER_FLOORS.map((f) => {
+          {[...TOWER_FLOORS].reverse().map((f) => {
             const locked = f.floor > highestUnlockedFloor;
             const bot = getBotById(f.botId);
             return (
@@ -310,14 +319,14 @@ const Tower: React.FC<HomeProps> = ({ profile, towerFloor, onSelectTowerFloor, o
                 disabled={locked}
                 selected={f.floor === floor.floor}
                 testId={`tower-floor-${f.floor}`}
-                lead={<WizardAvatar botId={bot.id} size={46} />}
+                lead={<WizardAvatar botId={bot.id} size={72} />}
                 title={`${f.floor}. ${f.realmTitle}`}
                 detail={`${bot.name}, ${bot.elo}. Wins you ${getPieceFinish(f.rewardFinishId).name}`}
                 trail={
                   locked ? (
-                    <Lock className="w-4 h-4 text-[#8B94A7]" aria-label={say('Locked')} />
+                    <Lock className="w-5 h-5 text-mute" aria-label={say('Locked')} />
                   ) : clearedFloors.includes(f.floor) ? (
-                    <Check className="w-5 h-5 text-[#8CE8C2]" aria-label="Cleared" />
+                    <Check className="w-7 h-7 text-win" aria-label="Cleared" />
                   ) : (
                     ''
                   )
@@ -381,8 +390,8 @@ const Tournament: React.FC<HomeProps> = ({ profile, onStartTournament, onPlayTou
         }
         aside={
           grandPrixTrophies > 0 ? (
-            <span className="flex items-center gap-1 text-[#F0D27A]">
-              <Trophy className="w-4 h-4" aria-hidden="true" /> {grandPrixTrophies} won
+            <span className="flex items-center gap-1.5">
+              <Trophy className="w-5 h-5" aria-hidden="true" /> {grandPrixTrophies} won
             </span>
           ) : undefined
         }
@@ -394,24 +403,19 @@ const Tournament: React.FC<HomeProps> = ({ profile, onStartTournament, onPlayTou
                   key={row.participant.id}
                   selected={row.participant.isPlayer}
                   lead={
-                    <span className="flex items-center gap-3">
-                      <span className="w-4 text-[15px] font-semibold tabular-nums text-[#9AA3B5]">{row.rank}</span>
-                      {row.participant.botId ? (
-                        <WizardAvatar botId={row.participant.botId} size={38} />
-                      ) : (
-                        <span className="w-[38px] h-[38px] rounded-xl bg-[#D4AF37] text-[#0B0D14] font-bold flex items-center justify-center">
-                          {row.participant.name.slice(0, 1).toUpperCase()}
-                        </span>
-                      )}
-                    </span>
+                    row.participant.botId ? (
+                      <WizardAvatar botId={row.participant.botId} size={72} />
+                    ) : (
+                      <span className="font-display text-[34px] font-bold leading-none">{row.participant.name.slice(0, 1).toUpperCase()}</span>
+                    )
                   }
-                  title={<span className={row.participant.isPlayer ? 'text-[#F0D27A]' : ''}>{row.participant.name}</span>}
+                  title={`${row.rank}. ${row.participant.name}`}
                   detail={`${row.wins} won, ${row.draws} drawn, ${row.losses} lost`}
-                  trail={<strong className="text-[17px] text-[#F4EFE6]">{formatGrandPrixPoints(row.points)}</strong>}
+                  trail={<strong className="text-[24px] leading-none text-ivory">{formatGrandPrixPoints(row.points)}</strong>}
                 />
               ))
             : BOT_TIERS.slice(0, 5).map((bot) => (
-                <Row key={bot.id} lead={<WizardAvatar botId={bot.id} size={42} />} title={bot.name} detail={LEVELS[bot.tier - 1]} trail={bot.elo} />
+                <Row key={bot.id} lead={<WizardAvatar botId={bot.id} size={72} />} title={bot.name} detail={LEVELS[bot.tier - 1]} trail={bot.elo} />
               ))}
         </List>
       </Section>
@@ -476,7 +480,7 @@ const Practice: React.FC<HomeProps> = ({ profile, botId, playerColor, onStartGam
           <List>
             <Row
               onClick={() => onGo('play', 'bots')}
-              lead={<WizardAvatar botId={bot.id} size={42} />}
+              lead={<WizardAvatar botId={bot.id} size={72} />}
               title={bot.name}
               detail={`${LEVELS[bot.tier - 1]}, about ${bot.elo}. Tap to change`}
             />
@@ -508,12 +512,12 @@ const Practice: React.FC<HomeProps> = ({ profile, botId, playerColor, onStartGam
                   }
                   theme={theme}
                   boardColor={boardColor}
-                  size={52}
+                  size={72}
                 />
               }
               title={choice.name}
               detail={choice.detail}
-              trail={choice.id === chosen ? <Check className="w-5 h-5 text-[#D4AF37]" aria-hidden="true" /> : ''}
+              trail=""
             />
           ))}
         </List>
