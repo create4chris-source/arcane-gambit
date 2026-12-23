@@ -1,5 +1,18 @@
 [
   {
+    "version": "2.4.1",
+    "title": "Fair scores in WhatsApp games and 12 other repairs",
+    "changes": [
+      "WhatsApp games now grade every move for real. Before, most moves got the same fixed score. Games you finished earlier keep their old number.",
+      "Opening a finished WhatsApp link again no longer adds another win or loss, and reloading your own link keeps you on your side.",
+      "Puzzle Rush keeps your score when you press Back.",
+      "Leaving while the checkmate is still playing counts the result, so a win stays a win.",
+      "Rewind no longer freezes a game as Black, and it keeps your tournament round.",
+      "Old games show the opponent you really played, and Play again starts a game against that one.",
+      "An unfinished game is no longer lost when you open a WhatsApp link or start from Your strengths."
+    ]
+  },
+  {
     "version": "2.4.0",
     "title": "Honest accuracy and 33 new traps",
     "changes": [
