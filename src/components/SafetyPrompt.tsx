@@ -60,7 +60,7 @@ export const SafetyPrompt: React.FC<{ warning: SafetyWarning | null; onClose: ()
           titleId="safety-title"
           mark={
             text.body ? (
-              <span className="grid place-items-center bg-[#E58F2A] text-void">
+              <span className="grid place-items-center bg-[#EA8C0B] text-void">
                 <ShieldAlert  />
               </span>
             ) : undefined

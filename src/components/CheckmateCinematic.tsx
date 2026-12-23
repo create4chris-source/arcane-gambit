@@ -13,8 +13,8 @@ const SKIP_AFTER_MS = 2800;
 
 const LETTERS = [...'CHECKMATE'];
 const COLORS = {
-  win: ['#F6D365', '#FFF3C4', '#D4AF37', '#8CB0FF', '#FFFFFF'],
-  loss: ['#7A2320', '#CA3431', '#2D4A90', '#96A6D1', '#1A2B5C'],
+  win: ['#FFD126', '#FFF3C4', '#D8AE09', '#8CB0FF', '#FFFFFF'],
+  loss: ['#88000D', '#D8051B', '#2245A4', '#91A5DE', '#14276A'],
 };
 
 interface Fleck {
@@ -164,7 +164,7 @@ export const CheckmateNotice: React.FC<{
   headline: string;
 }> = ({ tone, move, headline }) => (
   <div className="notice mate-notice" data-tone={tone} data-testid="checkmate-notice" role="status" aria-label={`Checkmate. ${headline}`}>
-    <div className="flex flex-col items-center" aria-hidden="true">
+    <div className="flex items-center gap-3" aria-hidden="true">
       <span className="mate-word font-display font-bold leading-none flex">
         {LETTERS.map((letter, i) => (
           <span key={i} className="mate-letter" style={{ '--i': i } as React.CSSProperties}>
@@ -172,7 +172,7 @@ export const CheckmateNotice: React.FC<{
           </span>
         ))}
       </span>
-      <span className="mate-sub text-[16px] leading-tight text-ivory">
+      <span className="mate-sub text-[14px] leading-[1.15] text-ivory">
         {move && <b className="tabular-nums">{move}</b>}
         <span>{headline}</span>
       </span>

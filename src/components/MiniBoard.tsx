@@ -57,8 +57,8 @@ export const MiniBoard: React.FC<MiniBoardProps> = React.memo(({ fen, theme, boa
             <ChessPieceSvg
               type={p.type}
               color={p.color}
-              fill={p.color === 'w' ? '#FFFFFF' : '#0A1230'}
-              stroke={p.color === 'w' ? '#0A1230' : '#F0C659'}
+              fill={p.color === 'w' ? '#FFFFFF' : '#070F38'}
+              stroke={p.color === 'w' ? '#070F38' : '#FAC300'}
               className="w-full h-full"
             />
           ) : (

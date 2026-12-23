@@ -64,8 +64,8 @@ const SideLabel: React.FC<{ fill: string; text: string }> = ({ fill, text }) => 
 );
 export const SIDE_OPTIONS = [
   { id: 'w', name: 'Play White', label: <SideLabel fill="#EEF3FF" text="White" /> },
-  { id: 'random', name: 'Random side', label: <SideLabel fill="linear-gradient(90deg,#EEF3FF 50%,#0A1230 50%)" text="Random" /> },
-  { id: 'b', name: 'Play Black', label: <SideLabel fill="#0A1230" text="Black" /> },
+  { id: 'random', name: 'Random side', label: <SideLabel fill="linear-gradient(90deg,#EEF3FF 50%,#070F38 50%)" text="Random" /> },
+  { id: 'b', name: 'Play Black', label: <SideLabel fill="#070F38" text="Black" /> },
 ] as const;
 
 /** Games that are still going, shown above everything else. */
@@ -178,7 +178,7 @@ const Bots: React.FC<HomeProps> = (props) => {
               alt=""
               className="bot-arrive absolute left-[3%] sm:left-[6%] bottom-[2%] h-[92%] drop-shadow-[0_16px_12px_rgba(0,0,0,0.7)]"
             />
-            <div className="absolute inset-y-0 right-0 w-[52%] pr-4 flex flex-col justify-center [text-shadow:0_2px_12px_#070d20,0_1px_3px_#070d20]">
+            <div className="absolute inset-y-0 right-0 w-[52%] pr-4 flex flex-col justify-center [text-shadow:0_2px_12px_#050c25,0_1px_3px_#050c25]">
               <h1 className="font-display text-[30px] sm:text-[34px] font-bold leading-[1.05] text-ivory text-balance">{bot.name}</h1>
               <p className="mt-1.5 text-[16px] font-semibold leading-tight tabular-nums text-ivory">
                 {isHumanBot(bot.id) ? 'Human style' : LEVELS[bot.tier - 1]}, about {bot.elo}

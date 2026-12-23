@@ -269,9 +269,9 @@ export function explainMove(input: ExplainInput): string {
   }
 
   if (classification === 'blunder' || classification === 'mistake' || classification === 'inaccuracy') {
-    const better = bestSan ? ` ${bestSan} was better.` : '';
+    const better = bestSan ? `${bestSan} was better. ` : '';
     if (mateForMover !== null && mateForMover < 0) {
-      return `This allows checkmate in ${Math.abs(mateForMover)}.${better}`;
+      return `Allows checkmate in ${Math.abs(mateForMover)}.${better && ` ${better.trim()}`}`;
     }
     if (mateMissed !== null && mateMissed > 0) {
       return `There was a forced mate in ${mateMissed}, starting with ${bestSan}.`;
@@ -280,14 +280,14 @@ export function explainMove(input: ExplainInput): string {
     if (reply?.captured && !reply.flags.includes('e')) {
       const net = exchangeGain(after, reply.to) - (played.captured ? VALUE[played.captured] : 0);
       if (net >= SACRIFICE_MIN_CP) {
-        return `${reply.san} now wins the ${PIECE_NAME[reply.captured]} on ${reply.to}.${better}`;
+        return `${reply.san} wins the ${PIECE_NAME[reply.captured]} on ${reply.to}.${better && ` ${better.trim()}`}`;
       }
-      if (net >= 80) return `${reply.san} now wins material.${better}`;
+      if (net >= 80) return `${reply.san} wins material.${better && ` ${better.trim()}`}`;
     }
     const lost = Math.round(grade.winLoss);
     return reply
-      ? `${reply.san} is a strong reply and costs you about ${lost}% of the winning chances.${better}`
-      : `This costs about ${lost}% of the winning chances.${better}`;
+      ? `${better}${reply.san} is a strong reply.`
+      : `${better}About ${lost}% of the winning chances lost.`;
   }
 
   // Best / excellent / good: say what the move actually does.
@@ -315,6 +315,6 @@ export function explainMove(input: ExplainInput): string {
         : bestSan
           ? `Solid, though ${bestSan} was a little stronger.`
           : 'A solid move.';
-  if (['d4', 'e4', 'd5', 'e5'].includes(played.to)) return `Takes a central square with the ${piece}. ${tail}`;
+  if (['d4', 'e4', 'd5', 'e5'].includes(played.to)) return classification === 'good' && bestSan ? tail : `Takes a central square with the ${piece}.`;
   return tail;
 }

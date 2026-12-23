@@ -75,7 +75,7 @@ export const GrimoireBanner: React.FC<GrimoireBannerProps> = ({
           ) : (
             <>
               {ownStep?.explanation}
-              {reply && <span className={`block text-mute ${ownStep ? 'mt-1.5' : ''}`}>{reply}</span>}
+              {reply && <span className="text-mute"> {reply}</span>}
             </>
           )}
         </Speech>

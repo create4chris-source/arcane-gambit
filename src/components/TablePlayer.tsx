@@ -23,7 +23,7 @@ const Time: React.FC<{ color: Color; name: string; clock: NonNullable<TablePlaye
       aria-label={`${name}, time left`}
       data-testid={`clock-${color}`}
       data-running={clock.running === color ? 'true' : undefined}
-      className={`shrink-0 tabular-nums text-[34px] font-bold leading-none ${isLow ? 'mark-red px-2 py-1.5 rounded-xl' : 'text-ivory'}`}
+      className={`shrink-0 tabular-nums text-[26px] font-bold leading-none ${isLow ? 'mark-red px-2 py-1.5 rounded-xl' : 'text-ivory'}`}
     >
       {text}
     </span>
@@ -37,24 +37,24 @@ export const TablePlayer: React.FC<TablePlayerProps> = ({ color, name, isAcross,
   return (
     <div
       data-testid={`table-player-${color}`}
-      className={`slab game-row min-h-[76px] px-4 py-2 flex items-center gap-3 ${
+      className={`slab game-row min-h-[52px] px-3 py-1 flex items-center gap-2.5 ${
         isAcross ? 'rotate-180' : ''
       } ${isTurn ? 'lit' : ''}`}
     >
       <span
         aria-hidden="true"
-        className="shrink-0 -my-2"
+        className="shrink-0"
       >
-        <PieceArt type="k" color={color} className="w-16 h-16" />
+        <PieceArt type="k" color={color} className="w-11 h-11" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[20px] font-bold leading-tight text-ivory">{name}</span>
-        <span className="mt-0.5 flex items-center gap-1.5 min-h-[18px] text-[16px] text-soft">
+        <span className="block truncate text-[16px] font-bold leading-tight text-ivory">{name}</span>
+        <span className="flex items-center gap-1.5 min-h-4 text-[14px] leading-4 text-soft">
           <span className={isTurn ? 'font-semibold' : ''}>{isTurn ? 'Your move' : 'Waiting'}</span>
           {captured.length > 0 && (
             <span className="flex items-center overflow-hidden pl-1" aria-label={`Captured ${captured.length}`}>
               {captured.map((piece, i) => (
-                <CapturedSilhouette key={`${piece}-${i}`} piece={piece} fill={isTurn ? '#EEF3FF' : color === 'w' ? '#6F86C4' : '#DCE5FA'} />
+                <CapturedSilhouette key={`${piece}-${i}`} piece={piece} fill={isTurn ? '#EEF3FF' : color === 'w' ? '#6784D6' : '#DAE5FF'} />
               ))}
             </span>
           )}

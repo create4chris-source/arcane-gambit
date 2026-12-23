@@ -66,7 +66,7 @@ const Live: React.FC<HomeProps> = (props) => {
         </List>
       )}
       {liveError && (
-        <p role="alert" className="bg-[#3A1719] px-3.5 py-3 text-[14px] text-danger-ink">
+        <p role="alert" className="bg-[#401115] px-3.5 py-3 text-[14px] text-danger-ink">
           {liveError}
         </p>
       )}

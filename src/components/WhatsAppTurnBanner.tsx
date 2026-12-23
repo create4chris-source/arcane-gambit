@@ -100,13 +100,13 @@ export const WhatsAppTurnBanner: React.FC<WhatsAppTurnBannerProps> = ({
     </>
   );
   return (
-    <div data-testid="whatsapp-turn-banner" className="slab game-row shrink-0 p-2">
-      <div className="px-4 py-3">
-        <p className="text-[18px] font-bold leading-snug text-ivory text-pretty">{status}</p>
-        {isMyTurn && latestMove && <p className="text-[15px] text-mute">{formatRelativeMoveTime(lastMoveTimestamp)}</p>}
+    <div data-testid="whatsapp-turn-banner" className="slab game-row message-bar shrink-0 p-1.5">
+      <div className="px-2 py-1 flex items-baseline justify-between gap-2">
+        <p className="text-[15px] font-bold leading-tight text-ivory text-pretty">{status}</p>
+        {isMyTurn && latestMove && <p className="shrink-0 text-[13px] text-mute">{formatRelativeMoveTime(lastMoveTimestamp)}</p>}
       </div>
       {readyToSend && (
-        <div className="flex short:flex-wrap items-stretch gap-px">
+        <div className="flex short:flex-wrap items-stretch gap-1.5">
           {canUndoBeforeSend && !isGameOver && (
             <button type="button" onClick={onUndoBeforeSend} aria-label="Undo move before sending" data-testid="whatsapp-undo-turn" className={QUIET_BUTTON}>
               <RotateCcw className="w-6 h-6" />

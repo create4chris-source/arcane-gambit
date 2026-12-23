@@ -118,12 +118,12 @@ export const PuzzleBanner: React.FC<PuzzleBannerProps> = ({
               title="Play the right move for me"
               className={`${SPEECH_ACTION} stone text-ivory`}
             >
-              <Eye className="w-6 h-6" />
+              <Eye className="w-5 h-5" />
               <span>Reveal</span>
             </button>
           ) : onNext ? (
             <button type="button" onClick={onNext} data-testid="puzzle-next" className={`${SPEECH_ACTION} metal`}>
-              <ArrowRight className="w-6 h-6" />
+              <ArrowRight className="w-5 h-5" />
               <span>Next</span>
             </button>
           ) : undefined

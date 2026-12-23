@@ -6,14 +6,14 @@ const loaded = new Map<string, HTMLImageElement>();
 
 /** The parts the shared pictures have in common: the colours, the letters and the set of the app itself. */
 export const INK = {
-  void: '#070D20',
-  edge: '#0B132B',
-  tile: '#121E42',
-  slate: '#2D4A90',
+  void: '#050c25',
+  edge: '#081132',
+  tile: '#0e1b4c',
+  slate: '#2245a4',
   ivory: '#EEF3FF',
-  soft: '#C4D1F0',
-  mute: '#96A6D1',
-  gold: '#E3B341',
+  soft: '#c0d1fa',
+  mute: '#91a5de',
+  gold: '#e9b108',
   win: '#6EE7B7',
   danger: '#FFA8A8',
 };

@@ -33,9 +33,9 @@ export const RushHud: React.FC<{ run: RushRun; playerColor: Color; onQuit: () =>
   const left = useSecondsLeft(run.endsAt, run.finished);
   const last = run.results[run.results.length - 1];
   return (
-    <header className="relative z-20 flex flex-col" data-testid="rush-hud">
+    <header className="relative z-20 pt-[env(safe-area-inset-top)] flex flex-col" data-testid="rush-hud">
       <div className="lesson-head game-row shrink-0">
-        <div className="h-[72px] flex items-stretch">
+        <div className="h-12 flex items-stretch">
           <button
             type="button"
             onClick={onQuit}
@@ -44,20 +44,20 @@ export const RushHud: React.FC<{ run: RushRun; playerColor: Color; onQuit: () =>
           >
             <X className="w-7 h-7" />
           </button>
-          <div className="min-w-[68px] my-1.5 px-3 rounded-2xl grid place-items-center mark-gold" data-testid="rush-score" aria-label={`${run.score} solved`}>
-            <span key={run.results.length} className={`text-[42px] font-bold leading-none tabular-nums ${last ? 'rush-score' : ''}`}>
+          <div className="min-w-[48px] my-1 px-2.5 rounded-xl grid place-items-center mark-gold" data-testid="rush-score" aria-label={`${run.score} solved`}>
+            <span key={run.results.length} className={`text-[26px] font-bold leading-none tabular-nums ${last ? 'rush-score' : ''}`}>
               {run.score}
             </span>
           </div>
           <div className="ml-2 min-[360px]:ml-3 flex items-center gap-1.5" role="img" aria-label={`${run.strikes} of ${RUSH_STRIKES} mistakes`}>
             {Array.from({ length: RUSH_STRIKES }, (_, i) => (
-              <span key={i} className={`w-7 h-7 min-[360px]:w-9 min-[360px]:h-9 rounded-full grid place-items-center ${i < run.strikes ? 'mark-red' : 'well'}`}>
-                {i < run.strikes && <X className="w-6 h-6" aria-hidden="true" />}
+              <span key={i} className={`w-7 h-7 rounded-full grid place-items-center ${i < run.strikes ? 'mark-red' : 'well'}`}>
+                {i < run.strikes && <X className="w-5 h-5" aria-hidden="true" />}
               </span>
             ))}
           </div>
           <div
-            className={`ml-auto px-2 min-[360px]:px-4 self-center text-[28px] min-[360px]:text-[30px] font-bold leading-none tabular-nums ${left !== null && left <= 10 ? 'text-danger-ink' : 'text-ivory'}`}
+            className={`ml-auto px-2 min-[360px]:px-4 self-center text-[24px] font-bold leading-none tabular-nums ${left !== null && left <= 10 ? 'text-danger-ink' : 'text-ivory'}`}
             role="timer"
           >
             {left === null ? 'Survival' : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`}

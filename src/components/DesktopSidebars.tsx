@@ -31,7 +31,7 @@ const Panel: React.FC<{ title: React.ReactNode; note?: React.ReactNode; children
   children,
   actions,
 }) => (
-  <aside className="hidden lg:flex w-80 shrink-0 flex-col bg-[#0a1230] shadow-[inset_1px_0_0_rgba(150,178,245,0.12)]">
+  <aside className="hidden lg:flex w-80 shrink-0 flex-col bg-[#070f38] shadow-[inset_1px_0_0_rgba(150,178,245,0.12)]">
     <div className="px-5 pt-5 pb-4">
       <h2 className="font-display text-[23px] font-bold leading-[1.15] text-ivory">{title}</h2>
       {note && <p className="mt-0.5 text-[16px] leading-snug text-mute">{note}</p>}

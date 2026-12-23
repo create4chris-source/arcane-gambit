@@ -30,7 +30,7 @@ export const HighlightReelOverlay: React.FC<HighlightReelOverlayProps> = ({
       <div className="w-full pt-[env(safe-area-inset-top)] page-blue">
         <div className="flex gap-px" aria-hidden="true">
           {moments.map((m, i) => (
-            <span key={m.ply} className="relative flex-1 h-2 rounded-full bg-[#050a1b] overflow-hidden">
+            <span key={m.ply} className="relative flex-1 h-2 rounded-full bg-[#040920] overflow-hidden">
               <span
                 className="absolute inset-0 bg-gold origin-left transition-transform duration-300 motion-reduce:transition-none"
                 style={{ transform: `scaleX(${i < activeIndex ? 1 : i === activeIndex ? (isImpact ? 1 : 0.32) : 0})` }}

@@ -243,7 +243,7 @@ export const LiveWaitingCard: React.FC<LiveWaitingCardProps> = ({ snapshot, invi
   const text = say('Play me live at chess on Arcane Gambit ({0}). Open this link and tap Join: {1}', clockLabel, inviteUrl);
 
   return (
-    <div data-testid="live-waiting-card" data-phase={phase} className="card-stage z-30 bg-[#03060f]/60">
+    <div data-testid="live-waiting-card" data-phase={phase} className="card-stage z-30 bg-[#020612]/60">
       <div className="card max-w-[22rem] pb-4" role="status">
         <SlabHead
           title={
@@ -359,19 +359,19 @@ export const LiveGameBar: React.FC<LiveGameBarProps> = ({ snapshot, isMyTurn, ga
   return (
     <>
     {isUntimed && !snapshot.alertsOn && (
-      <div className="game-row mb-2">
+      <div className="game-row message-bar">
         <AlertButton onEnable={onEnableAlerts} label="Alert me when it’s my move" />
       </div>
     )}
-    <div className="slab game-row p-1.5 flex short:flex-wrap items-stretch justify-between gap-2" data-testid="live-game-bar">
-      <span role="status" className="min-w-0 min-h-[48px] pl-2.5 flex items-center gap-2.5 text-[17px] font-semibold text-ivory">
+    <div className="slab game-row message-bar p-1 flex short:flex-wrap items-stretch justify-between gap-2" data-testid="live-game-bar">
+      <span role="status" className="min-w-0 min-h-[40px] pl-2 flex items-center gap-2 text-[15px] font-semibold text-ivory">
         <span
           aria-hidden="true"
-          className={`w-3 h-3 rounded-full shrink-0 ${connected && friendOnline ? 'bg-go' : 'bg-[#E58F2A]'}`}
+          className={`w-2.5 h-2.5 rounded-full shrink-0 ${connected && friendOnline ? 'bg-go' : 'bg-[#EA8C0B]'}`}
         />
         <span className="truncate">{status}</span>
       </span>
-      <div className="flex items-stretch gap-2.5 shrink-0">
+      <div className="flex items-stretch gap-1.5 shrink-0">
         {theirOffer ? (
           <>
             <button type="button" className={QUIET_BUTTON} onClick={() => game?.declineDraw()}>

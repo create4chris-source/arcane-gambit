@@ -87,7 +87,7 @@ function timeLeft(week: string, now = Date.now()): string {
   return `${Math.floor(hours / 24)} days left`;
 }
 
-const MEDALS = ['text-gold-hi', 'text-[#cfd9f2]', 'text-[#d9955b]'];
+const MEDALS = ['text-gold-hi', 'text-[#ccd9fa]', 'text-[#e88d37]'];
 
 const Rows: React.FC<{ board: Leaderboard; id: BoardId }> = ({ board, id }) => {
   const rows = board.boards!.boards[id];
@@ -156,7 +156,7 @@ export const BoardPanel: React.FC<HomeProps> = ({ board, profile, onStartRush, o
         <div className="mt-3">
           {status === 'failed' && (
             <div role="status" className="slab mb-3 flex items-center gap-3 pl-4 pr-1.5 py-1.5">
-              <WifiOff className="w-4 h-4 shrink-0 text-[#F0C15C]" aria-hidden="true" />
+              <WifiOff className="w-4 h-4 shrink-0 text-[#FBBD10]" aria-hidden="true" />
               <span className="flex-1 text-[14px] text-ivory">
                 {boards ? 'No connection. This is the list as you last saw it.' : 'The list needs a connection.'}
               </span>

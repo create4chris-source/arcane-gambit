@@ -416,7 +416,7 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1;
-    let pixelRatio = isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+    let pixelRatio = isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2.5);
     renderer.setPixelRatio(pixelRatio);
     renderer.shadowMap.enabled = !isSoftwareGl;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -3039,6 +3039,9 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
       fitCamera.fov = camera.fov;
       fitCamera.aspect = aspect;
       fitCamera.updateProjectionMatrix();
+      // On a phone held upright the frame may touch the edge of the screen, so the squares get the room
+      const rim = aspect < 1.05 ? 4.12 : 4.3;
+      const edge = aspect < 1.05 ? 0.995 : 0.98;
       let near = 8;
       let far = 40;
       for (let i = 0; i < 18; i++) {
@@ -3047,11 +3050,11 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
         fitCamera.lookAt(0, 0.15, 0);
         fitCamera.updateMatrixWorld();
         let fits = true;
-        for (const x of [-4.3, 4.3]) {
-          for (const z of [-4.3, 4.3]) {
+        for (const x of [-rim, rim]) {
+          for (const z of [-rim, rim]) {
             for (const y of [0, 1]) {
               _vec3Proj.set(x, y, z).project(fitCamera);
-              if (Math.abs(_vec3Proj.x) > 0.98 || Math.abs(_vec3Proj.y) > 0.96) fits = false;
+              if (Math.abs(_vec3Proj.x) > edge || Math.abs(_vec3Proj.y) > 0.96) fits = false;
             }
           }
         }
@@ -3081,7 +3084,7 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
       const aspect = w / h;
       // Pull back exactly far enough for the whole board and its pieces to fit, whatever the screen
       // shape. Tall screens look down more steeply so the board fills the extra height.
-      const elevation = aspect < 1.05 ? (64 * Math.PI) / 180 : (54 * Math.PI) / 180;
+      const elevation = aspect < 1.05 ? (73 * Math.PI) / 180 : (54 * Math.PI) / 180;
       const distance = fitBoardDistance(elevation, aspect);
       const distZ = Math.cos(elevation) * distance;
       const heightY = Math.sin(elevation) * distance;
@@ -4251,7 +4254,7 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
 
   if (webglError) {
     return (
-      <div className="w-full h-full flex items-center justify-center bg-[#0B132B] text-[#A9B1C2] p-6 text-center">
+      <div className="w-full h-full flex items-center justify-center bg-edge text-soft p-6 text-center">
         <div>
           <p className="font-display text-lg text-[#D4AF37]">3D Hardware Unavailable</p>
           <p className="text-sm mt-1">Switch to 2D Tournament View in the bottom dock to continue playing.</p>

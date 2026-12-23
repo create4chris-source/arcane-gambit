@@ -62,17 +62,17 @@ const DOJO_TONE_STYLES: Record<
   gold: {
     bg: 'rgba(232, 201, 103, 0.28)',
     border: 'rgba(244, 217, 124, 0.85)',
-    text: '#F7E396',
+    text: '#FEE277',
   },
   cyan: {
     bg: 'rgba(76, 234, 217, 0.25)',
     border: 'rgba(124, 234, 228, 0.82)',
-    text: '#9CF5EE',
+    text: '#7CFBF2',
   },
   emerald: {
     bg: 'rgba(82, 214, 138, 0.25)',
     border: 'rgba(126, 238, 168, 0.82)',
-    text: '#A5F5C3',
+    text: '#8CFBB9',
   },
   amber: {
     bg: 'rgba(229, 143, 42, 0.28)',
@@ -184,7 +184,7 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
   return (
     <div className="w-full h-full flex items-center justify-center select-none [container-type:size]">
       <div
-        className={`relative aspect-square w-[calc(min(100cqw,100cqh)-16px)] shrink-0 board-frame ${classic ? 'is-classic' : ''}`}
+        className={`relative aspect-square w-[calc(min(100cqw,100cqh)-var(--board-rim,16px))] shrink-0 board-frame ${classic ? 'is-classic' : ''}`}
         data-testid="chess-2d-board"
       >
         <div
@@ -300,13 +300,13 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
                       <polygon
                         points="20,4 44,4 60,20 60,44 44,60 20,60 4,44 4,20"
                         fill="rgba(212, 175, 55, 0.14)"
-                        stroke="#8F7A49"
+                        stroke="#957933"
                         strokeWidth="3.5"
                       />
                       <polygon
                         points="23,9 41,9 55,23 55,41 41,55 23,55 9,41 9,23"
                         fill="none"
-                        stroke="#F4D36E"
+                        stroke="#FED134"
                         strokeWidth="1.8"
                         strokeDasharray="6 3"
                       />
@@ -342,7 +342,7 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
                       <polygon
                         points="32,4 56,18 56,46 32,60 8,46 8,18"
                         fill="rgba(245, 215, 110, 0.18)"
-                        stroke="#F5D76E"
+                        stroke="#FED530"
                         strokeWidth="3"
                       />
                       <circle
@@ -471,7 +471,7 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
                     <GradeMark
                       key={`${lastMove?.nonce}${badgeMeta.id}`}
                       of={badgeMeta.id}
-                      className="badge-spring-pop grade-on-piece z-20 pointer-events-none"
+                      className={`badge-spring-pop grade-on-piece z-20 pointer-events-none ${fIdx === 7 ? 'is-edge' : ''} ${rIdx === 0 ? 'is-top' : ''}`}
                       style={{ animationDelay: lastMove?.isCheckmate ? '1800ms' : undefined }}
                     />
                   )}
@@ -502,7 +502,7 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
                     ? 'rgba(229, 143, 42, 0.14)'
                     : 'rgba(27, 173, 166, 0.13)'
                 }
-                stroke={ruleRect.kingInside ? '#FFA94D' : '#7CEAE4'}
+                stroke={ruleRect.kingInside ? '#FFA94D' : '#47F0E9'}
                 strokeWidth="1.35"
                 strokeDasharray="3.2 1.8"
               />
@@ -548,11 +548,11 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
                   aria-hidden="true"
                 >
                   <polyline points={pathA} fill="none" stroke="rgba(255, 217, 102, 0.55)" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
-                  <polyline points={pathA} fill="none" stroke="#6CF7F0" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" />
+                  <polyline points={pathA} fill="none" stroke="#19FDF5" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" />
                   <polyline points={pathB} fill="none" stroke="rgba(255, 217, 102, 0.55)" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
-                  <polyline points={pathB} fill="none" stroke="#6CF7F0" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" />
+                  <polyline points={pathB} fill="none" stroke="#19FDF5" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" />
                   <circle cx={tA.x} cy={tA.y} r="5.2" fill="none" stroke="#FFD966" strokeWidth="1.2" opacity="0.9" />
-                  <circle cx={tB.x} cy={tB.y} r="5.2" fill="none" stroke="#6CF7F0" strokeWidth="1.2" opacity="0.9" />
+                  <circle cx={tB.x} cy={tB.y} r="5.2" fill="none" stroke="#19FDF5" strokeWidth="1.2" opacity="0.9" />
                 </svg>
               );
             }
@@ -593,9 +593,9 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
                   <line x1={origin.x} y1={origin.y} x2={king.x} y2={king.y} stroke="rgba(244, 200, 77, 0.48)" strokeWidth="3.6" strokeLinecap="round" />
                   <line x1={origin.x} y1={origin.y} x2={king.x} y2={king.y} stroke="#FFF5D6" strokeWidth="1.2" strokeLinecap="round" />
                   {uncovered && (
-                    <circle cx={uncovered.x} cy={uncovered.y} r="4.8" fill="none" stroke="#7CEAE4" strokeWidth="1.2" />
+                    <circle cx={uncovered.x} cy={uncovered.y} r="4.8" fill="none" stroke="#47F0E9" strokeWidth="1.2" />
                   )}
-                  <circle cx={king.x} cy={king.y} r="5.5" fill="none" stroke="#F4C84D" strokeWidth="1.35" />
+                  <circle cx={king.x} cy={king.y} r="5.5" fill="none" stroke="#FBC60F" strokeWidth="1.35" />
                 </svg>
               );
             }

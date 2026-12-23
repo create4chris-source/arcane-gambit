@@ -16,7 +16,7 @@ const VIEWS: { id: ViewMode; name: string }[] = [
 const ViewPicture: React.FC<{ view: ViewMode }> = ({ view }) => {
   const classic = view === 'classic';
   return (
-    <span className="relative block h-[72px] rounded-[13px] overflow-hidden bg-[#0b1430] [perspective:150px]" aria-hidden="true">
+    <span className="relative block h-[72px] rounded-[13px] overflow-hidden bg-[#081238] [perspective:150px]" aria-hidden="true">
       <span
         className={`absolute ${view === '3d' ? 'inset-x-0 mx-auto w-[88px] h-[88px] -bottom-5 origin-bottom [transform:rotateX(52deg)]' : 'left-0 top-1/2 w-full aspect-square -translate-y-1/2'}`}
         style={classic ? { ...flatBoard('gothic', 'green'), backgroundSize: '100% 100%' } : { ...boardBackground('gothic', 'theme'), backgroundSize: '400% 400%' }}

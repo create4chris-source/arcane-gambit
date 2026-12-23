@@ -41,12 +41,12 @@ const RatingLine: React.FC<{ points: number[] }> = ({ points }) => {
           aria-label={`Rating over your last ${points.length} games, from ${points[0]} to ${points[points.length - 1]}. Lowest ${low}, highest ${high}.`}
         >
           {[10, 70].map((line) => (
-            <line key={line} x1="0" x2="300" y1={line} y2={line} stroke="#213870" vectorEffect="non-scaling-stroke" />
+            <line key={line} x1="0" x2="300" y1={line} y2={line} stroke="#183480" vectorEffect="non-scaling-stroke" />
           ))}
           <polyline
             points={points.map((v, i) => `${x(i)},${y(v)}`).join(' ')}
             fill="none"
-            stroke="#E3B341"
+            stroke="#E9B108"
             strokeWidth="3"
             strokeLinejoin="round"
             vectorEffect="non-scaling-stroke"

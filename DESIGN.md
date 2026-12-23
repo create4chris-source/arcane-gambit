@@ -10,7 +10,9 @@ A real chess set on a dark blue table: pearl, midnight blue, polished stone and 
 - **Gold means "press this" or "you are here".** One metal button per screen (`.metal`), plus the board frame, the place you are in and what you have won.
 - **Blocks stand up, grooves go in.** A thing you can press is a block (`.slab`, `.stone`, `.metal`) with light on its top edge, and it sinks when pressed. A thing that holds a choice or your text is a groove (`.well`).
 - **The chosen one is lit** (`.lit`): brighter blue with gold letters. Never colour alone; the control also says so to a screen reader.
-- **Nothing covers the board, nothing moves it.** Live messages (move grades, the coach, warnings) appear in the strip above the board, which keeps its size whatever it says. After a checkmate the animation plays to the end before the result card opens.
+- **Nothing covers the board, nothing moves it.** Live messages (move grades, the coach, warnings) appear in the strip at the top, which keeps its size whatever it says. After a checkmate the animation plays to the end before the result card opens.
+- **The board is the biggest thing on the screen.** On an upright phone it runs from edge to edge. Every other row is narrower (12px free on each side) and slim: strip 48px (64px in lessons), player 44px, moves 40px, buttons 50px. Height that is left becomes a gap between the strip and the board, never a bigger row.
+- **Long words open with a tap.** The strip shows one line (two in lessons). If more is said, it gets an arrow and opens in full as a card.
 - **Pop-ups are small cards in the middle** (`Dialog`, `Slab`), 25rem wide at most. Nothing slides up from the bottom.
 - **Move grades sit on the piece** (`GradeMark`), in the corner of its square, with the same sign and colour in the strip.
 - **Rows that belong together share one panel** (`.list`, `.dock`) with a thin line between them. No piles of loose boxes. Players sit straight on the table, and their clock is the only solid thing in the row.
@@ -22,11 +24,11 @@ The tokens are in `src/index.css` under `@theme`.
 
 | Name | Value | Use |
 | --- | --- | --- |
-| void, edge | `#070D20`, `#0B132B` | page |
-| tile, tile-2, raised | `#121E42`, `#182853`, `#213870` | blocks |
-| slate | `#2D4A90` | lit blocks |
-| ivory, soft, mute | `#EEF3FF`, `#C4D1F0`, `#96A6D1` | main, second and third text |
-| gold, gold-hi | `#E3B341`, `#FFD978` | main button, chosen, won |
+| void, edge | `#050c25`, `#081132` | page |
+| tile, tile-2, raised | `#0e1b4c`, `#12255f`, `#183480` | blocks |
+| slate | `#2245a4` | lit blocks |
+| ivory, soft, mute | `#EEF3FF`, `#c0d1fa`, `#91a5de` | main, second and third text |
+| gold, gold-hi | `#e9b108`, `#FFD978` | main button, chosen, won |
 | go, win, danger | green, red | right, gained, lost |
 
 Move grades keep their own colours, listed in `CLASSIFICATION_META`.
@@ -62,7 +64,9 @@ Small controls use the line icons in `icons.tsx`.
 
 ## Sizes
 
-Touch targets are 44px or more. Check 320, 360 and 390px wide phones, landscape, 768px and 1440px. The board keeps 8px free on each side for its frame.
+Touch targets are 44px or more; a control may be drawn smaller if its press area is not (`.speech-action`). Check 320, 360 and 390px wide phones, landscape, 768px and 1440px. Held upright, the carved board keeps 4px on each side for its gold frame and the Classic board has none.
+
+Pictures are saved with full colour and sharp edges. Do not soften or grey them again in CSS.
 
 ## Defaults
 

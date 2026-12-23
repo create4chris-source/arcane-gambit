@@ -80,7 +80,7 @@ const TacticalRadarSvg: React.FC<RadarChartProps> = ({
           key={idx}
           points={pts}
           fill="none"
-          stroke={idx === 4 ? '#5A6377' : '#2D4A90'}
+          stroke={idx === 4 ? '#57637D' : '#2245A4'}
          
         />
       ))}
@@ -95,7 +95,7 @@ const TacticalRadarSvg: React.FC<RadarChartProps> = ({
             y1={cy}
             x2={outer.x}
             y2={outer.y}
-            stroke="#2D4A90"
+            stroke="#2245A4"
            
           />
         );
@@ -106,7 +106,7 @@ const TacticalRadarSvg: React.FC<RadarChartProps> = ({
         points={dataPolygonStr}
         fill={hasData ? 'rgba(201, 190, 167, 0.32)' : 'rgba(201, 190, 167, 0.12)'}
         strokeWidth={2.5}
-        stroke={hasData ? '#E3B341' : '#96A6D1'}
+        stroke={hasData ? '#E9B108' : '#91A5DE'}
        
         strokeDasharray={hasData ? undefined : '4 4'}
         strokeLinejoin="miter"
@@ -145,12 +145,12 @@ const TacticalRadarSvg: React.FC<RadarChartProps> = ({
 
         return (
           <g key={axis.id}>
-            <rect x={node.x - 4.5} y={node.y - 4.5} width="9" height="9" fill={isWeakest ? '#E58F2A' : '#EEF3FF'} />
+            <rect x={node.x - 4.5} y={node.y - 4.5} width="9" height="9" fill={isWeakest ? '#EA8C0B' : '#EEF3FF'} />
             <text
               x={lx}
               y={ly}
               textAnchor={anchor}
-              fill="#C8CFDC"
+              fill="#C6CFE0"
               fontSize="15"
               fontWeight="600"
             >
@@ -300,7 +300,7 @@ export const WizardDnaDrawer: React.FC<WizardDnaDrawerProps> = ({
                     <span className="text-[17px] font-semibold text-ivory">
                       {axis.label}
                       {isStrongest && <span className="ml-2 text-[15px] text-win">Your best</span>}
-                      {isWeakest && <span className="ml-2 text-[15px] text-[#F0A860]">Work on this</span>}
+                      {isWeakest && <span className="ml-2 text-[15px] text-[#FFA135]">Work on this</span>}
                     </span>
                     <span className="shrink-0 text-[20px] font-bold leading-none tabular-nums text-ivory">{report.hasData ? axis.score : '–'}</span>
                   </div>

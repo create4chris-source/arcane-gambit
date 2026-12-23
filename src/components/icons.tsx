@@ -19,7 +19,7 @@ const icon =
 const figure =
   (type: 'p' | 'n' | 'k' | 'q' | 'r' | 'b'): Icon =>
   ({ className = '' }) => (
-    <ChessPieceSvg type={type} color="w" fill="currentColor" stroke="var(--figure-line, #0B132B)" className={className} viewBox="5.5 5 34 36.5" />
+    <ChessPieceSvg type={type} color="w" fill="currentColor" stroke="var(--figure-line, #081132)" className={className} viewBox="5.5 5 34 36.5" />
   );
 
 export const Pawn = figure('p');

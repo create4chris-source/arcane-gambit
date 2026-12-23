@@ -74,7 +74,7 @@ export const DojoBanner: React.FC<DojoBannerProps> = ({
         tone={slipping || ros?.kingInside ? 'warn' : 'plain'}
         mark={
           slipping ? (
-            <span className="grid place-items-center bg-[#E58F2A] text-void">
+            <span className="grid place-items-center bg-[#EA8C0B] text-void">
               <AlertTriangle className="speech-mark" />
             </span>
           ) : (

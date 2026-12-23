@@ -15,7 +15,7 @@ import { identifyOpening } from './chess/openings';
 import { computeThreatRadar } from './chess/radar';
 import { botAcceptsDraw, botThinkMs } from './chess/botPolicy';
 import { hasTimeToThink } from './chess/clock';
-import { calculateNewElo, computeReviewAnalytics, getWinner } from './chess/review';
+import { calculateNewElo, computeReviewAnalytics, getWinner, formatEvalLabel } from './chess/review';
 import {
   decodeWhatsAppMatchPayload,
   extractCompactMovetext,
@@ -3060,6 +3060,11 @@ export default function App() {
                   <CoachPill
                     latestMove={coachMove}
                     evalSealed={tower.trialSealsRadarAndEval && !reviewSummary}
+                    score={
+                      effectiveShowEvalBar && isNarrow && latestMove && !latestMove.isCheckmate
+                        ? formatEvalLabel(latestMove.evalAfterCp, latestMove.mateIn ?? null)
+                        : null
+                    }
                     openingName={shownOpeningName}
                     isEvaluating={isEvaluating}
                     expanded={coachExpanded}

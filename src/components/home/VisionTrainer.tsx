@@ -164,7 +164,7 @@ export const VisionTrainer: React.FC<HomeProps> = ({ profile, onVisionScore }) =
                     className="relative"
                   >
                     {lit && (
-                      <span key={lit.id} aria-hidden="true" className={`vision-flash absolute inset-0 ${lit.good ? 'bg-go' : 'bg-[#E5484D]'}`} />
+                      <span key={lit.id} aria-hidden="true" className={`vision-flash absolute inset-0 ${lit.good ? 'bg-go' : 'bg-[#FC0436]'}`} />
                     )}
                   </button>
                 );

@@ -188,7 +188,7 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
         style={{ '--at': `${totalPlies ? (replayPly / totalPlies) * 100 : 0}%` } as React.CSSProperties}
         className="ruler block w-full cursor-pointer"
       />
-      <div className="mt-2 grid grid-cols-4 gap-2">
+      <div className="mt-1 slab p-0.5 grid grid-cols-4">
         {goTo.map(({ label, Icon, ply, off }) => (
           <button
             key={label}
@@ -196,21 +196,21 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
             onClick={() => step(ply)}
             disabled={off}
             aria-label={label}
-            className="min-h-[56px] grid place-items-center slab slab-press text-ivory disabled:opacity-40 enabled:cursor-pointer"
+            className="min-h-[44px] grid place-items-center dock-key text-ivory disabled:opacity-40 enabled:cursor-pointer"
           >
-            <Icon className="w-8 h-8" />
+            <Icon className="w-7 h-7" />
           </button>
         ))}
       </div>
     </div>
   );
   const moveNote = activeMove && (
-    <div className="slab mb-3 flex items-stretch min-h-[96px] overflow-hidden">
-      <GradeMark of={activeMove.classification} className="shrink-0 ml-3 self-center w-11 h-11" />
+    <div className="slab mb-1.5 roomy:mb-3 flex items-stretch min-h-[64px] overflow-hidden">
+      <GradeMark of={activeMove.classification} className="shrink-0 ml-3 self-center w-8 h-8" />
       <div className="relative min-w-0 flex-1">
-        <div className="absolute inset-0 overflow-y-auto no-scrollbar px-4 py-2.5 flex flex-col">
+        <div className="absolute inset-0 overflow-y-auto no-scrollbar px-3 py-1 flex flex-col">
           <div className="my-auto">
-            <p className="text-[18px] font-bold leading-tight text-ivory">
+            <p className="text-[16px] font-bold leading-tight text-ivory">
               <span style={{ color: CLASSIFICATION_META[activeMove.classification].color }}>{CLASSIFICATION_META[activeMove.classification].label}</span>{' '}
               <span className="tabular-nums" translate="no">
                 {Math.ceil(activeMove.ply / 2)}.{activeMove.color === 'b' ? '..' : ''} {activeMove.san}
@@ -240,9 +240,9 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
       data-testid="post-game-review"
     >
       {onBoard && (
-        <div ref={foldedRef} className="roomy:hidden px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] space-y-2.5" data-testid="review-on-board">
+        <div ref={foldedRef} className="review-fold roomy:hidden px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] space-y-1.5" data-testid="review-on-board">
           {moveNote || (
-            <p className="slab mb-3 min-h-[96px] px-4 grid items-center text-[17px] leading-snug text-soft">The starting position. Tap the right arrow for the first move.</p>
+            <p className="slab mb-1.5 min-h-[60px] px-3 grid items-center text-[15px] leading-snug text-soft">The starting position. Tap the right arrow for the first move.</p>
           )}
           {controls}
           <div className="grid grid-flow-col auto-cols-fr gap-2.5">
@@ -477,14 +477,14 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
                     <span className="text-right font-bold tabular-nums text-ivory" aria-label={`White ${counts[0]}`}>
                       {counts[0]}
                     </span>
-                    <span className="h-2.5 rounded-full overflow-hidden bg-[#050a1b]" aria-hidden="true">
+                    <span className="h-2.5 rounded-full overflow-hidden bg-[#040920]" aria-hidden="true">
                       <span className="block h-full origin-right" style={{ transform: `scaleX(${counts[0] / maxCount})`, backgroundColor: meta.color }} />
                     </span>
                     <span className="flex items-center gap-2 leading-7 whitespace-nowrap text-soft">
                       <GradeMark of={cls} className="shrink-0 w-6 h-6" />
                       {meta.label}
                     </span>
-                    <span className="h-2.5 rounded-full overflow-hidden bg-[#050a1b]" aria-hidden="true">
+                    <span className="h-2.5 rounded-full overflow-hidden bg-[#040920]" aria-hidden="true">
                       <span className="block h-full origin-left" style={{ transform: `scaleX(${counts[1] / maxCount})`, backgroundColor: meta.color }} />
                     </span>
                     <span className="font-bold tabular-nums text-ivory" aria-label={`Black ${counts[1]}`}>

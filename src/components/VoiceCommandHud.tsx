@@ -44,7 +44,7 @@ export const VoiceCommandHud: React.FC<VoiceCommandHudProps> = ({
   return (
     <Notice
       testId="voice-command-pill"
-      tint={isError ? '#E2575A' : isAmbiguous ? '#E58F2A' : isConfirmed ? '#34D399' : undefined}
+      tint={isError ? '#F83347' : isAmbiguous ? '#EA8C0B' : isConfirmed ? '#07D597' : undefined}
       mark={
         isAmbiguous || isError ? (
           <AlertTriangle className="w-7 h-7" />

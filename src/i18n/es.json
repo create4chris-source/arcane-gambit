@@ -1513,5 +1513,6 @@
 "Rapid": "Rápida",
 "{0} wants to play on": "{0} quiere seguir jugando",
 "Only in games of 10 minutes or more": "Solo en partidas de 10 minutos o más",
-"Asks before a careless move. Bots only, 10 minutes or more": "Pregunta antes de una jugada descuidada. Solo contra bots, 10 minutos o más"
+"Asks before a careless move. Bots only, 10 minutes or more": "Pregunta antes de una jugada descuidada. Solo contra bots, 10 minutos o más",
+  "The whole message": "El mensaje completo"
 }

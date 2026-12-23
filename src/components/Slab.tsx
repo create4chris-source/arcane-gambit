@@ -49,7 +49,7 @@ export const Slab: React.FC<SlabProps> = ({
     data-testid={testId}
     data-state={shown ? 'open' : 'closed'}
     onClick={(e) => e.target === e.currentTarget && (onOutside ?? onClose)?.()}
-    className={`card-stage ${place === 'top' ? 'is-top' : ''} ${zClass} ${modal ? 'ui-backdrop bg-[#03060f]/60' : 'pointer-events-none'}`}
+    className={`card-stage ${place === 'top' ? 'is-top' : ''} ${zClass} ${modal ? 'ui-backdrop bg-[#020612]/60' : 'pointer-events-none'}`}
   >
     <div data-state={shown ? 'open' : 'closed'} className={`ui-card card max-w-[21rem] ${onClose ? 'has-close' : ''} ${shown ? 'pointer-events-auto' : ''}`}>
       {onClose && (

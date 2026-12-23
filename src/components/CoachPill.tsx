@@ -13,6 +13,8 @@ interface CoachPillProps {
   latestMove: EvaluatedMove | null;
   /** Blind Radar trial: no evaluation numbers and no engine move */
   evalSealed?: boolean;
+  /** Who is better, as a number. Null when the player has it switched off. */
+  score: string | null;
   openingName: string;
   isEvaluating: boolean;
   expanded: boolean;
@@ -28,6 +30,7 @@ interface CoachPillProps {
 export const CoachPill: React.FC<CoachPillProps> = ({
   latestMove,
   evalSealed = false,
+  score,
   openingName,
   isEvaluating,
   expanded,
@@ -74,6 +77,7 @@ export const CoachPill: React.FC<CoachPillProps> = ({
           )
         }
         title={heading}
+        aside={score}
         action={
           isBlunder && canRewindBlunder ? (
             <button
@@ -81,19 +85,17 @@ export const CoachPill: React.FC<CoachPillProps> = ({
               onClick={onRewindBlunder}
               aria-label="Take this mistake back"
               data-testid="time-turner-rewind"
+              title="Take this mistake back"
               className={`${SPEECH_ACTION} ruby text-ivory`}
             >
               <RotateCcw className="w-5 h-5" />
-              <span>Rewind</span>
+              <span className="portrait:sr-only sm:portrait:not-sr-only">Rewind</span>
             </button>
           ) : undefined
         }
       >
         {graded ? (
-          <>
-            {graded.explanation}
-            {openingName && <span className="speech-extra mt-1 text-mute">{openingName}</span>}
-          </>
+          graded.explanation
         ) : latestMove || isEvaluating ? (
           'Analyzing…'
         ) : (

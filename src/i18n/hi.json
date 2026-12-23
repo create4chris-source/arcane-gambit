@@ -1513,5 +1513,6 @@
 "Rapid": "रैपिड",
 "{0} wants to play on": "{0} खेलना जारी रखना चाहता है",
 "Only in games of 10 minutes or more": "सिर्फ़ 10 मिनट या ज़्यादा की बाज़ियों में",
-"Asks before a careless move. Bots only, 10 minutes or more": "लापरवाह चाल से पहले पूछता है। सिर्फ़ बॉट के खिलाफ़, 10 मिनट या ज़्यादा"
+"Asks before a careless move. Bots only, 10 minutes or more": "लापरवाह चाल से पहले पूछता है। सिर्फ़ बॉट के खिलाफ़, 10 मिनट या ज़्यादा",
+  "The whole message": "पूरा संदेश"
 }

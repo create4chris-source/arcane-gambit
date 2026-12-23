@@ -58,7 +58,7 @@ export const PWAInstallBanner: React.FC<PWAInstallBannerProps> = ({ compact = fa
       {guide.mounted && (
         <div
           data-state={guide.shown ? 'open' : 'closed'}
-          className="ui-backdrop card-stage z-50 bg-[#03060f]/70"
+          className="ui-backdrop card-stage z-50 bg-[#020612]/70"
           role="dialog"
           aria-modal="true"
           aria-labelledby="pwa-guide-title"

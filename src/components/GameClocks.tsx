@@ -53,7 +53,7 @@ export const Clock: React.FC<ClockFaceProps> = ({ color, name, running, version,
       aria-label={`${name}, time left`}
       data-testid={`clock-${color}`}
       data-running={running ? 'true' : undefined}
-      className={`plate-clock shrink-0 min-w-[104px] short:min-w-[76px] h-11 px-3 short:px-2 grid place-items-center text-[26px] short:text-[22px] font-bold leading-none tabular-nums transition-colors duration-150 ${
+      className={`plate-clock shrink-0 min-w-[78px] h-9 ml-1 px-2.5 grid place-items-center text-[20px] font-bold leading-none tabular-nums transition-colors duration-150 ${
         low ? 'mark-red' : running ? 'mark-gold' : 'well text-soft'
       }`}
     >

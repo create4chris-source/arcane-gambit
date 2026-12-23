@@ -43,10 +43,10 @@ export const Scene: React.FC<{
     {children}
     <div className="px-4 sm:px-6 pb-1 sm:pb-5">
       <div className="flex items-end justify-between gap-3">
-        <h1 className="font-display text-[30px] sm:text-[38px] font-bold leading-[1.05] text-ivory text-balance [text-shadow:0_2px_12px_#070d20,0_1px_3px_#070d20]">
+        <h1 className="font-display text-[30px] sm:text-[38px] font-bold leading-[1.05] text-ivory text-balance [text-shadow:0_2px_12px_#050c25,0_1px_3px_#050c25]">
           {title}
         </h1>
-        {aside && <div className="shrink-0 pb-1 text-[17px] font-bold tabular-nums text-gold-hi [text-shadow:0_1px_6px_#070d20]">{aside}</div>}
+        {aside && <div className="shrink-0 pb-1 text-[17px] font-bold tabular-nums text-gold-hi [text-shadow:0_1px_6px_#050c25]">{aside}</div>}
       </div>
       {note && <p className="mt-1.5 max-w-[60ch] text-[16px] leading-snug text-soft text-pretty">{note}</p>}
     </div>

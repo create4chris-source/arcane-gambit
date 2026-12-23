@@ -17,7 +17,7 @@ export const CapturedSilhouette: React.FC<{
 }> = ({ piece, fill }) => (
   <svg
     viewBox="0 0 24 24"
-    className="w-[18px] h-[18px] shrink-0 -ml-1.5 first:ml-0"
+    className="w-4 h-4 shrink-0 -ml-1.5 first:ml-0"
     aria-hidden="true"
   >
     {piece === 'p' && (
@@ -82,33 +82,33 @@ export const PlayerPlate: React.FC<PlayerPlateProps> = ({ color, name, own, botI
   const captured = color === 'w' ? material.capturedByWhite : material.capturedByBlack;
   const lead = color === 'w' ? material.advantage : -material.advantage;
   return (
-    <div data-testid={testId} data-turn={isTurn || undefined} className="player-plate game-row shrink-0 h-14 flex items-center">
+    <div data-testid={testId} data-turn={isTurn || undefined} className="player-plate game-row shrink-0 h-11 flex items-center">
       {botId ? (
         <span className="plate-face">
-          <WizardAvatar botId={botId} size={46} />
+          <WizardAvatar botId={botId} size={34} />
         </span>
       ) : (
         <span aria-hidden="true" className={`plate-face grid place-items-center ${color === 'w' ? 'mark-blue' : 'mark-pale'}`}>
-          <PieceArt type="k" color={color} className="w-[42px] h-[42px]" />
+          <PieceArt type="k" color={color} className="w-[31px] h-[31px]" />
         </span>
       )}
-      <div className="min-w-0 flex-1 px-3 short:px-2 flex flex-col justify-center">
+      <div className="min-w-0 flex-1 px-2.5 short:px-2 flex flex-col justify-center">
         <div className="flex items-baseline gap-2 min-w-0">
-          <span className="truncate text-[17px] font-bold leading-tight text-ivory">{own ? 'You' : <span translate="no">{name}</span>}</span>
-          {rating !== undefined && !clock && <span className={`shrink-0 text-[15px] leading-tight tabular-nums text-mute`}>{rating}</span>}
+          <span className="truncate text-[15px] font-bold leading-[18px] text-ivory">{own ? 'You' : <span translate="no">{name}</span>}</span>
+          {rating !== undefined && !clock && <span className={`shrink-0 text-[13px] leading-[18px] tabular-nums text-mute`}>{rating}</span>}
         </div>
-        <div className="h-[18px] flex items-center gap-1.5 min-w-0">
+        <div className="h-4 flex items-center gap-1.5 min-w-0">
           {captured.length > 0 ? (
             <>
               <span className="flex items-center overflow-hidden pl-0.5" role="img" aria-label={`Captured ${captured.length}`} data-testid={`${testId}-captured`}>
                 {captured.map((piece, i) => (
-                  <CapturedSilhouette key={`${piece}-${i}`} piece={piece} fill={color === 'w' ? '#8FA3D6' : '#EEF3FF'} />
+                  <CapturedSilhouette key={`${piece}-${i}`} piece={piece} fill={color === 'w' ? '#88A2E5' : '#EEF3FF'} />
                 ))}
               </span>
-              {lead > 0 && <span className="shrink-0 text-[15px] font-bold leading-none tabular-nums text-ivory">+{lead}</span>}
+              {lead > 0 && <span className="shrink-0 text-[13px] font-bold leading-none tabular-nums text-ivory">+{lead}</span>}
             </>
           ) : (
-            <span className={`truncate text-[14px] leading-[18px] ${isTurn ? 'text-soft' : 'text-mute'}`}>{clock && !isTurn && rating !== undefined ? <span className="tabular-nums">{rating}</span> : status}</span>
+            <span className={`truncate text-[13px] leading-4 ${isTurn ? 'text-soft' : 'text-mute'}`}>{clock && !isTurn && rating !== undefined ? <span className="tabular-nums">{rating}</span> : status}</span>
           )}
         </div>
       </div>
@@ -159,7 +159,7 @@ export const GameActions: React.FC<GameActionsProps> = ({ endLabel, onEnd, compa
           onBlur={() => setSure(false)}
           aria-label={compact && !sure ? endLabel : undefined}
           data-testid="end-game"
-          className={`shrink-0 min-w-[52px] short:min-w-[44px] px-3 short:px-2 flex items-center justify-center gap-1.5 text-[15px] font-semibold whitespace-nowrap cursor-pointer -outline-offset-2 transition-colors duration-150 ${
+          className={`shrink-0 min-w-[44px] min-h-[44px] rounded-xl px-2.5 short:px-2 flex items-center justify-center gap-1.5 text-[15px] font-semibold whitespace-nowrap cursor-pointer -outline-offset-2 transition-colors duration-150 ${
             sure ? 'bg-danger text-ivory' : 'text-soft hover:text-ivory'
           }`}
         >

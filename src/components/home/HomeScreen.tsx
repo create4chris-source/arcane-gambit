@@ -89,7 +89,7 @@ export const HomeScreen: React.FC<HomeProps> = (props) => {
                   <span className="nav-figure">
                     <NavFigure of={FIGURES[id]} />
                     {news[id] && (
-                      <span className="absolute -top-0.5 -right-1 w-3 h-3 rounded-full bg-[#ff5d57] shadow-[0_0_0_2px_#0b132b]">
+                      <span className="absolute -top-0.5 -right-1 w-3 h-3 rounded-full bg-[#ff5d57] shadow-[0_0_0_2px_#081132]">
                         <span className="sr-only">{news[id]}</span>
                       </span>
                     )}
