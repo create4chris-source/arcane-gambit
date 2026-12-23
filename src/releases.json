@@ -1,5 +1,15 @@
 [
   {
+    "version": "2.9.0",
+    "title": "Download app button",
+    "changes": [
+      "The home screen now has a Download app button that puts Arcane Gambit on your phone.",
+      "On an iPhone, or inside apps such as Facebook, it shows the steps to follow.",
+      "The button goes away once the app is installed.",
+      "Your games, rating and progress are not affected."
+    ]
+  },
+  {
     "version": "2.8.2",
     "title": "Arrows under the pieces",
     "changes": [

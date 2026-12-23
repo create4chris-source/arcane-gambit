@@ -1,7 +1,7 @@
 import React, { lazy, Suspense, useEffect } from 'react';
-import { Download } from '../icons';
 import { NavFigure, warmPieces, type NavName } from '../Art';
 import { usePWAInstall } from '../../hooks/usePWAInstall';
+import { DownloadAppButton } from '../DownloadApp';
 import { useBackLayer } from '../../services/backButton';
 import { LoadErrorBoundary } from '../LazyMount';
 import { UpdateNotice } from '../UpdateNotice';
@@ -10,6 +10,7 @@ import { HOME_PLACES, HOME_TABS, type HomeSegment, type HomeTab } from './places
 import { LanguageOffer } from './LanguageOffer';
 import { PlayTab } from './PlayTab';
 import type { HomeProps } from './types';
+import { QUIET_BUTTON } from './ui';
 
 const loadPuzzles = () => import('./PuzzlesTab');
 const loadLearn = () => import('./LearnTab');
@@ -43,7 +44,7 @@ export const HomeScreen: React.FC<HomeProps> = (props) => {
   const { tab } = place;
   const segment = place.segments[tab];
   const segments = Object.entries(HOME_PLACES[tab].segments) as [HomeSegment, string][];
-  const { isInstallable, install } = usePWAInstall();
+  const { isInstalled } = usePWAInstall();
   useBackLayer(tab !== 'play', () => onGo('play'));
 
   // The other tabs are small, so they are fetched as soon as the first one is up
@@ -103,25 +104,25 @@ export const HomeScreen: React.FC<HomeProps> = (props) => {
             );
           })}
         </ul>
+        <div className="hidden lg:block px-5 py-6">
+          <DownloadAppButton onlyIfPossible testId="download-app-side" className={`${QUIET_BUTTON} w-full`} />
+        </div>
       </nav>
 
       <main className="flex-1 min-w-0 min-h-0 flex flex-col pt-[env(safe-area-inset-top)]">
         <header className="shrink-0 lg:hidden short:hidden pl-4 pr-2 h-14 flex items-center justify-between gap-3">
           <span className="flex items-center gap-2.5 min-w-0">
             <ArcaneTitleCrest className="w-7 h-7 shrink-0" />
-            <span className="font-display text-[20px] font-bold leading-none text-ivory truncate">Arcane Gambit</span>
+            {/* On a narrow phone the name stands on two lines to make room for the button */}
+            <span className={`font-display font-bold leading-none text-ivory text-[20px] ${isInstalled ? '' : 'max-[429px]:text-[17px]'}`}>
+              Arcane Gambit
+            </span>
           </span>
           <span className="flex items-center">
-            {isInstallable && (
-              <button
-                type="button"
-                onClick={() => void install()}
-                data-testid="install-app"
-                className="ui-press min-h-[44px] px-2 flex items-center gap-1 text-[15px] font-semibold text-soft cursor-pointer"
-              >
-                <Download className="w-5 h-5" aria-hidden="true" /> Install
-              </button>
-            )}
+            <DownloadAppButton
+              testId="download-app"
+              className="stone min-h-[44px] px-3 flex items-center gap-1.5 text-[15px] font-semibold whitespace-nowrap text-ivory cursor-pointer max-[359px]:[&_svg]:hidden"
+            />
             <button
               type="button"
               onClick={() => onGo('you', 'progress')}

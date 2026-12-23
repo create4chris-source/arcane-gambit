@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
 import { parseBackup } from './backup';
+import { findInstallPlace } from './pwaInstall';
 import { compareVersions, CURRENT_RELEASE, releasesAfter } from './releases';
 import { DEFAULT_PROFILE } from './storage';
 
@@ -21,6 +22,18 @@ test('versions compare by number and only newer notes are offered', () => {
   ];
   assert.deepEqual(releasesAfter(notes, '1.3.0').map((r) => r.version), ['1.5.0', '1.4.0']);
   assert.deepEqual(releasesAfter({ nope: true }, '1.3.0'), []);
+});
+
+test('each phone gets the install steps that work on it', () => {
+  const iphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)';
+  const android = 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36';
+  const mac = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Safari/605.1.15';
+  assert.equal(findInstallPlace(`${iphone} Version/18.5 Mobile/15E148 Safari/604.1`, 5), 'ios');
+  assert.equal(findInstallPlace(mac, 5), 'ios', 'an iPad says it is a Mac');
+  assert.equal(findInstallPlace(mac, 0), 'browser');
+  assert.equal(findInstallPlace(android, 5), 'browser');
+  assert.equal(findInstallPlace(`${iphone} Mobile/15E148 [FBAN/FBIOS;FBAV/500.0]`, 5), 'inApp');
+  assert.equal(findInstallPlace(android.replace('Pixel 9)', 'Pixel 9; wv)'), 5), 'inApp');
 });
 
 const backup = (over: object) =>

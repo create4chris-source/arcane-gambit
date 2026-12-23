@@ -50,7 +50,7 @@ It suits you if you are learning, playing for fun, or want a chess app whose cod
 ## Install it on your phone
 
 1. Open [the app on GitHub Pages](https://create4chris-source.github.io/arcane-gambit/). If it does not load on your network, use [the copy on Vercel](https://arcane-gambit.vercel.app).
-2. On Android, tap **Install app** in the Chrome menu. On an iPhone, tap **Share** in Safari, then **Add to Home Screen**.
+2. Tap **Download app** at the top. Android installs it straight away. An iPhone shows the steps: tap **Share**, then **Add to Home Screen**.
 
 After the first visit it opens without a connection. Only live games, matching with a stranger and the weekly score lists need one.
 

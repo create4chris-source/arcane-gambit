@@ -1,19 +1,16 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { getInstallState, promptInstall, subscribeInstallState } from '../services/pwaInstall';
+import { findInstallPlace, getInstallState, promptInstall, subscribeInstallState } from '../services/pwaInstall';
 import { watchOfflineReady } from '../services/pwaUpdate';
 
 export function usePWAInstall() {
   const { canPrompt, installed } = useSyncExternalStore(subscribeInstallState, getInstallState);
-  const [isIOS, setIsIOS] = useState(false);
+  const [place] = useState(() => findInstallPlace(navigator.userAgent, navigator.maxTouchPoints));
   const [offlineReady, setOfflineReady] = useState(false);
   const [isOnline, setIsOnline] = useState(
     typeof navigator !== 'undefined' ? navigator.onLine : true,
   );
 
   useEffect(() => {
-    const ua = window.navigator.userAgent.toLowerCase();
-    setIsIOS(/iphone|ipad|ipod/.test(ua));
-
     const stopWatching = watchOfflineReady(() => setOfflineReady(true));
 
     if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
@@ -36,7 +33,7 @@ export function usePWAInstall() {
   return {
     isInstallable: canPrompt,
     isInstalled: installed,
-    isIOS,
+    place,
     offlineReady,
     isOnline,
     install: promptInstall,
