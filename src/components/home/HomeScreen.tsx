@@ -148,7 +148,7 @@ export const HomeScreen: React.FC<HomeProps> = (props) => {
                 ref={id === segment ? showSegment : undefined}
                 onClick={() => onGo(tab, id)}
                 data-testid={`segment-${id}`}
-                className={`ui-press grow shrink-0 basis-auto min-w-11 min-h-[44px] px-2 max-[379px]:px-1 lg:px-6 rounded-[13px] text-[15px] max-[379px]:text-[14px] sm:text-[17px] font-semibold whitespace-nowrap cursor-pointer -outline-offset-2 ${
+                className={`ui-press grow shrink-0 basis-auto min-w-11 min-h-[44px] px-2 max-[413px]:px-1.5 max-[379px]:px-1 lg:px-6 rounded-[13px] text-[15px] max-[379px]:text-[14px] sm:text-[17px] font-semibold whitespace-nowrap cursor-pointer -outline-offset-2 ${
                   id === segment ? 'lit' : 'text-soft hover:text-ivory'
                 }`}
               >
