@@ -1,5 +1,17 @@
 [
   {
+    "version": "2.5.0",
+    "title": "A new look",
+    "changes": [
+      "The whole app has a new design, in the same colours as before.",
+      "The board is bigger on most phones, and puzzles put it at the top of the screen.",
+      "You can read all of what the coach says without tapping.",
+      "In a game, both players have a bar with their name, clock and captured pieces.",
+      "A light square now shows what is chosen or switched on, and the main button is always gold.",
+      "The game picture you share now shows how the board looked at the end."
+    ]
+  },
+  {
     "version": "2.4.2",
     "title": "Voice moves and shared pictures repaired",
     "changes": [
