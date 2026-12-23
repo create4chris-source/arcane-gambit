@@ -1,4 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
+import { Chess } from 'chess.js';
+import { ENDGAME_DOJO_DRILLS } from '../src/chess/dojo';
+import { getDailyPuzzleForDate, getLocalDateKey, loadPuzzlePack } from '../src/chess/puzzles';
 import { move, myTurn, openApp, square, startBotGame, useFakeRelays } from './helpers';
 
 /** A bot game left unfinished, in a position chosen for the test. */
@@ -147,4 +150,50 @@ test('a new player sees less, gets a plan they can manage, and can open the rest
   await page.getByTestId('tab-friends').click();
   await expect(page.getByTestId('create-live')).toBeVisible();
   await expect(page.getByTestId('find-opponent')).toBeHidden();
+});
+
+test('a checkmate is a win: the rating goes up and the bot counts as beaten', async ({ page }) => {
+  await openApp(page, { elo: 600, wins: 0 }, saved('6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1'));
+  await page.getByTestId('resume-saved-match').click();
+  await myTurn(page);
+  await move(page, 'a1', 'a8');
+  await expect(page.getByTestId('game-over-card')).toBeVisible({ timeout: 15_000 });
+  const [game] = await readGames(page);
+  expect(game.result).toBe('win');
+  expect(game.eloDelta).toBeGreaterThan(0);
+  await page.reload();
+  await expect(page.getByText('Beaten')).toBeVisible();
+});
+
+test('the puzzle of the day is solved by tapping its moves', async ({ page }) => {
+  await loadPuzzlePack();
+  const day = new Date('2026-12-23T12:00:00');
+  const puzzle = getDailyPuzzleForDate(getLocalDateKey(day));
+  await page.clock.setSystemTime(day);
+  await openApp(page, { puzzleStats: { rating: 1400, rated: 20 } });
+  await page.getByTestId('tab-puzzles').click();
+  await page.getByTestId('daily-puzzle').click();
+  // Its moves alternate between the player and the answers of the app
+  for (let i = 0; i < puzzle.solutionUci.length; i += 2) {
+    const uci = puzzle.solutionUci[i];
+    if (i > 0) {
+      const answer = puzzle.solutionUci[i - 1].slice(2, 4);
+      await expect(square(page, answer)).not.toHaveAttribute('aria-label', /empty/i);
+      await page.waitForTimeout(1200);
+    } else await page.waitForTimeout(1500);
+    await move(page, uci.slice(0, 2), uci.slice(2, 4));
+  }
+  await expect(page.getByTestId('puzzle-solved-card')).toBeVisible({ timeout: 15_000 });
+});
+
+test('an ending can be played against the engine', async ({ page }) => {
+  const drill = ENDGAME_DOJO_DRILLS[0];
+  await openApp(page, { gamesPlayed: 9 });
+  await page.getByTestId('tab-learn').click();
+  await page.getByTestId('segment-endgames').click();
+  await page.getByTestId(`drill-${drill.id}`).click();
+  await expect(page.getByTestId('dojo-banner')).toBeVisible();
+  const [first] = new Chess(drill.fen).moves({ verbose: true }).filter((m) => m.piece === 'k');
+  await move(page, first.from, first.to);
+  await expect(square(page, first.to)).toHaveAttribute('aria-label', /king/i);
 });

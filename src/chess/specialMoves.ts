@@ -1,5 +1,5 @@
-import type { Chess, Color, Move, PieceSymbol, Square } from 'chess.js';
-import type { LastMoveVisual, MoveClassification } from './types';
+import { Chess, type Color, type Move, type PieceSymbol, type Square } from 'chess.js';
+import type { EvaluatedMove, LastMoveVisual, MoveClassification } from './types';
 
 const BOARD_FILES = 'abcdefgh';
 
@@ -153,6 +153,28 @@ export function getSpecialMoveSfxKind(move: {
   return 'slide';
 }
 
+/** What a move did, read from the board right after it was played. */
+export function readPlayedMove(chess: Chess, { color, san, from, to, piece, captured, promotion, flags }: Move) {
+  const isCheckmate = chess.isCheckmate();
+  return {
+    color,
+    san,
+    from,
+    to,
+    piece,
+    captured,
+    promotion,
+    isCheck: chess.isCheck(),
+    isCheckmate,
+    isDraw: !isCheckmate && chess.isDraw(),
+    isCastle: flags.includes('k') || flags.includes('q'),
+    isEnPassant: flags.includes('e'),
+  };
+}
+
+export const getPlayedSfxKind = (played: ReturnType<typeof readPlayedMove>): SpecialMoveSfxKind =>
+  getSpecialMoveSfxKind({ ...played, captured: Boolean(played.captured) });
+
 /** How long the last move of a puzzle or lesson is left alone before its result is shown. */
 export function getResultDelayMs(isCheckmate: boolean): number {
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return isCheckmate ? 1600 : 500;
@@ -172,4 +194,30 @@ export function getGameEndDelayMs(
   if (isCheckmate) return CHECKMATE_CINEMATIC_MS;
   if (isDraw) return 820;
   return 550;
+}
+
+/** A move from a finished game, as the boards show the last move. */
+export function showPlayedMove(move: EvaluatedMove, nonce: number): LastMoveVisual {
+  const mated = move.isCheckmate ? new Chess(move.fenAfter) : null;
+  const rook = move.isCastle ? deriveCastlingRookSquares(move.from, move.to, move.color) : null;
+  return {
+    from: move.from,
+    to: move.to,
+    color: move.color,
+    piece: move.piece,
+    captured: Boolean(move.captured) || Boolean(move.isEnPassant),
+    capturedPiece: move.captured,
+    isCheck: move.isCheck,
+    isCheckmate: move.isCheckmate,
+    isDraw: move.isDraw,
+    isCastle: move.isCastle,
+    castleRookFrom: rook?.rookFrom ?? null,
+    castleRookTo: rook?.rookTo ?? null,
+    promotion: move.promotion,
+    isEnPassant: move.isEnPassant,
+    enPassantCapturedSquare: move.isEnPassant ? deriveEnPassantCapturedSquare(move.from, move.to) : null,
+    defeatedKingSquare: mated ? findKingSquareOnBoard(mated, mated.turn()) : null,
+    classification: move.classification,
+    nonce,
+  };
 }

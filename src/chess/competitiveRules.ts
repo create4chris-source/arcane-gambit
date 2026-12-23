@@ -238,3 +238,9 @@ export function shouldAwardIronmanLaurel(
 ): boolean {
   return result === 'win' && Boolean(ironmanTouchMove);
 }
+
+/** Whether this move takes a pawn to the last row. */
+export function isPromotion(chess: Chess, from: Square, to: Square): boolean {
+  const piece = chess.get(from);
+  return piece?.type === 'p' && to[1] === (piece.color === 'w' ? '8' : '1');
+}

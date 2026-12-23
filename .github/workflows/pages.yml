@@ -24,6 +24,10 @@ jobs:
       # bun.lock is what Vercel installs from, so both copies are built from the same packages
       - run: npx --yes bun@1.5.0 install --frozen-lockfile
       - run: npm test
+      # Plays the app in a real browser. Built without the path below, as the test server has none
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npm run test:screens
       - run: npm run build
         env:
           BASE_PATH: /${{ github.event.repository.name }}/

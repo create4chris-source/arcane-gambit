@@ -1,5 +1,20 @@
 [
   {
+    "version": "2.10.0",
+    "title": "A fairer start",
+    "changes": [
+      "If you have not played yet, the app asks how well you play and picks a bot to match.",
+      "After a loss you are never offered a stronger bot. After three losses in a row you get an easier one.",
+      "Your rating moves faster in your first ten games, so it fits you sooner.",
+      "The warning before you lose a piece now also covers a move you chose while the bot was thinking.",
+      "In live games, a friend can no longer win by saying you left when you did not.",
+      "New players see fewer sections at first. Tap More to see them all.",
+      "The rating is now called a training rating, because the app can help you while you play bots.",
+      "The weekly lists and the search for a stranger are hidden until more people play.",
+      "Your games, rating and progress are not affected."
+    ]
+  },
+  {
     "version": "2.9.0",
     "title": "Download app button",
     "changes": [

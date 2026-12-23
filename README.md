@@ -42,7 +42,7 @@ It suits you if you are learning, playing for fun, or want a chess app whose cod
 - **Six bots from about 450 to 2500+ Elo.** Three more play like people, with the moves and mistakes a person would make.
 - **2,400 puzzles**, picked for your rating or by theme, plus one new puzzle a day and a timed Puzzle Rush.
 - **Opening trainer.** 16 openings, with the replies people play most. You see a line once, then play it from memory.
-- **Live games with a friend.** Send a link and play, at the same time or over several days. You can also be matched with a stranger, or share one phone.
+- **Live games with a friend.** Send a link and play, at the same time or over several days. You can also share one phone.
 - **Free game review.** Paste a PGN from Chess.com or Lichess and get the same review, with no daily limit.
 - **A path for beginners.** Ten steps from the rules to a first win, then lessons on attacks and endgames.
 - **Built for everyone.** English, Spanish, Portuguese, French, Indonesian and Hindi menus, keyboard and screen reader support, voice moves, and a light mode for older phones.
@@ -52,7 +52,7 @@ It suits you if you are learning, playing for fun, or want a chess app whose cod
 1. Open [the app on GitHub Pages](https://create4chris-source.github.io/arcane-gambit/). If it does not load on your network, use [the copy on Vercel](https://arcane-gambit.vercel.app).
 2. Tap **Download app** at the top. Android installs it straight away. An iPhone shows the steps: tap **Share**, then **Add to Home Screen**.
 
-After the first visit it opens without a connection. Only live games, matching with a stranger and the weekly score lists need one.
+After the first visit it opens without a connection. Only live games need one.
 
 ## Run it yourself
 

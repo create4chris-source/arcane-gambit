@@ -1,5 +1,6 @@
-import { Chess } from 'chess.js';
+import { Chess, type Color } from 'chess.js';
 import type { EvaluatedMove } from '../chess/types';
+import type { LiveEnd } from './game';
 
 /** Rebuilds a board and its move list from the moves of a live game, for when the app was closed. */
 export function rebuildLiveBoard(uciMoves: string[]): { chess: Chess; moves: EvaluatedMove[] } {
@@ -37,4 +38,12 @@ export function rebuildLiveBoard(uciMoves: string[]): { chess: Chess; moves: Eva
     });
   }
   return { chess, moves };
+}
+
+/** Endings that do not show on the board, in words. */
+export function describeLiveEnd(end: LiveEnd, myColor: Color, myName: string, friendName: string): string {
+  const loser = end.winner === myColor ? friendName : myName;
+  if (end.reason === 'agreed') return 'Draw agreed';
+  if (end.reason === 'time') return end.winner ? `${loser} ran out of time` : 'Time ran out. Draw, not enough pieces to win';
+  return end.reason === 'left' ? `${loser} left the game` : `${loser} resigned`;
 }

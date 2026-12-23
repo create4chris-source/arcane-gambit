@@ -1,22 +1,23 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react';
 import { Chess, DEFAULT_POSITION, type Color, type Move, type PieceSymbol, type Square } from 'chess.js';
 import { AlertTriangle, Crosshair, Lock, Lightbulb, Swords, Timer } from './components/icons';
-import { getBotById, isHumanBot, isMatchBot, lastBotGame, suggestBotId, TOO_MANY_LOSSES } from './chess/bots';
+import { getBotById, lastBotGame, suggestBotId, TOO_MANY_LOSSES } from './chess/bots';
 import { withLevel, type LevelId } from './chess/level';
 import {
   isPremoveSupportedMode,
-  resolvePremoveTap,
+  isPromotion,
   resolveTouchMoveTap,
   validateQueuedPremove,
 } from './chess/competitiveRules';
 import { engineClient } from './chess/engineClient';
-import { createGrandPrixTournament, recordGrandPrixRound } from './chess/grandPrix';
+import { noGains, readBoardEnd, settleBotGame } from './chess/gameEnd';
+import { createGrandPrixTournament } from './chess/grandPrix';
 import { computeMaterialState } from './chess/material';
 import { identifyOpening } from './chess/openings';
 import { computeThreatRadar } from './chess/radar';
 import { botAcceptsDraw, botThinkMs } from './chess/botPolicy';
 import { hasTimeToThink } from './chess/clock';
-import { calculateNewElo, computeReviewAnalytics, getWinner, formatEvalLabel } from './chess/review';
+import { computeReviewAnalytics, getWinner, formatEvalLabel } from './chess/review';
 import {
   decodeWhatsAppMatchPayload,
   extractCompactMovetext,
@@ -27,34 +28,29 @@ import {
 } from './chess/rivalry';
 import {
   buildLastMoveVisual,
-  deriveCastlingRookSquares,
-  deriveEnPassantCapturedSquare,
-  findKingSquareOnBoard,
   getGradeHoldMs,
   getGameEndDelayMs,
   getResultDelayMs,
-  getSpecialMoveSfxKind,
+  getPlayedSfxKind,
+  readPlayedMove,
+  showPlayedMove,
 } from './chess/specialMoves';
 import { canSuggestMoves, isFriendMode } from './chess/help';
-import { computeFogOfWarVisibility, concealMoveInFog, recordTowerVictory } from './chess/tower';
+import { computeFogOfWarVisibility, concealMoveInFog } from './chess/tower';
 import type {
-  CriticalPositionHint,
   EvaluatedMove,
   GameMode,
   MatchSummary,
-  PieceFinishId,
   PlayerProfile,
-  PremoveSpec,
   ProfileBorderId,
   SavedGameState,
-  TacticalMotif,
   ViewMode,
 } from './chess/types';
 import { describeMove } from './chess/describe';
 import { collectMistakes, getDueMistakes } from './chess/mistakes';
 import { describeRisk, findMoveRisk } from './chess/safety';
 import { noteToday } from './chess/todayRecord';
-import { rebuildLiveBoard } from './live/board';
+import { describeLiveEnd, rebuildLiveBoard } from './live/board';
 import { AppModalSheets, type EndView } from './components/AppModalSheets';
 import { BoardKeyboard } from './components/BoardKeyboard';
 import { TablePlayer } from './components/TablePlayer';
@@ -96,6 +92,11 @@ import { VoiceCommandHud } from './components/VoiceCommandHud';
 import { WhatsAppTurnBanner } from './components/WhatsAppTurnBanner';
 import { useDojoSession } from './hooks/useDojoSession';
 import { useGrimoireSession } from './hooks/useGrimoireSession';
+import { useCriticalHint } from './hooks/useCriticalHint';
+import { useEnPassantNotice } from './hooks/useEnPassantNotice';
+import { useGameEndDelay } from './hooks/useGameEndDelay';
+import { usePremove } from './hooks/usePremove';
+import { useTacticalMotif } from './hooks/useTacticalMotif';
 import { useGameClock } from './hooks/useGameClock';
 import { useHighlightReel } from './hooks/useHighlightReel';
 import { useSync } from './hooks/useSync';
@@ -108,6 +109,7 @@ import { useScreenAwake } from './hooks/useScreenAwake';
 import { useVoiceCommand } from './hooks/useVoiceCommand';
 import { useWhatsAppRivalry } from './hooks/useWhatsAppRivalry';
 import { audioEngine } from './services/audio';
+import { confirmRisk } from './services/confirmRisk';
 import { setVibration } from './services/haptics';
 import { useBackLayer } from './services/backButton';
 import {
@@ -124,22 +126,6 @@ import {
 // Three.js is the largest part of the app, so it loads separately from the interface
 const loadScene3D = () => import('./components/ChessScene3D');
 const ChessScene3D = lazy(() => loadScene3D().then((m) => ({ default: m.ChessScene3D })));
-
-/**
- * Asks the engine whether a move that looks careless really is, so a sound sacrifice is never questioned.
- * When it takes too long the first impression stands.
- */
-async function confirmRisk(fen: string, uci: string, played: EvaluatedMove[]): Promise<boolean> {
-  const isNormalGame = (played[0]?.fenBefore ?? fen) === DEFAULT_POSITION;
-  const after = new Chess(fen);
-  after.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
-  const patience = new Promise<boolean>((resolve) => setTimeout(() => resolve(true), 900));
-  const verdict = engineClient
-    .evaluateMove(fen, uci, after.fen(), isNormalGame ? [...played.map((m) => m.uci), uci] : [], true)
-    .then((grade) => grade.cpLoss >= 130)
-    .catch(() => true);
-  return Promise.race([verdict, patience]);
-}
 
 export default function App() {
   // Core chess instance managed via ref + synced fen string for React renders
@@ -180,41 +166,19 @@ export default function App() {
   );
 
   // Instant Premoves & Touch-Move Ironman competitive gameplay state
-  const [premoveOrigin, setPremoveOrigin] = useState<Square | null>(null);
-  const [queuedPremove, setQueuedPremove] = useState<PremoveSpec | null>(null);
+  const premove = usePremove();
+  const { origin: premoveOrigin, queued: queuedPremove, queuedRef: queuedPremoveRef, clear: clearPremoveState } = premove;
   const [touchMoveLockedSquare, setTouchMoveLockedSquare] = useState<Square | null>(null);
-  const premoveOriginRef = useRef<Square | null>(null);
-  const queuedPremoveRef = useRef<PremoveSpec | null>(null);
   const ironmanEligibleRef = useRef<boolean>(false);
   // Rewinding makes a bot game unrated
   const rewindUsedRef = useRef<boolean>(false);
-  const pendingEndRef = useRef<{ run: () => void; timer: number; session: number } | null>(null);
-  /** Opens the result once the final animation has played, or at once when it is skipped. */
-  const scheduleGameEnd = useCallback((run: () => void, delayMs: number) => {
-    const end = () => {
-      pendingEndRef.current = null;
-      run();
-    };
-    pendingEndRef.current = { run: end, timer: window.setTimeout(end, delayMs), session: gameSessionIdRef.current };
-  }, []);
-  const skipGameEnd = useCallback(() => {
-    if (!pendingEndRef.current) return;
-    window.clearTimeout(pendingEndRef.current.timer);
-    pendingEndRef.current.run();
-  }, []);
+  const { schedule: scheduleGameEnd, skip: skipGameEnd, pendingRef: pendingEndRef } = useGameEndDelay(gameSessionIdRef);
   // Bot moves are graded in the background while the player thinks
   const botGradesRef = useRef<Map<string, Partial<EvaluatedMove>>>(new Map());
   const pendingBotGradeRef = useRef<Promise<void> | null>(null);
   const finalizedSessionRef = useRef<number>(0);
   const instantPremovesRef = useRef<boolean>(DEFAULT_PROFILE.preferences.instantPremoves);
   instantPremovesRef.current = profile.preferences.instantPremoves;
-
-  const clearPremoveState = useCallback(() => {
-    premoveOriginRef.current = null;
-    queuedPremoveRef.current = null;
-    setPremoveOrigin(null);
-    setQueuedPremove(null);
-  }, []);
 
   const clearCompetitiveTurnState = useCallback(() => {
     clearPremoveState();
@@ -273,7 +237,6 @@ export default function App() {
   /** An earlier position being looked at during a game, or null for the live one. */
   const [peekPly, setPeekPly] = useState<number | null>(null);
   const activeGrandPrixRoundRef = useRef<number | null>(null);
-  const [criticalHint, setCriticalHint] = useState<CriticalPositionHint | null>(null);
   const [resetCameraNonce, setResetCameraNonce] = useState(0);
 
   // Post-Game Review, Replay Scrubber & Cinematic Highlight Reel
@@ -288,51 +251,9 @@ export default function App() {
     onSyncReplayPly: setReplayPly,
   });
 
-  const [enPassantBannerVisible, setEnPassantBannerVisible] = useState<boolean>(false);
-  const lastEnPassantBannerKeyRef = useRef<string>('');
 
-  // Real-Time Tactical Motif Detector state (Fork, Absolute Pin, Skewer, Discovered Check)
-  const [activeTacticalMotif, setActiveTacticalMotif] = useState<TacticalMotif | null>(null);
-  const [motifBannerVisible, setMotifBannerVisible] = useState<boolean>(false);
-  const motifNonceRef = useRef<number>(1);
-  const motifClearTimerRef = useRef<number | null>(null);
-
-  const clearTacticalMotif = useCallback(() => {
-    if (motifClearTimerRef.current !== null) {
-      window.clearTimeout(motifClearTimerRef.current);
-      motifClearTimerRef.current = null;
-    }
-    setMotifBannerVisible(false);
-    setActiveTacticalMotif(null);
-  }, []);
-
-  const detectAndTriggerMotif = useCallback(
-    (fenBefore: string, moveUci: string, fenAfter: string, sessionId: number) => {
-      engineClient
-        .detectMotif(fenBefore, moveUci, fenAfter)
-        .then((motif) => {
-          if (gameSessionIdRef.current !== sessionId || !motif) return;
-          const stamped: TacticalMotif = {
-            ...motif,
-            nonce: ++motifNonceRef.current,
-          };
-          audioEngine.playTacticalMotif(stamped.type);
-          setActiveTacticalMotif(stamped);
-          setMotifBannerVisible(true);
-
-          if (motifClearTimerRef.current !== null) {
-            window.clearTimeout(motifClearTimerRef.current);
-          }
-          motifClearTimerRef.current = window.setTimeout(() => {
-            setMotifBannerVisible(false);
-            setActiveTacticalMotif(null);
-            motifClearTimerRef.current = null;
-          }, 1450);
-        })
-        .catch(() => {});
-    },
-    [],
-  );
+  const { motif: activeTacticalMotif, isShown: motifBannerVisible, detect: detectAndTriggerMotif, clear: clearTacticalMotif } =
+    useTacticalMotif(gameSessionIdRef);
 
   const movesRef = useRef<EvaluatedMove[]>(moves);
   movesRef.current = moves;
@@ -872,32 +793,7 @@ export default function App() {
     }
     if (reviewSummary) {
       if (!latestMove) return null;
-      const reviewChess = latestMove.isCheckmate ? new Chess(latestMove.fenAfter) : null;
-      const castleRook = latestMove.isCastle
-        ? deriveCastlingRookSquares(latestMove.from, latestMove.to, latestMove.color)
-        : null;
-      return {
-        from: latestMove.from,
-        to: latestMove.to,
-        color: latestMove.color,
-        piece: latestMove.piece,
-        captured: Boolean(latestMove.captured) || Boolean(latestMove.isEnPassant),
-        capturedPiece: latestMove.captured,
-        isCheck: latestMove.isCheck,
-        isCheckmate: latestMove.isCheckmate,
-        isDraw: latestMove.isDraw,
-        isCastle: latestMove.isCastle,
-        castleRookFrom: castleRook?.rookFrom ?? null,
-        castleRookTo: castleRook?.rookTo ?? null,
-        promotion: latestMove.promotion,
-        isEnPassant: latestMove.isEnPassant,
-        enPassantCapturedSquare: latestMove.isEnPassant
-          ? deriveEnPassantCapturedSquare(latestMove.from, latestMove.to)
-          : null,
-        defeatedKingSquare: reviewChess ? findKingSquareOnBoard(reviewChess, reviewChess.turn()) : null,
-        classification: latestMove.classification,
-        nonce: replayPly,
-      };
+      return showPlayedMove(latestMove, replayPly);
     }
     if (peekedMove) {
       const { move } = peekedMove;
@@ -914,70 +810,19 @@ export default function App() {
     lastMoveVisual,
   ]);
 
-  // Crisp "EN PASSANT" micro-banner auto-hide whenever a Phantom Strike lands
-  useEffect(() => {
-    if (screen === 'title' || !displayedLastMove?.isEnPassant) {
-      setEnPassantBannerVisible(false);
-      return;
-    }
-    const key = `${displayedFen}|${displayedLastMove.from}-${displayedLastMove.to}`;
-    if (key === lastEnPassantBannerKeyRef.current) return;
-    lastEnPassantBannerKeyRef.current = key;
-    setEnPassantBannerVisible(true);
-    const timer = window.setTimeout(() => {
-      setEnPassantBannerVisible(false);
-    }, 1650);
-    return () => window.clearTimeout(timer);
-  }, [displayedFen, displayedLastMove, screen]);
+  const enPassantBannerVisible = useEnPassantNotice(displayedFen, screen === 'title' ? null : displayedLastMove);
 
-  // Guided Play "Sixth-Sense" Mode: lightweight Web Worker critical turning-point check BEFORE player commits a move
-  useEffect(() => {
-    const guidedMode = profile.preferences.guidedPlayMode;
-    if (
-      screen !== 'playing' ||
-      reviewSummary ||
-      highlightReel.isPlaying ||
-      guidedMode === 'off' ||
-      isFriendMode(mode) ||
-      isBotThinking ||
-      chessRef.current.isGameOver()
-    ) {
-      setCriticalHint(null);
-      return;
-    }
-
-    const isBotMatch = mode === 'bot' || mode === 'tower';
-    if (isBotMatch && chessRef.current.turn() !== playerColor) {
-      setCriticalHint(null);
-      return;
-    }
-
-    let cancelled = false;
-    setCriticalHint(null);
-
-    engineClient
-      .detectCriticalPosition(fen)
-      .then((hint) => {
-        if (cancelled) return;
-        setCriticalHint(hint.isCritical ? hint : null);
-      })
-      .catch(() => {
-        if (!cancelled) setCriticalHint(null);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [
+  const criticalHint = useCriticalHint(
     fen,
-    screen,
-    mode,
-    playerColor,
-    isBotThinking,
-    reviewSummary,
-    highlightReel.isPlaying,
-    profile.preferences.guidedPlayMode,
-  ]);
+    profile.preferences.guidedPlayMode !== 'off' &&
+      screen === 'playing' &&
+      !reviewSummary &&
+      !highlightReel.isPlaying &&
+      !isFriendMode(mode) &&
+      !isBotThinking &&
+      !chessRef.current.isGameOver() &&
+      ((mode !== 'bot' && mode !== 'tower') || chessRef.current.turn() === playerColor),
+  );
 
   // Moves are graded as they are played, but a position of one's own needs a first look
   const isFreshCustomStart = screen === 'playing' && moves.length === 0 && fen !== DEFAULT_POSITION;
@@ -1156,45 +1001,19 @@ export default function App() {
       let reason = forcedReason ?? 'Draw';
 
       if (!forcedResult) {
-        if (chess.isCheckmate()) {
-          const winner: Color = chess.turn() === 'w' ? 'b' : 'w';
-          if (isVsBot || mode === 'whatsapp_rivalry' || mode === 'live') {
-            result = winner === playerColor ? 'win' : 'loss';
-          } else {
-            result = winner === 'w' ? 'win' : 'loss';
-          }
-          // The heading above already says who won, except by name when two people share the phone
-          reason =
-            mode === 'pass_and_play'
-              ? `Checkmate. ${winsText(winner === 'w' ? rivalry.rivalryWhiteName : rivalry.rivalryBlackName)}`
-              : 'Checkmate';
-        } else if (chess.isStalemate()) {
-          result = 'draw';
-          reason = 'Stalemate';
-        } else if (chess.isThreefoldRepetition()) {
-          result = 'draw';
-          reason = 'The same position came up three times';
-        } else if (chess.isInsufficientMaterial()) {
-          result = 'draw';
-          reason = 'Not enough pieces to win';
-        } else if (chess.isDraw()) {
-          result = 'draw';
-          reason = '50 moves without a capture or pawn move';
-        }
+        const end = readBoardEnd(chess);
+        // Two people sharing the phone are both "you", so their result is White's
+        const own: Color = isVsBot || mode === 'whatsapp_rivalry' || mode === 'live' ? playerColor : 'w';
+        result = end.winner === null ? 'draw' : end.winner === own ? 'win' : 'loss';
+        // The heading above already says who won, except by name when two people share the phone
+        reason =
+          end.winner && mode === 'pass_and_play'
+            ? `Checkmate. ${winsText(end.winner === 'w' ? rivalry.rivalryWhiteName : rivalry.rivalryBlackName)}`
+            : end.reason;
       }
 
       const analytics = computeReviewAnalytics(finalMoves);
-      const eloBefore = profile.elo;
-      let eloAfter = profile.elo;
-      let eloDelta = 0;
-      let newlyUnlockedFloor: number | null = null;
-      let newlyUnlockedFinish: PieceFinishId | null = null;
-      let newlyUnlockedCampaignBadge = false;
-      let newlyUnlockedProfileBorder: ProfileBorderId | null = null;
-      let grandPrixRound: number | null = null;
-      let grandPrixRank: number | null = null;
-      let grandPrixWonTournament = false;
-      let grandPrixTrophiesTotal = profile.grandPrixTrophies;
+      let gains = noGains(profile);
       const activeRivalName =
         mode === 'whatsapp_rivalry' || mode === 'live'
           ? playerColor === 'w'
@@ -1205,77 +1024,18 @@ export default function App() {
             : undefined;
 
       if (isVsBot) {
-        if (!rewindUsedRef.current) {
-          const calc = calculateNewElo(profile.elo, activeBot.elo, result, profile.gamesPlayed);
-          eloAfter = calc.newElo;
-          eloDelta = calc.delta;
-        }
-
-        let nextBadges =
-          result === 'win' && !isMatchBot(activeBot.id) && !isHumanBot(activeBot.id) && !profile.unlockedBadges.includes(activeBot.id)
-            ? [...profile.unlockedBadges, activeBot.id]
-            : profile.unlockedBadges;
-
-        let nextTowerProgress = profile.towerProgress;
-        let nextProfileBorder: ProfileBorderId = profile.profileBorder;
-        let nextUnlockedProfileBorders: ProfileBorderId[] = profile.unlockedProfileBorders;
-        let nextGrandPrix = profile.grandPrix;
-        let nextGrandPrixTrophies = profile.grandPrixTrophies;
-
-        if (mode === 'tower' && result === 'win') {
-          const outcome = recordTowerVictory(
-            profile.towerProgress,
-            tower.towerFloor,
-            tower.towerTrialEnabled,
-            {
-              unlockedBadges: nextBadges,
-              unlockedProfileBorders: profile.unlockedProfileBorders,
-              profileBorder: profile.profileBorder,
-            },
-          );
-          nextTowerProgress = outcome.nextProgress;
-          newlyUnlockedFloor = outcome.newlyUnlockedFloor;
-          newlyUnlockedFinish = outcome.newlyUnlockedFinish;
-          newlyUnlockedCampaignBadge = outcome.newlyUnlockedCampaignBadge;
-          newlyUnlockedProfileBorder = outcome.newlyUnlockedProfileBorder;
-          nextBadges = outcome.nextUnlockedBadges;
-          nextUnlockedProfileBorders = outcome.nextUnlockedProfileBorders;
-          nextProfileBorder = outcome.nextProfileBorder;
-        }
-
-        // Offline Arcane Grand Prix round recording & realistic bot-vs-bot simulation
-        const activeGpRound = activeGrandPrixRoundRef.current;
-        if (mode === 'bot' && activeGpRound !== null && profile.grandPrix) {
-          const gpOutcome = recordGrandPrixRound(profile.grandPrix, activeGpRound, result);
-          nextGrandPrix = gpOutcome.nextState;
-          grandPrixRound = activeGpRound;
-          grandPrixRank = gpOutcome.playerRank;
-          grandPrixWonTournament = gpOutcome.wonTournament;
-          if (gpOutcome.newlyEarnedTrophy) {
-            nextGrandPrixTrophies = profile.grandPrixTrophies + 1;
-          }
-          grandPrixTrophiesTotal = nextGrandPrixTrophies;
-          activeGrandPrixRoundRef.current = null;
-        }
-
-        const updatedProfile: PlayerProfile = {
-          ...noteToday(profile, 'games'),
-          elo: eloAfter,
-          eloHistory: [
-            ...profile.eloHistory.slice(-29),
-            { dateIso: new Date().toISOString(), elo: eloAfter },
-          ],
-          unlockedBadges: nextBadges,
-          profileBorder: nextProfileBorder,
-          unlockedProfileBorders: nextUnlockedProfileBorders,
-          towerProgress: nextTowerProgress,
-          grandPrix: nextGrandPrix,
-          grandPrixTrophies: nextGrandPrixTrophies,
-          gamesPlayed: profile.gamesPlayed + 1,
-          wins: profile.wins + (result === 'win' ? 1 : 0),
-          draws: profile.draws + (result === 'draw' ? 1 : 0),
-          losses: profile.losses + (result === 'loss' ? 1 : 0),
-        };
+        const settled = settleBotGame(profile, {
+          mode,
+          bot: activeBot,
+          result,
+          isRated: !rewindUsedRef.current,
+          towerFloor: tower.towerFloor,
+          towerTrial: tower.towerTrialEnabled,
+          round: activeGrandPrixRoundRef.current,
+        });
+        gains = settled.gains;
+        if (gains.grandPrixRound !== null) activeGrandPrixRoundRef.current = null;
+        const updatedProfile = settled.profile;
         setProfile(updatedProfile);
         await saveProfile(updatedProfile);
       } else if (isRivalryMode && isRealName(activeRivalName) && finalMoves.length > 0 && !isStranger) {
@@ -1327,8 +1087,8 @@ export default function App() {
           mode === 'tower'
             ? `Floor ${tower.towerFloor}: ${activeBot.name}`
             : mode === 'bot'
-              ? grandPrixRound
-                ? `Tournament ${grandPrixRound}: ${activeBot.name}`
+              ? gains.grandPrixRound
+                ? `Tournament ${gains.grandPrixRound}: ${activeBot.name}`
                 : activeBot.name
               : mode === 'whatsapp_rivalry'
                 ? `${activeRivalName || 'Friend'} (WhatsApp)`
@@ -1346,19 +1106,13 @@ export default function App() {
         pgn: chess.pgn() || finalMoves.map((m) => m.san).join(' '),
         whiteAccuracy: analytics.whiteAccuracy,
         blackAccuracy: analytics.blackAccuracy,
-        eloBefore,
-        eloAfter,
-        eloDelta,
+        ...gains,
         unrated: isVsBot && rewindUsedRef.current,
         totalPlies: finalMoves.length,
         openingName: getCustomStart(finalMoves) ? 'Custom start' : openingName,
         moves: finalMoves,
         towerFloor: mode === 'tower' ? tower.towerFloor : undefined,
         towerTrialId: tower.activeTowerTrial?.id ?? null,
-        newlyUnlockedFloor,
-        newlyUnlockedFinish,
-        newlyUnlockedCampaignBadge,
-        newlyUnlockedProfileBorder,
         whiteName: isRivalryMode ? rivalry.rivalryWhiteName : undefined,
         blackName: isRivalryMode ? rivalry.rivalryBlackName : undefined,
         rivalName: activeRivalName,
@@ -1367,10 +1121,6 @@ export default function App() {
         ironmanTouchMove: Boolean(
           ironmanEligibleRef.current && profile.preferences.touchMoveIronman,
         ),
-        grandPrixRound,
-        grandPrixRank,
-        grandPrixWonTournament,
-        grandPrixTrophiesTotal,
       };
 
       const updatedHistory = await saveMatchSummary(summary);
@@ -1470,35 +1220,19 @@ export default function App() {
           : res.openingName || identifyOpening(fenAfter, uciList) || openingName;
         if (detectedOpening) setOpeningName(detectedOpening);
 
-        const isCheckmate = chess.isCheckmate();
-        const isDraw = !isCheckmate && chess.isDraw();
-        const isCastle = executed.flags.includes('k') || executed.flags.includes('q');
-        const isEnPassant = executed.flags.includes('e');
+        const played = readPlayedMove(chess, executed);
+        const { isCheckmate, isDraw } = played;
 
         // Play signature procedural audio for bot move
         audioEngine.playMoveKind(
-          getSpecialMoveSfxKind({
-            isCheckmate,
-            isDraw,
-            promotion: executed.promotion,
-            isEnPassant,
-            isCastle,
-            isCheck: chess.isCheck(),
-            captured: Boolean(executed.captured),
-          }),
+          getPlayedSfxKind(played),
           executed.piece,
         );
 
         const botEvalMove: EvaluatedMove = {
           ply,
-          color: executed.color,
-          san: executed.san,
+          ...played,
           uci: res.uci,
-          from: executed.from,
-          to: executed.to,
-          piece: executed.piece,
-          captured: executed.captured,
-          promotion: executed.promotion,
           fenBefore,
           fenAfter,
           classification: res.isBook ? 'book' : 'best',
@@ -1516,11 +1250,6 @@ export default function App() {
             : `${effBot.name} plays ${executed.san}.`,
           pending: !res.isBook,
           openingName: detectedOpening,
-          isCheck: chess.isCheck(),
-          isCheckmate,
-          isCastle,
-          isEnPassant,
-          isDraw,
         };
 
         const nextMoves = [...currentMoves, botEvalMove];
@@ -1617,7 +1346,7 @@ export default function App() {
               );
             }, 80);
           }
-        } else if (premoveOriginRef.current || pendingPm) {
+        } else if (premove.originRef.current || pendingPm) {
           clearPremoveState();
         }
       } catch {
@@ -1731,38 +1460,20 @@ export default function App() {
       setPendingPromotion(null);
       setShowBestMoveArrow(false);
 
-      const isCheckmate = chess.isCheckmate();
-      const isDraw = !isCheckmate && chess.isDraw();
-      const isCastle = executed.flags.includes('k') || executed.flags.includes('q');
-      const isEnPassant = executed.flags.includes('e');
+      const played = readPlayedMove(chess, executed);
+      const { isCheckmate, isDraw } = played;
 
       // Immediate tactile procedural audio: crisp high-speed swoosh for Instant Premoves
       if (options?.isPremove) {
         audioEngine.playPremoveSwoosh();
         if (isCheckmate || isDraw || executed.captured || chess.isCheck() || executed.promotion) {
           audioEngine.playMoveKind(
-            getSpecialMoveSfxKind({
-              isCheckmate,
-              isDraw,
-              promotion: executed.promotion,
-              isEnPassant,
-              isCastle,
-              isCheck: chess.isCheck(),
-              captured: Boolean(executed.captured),
-            }),
+            getPlayedSfxKind(played),
           );
         }
       } else {
         audioEngine.playMoveKind(
-          getSpecialMoveSfxKind({
-            isCheckmate,
-            isDraw,
-            promotion: executed.promotion,
-            isEnPassant,
-            isCastle,
-            isCheck: chess.isCheck(),
-            captured: Boolean(executed.captured),
-          }),
+          getPlayedSfxKind(played),
           executed.piece,
         );
       }
@@ -1774,14 +1485,8 @@ export default function App() {
 
       const provisionalMove: EvaluatedMove = {
         ply,
-        color: executed.color,
-        san: executed.san,
+        ...played,
         uci: moveUci,
-        from: executed.from,
-        to: executed.to,
-        piece: executed.piece,
-        captured: executed.captured,
-        promotion: executed.promotion,
         fenBefore,
         fenAfter,
         classification: 'good',
@@ -1795,11 +1500,6 @@ export default function App() {
         explanation: 'Evaluating tactical accuracy…',
         pending: true,
         openingName: detectedOpening,
-        isCheck: chess.isCheck(),
-        isCheckmate,
-        isCastle,
-        isEnPassant,
-        isDraw,
       };
 
       const provisionalList = [...baseMoves, provisionalMove];
@@ -2013,6 +1713,30 @@ export default function App() {
     onExecuteMove: executePlayerMove,
   });
 
+  /** The first tap picks a piece, the second one moves it. The same for puzzles, endings and lessons. */
+  const tapToMove = useCallback(
+    (sq: Square, play: (from: Square, to: Square) => void, onPick?: () => void) => {
+      const chess = chessRef.current;
+      if (selectedSquare && legalTargetSquares.includes(sq)) {
+        if (isPromotion(chess, selectedSquare, sq)) setPendingPromotion({ from: selectedSquare, to: sq });
+        else play(selectedSquare, sq);
+        return;
+      }
+      if (chess.get(sq)?.color !== chess.turn()) {
+        setSelectedSquare(null);
+        return;
+      }
+      onPick?.();
+      if (selectedSquare === sq) {
+        setSelectedSquare(null);
+      } else {
+        audioEngine.playUiClick();
+        setSelectedSquare(sq);
+      }
+    },
+    [selectedSquare, legalTargetSquares],
+  );
+
   // Handle square tap/click on either 3D or 2D board
   const handleSquareClick = useCallback(
     (sq: Square) => {
@@ -2024,35 +1748,7 @@ export default function App() {
         if (!puzzle.activePuzzle || puzzle.isPuzzleReplying || puzzle.puzzleFeedback === 'solved') {
           return;
         }
-        const chess = chessRef.current;
-
-        if (selectedSquare && legalTargetSquares.includes(sq)) {
-          const piece = chess.get(selectedSquare);
-          const isPromo =
-            piece?.type === 'p' &&
-            ((piece.color === 'w' && sq[1] === '8') || (piece.color === 'b' && sq[1] === '1'));
-          if (isPromo) {
-            setPendingPromotion({ from: selectedSquare, to: sq });
-            return;
-          }
-          puzzle.executePuzzleAttempt(selectedSquare, sq);
-          return;
-        }
-
-        const clickedPiece = chess.get(sq);
-        if (clickedPiece && clickedPiece.color === chess.turn()) {
-          if (puzzle.puzzleFeedback === 'wrong') {
-            puzzle.clearWrongPuzzleFeedback();
-          }
-          if (selectedSquare === sq) {
-            setSelectedSquare(null);
-          } else {
-            audioEngine.playUiClick();
-            setSelectedSquare(sq);
-          }
-        } else {
-          setSelectedSquare(null);
-        }
+        tapToMove(sq, puzzle.executePuzzleAttempt, () => puzzle.puzzleFeedback === 'wrong' && puzzle.clearWrongPuzzleFeedback());
         return;
       }
 
@@ -2060,33 +1756,8 @@ export default function App() {
         if (!dojo.activeDrill || dojo.isDojoThinking || dojo.dojoStatus !== 'playing') {
           return;
         }
-        const chess = chessRef.current;
-        if (chess.turn() !== dojo.activeDrill.playerColor) return;
-
-        if (selectedSquare && legalTargetSquares.includes(sq)) {
-          const piece = chess.get(selectedSquare);
-          const isPromo =
-            piece?.type === 'p' &&
-            ((piece.color === 'w' && sq[1] === '8') || (piece.color === 'b' && sq[1] === '1'));
-          if (isPromo) {
-            setPendingPromotion({ from: selectedSquare, to: sq });
-            return;
-          }
-          dojo.executeDojoPlayerMove(selectedSquare, sq);
-          return;
-        }
-
-        const clickedPiece = chess.get(sq);
-        if (clickedPiece && clickedPiece.color === chess.turn()) {
-          if (selectedSquare === sq) {
-            setSelectedSquare(null);
-          } else {
-            audioEngine.playUiClick();
-            setSelectedSquare(sq);
-          }
-        } else {
-          setSelectedSquare(null);
-        }
+        if (chessRef.current.turn() !== dojo.activeDrill.playerColor) return;
+        tapToMove(sq, dojo.executeDojoPlayerMove);
         return;
       }
 
@@ -2094,36 +1765,8 @@ export default function App() {
         if (!grimoire.activeTrap || grimoire.isOpponentMoving || grimoire.status !== 'playing') {
           return;
         }
-        const chess = chessRef.current;
-        if (chess.turn() !== grimoire.activeTrap.playsAs) return;
-
-        if (selectedSquare && legalTargetSquares.includes(sq)) {
-          const piece = chess.get(selectedSquare);
-          const isPromo =
-            piece?.type === 'p' &&
-            ((piece.color === 'w' && sq[1] === '8') || (piece.color === 'b' && sq[1] === '1'));
-          if (isPromo) {
-            setPendingPromotion({ from: selectedSquare, to: sq });
-            return;
-          }
-          grimoire.executeGrimoireMove(selectedSquare, sq);
-          return;
-        }
-
-        const clickedPiece = chess.get(sq);
-        if (clickedPiece && clickedPiece.color === chess.turn()) {
-          if (grimoire.lastFeedback === 'wrong') {
-            grimoire.clearWrongFeedback();
-          }
-          if (selectedSquare === sq) {
-            setSelectedSquare(null);
-          } else {
-            audioEngine.playUiClick();
-            setSelectedSquare(sq);
-          }
-        } else {
-          setSelectedSquare(null);
-        }
+        if (chessRef.current.turn() !== grimoire.activeTrap.playsAs) return;
+        tapToMove(sq, grimoire.executeGrimoireMove, () => grimoire.lastFeedback === 'wrong' && grimoire.clearWrongFeedback());
         return;
       }
 
@@ -2136,29 +1779,7 @@ export default function App() {
         isPremoveSupportedMode(mode) && (isBotThinking || chess.turn() !== playerColor);
       if (waitingForBot) {
         if (!profile.preferences.instantPremoves) return;
-        const outcome = resolvePremoveTap(
-          chess,
-          playerColor,
-          sq,
-          premoveOriginRef.current,
-          queuedPremoveRef.current,
-        );
-        if (outcome.action === 'selected_origin') {
-          audioEngine.playUiClick();
-          premoveOriginRef.current = outcome.origin;
-          queuedPremoveRef.current = null;
-          setPremoveOrigin(outcome.origin);
-          setQueuedPremove(null);
-        } else if (outcome.action === 'queued') {
-          audioEngine.playUiClick();
-          premoveOriginRef.current = null;
-          queuedPremoveRef.current = outcome.queued;
-          setPremoveOrigin(null);
-          setQueuedPremove(outcome.queued);
-        } else if (outcome.action === 'cancelled') {
-          audioEngine.playUiClick();
-          clearPremoveState();
-        }
+        if (premove.tap(chess, playerColor, sq)) audioEngine.playUiClick();
         return;
       }
 
@@ -2194,11 +1815,7 @@ export default function App() {
 
       // If clicking a legal target for the already-selected piece, make the move
       if (selectedSquare && legalTargetSquares.includes(sq)) {
-        const piece = chess.get(selectedSquare);
-        const isPromo =
-          piece?.type === 'p' &&
-          ((piece.color === 'w' && sq[1] === '8') || (piece.color === 'b' && sq[1] === '1'));
-        if (isPromo) {
+        if (isPromotion(chess, selectedSquare, sq)) {
           if (profile.preferences.autoQueen) executePlayerMove(selectedSquare, sq, 'q');
           else setPendingPromotion({ from: selectedSquare, to: sq });
           return;
@@ -2245,6 +1862,7 @@ export default function App() {
       profile.preferences.touchMoveIronman,
       profile.preferences.autoQueen,
       touchMoveLockedSquare,
+      tapToMove,
       selectedSquare,
       legalTargetSquares,
       clearPremoveState,
@@ -2388,18 +2006,7 @@ export default function App() {
     if (!liveEnd || !liveSnapshot || mode !== 'live' || screen !== 'playing') return;
     if (chessRef.current.isGameOver()) return;
     const { myColor, myName, friendName } = liveSnapshot;
-    const winner = liveEnd.winner === null ? null : liveEnd.winner === myColor ? myName : friendName;
-    const loser = winner === myName ? friendName : myName;
-    const reason =
-      liveEnd.reason === 'agreed'
-        ? 'Draw agreed'
-        : liveEnd.reason === 'time'
-          ? winner
-            ? `${loser} ran out of time`
-            : 'Time ran out. Draw, not enough pieces to win'
-          : liveEnd.reason === 'left'
-            ? `${loser} left the game`
-            : `${loser} resigned`;
+    const reason = describeLiveEnd(liveEnd, myColor, myName, friendName);
     setPendingPromotion(null);
     finalizeGameRef.current(
       movesRef.current,
@@ -2547,9 +2154,6 @@ export default function App() {
   const recordForfeit = async (game: SavedGameState) => {
     const profile = profileRef.current;
     const bot = getBotById(game.botId);
-    const { newElo, delta } = game.rewindUsed
-      ? { newElo: profile.elo, delta: 0 }
-      : calculateNewElo(profile.elo, bot.elo, 'loss', profile.gamesPlayed);
     const round = game.grandPrixRound ?? null;
     const isOpenRound =
       round !== null &&
@@ -2560,17 +2164,16 @@ export default function App() {
       );
     const analytics = computeReviewAnalytics(game.moves);
     const now = new Date().toISOString();
-    const updated: PlayerProfile = {
-      ...profile,
-      elo: newElo,
-      eloHistory: [...profile.eloHistory.slice(-29), { dateIso: now, elo: newElo }],
-      gamesPlayed: profile.gamesPlayed + 1,
-      losses: profile.losses + 1,
-      grandPrix:
-        isOpenRound && round !== null && profile.grandPrix
-          ? recordGrandPrixRound(profile.grandPrix, round, 'loss').nextState
-          : profile.grandPrix,
-    };
+    const { profile: updated, gains } = settleBotGame(profile, {
+      mode: game.mode === 'tower' ? 'tower' : 'bot',
+      bot,
+      result: 'loss',
+      isRated: !game.rewindUsed,
+      towerFloor: game.towerFloor ?? 1,
+      towerTrial: Boolean(game.towerTrialEnabled),
+      round: isOpenRound ? round : null,
+      isAbandoned: true,
+    });
     profileRef.current = updated;
     setProfile(updated);
     await saveProfile(updated);
@@ -2588,15 +2191,12 @@ export default function App() {
         pgn: game.pgn,
         whiteAccuracy: analytics.whiteAccuracy,
         blackAccuracy: analytics.blackAccuracy,
-        eloBefore: profile.elo,
-        eloAfter: newElo,
-        eloDelta: delta,
+        ...gains,
         unrated: Boolean(game.rewindUsed),
         totalPlies: game.moves.length,
         openingName: game.openingName,
         moves: game.moves,
         towerFloor: game.mode === 'tower' ? game.towerFloor : undefined,
-        grandPrixRound: isOpenRound ? round : null,
       }),
     );
   };
@@ -2729,7 +2329,7 @@ export default function App() {
         return;
       }
       if (screen === 'playing' && e.key === 'Escape') {
-        if (queuedPremoveRef.current || premoveOriginRef.current) {
+        if (queuedPremoveRef.current || premove.originRef.current) {
           clearPremoveState();
         } else {
           setMenuOpen((prev) => !prev);
