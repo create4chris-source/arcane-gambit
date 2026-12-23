@@ -1,5 +1,16 @@
 [
   {
+    "version": "2.4.2",
+    "title": "Voice moves and shared pictures repaired",
+    "changes": [
+      "Say \"e7 to e8 knight\" and you get a knight. Before, voice always gave you a queen.",
+      "When the app asks what your pawn becomes, one word such as \"rook\" is enough.",
+      "Voice tells you when it needs the internet. Before, it kept saying it was listening.",
+      "Long names are no longer cut off on the game picture you share.",
+      "The picture of your playing style is easy to read again, and shows the whole tip."
+    ]
+  },
+  {
     "version": "2.4.1",
     "title": "Fair scores in WhatsApp games and 12 other repairs",
     "changes": [
