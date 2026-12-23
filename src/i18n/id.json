@@ -556,7 +556,6 @@
 "Two players, one phone": "Dua pemain, satu ponsel",
 "Works without internet.": "Bisa tanpa internet.",
 "Warn me before I lose a piece": "Peringatkan sebelum saya kehilangan buah",
-"Asks before a careless move. Bots only, without a clock": "Bertanya sebelum langkah ceroboh. Hanya melawan bot, tanpa jam",
 "An arrow shows a good move on your turn. Bots and free board only": "Panah menunjukkan langkah bagus di giliran Anda. Hanya bot dan papan bebas",
 "Allow Rewind": "Izinkan batal langkah",
 "Take back a move against bots": "Batalkan langkah melawan bot",
@@ -654,7 +653,6 @@
 "Help during the game": "Bantuan selama partai",
 "A game counts for your rating as long as you do not use suggestions or Rewind.": "Partai dihitung untuk rating selama Anda tidak memakai saran atau batal langkah.",
 "Asks before a careless move": "Bertanya sebelum langkah ceroboh",
-"Only in games without a clock": "Hanya di partai tanpa jam",
 "Shows a good move with an arrow on your turn": "Menunjukkan langkah bagus dengan panah di giliran Anda",
 "Take back a move and try again": "Batalkan satu langkah dan coba lagi",
 "Climb the Tower": "Naiki Menara",
@@ -1508,5 +1506,12 @@
 "Find the winning line, step {0} of {1}": "Temukan jalur menang, langkah {0} dari {1}",
 "Find the one winning move": "Temukan satu langkah menang",
 "{0} doesn’t keep the winning advantage. Try another move.": "{0} tidak menjaga keunggulan kemenangan, coba langkah lain.",
-"That move isn’t the winning move. Try again.": "Itu bukan lanjutan kemenangan, coba lagi."
+"That move isn’t the winning move. Try again.": "Itu bukan lanjutan kemenangan, coba lagi.",
+"Offer a draw": "Tawarkan remis",
+"Bullet": "Bullet",
+"Blitz": "Blitz",
+"Rapid": "Rapid",
+"{0} wants to play on": "{0} ingin terus bermain",
+"Only in games of 10 minutes or more": "Hanya di partai 10 menit atau lebih",
+"Asks before a careless move. Bots only, 10 minutes or more": "Bertanya sebelum langkah ceroboh. Hanya melawan bot, 10 menit atau lebih"
 }

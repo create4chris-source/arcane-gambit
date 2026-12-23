@@ -115,5 +115,5 @@ export function useGameClock({ chessRef, plies, enabled, paused, onFlag }: UseGa
     [controlId, getMs],
   );
 
-  return { hasClock: Boolean(control), running, version, getMs, reset, forSave };
+  return { controlId, hasClock: Boolean(control), running, version, getMs, reset, forSave };
 }

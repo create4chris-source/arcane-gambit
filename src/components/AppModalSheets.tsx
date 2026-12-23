@@ -84,6 +84,7 @@ export interface AppModalSheetsProps {
   onStartNewMatch: () => void;
   onPlayFromHere: (fen: string) => void;
   onStartTowerFloor: (floor: number, trial: boolean) => void;
+  onOfferDraw: (() => void) | null;
   onResignAndReview: () => void;
   onSetReplayPly: (ply: number) => void;
   onWatchHighlightReel: () => void;
@@ -134,6 +135,7 @@ export const AppModalSheets: React.FC<AppModalSheetsProps> = ({
   onStartNewMatch,
   onPlayFromHere,
   onStartTowerFloor,
+  onOfferDraw,
   onResignAndReview,
   onSetReplayPly,
   onWatchHighlightReel,
@@ -250,6 +252,7 @@ export const AppModalSheets: React.FC<AppModalSheetsProps> = ({
           onUpdatePrefs={onUpdatePrefs}
           onFlipBoard={onFlipBoard}
           onRestart={onStartNewMatch}
+          onOfferDraw={onOfferDraw}
           onResign={onResignAndReview}
           onLeave={onLeaveGame}
         />

@@ -10,7 +10,10 @@ A real chess set on a dark blue table: pearl, midnight blue, polished stone and 
 - **Gold means "press this" or "you are here".** One metal button per screen (`.metal`), plus the board frame, the place you are in and what you have won.
 - **Blocks stand up, grooves go in.** A thing you can press is a block (`.slab`, `.stone`, `.metal`) with light on its top edge, and it sinks when pressed. A thing that holds a choice or your text is a groove (`.well`).
 - **The chosen one is lit** (`.lit`): brighter blue with gold letters. Never colour alone; the control also says so to a screen reader.
-- **Nothing moves the board.** The coach's box keeps its size whatever it says.
+- **Nothing covers the board, nothing moves it.** Live messages (move grades, the coach, warnings) appear in the strip above the board, which keeps its size whatever it says. After a checkmate the animation plays to the end before the result card opens.
+- **Pop-ups are small cards in the middle** (`Dialog`, `Slab`), 25rem wide at most. Nothing slides up from the bottom.
+- **Move grades sit on the piece** (`GradeMark`), in the corner of its square, with the same sign and colour in the strip.
+- **Rows that belong together share one panel** (`.list`, `.dock`) with a thin line between them. No piles of loose boxes. Players sit straight on the table, and their clock is the only solid thing in the row.
 - **Not used:** glass, blur, neon glow, gradient letters, coloured side stripes, small capital labels over headings, icons in tinted boxes.
 
 ## Colours
@@ -51,9 +54,16 @@ Small controls use the line icons in `icons.tsx`.
 
 - A press sinks the block at once and lets it rise in about 200ms.
 - A chosen piece lifts off its square; the squares it can reach get a gold bead.
+- Each piece moves its own way: the rook slides slowly, the knight jumps, the queen sweeps with a trail.
+- A new game sets the pieces down from the middle outwards, in about half a second. It never blocks the first move.
+- The last ten seconds on your own clock tick, with one warning at twenty.
 - A page picture settles once when the page opens. Nothing loops.
 - With reduced motion on, things fade or change at once.
 
 ## Sizes
 
 Touch targets are 44px or more. Check 320, 360 and 390px wide phones, landscape, 768px and 1440px. The board keeps 8px free on each side for its frame.
+
+## Defaults
+
+Games against bots start at 10 minutes each, and the player picks the time and side on the card before every game. Threats are off until the player turns them on.

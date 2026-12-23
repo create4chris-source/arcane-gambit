@@ -223,10 +223,14 @@
     padding-right: env(safe-area-inset-right);
   }
   .game-column > footer > nav {
+    display: flex;
+    flex: 1;
+  }
+  .game-column > footer > nav > .dock {
     flex: 1;
     flex-direction: column;
   }
-  .game-column > footer > nav > button {
+  .game-column > footer > nav .dock-key {
     min-height: 2.75rem;
   }
 }
@@ -236,9 +240,10 @@
   .game-column .player-plate {
     height: 2.75rem;
   }
-  .game-column .player-plate > :first-child {
-    width: 2.75rem !important;
-    height: 2.75rem !important;
+  .game-column .plate-face,
+  .game-column .plate-face > * {
+    width: 2.5rem !important;
+    height: 2.5rem !important;
   }
   .game-column .move-strip,
   .game-column .move-strip button {
@@ -248,7 +253,7 @@
   .game-column > header .speech {
     min-height: 4.75rem;
   }
-  .game-column > footer > nav > button {
+  .game-column > footer > nav .dock-key {
     min-height: 3.25rem;
   }
 }
@@ -469,6 +474,116 @@
 .lit .text-mute {
   color: #cdd9f7;
 }
+/* Rows that belong together lie in one panel with a thin line between them, never as a pile of loose boxes */
+.list {
+  overflow: hidden;
+  border-radius: 18px;
+  background: linear-gradient(#152450, #0f1a3c);
+  box-shadow:
+    inset 0 1px 0 rgba(170, 195, 255, 0.16),
+    0 10px 18px -10px rgba(0, 0, 0, 0.7);
+}
+.list > li + li {
+  border-top: 1px solid rgba(150, 178, 245, 0.13);
+}
+.list > li > .slab {
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.list > li > .slab.lit {
+  background: linear-gradient(#2c4a8d, #233c7c);
+}
+.list > li > .slab-press {
+  transition: background-color 160ms ease;
+}
+.list > li > .slab-press:active:not(:disabled) {
+  transform: none;
+  background-color: rgba(3, 7, 20, 0.4);
+  box-shadow: none;
+}
+.list > li > .slab-press:focus-visible {
+  outline-offset: -3px;
+}
+.card .list {
+  background: rgba(5, 10, 27, 0.45);
+  box-shadow: none;
+}
+@media (min-width: 768px) {
+  .list.is-columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .list.is-columns > li:nth-child(2) {
+    border-top: 0;
+  }
+  .list.is-columns > li:nth-child(even) {
+    border-left: 1px solid rgba(150, 178, 245, 0.13);
+  }
+}
+
+/* The game's controls: one bar with the keys let into it, not a row of boxes */
+.dock-key {
+  border-radius: 14px;
+  transition:
+    transform 160ms var(--ease-out-quint),
+    background-color 160ms ease,
+    color 160ms ease;
+}
+.dock-key:active:not(:disabled) {
+  transform: translateY(2px);
+  background-color: rgba(3, 7, 20, 0.35);
+  transition-duration: 40ms;
+}
+.dock-key.is-on {
+  color: var(--color-gold-hi);
+  background-color: #070f28;
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.6),
+    0 1px 0 rgba(150, 178, 245, 0.18);
+}
+@media (hover: hover) and (pointer: fine) {
+  .dock-key:hover:not(:disabled) {
+    color: var(--color-ivory);
+  }
+  .dock-key.is-on:hover:not(:disabled) {
+    color: var(--color-gold-hi);
+  }
+}
+/* A new game: the men are set down from the middle outwards, pawns first */
+.is-dealt {
+  animation: deal 300ms cubic-bezier(0.3, 0.9, 0.35, 1) var(--deal, 0ms) backwards;
+}
+@keyframes deal {
+  from {
+    opacity: 0;
+    transform: translateY(-34%) scale(1.12);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .is-dealt {
+    animation: none;
+  }
+}
+/* A player sits straight on the table. A gold edge on the picture says whose turn it is. */
+.plate-face {
+  width: 46px;
+  height: 46px;
+  flex: none;
+  overflow: hidden;
+  border-radius: 13px;
+  box-shadow: 0 0 0 1px rgba(150, 178, 245, 0.22);
+  transition: box-shadow 200ms ease;
+}
+[data-turn] > .plate-face {
+  box-shadow:
+    0 0 0 2px #070d20,
+    0 0 0 4px var(--color-gold);
+}
+.plate-clock {
+  border-radius: 12px;
+}
+
 /* A groove cut into the page: tracks, fields */
 .well {
   border-radius: 16px;

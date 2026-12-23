@@ -65,7 +65,7 @@ export const PlayButton: React.FC<{
     onClick={onClick}
     disabled={busy || disabled}
     data-testid={testId}
-    className={`${GOLD_BUTTON} w-full min-h-[60px] short:min-h-[48px] text-[20px]`}
+    className={`${GOLD_BUTTON} w-full short:min-h-[48px] text-[19px]`}
   >
     {busy && <Loader2 className="w-5 h-5 animate-spin shrink-0" aria-hidden="true" />}
     <span className="line-clamp-2 leading-tight text-balance">{children}</span>
@@ -88,9 +88,9 @@ export const Section: React.FC<{ title: string; note?: React.ReactNode; aside?: 
   </section>
 );
 
-/** A stack of blocks, one for each line. */
+/** One panel, with a thin line between its rows. */
 export const List: React.FC<{ children: React.ReactNode; columns?: boolean }> = ({ children, columns }) => (
-  <ul className={`flex flex-col gap-2.5 ${columns ? 'md:grid md:grid-cols-2' : ''}`}>{children}</ul>
+  <ul className={`list ${columns ? 'is-columns' : ''}`}>{children}</ul>
 );
 
 interface RowProps {
@@ -121,7 +121,7 @@ export const Row: React.FC<RowProps> = ({ title, detail, lead, trail, onClick, d
       ) : null}
     </>
   );
-  const shape = `slab w-full h-full ${lead ? 'min-h-[76px]' : 'min-h-[62px]'} flex items-center gap-2 text-left ${selected ? 'lit' : ''}`;
+  const shape = `slab w-full h-full ${lead ? 'min-h-[72px]' : 'min-h-[58px]'} flex items-center gap-2 text-left ${selected ? 'lit' : ''}`;
   return (
     <li>
       {onClick ? (

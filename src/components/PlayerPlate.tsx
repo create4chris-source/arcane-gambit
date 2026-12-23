@@ -71,27 +71,31 @@ interface PlayerPlateProps {
   isTurn: boolean;
   material: MaterialState;
   clock: PlateClock | null;
+  /** The last seconds can be heard, for a player holding this phone. */
+  ticks?: boolean;
   testId: string;
   children?: React.ReactNode;
 }
 
 /** One player: who they are, what they have taken, and their clock. One stands above the board, one below. */
-export const PlayerPlate: React.FC<PlayerPlateProps> = ({ color, name, own, botId, rating, status, isTurn, material, clock, testId, children }) => {
+export const PlayerPlate: React.FC<PlayerPlateProps> = ({ color, name, own, botId, rating, status, isTurn, material, clock, ticks, testId, children }) => {
   const captured = color === 'w' ? material.capturedByWhite : material.capturedByBlack;
   const lead = color === 'w' ? material.advantage : -material.advantage;
   return (
-    <div data-testid={testId} className="player-plate slab game-row shrink-0 h-14 flex items-stretch overflow-hidden">
+    <div data-testid={testId} data-turn={isTurn || undefined} className="player-plate game-row shrink-0 h-14 flex items-center">
       {botId ? (
-        <WizardAvatar botId={botId} size={56} />
+        <span className="plate-face">
+          <WizardAvatar botId={botId} size={46} />
+        </span>
       ) : (
-        <span aria-hidden="true" className={`w-14 shrink-0 grid place-items-center overflow-hidden ${color === 'w' ? 'mark-blue' : 'mark-pale'}`}>
-          <PieceArt type="k" color={color} className="w-[52px] h-[52px]" />
+        <span aria-hidden="true" className={`plate-face grid place-items-center ${color === 'w' ? 'mark-blue' : 'mark-pale'}`}>
+          <PieceArt type="k" color={color} className="w-[42px] h-[42px]" />
         </span>
       )}
       <div className="min-w-0 flex-1 px-3 short:px-2 flex flex-col justify-center">
         <div className="flex items-baseline gap-2 min-w-0">
           <span className="truncate text-[17px] font-bold leading-tight text-ivory">{own ? 'You' : <span translate="no">{name}</span>}</span>
-          {rating !== undefined && <span className={`shrink-0 ${clock ? 'short:hidden' : ''} text-[15px] leading-tight tabular-nums text-mute`}>{rating}</span>}
+          {rating !== undefined && !clock && <span className={`shrink-0 text-[15px] leading-tight tabular-nums text-mute`}>{rating}</span>}
         </div>
         <div className="h-[18px] flex items-center gap-1.5 min-w-0">
           {captured.length > 0 ? (
@@ -104,12 +108,12 @@ export const PlayerPlate: React.FC<PlayerPlateProps> = ({ color, name, own, botI
               {lead > 0 && <span className="shrink-0 text-[15px] font-bold leading-none tabular-nums text-ivory">+{lead}</span>}
             </>
           ) : (
-            <span className={`truncate text-[14px] leading-[18px] ${isTurn ? 'text-soft' : 'text-mute'}`}>{status}</span>
+            <span className={`truncate text-[14px] leading-[18px] ${isTurn ? 'text-soft' : 'text-mute'}`}>{clock && !isTurn && rating !== undefined ? <span className="tabular-nums">{rating}</span> : status}</span>
           )}
         </div>
       </div>
       {children}
-      {clock && <Clock color={color} name={name} running={clock.running === color} version={clock.version} getMs={clock.getMs} />}
+      {clock && <Clock color={color} name={name} running={clock.running === color} version={clock.version} getMs={clock.getMs} ticks={ticks} />}
     </div>
   );
 };
@@ -138,7 +142,7 @@ export const GameActions: React.FC<GameActionsProps> = ({ endLabel, onEnd, compa
     <>
       {/* Spoken moves are understood in English only */}
       {voiceSupported && !isTranslating() && (
-        <span className={`flex ${compact ? 'short:hidden' : ''}`}>
+        <span className={`flex ${compact ? 'short:hidden max-[359px]:hidden' : ''}`}>
         <IconButton
           icon={voiceListening ? Mic : MicOff}
           label={voiceListening ? 'Stop listening' : 'Say your moves aloud'}

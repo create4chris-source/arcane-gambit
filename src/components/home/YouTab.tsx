@@ -73,12 +73,12 @@ const Progress: React.FC<HomeProps> = ({ profile, matchHistory, playerName, onCh
     <Page>
       <section>
         <NameField label="Your name" value={playerName} onChange={onChangePlayerName} placeholder="Your name" />
-        <div className="mt-5 flex items-end justify-between gap-4">
+        <div className="mt-5 flex flex-wrap items-end justify-between gap-3">
           <div>
             <div className="text-[16px] text-mute">Rating</div>
             <div className={`text-[72px] font-bold leading-[0.85] tabular-nums ${borderOn ? 'text-gold-hi' : 'text-ivory'}`}>{profile.elo}</div>
           </div>
-          <div className="text-right text-[16px] leading-snug tabular-nums text-soft">
+          <div className="text-[15px] leading-snug tabular-nums text-soft">
             <div className="whitespace-nowrap">
               {profile.wins} won, {profile.draws} drawn, {profile.losses} lost
             </div>
@@ -206,7 +206,7 @@ const Games: React.FC<HomeProps> = ({ matchHistory, onOpenReview, onImported }) 
         </Empty>
       ) : (
         <Section title="Your games" aside={matchHistory.length}>
-          <ul className="flex flex-col gap-2.5">
+          <ul className="list">
             {matchHistory.map((m) => (
               <li key={m.id} className="slab flex items-stretch">
                 <button

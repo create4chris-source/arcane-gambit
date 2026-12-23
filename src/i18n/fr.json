@@ -556,7 +556,6 @@
 "Two players, one phone": "Deux joueurs, un téléphone",
 "Works without internet.": "Fonctionne sans internet.",
 "Warn me before I lose a piece": "Me prévenir avant de perdre une pièce",
-"Asks before a careless move. Bots only, without a clock": "Demande avant un coup imprudent. Contre les bots seulement, sans pendule",
 "An arrow shows a good move on your turn. Bots and free board only": "Une flèche montre un bon coup à votre tour. Bots et échiquier libre seulement",
 "Allow Rewind": "Permettre de reprendre un coup",
 "Take back a move against bots": "Annuler un coup contre les bots",
@@ -654,7 +653,6 @@
 "Help during the game": "Aide pendant la partie",
 "A game counts for your rating as long as you do not use suggestions or Rewind.": "Une partie compte pour votre classement tant que vous n’utilisez ni suggestions ni Reprendre.",
 "Asks before a careless move": "Demande avant un coup imprudent",
-"Only in games without a clock": "Seulement dans les parties sans pendule",
 "Shows a good move with an arrow on your turn": "Montre un bon coup avec une flèche à votre tour",
 "Take back a move and try again": "Annuler un coup et réessayer",
 "Climb the Tower": "Gravir la Tour",
@@ -1508,5 +1506,12 @@
 "Find the winning line, step {0} of {1}": "Trouvez la suite gagnante, étape {0} sur {1}",
 "Find the one winning move": "Trouvez le coup gagnant",
 "{0} doesn’t keep the winning advantage. Try another move.": "{0} ne garde pas l’avantage gagnant, essayez un autre coup.",
-"That move isn’t the winning move. Try again.": "Ce n’est pas la suite gagnante, réessayez."
+"That move isn’t the winning move. Try again.": "Ce n’est pas la suite gagnante, réessayez.",
+"Offer a draw": "Proposer la nulle",
+"Bullet": "Bullet",
+"Blitz": "Blitz",
+"Rapid": "Rapide",
+"{0} wants to play on": "{0} veut continuer",
+"Only in games of 10 minutes or more": "Seulement dans les parties de 10 minutes ou plus",
+"Asks before a careless move. Bots only, 10 minutes or more": "Demande avant un coup imprudent. Contre les bots seulement, 10 minutes ou plus"
 }

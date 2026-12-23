@@ -23,10 +23,11 @@ import {
   type StartId,
 } from '../../chess/startPositions';
 import { getPieceFinish, getTowerFloor, TOWER_FLOORS } from '../../chess/tower';
+import { hasTimeToThink } from '../../chess/clock';
 import { say } from '../../i18n/language';
 import { MiniBoard } from '../MiniBoard';
-import { TimeControlPicker } from '../TimeControlPicker';
 import { botArt, WizardAvatar } from '../WizardAvatar';
+import { NewGameCard } from './NewGameCard';
 import { PositionEditor } from './PositionEditor';
 import { TodayPanel, useTodayPlan } from './TodayPanel';
 import type { HomeProps } from './types';
@@ -131,6 +132,7 @@ const TodayRow: React.FC<HomeProps> = (props) => {
 const Bots: React.FC<HomeProps> = (props) => {
   const { profile, botId, onSelectBot, playerColor, onSelectColor, onStartGame, onUpdatePrefs, savedGame, savedLiveFriend } = props;
   const [side, setSide] = useState<Side>(playerColor);
+  const [setUp, setSetUp] = useState(false);
   const bot = getBotById(botId);
   const { preferences } = profile;
   const isMatch = isMatchBot(botId);
@@ -140,9 +142,28 @@ const Bots: React.FC<HomeProps> = (props) => {
   return (
     <Page
       action={
-        <PlayButton onClick={() => onStartGame('bot', pickSide(side))} testId="play-bot">
-          {isMatch ? `Play at level ${bot.elo}` : `Play against ${isHumanBot(bot.id) ? `the ${bot.name.toLowerCase()}` : bot.name}`}
-        </PlayButton>
+        <>
+          <PlayButton onClick={() => setSetUp(true)} testId="play-bot">
+            {isMatch ? `Play at level ${bot.elo}` : `Play against ${isHumanBot(bot.id) ? `the ${bot.name.toLowerCase()}` : bot.name}`}
+          </PlayButton>
+          <NewGameCard
+            open={setUp}
+            bot={bot}
+            side={side}
+            sides={SIDE_OPTIONS}
+            timeControl={preferences.timeControl}
+            onSide={(next) => {
+              setSide(next);
+              if (next !== 'random') onSelectColor(next);
+            }}
+            onTime={(timeControl) => onUpdatePrefs({ timeControl, clockChosen: true })}
+            onStart={() => {
+              setSetUp(false);
+              onStartGame('bot', pickSide(side));
+            }}
+            onClose={() => setSetUp(false)}
+          />
+        </>
       }
     >
       <div className="md:grid md:grid-cols-2 md:gap-x-8 md:items-start">
@@ -212,22 +233,6 @@ const Bots: React.FC<HomeProps> = (props) => {
 
         <div className="mt-6 md:mt-0 space-y-6">
           <div>
-            <h2 className="mb-2 text-[16px] font-semibold text-soft">Your side</h2>
-            <Choice
-              label="Your side"
-              value={side}
-              options={SIDE_OPTIONS}
-              onChange={(next) => {
-                setSide(next);
-                if (next !== 'random') onSelectColor(next);
-              }}
-              testId="side"
-            />
-          </div>
-          <div>
-            <TimeControlPicker value={preferences.timeControl} onChange={(timeControl) => onUpdatePrefs({ timeControl })} testId="clock" />
-          </div>
-          <div>
             <h2 className="mb-2 text-[16px] font-semibold text-soft">Or one that plays like a person</h2>
             <div role="group" aria-label="Bots that play like people" className="grid grid-cols-3 gap-2">
               {HUMAN_TIERS.map((b) => (
@@ -248,37 +253,35 @@ const Bots: React.FC<HomeProps> = (props) => {
               ))}
             </div>
           </div>
+          {!isNew && <TodayRow {...props} />}
+          <Section title="Help during the game" note="A game counts for your rating as long as you do not use suggestions or Rewind.">
+            <List>
+              <Switch
+                title="Warn me before I lose a piece"
+                detail="Asks before a careless move"
+                locked={!hasTimeToThink(preferences.timeControl) ? 'Only in games of 10 minutes or more' : undefined}
+                on={preferences.safetyCheck}
+                onChange={(safetyCheck) => onUpdatePrefs({ safetyCheck })}
+                testId="toggle-safety"
+              />
+              <Switch
+                title="Suggest moves"
+                detail="Shows a good move with an arrow on your turn"
+                on={preferences.moveSuggestions}
+                onChange={(moveSuggestions) => onUpdatePrefs({ moveSuggestions })}
+                testId="toggle-suggestions"
+              />
+              <Switch
+                title="Allow Rewind"
+                detail="Take back a move and try again"
+                on={preferences.trainingMode}
+                onChange={(trainingMode) => onUpdatePrefs({ trainingMode })}
+                testId="toggle-rewind"
+              />
+            </List>
+          </Section>
         </div>
       </div>
-
-      {!isNew && <TodayRow {...props} />}
-
-      <Section title="Help during the game" note="A game counts for your rating as long as you do not use suggestions or Rewind.">
-        <List>
-          <Switch
-            title="Warn me before I lose a piece"
-            detail="Asks before a careless move"
-            locked={preferences.timeControl !== 'none' ? 'Only in games without a clock' : undefined}
-            on={preferences.safetyCheck}
-            onChange={(safetyCheck) => onUpdatePrefs({ safetyCheck })}
-            testId="toggle-safety"
-          />
-          <Switch
-            title="Suggest moves"
-            detail="Shows a good move with an arrow on your turn"
-            on={preferences.moveSuggestions}
-            onChange={(moveSuggestions) => onUpdatePrefs({ moveSuggestions })}
-            testId="toggle-suggestions"
-          />
-          <Switch
-            title="Allow Rewind"
-            detail="Take back a move and try again"
-            on={preferences.trainingMode}
-            onChange={(trainingMode) => onUpdatePrefs({ trainingMode })}
-            testId="toggle-rewind"
-          />
-        </List>
-      </Section>
     </Page>
   );
 };

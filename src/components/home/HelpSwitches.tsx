@@ -14,7 +14,7 @@ export const HelpSwitches: React.FC<HelpSwitchesProps> = ({ preferences, onUpdat
     <List>
       <Switch
         title="Warn me before I lose a piece"
-        detail="Asks before a careless move. Bots only, without a clock"
+        detail="Asks before a careless move. Bots only, 10 minutes or more"
         locked={locks.board}
         on={preferences.safetyCheck}
         onChange={(safetyCheck) => onUpdatePrefs({ safetyCheck })}

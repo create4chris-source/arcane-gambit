@@ -218,7 +218,7 @@ export function useModeLaunchers({
 
   const handleSwitchGameMode = useCallback(
     (nextMode: GameMode, nextBotId: string, nextColor: Color, startFen: string | null = null) => {
-      audioEngine.playUiClick();
+      audioEngine.playGameStart();
       if (document.activeElement instanceof HTMLElement) {
         document.activeElement.blur();
       }

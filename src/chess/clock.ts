@@ -42,6 +42,9 @@ export function getTimeControl(id: unknown): TimeControl | null {
   return TIME_CONTROLS.find((t) => t.id === id && t.baseMs > 0) ?? null;
 }
 
+/** Slow enough to be asked "are you sure?" about a move. Games without a clock always are. */
+export const hasTimeToThink = (id: TimeControlId): boolean => (getTimeControl(id)?.baseMs ?? Infinity) >= 600_000;
+
 /** Each side's first move is free, so nobody loses time before the game has really begun. */
 export const isClockRunning = (plies: number): boolean => plies >= 2;
 

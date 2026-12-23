@@ -556,7 +556,6 @@
 "Two players, one phone": "Dos jugadores, un teléfono",
 "Works without internet.": "Funciona sin internet.",
 "Warn me before I lose a piece": "Avisarme antes de perder una pieza",
-"Asks before a careless move. Bots only, without a clock": "Pregunta antes de una jugada descuidada. Solo contra bots y sin reloj",
 "An arrow shows a good move on your turn. Bots and free board only": "Una flecha muestra una buena jugada en tu turno. Solo bots y tablero libre",
 "Allow Rewind": "Permitir Rebobinar",
 "Take back a move against bots": "Deshacer jugadas contra bots",
@@ -654,7 +653,6 @@
 "Help during the game": "Ayuda durante la partida",
 "A game counts for your rating as long as you do not use suggestions or Rewind.": "La partida cuenta para tu puntuación mientras no uses sugerencias ni Rebobinar.",
 "Asks before a careless move": "Pregunta antes de una jugada descuidada",
-"Only in games without a clock": "Solo en partidas sin reloj",
 "Shows a good move with an arrow on your turn": "Muestra una buena jugada con una flecha en tu turno",
 "Take back a move and try again": "Deshacer una jugada y probar otra",
 "Climb the Tower": "Sube la Torre",
@@ -1508,5 +1506,12 @@
 "Find the winning line, step {0} of {1}": "Encuentra la línea ganadora, paso {0} de {1}",
 "Find the one winning move": "Encuentra la jugada ganadora",
 "{0} doesn’t keep the winning advantage. Try another move.": "{0} no conserva la ventaja ganadora: prueba otra jugada.",
-"That move isn’t the winning move. Try again.": "Esa no es la continuación ganadora: inténtalo otra vez."
+"That move isn’t the winning move. Try again.": "Esa no es la continuación ganadora: inténtalo otra vez.",
+"Offer a draw": "Ofrecer tablas",
+"Bullet": "Bullet",
+"Blitz": "Blitz",
+"Rapid": "Rápida",
+"{0} wants to play on": "{0} quiere seguir jugando",
+"Only in games of 10 minutes or more": "Solo en partidas de 10 minutos o más",
+"Asks before a careless move. Bots only, 10 minutes or more": "Pregunta antes de una jugada descuidada. Solo contra bots, 10 minutos o más"
 }

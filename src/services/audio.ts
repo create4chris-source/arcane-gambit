@@ -940,6 +940,47 @@ class ArcaneAudioEngine {
     });
   }
 
+  /** The wooden tick of a chess clock. The first warning is a double knock. */
+  playTick(warning = false) {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    for (const at of warning ? [0, 0.13] : [0]) {
+      const now = ctx.currentTime + at;
+      const osc = ctx.createOscillator();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(warning ? 760 : 1180, now);
+      osc.frequency.exponentialRampToValueAtTime(warning ? 420 : 700, now + 0.03);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(warning ? 0.16 : 0.09, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.06);
+    }
+  }
+
+  /** The men are set down on the board, then the game is on. */
+  playGameStart() {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    [0, 0.07, 0.15, 0.22, 0.34].forEach((at, i, all) => {
+      const now = ctx.currentTime + at;
+      const last = i === all.length - 1;
+      const osc = ctx.createOscillator();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(last ? 120 : 170 + i * 14, now);
+      osc.frequency.exponentialRampToValueAtTime(last ? 48 : 80, now + (last ? 0.16 : 0.06));
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(last ? 0.26 : 0.09, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + (last ? 0.2 : 0.08));
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.22);
+    });
+  }
+
   playUiClick() {
     const ctx = this.getContext();
     if (!ctx) return;

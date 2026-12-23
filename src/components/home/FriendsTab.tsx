@@ -150,7 +150,7 @@ const SamePhone: React.FC<HomeProps> = (props) => {
           <NameField label="Black" value={friendName} onChange={onChangeFriendName} placeholder="Their name" />
         </div>
       </Section>
-      <TimeControlPicker value={preferences.timeControl} onChange={(timeControl) => onUpdatePrefs({ timeControl })} testId="phone-clock" />
+      <TimeControlPicker value={preferences.timeControl} onChange={(timeControl) => onUpdatePrefs({ timeControl, clockChosen: true })} testId="phone-clock" />
       <SeatingChoice preferences={preferences} onUpdatePrefs={onUpdatePrefs} />
       <RivalryScoreboard rivals={profile.rivals} friendName={friendName} onSelectFriend={onChangeFriendName} onSaveFriend={onSaveFriend} />
       <p className="flex items-start gap-2 text-[15px] leading-snug text-mute">

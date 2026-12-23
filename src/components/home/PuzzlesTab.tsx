@@ -197,9 +197,11 @@ const Themes: React.FC<HomeProps> = ({ profile, onPractise, dailyPuzzle }) => {
                 detail={
                   <>
                     <span className="block first-letter:uppercase">{LICHESS_MOTIF_NOTES[t.motif]}</span>
-                    <span className="mt-2 block max-w-[220px]">
-                      <Bar value={t.solved} of={t.total} label={`${t.solved} of ${t.total} solved`} />
-                    </span>
+                    {t.solved > 0 && (
+                      <span className="mt-2 block max-w-[220px]">
+                        <Bar value={t.solved} of={t.total} label={`${t.solved} of ${t.total} solved`} />
+                      </span>
+                    )}
                   </>
                 }
                 trail={

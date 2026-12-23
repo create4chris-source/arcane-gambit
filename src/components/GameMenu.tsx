@@ -1,5 +1,5 @@
 import React from 'react';
-import { Gold } from './Art';
+import { Gold, PieceArt } from './Art';
 import { ArrowLeft, Flag, FlipVertical2, RefreshCw } from './icons';
 import type { GameMode, PlayerProfile, UserPreferences } from '../chess/types';
 import { isFriendMode } from '../chess/help';
@@ -21,6 +21,8 @@ interface GameMenuProps {
   onUpdatePrefs: (patch: Partial<UserPreferences>) => void;
   onFlipBoard: () => void;
   onRestart: () => void;
+  /** Null when there is no bot to ask. */
+  onOfferDraw: (() => void) | null;
   onResign: () => void;
   onLeave: () => void;
 }
@@ -37,6 +39,7 @@ export const GameMenu: React.FC<GameMenuProps> = ({
   onUpdatePrefs,
   onFlipBoard,
   onRestart,
+  onOfferDraw,
   onResign,
   onLeave,
 }) => {
@@ -67,6 +70,7 @@ export const GameMenu: React.FC<GameMenuProps> = ({
             detail={mode === 'live' ? undefined : 'Your game is saved'}
             trail=""
           />
+          {onOfferDraw && <Row onClick={then(onOfferDraw)} testId="menu-draw" lead={<PieceArt type="k" color="b" />} title="Offer a draw" trail="" />}
           <Row
             onClick={then(onResign)}
             testId="menu-resign"

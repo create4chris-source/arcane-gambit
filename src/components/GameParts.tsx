@@ -192,8 +192,8 @@ export const DockButton: React.FC<DockButtonProps> = ({ icon: Icon, text, label,
     aria-pressed={toggle ? Boolean(active) : undefined}
     aria-expanded={expanded}
     data-testid={testId}
-    className={`slab slab-press flex-1 min-w-0 min-h-[58px] px-0 flex flex-col items-center justify-center gap-1 text-[13px] font-semibold leading-[1.05] text-balance ${
-      active && !disabled ? 'lit' : 'text-soft'
+    className={`dock-key flex-1 min-w-0 min-h-[54px] px-0 flex flex-col items-center justify-center gap-1 text-[13px] font-semibold leading-[1.05] text-balance ${
+      active && !disabled ? 'is-on' : 'text-soft'
     } ${disabled ? 'opacity-45 cursor-default' : 'cursor-pointer'}`}
   >
     <Icon className={`w-6 h-6 ${busy ? 'animate-pulse' : ''}`} aria-hidden="true" />
@@ -202,8 +202,8 @@ export const DockButton: React.FC<DockButtonProps> = ({ icon: Icon, text, label,
 );
 
 export const Dock: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
-  <nav aria-label={label} className="relative z-20 game-row flex gap-1.5 pb-1.5">
-    {children}
+  <nav aria-label={label} className="relative z-20 game-row pb-1.5">
+    <div className="dock slab flex p-1">{children}</div>
   </nav>
 );
 

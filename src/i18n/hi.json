@@ -556,7 +556,6 @@
 "Two players, one phone": "दो खिलाड़ी, एक फ़ोन",
 "Works without internet.": "बिना इंटरनेट के चलता है।",
 "Warn me before I lose a piece": "मोहरा गँवाने से पहले चेताएँ",
-"Asks before a careless move. Bots only, without a clock": "लापरवाह चाल से पहले पूछता है। सिर्फ़ बॉट के खिलाफ़, बिना घड़ी",
 "An arrow shows a good move on your turn. Bots and free board only": "आपकी बारी पर तीर एक अच्छी चाल दिखाता है। सिर्फ़ बॉट और खुली बिसात",
 "Allow Rewind": "चाल वापस लेने दें",
 "Take back a move against bots": "बॉट के खिलाफ़ चाल वापस लें",
@@ -654,7 +653,6 @@
 "Help during the game": "बाज़ी के दौरान मदद",
 "A game counts for your rating as long as you do not use suggestions or Rewind.": "जब तक आप सुझाव न लें और चाल वापस न लें, बाज़ी रेटिंग में गिनी जाती है।",
 "Asks before a careless move": "लापरवाह चाल से पहले पूछता है",
-"Only in games without a clock": "सिर्फ़ बिना घड़ी वाली बाज़ियों में",
 "Shows a good move with an arrow on your turn": "आपकी बारी पर तीर से एक अच्छी चाल दिखाता है",
 "Take back a move and try again": "एक चाल वापस लें और फिर कोशिश करें",
 "Climb the Tower": "मीनार चढ़ें",
@@ -1508,5 +1506,12 @@
 "Find the winning line, step {0} of {1}": "जीत की चालें खोजें, चरण {0}/{1}",
 "Find the one winning move": "जीत की एक चाल खोजें",
 "{0} doesn’t keep the winning advantage. Try another move.": "{0} से जीत की बढ़त नहीं बचती, दूसरी चाल आज़माएँ।",
-"That move isn’t the winning move. Try again.": "यह जीत की आगे की चाल नहीं है, फिर कोशिश करें।"
+"That move isn’t the winning move. Try again.": "यह जीत की आगे की चाल नहीं है, फिर कोशिश करें।",
+"Offer a draw": "बराबरी का प्रस्ताव दें",
+"Bullet": "बुलेट",
+"Blitz": "ब्लिट्ज़",
+"Rapid": "रैपिड",
+"{0} wants to play on": "{0} खेलना जारी रखना चाहता है",
+"Only in games of 10 minutes or more": "सिर्फ़ 10 मिनट या ज़्यादा की बाज़ियों में",
+"Asks before a careless move. Bots only, 10 minutes or more": "लापरवाह चाल से पहले पूछता है। सिर्फ़ बॉट के खिलाफ़, 10 मिनट या ज़्यादा"
 }

@@ -49,7 +49,7 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   boardColor: 'theme',
   moveSuggestions: false,
   safetyCheck: true,
-  timeControl: 'none',
+  timeControl: '10+0',
   liveTimeControl: '10+0',
   vibration: true,
   confirmMoves: false,
@@ -285,6 +285,10 @@ export async function loadProfile(): Promise<PlayerProfile> {
       ...DEFAULT_PREFERENCES,
       ...(stored.preferences ?? {}),
       pieceFinish: safeFinish,
+      timeControl:
+        stored.preferences?.clockChosen || (stored.preferences?.timeControl ?? 'none') !== 'none'
+          ? stored.preferences!.timeControl
+          : DEFAULT_PREFERENCES.timeControl,
       threatRadar: stored.preferences?.threatsChosen === true && stored.preferences.threatRadar === true,
       guidedPlayMode: safeGuidedPlayMode,
       boardColor: isBoardColorId(stored.preferences?.boardColor) ? stored.preferences.boardColor : 'theme',

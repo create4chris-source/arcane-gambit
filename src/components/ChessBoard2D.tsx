@@ -50,6 +50,8 @@ interface ChessBoard2DProps {
   guidedAuraSquare?: Square | null;
   /** Ends the checkmate finale and shows the plain final position. */
   still?: boolean;
+  /** A new game: the pieces are set down one after another. */
+  dealt?: boolean;
   onSquareClick: (sq: Square) => void;
 }
 
@@ -116,6 +118,7 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
   voiceConfirmSquare = null,
   guidedAuraSquare = null,
   still = false,
+  dealt = false,
   onSquareClick,
 }) => {
   const classic = useClassicBoard();
@@ -435,7 +438,8 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
                       }`}
                     >
                       <span
-                        className={`on-board ${isSelected ? 'is-up' : ''} ${facePlayers && visiblePiece.color !== orientation ? 'is-turned' : ''}`}
+                        style={dealt ? ({ '--deal': `${Math.round(Math.abs(sq.charCodeAt(0) - 100.5) * 38 + (visiblePiece.type === 'p' ? 0 : 130))}ms` } as React.CSSProperties) : undefined}
+                        className={`on-board ${dealt ? 'is-dealt' : ''} ${isSelected ? 'is-up' : ''} ${facePlayers && visiblePiece.color !== orientation ? 'is-turned' : ''}`}
                       >
                         <BoardPiece type={visiblePiece.type} color={visiblePiece.color} />
                       </span>

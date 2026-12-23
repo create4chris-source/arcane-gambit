@@ -556,7 +556,6 @@
 "Two players, one phone": "Dois jogadores, um celular",
 "Works without internet.": "Funciona sem internet.",
 "Warn me before I lose a piece": "Avisar antes de eu perder uma peça",
-"Asks before a careless move. Bots only, without a clock": "Pergunta antes de um lance descuidado. Só contra bots, sem relógio",
 "An arrow shows a good move on your turn. Bots and free board only": "Uma seta mostra um bom lance na sua vez. Só bots e tabuleiro livre",
 "Allow Rewind": "Permitir voltar lances",
 "Take back a move against bots": "Desfazer lances contra bots",
@@ -654,7 +653,6 @@
 "Help during the game": "Ajuda durante a partida",
 "A game counts for your rating as long as you do not use suggestions or Rewind.": "A partida vale para seu rating enquanto você não usar sugestões nem voltar lances.",
 "Asks before a careless move": "Pergunta antes de um lance descuidado",
-"Only in games without a clock": "Só em partidas sem relógio",
 "Shows a good move with an arrow on your turn": "Mostra um bom lance com uma seta na sua vez",
 "Take back a move and try again": "Desfazer um lance e tentar outro",
 "Climb the Tower": "Suba a Torre",
@@ -1508,5 +1506,12 @@
 "Find the winning line, step {0} of {1}": "Encontre a linha vencedora, passo {0} de {1}",
 "Find the one winning move": "Encontre o lance vencedor",
 "{0} doesn’t keep the winning advantage. Try another move.": "{0} não mantém a vantagem vencedora: tente outro lance.",
-"That move isn’t the winning move. Try again.": "Essa não é a continuação vencedora: tente de novo."
+"That move isn’t the winning move. Try again.": "Essa não é a continuação vencedora: tente de novo.",
+"Offer a draw": "Oferecer empate",
+"Bullet": "Bullet",
+"Blitz": "Blitz",
+"Rapid": "Rápida",
+"{0} wants to play on": "{0} quer continuar jogando",
+"Only in games of 10 minutes or more": "Só em partidas de 10 minutos ou mais",
+"Asks before a careless move. Bots only, 10 minutes or more": "Pergunta antes de um lance descuidado. Só contra bots, 10 minutos ou mais"
 }

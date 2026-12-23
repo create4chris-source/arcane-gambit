@@ -13,6 +13,8 @@ import { createGrandPrixTournament, recordGrandPrixRound } from './chess/grandPr
 import { computeMaterialState } from './chess/material';
 import { identifyOpening } from './chess/openings';
 import { computeThreatRadar } from './chess/radar';
+import { botAcceptsDraw, botThinkMs } from './chess/botPolicy';
+import { hasTimeToThink } from './chess/clock';
 import { calculateNewElo, computeReviewAnalytics, getWinner } from './chess/review';
 import {
   decodeWhatsAppMatchPayload,
@@ -1433,8 +1435,9 @@ export default function App() {
         // Leave the player's grade on screen long enough to enjoy (or regret) before replying.
         // A queued premove means they want speed, so the wait is skipped.
         const holdMs = getGradeHoldMs(currentMoves[currentMoves.length - 1]?.classification);
+        const clockMs = effMode === 'bot' && clock.hasClock ? botThinkMs(clock.getMs(chess.turn()), currentMoves.length) : 0;
         while (
-          performance.now() - thinkStart < (queuedPremoveRef.current ? 380 : holdMs) &&
+          performance.now() - thinkStart < (queuedPremoveRef.current ? 380 : Math.max(holdMs, clockMs)) &&
           gameSessionIdRef.current === sessionId
         ) {
           await new Promise((r) => setTimeout(r, 40));
@@ -1627,6 +1630,8 @@ export default function App() {
       profile.preferences.touchMoveIronman,
       clearPremoveState,
       clock.forSave,
+      clock.hasClock,
+      clock.getMs,
       detectAndTriggerMotif,
       finalizeGame,
     ],
@@ -1967,12 +1972,12 @@ export default function App() {
     ],
   );
   executePlayerMoveRef.current = executePlayerMove;
-  // A clock leaves no time for questions, and touch-move means the piece has to move anyway
+  // A fast clock leaves no time for questions, and touch-move means the piece has to move anyway
   safetyOnRef.current =
     profile.preferences.safetyCheck &&
     (mode === 'bot' || mode === 'tower') &&
     !engineHelpSealed &&
-    !isClockInPlay &&
+    (!isClockInPlay || hasTimeToThink(clock.controlId)) &&
     tower.towerClockMs === null &&
     !profile.preferences.touchMoveIronman;
   // The question belongs to one position
@@ -2485,6 +2490,23 @@ export default function App() {
     [clearCompetitiveTurnState, puzzle.endRush, skipGameEnd],
   );
 
+  /** The bot looks at the position before it answers, and is not asked again for ten moves. */
+  const drawAskedAtRef = useRef<{ session: number; ply: number } | null>(null);
+  const handleOfferDraw = () => {
+    const ply = movesRef.current.length;
+    const last = drawAskedAtRef.current;
+    const isTooSoon = last?.session === gameSessionIdRef.current && ply - last.ply < 20;
+    const cp = latestMove?.evalAfterCp ?? evalCp;
+    const mate = latestMove ? latestMove.mateIn : mateIn;
+    const forWhite = mate ? Math.sign(mate) * 9999 : cp;
+    if (!isTooSoon && botAcceptsDraw(playerColor === 'w' ? -forWhite : forWhite, ply)) {
+      void finalizeGameRef.current(movesRef.current, 'Draw agreed', 'draw');
+      return;
+    }
+    if (!isTooSoon) drawAskedAtRef.current = { session: gameSessionIdRef.current, ply };
+    setHelpNote(`${activeBot.name} wants to play on`);
+  };
+
   const handleResignAndReview = useCallback(() => {
     if (mode === 'live') {
       live.gameRef.current?.resign();
@@ -2803,9 +2825,10 @@ export default function App() {
         botId={isBot ? shownBot.id : undefined}
         rating={isBot ? shownBot.elo : undefined}
         status={isBot && isBotThinking ? 'Thinking…' : outcome ?? (isTurn ? (own ? 'Your move' : `${sideName} to move`) : 'Waiting')}
-        isTurn={isTurn}
+        isTurn={isTurn && !outcome}
         material={material}
         clock={plateClock}
+        ticks={mode === 'pass_and_play' || color === playerColor}
       >
         {color === orientation && !reviewSummary && (
           <GameActions
@@ -3146,6 +3169,7 @@ export default function App() {
                   themeId={profile.preferences.theme}
                   boardColor={profile.preferences.boardColor}
                   still={showsReview || closedResult}
+                  dealt={screen === 'playing' && moves.length === 0 && !rewindUsedRef.current}
                   dragColor={dragColor}
                   fogOfWarEnabled={Boolean(fogState)}
                   fogViewerColor={playerColor}
@@ -3534,6 +3558,7 @@ export default function App() {
           });
         }}
         onStartTowerFloor={startTower}
+        onOfferDraw={mode === 'bot' && !reviewSummary && moves.length > 0 ? handleOfferDraw : null}
         onResignAndReview={handleResignAndReview}
         onSetReplayPly={setReplayPly}
         onWatchHighlightReel={highlightReel.startReel}

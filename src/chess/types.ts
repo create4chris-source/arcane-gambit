@@ -405,6 +405,8 @@ export interface UserPreferences {
   /** Ask before a move that gives a piece away, in games against bots without a clock. */
   safetyCheck: boolean;
   timeControl: TimeControlId;
+  /** The player picked their own clock. Until then every game starts with the usual ten minutes. */
+  clockChosen?: boolean;
   liveTimeControl: TimeControlId;
   /** Short buzzes on moves, on phones that have them. */
   vibration: boolean;
