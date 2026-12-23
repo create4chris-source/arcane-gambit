@@ -14,6 +14,7 @@ A real chess set on a dark blue table: pearl, midnight blue, polished stone and 
 - **The board is the biggest thing on the screen.** On an upright phone it runs from edge to edge. Every other row is narrower (12px free on each side) and slim: strip 48px (64px in lessons), player 44px, moves 40px, buttons 50px. Height that is left becomes a gap between the strip and the board, never a bigger row.
 - **Long words open with a tap.** The strip shows one line (two in lessons). If more is said, it gets an arrow and opens in full as a card.
 - **Pop-ups are small cards in the middle** (`Dialog`, `Slab`), 25rem wide at most. Nothing slides up from the bottom.
+- **Lesson words never cover a piece** (`squareLabels.ts`). A word stands in its marked square when that is empty, or in the empty square next to it. The marked colour lies under the piece.
 - **Move grades sit on the piece** (`GradeMark`), in the corner of its square, with the same sign and colour in the strip.
 - **Rows that belong together share one panel** (`.list`, `.dock`) with a thin line between them. No piles of loose boxes. Players sit straight on the table, and their clock is the only solid thing in the row.
 - **Not used:** glass, blur, neon glow, gradient letters, coloured side stripes, small capital labels over headings, icons in tinted boxes.

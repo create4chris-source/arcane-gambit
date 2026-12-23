@@ -10,6 +10,7 @@ import {
   type ThemeId,
   type ThreatInfo,
 } from '../chess/types';
+import { placeSquareLabels, type LabelSide } from '../chess/squareLabels';
 import { getBoardTheme } from '../services/themes';
 import { boardBackground, classicColor } from '../services/boardArt';
 import { BoardPiece, useClassicBoard } from './Art';
@@ -79,6 +80,15 @@ const DOJO_TONE_STYLES: Record<
     border: 'rgba(245, 169, 76, 0.88)',
     text: '#FFD19A',
   },
+};
+
+/** The word leans on the square it belongs to. */
+const LABEL_PLACE: Record<LabelSide, string> = {
+  inside: 'items-center justify-center',
+  below: 'items-start justify-center',
+  above: 'items-end justify-center',
+  right: 'items-center justify-start',
+  left: 'items-center justify-end',
 };
 
 function squareToGridPercent(sq: Square, orientation: Color): { x: number; y: number } {
@@ -371,28 +381,16 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
                     />
                   )}
 
-                  {/* Endgame Dojo Coach Overlay key square highlight */}
+                  {/* A square the lesson marks. It lies under the piece; its word is placed further down. */}
                   {dojoSquareMap.has(sq) && (() => {
-                    const guideSq = dojoSquareMap.get(sq)!;
-                    const tone = DOJO_TONE_STYLES[guideSq.tone];
+                    const mark = dojoSquareMap.get(sq)!;
+                    const tone = DOJO_TONE_STYLES[mark.tone];
                     return (
                       <span
-                        data-dojo-highlight={guideSq.tone}
-                        className="absolute inset-0 pointer-events-none z-10 flex items-end justify-start"
-                        style={{
-                          backgroundColor: tone.bg,
-                          border: `3px solid ${tone.border}`,
-                        }}
-                      >
-                        {guideSq.label && (
-                          <span
-                            className="text-[11px] sm:text-[13px] font-bold leading-none px-1 py-0.5 bg-void"
-                            style={{ color: tone.text }}
-                          >
-                            {guideSq.label}
-                          </span>
-                        )}
-                      </span>
+                        data-dojo-highlight={mark.tone}
+                        className="absolute inset-0 pointer-events-none"
+                        style={{ backgroundColor: tone.bg, border: `3px solid ${tone.border}` }}
+                      />
                     );
                   })()}
 
@@ -478,6 +476,25 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
                 </button>
               );
             }),
+          )}
+
+          {/* The lesson's words for the squares it marks, always clear of the pieces */}
+          {placeSquareLabels([...dojoSquareMap.values()], (sq) => Boolean(board[8 - Number(sq[1])][sq.charCodeAt(0) - 97]), orientation).map(
+            ({ square, label, side, tone, col, row }) => (
+              <span
+                key={square}
+                data-square-label={square}
+                className={`absolute z-10 w-[12.5%] h-[12.5%] flex pointer-events-none ${LABEL_PLACE[side]}`}
+                style={{ left: `${col * 12.5}%`, top: `${row * 12.5}%` }}
+              >
+                <span
+                  className="px-[3px] py-0.5 rounded-[3px] bg-void text-[12px] sm:text-[13px] font-bold leading-none whitespace-nowrap"
+                  style={{ color: DOJO_TONE_STYLES[tone].text }}
+                >
+                  {label}
+                </span>
+              </span>
+            ),
           )}
 
           {/* Trails, dust and impact rings from useBoardMotion2D. React never touches its children. */}

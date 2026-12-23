@@ -397,7 +397,7 @@ export function computeDojoCoachGuide(
       const oppFile = ek.file === 0 ? 2 : ek.file === 7 ? 5 : ek.file;
       const oppRank = ek.rank === 0 ? 2 : ek.rank === 7 ? 5 : ek.rank;
       const kingTarget = coordsToSq(oppFile, oppRank);
-      if (kingTarget && kingTarget !== myKingSq) {
+      if (kingTarget && kingTarget !== myKingSq && kingTarget !== enemyKingSq) {
         squares.push({ square: kingTarget, tone: 'emerald', label: 'King' });
       }
 
