@@ -9,7 +9,7 @@
 [![Checks][checks-shield]][checks-url]
 [![Works offline][pwa-shield]][play-url]
 
-  <a href="https://arcane-gambit.vercel.app"><b>Play now</b></a> &middot;
+  <a href="https://create4chris-source.github.io/arcane-gambit/"><b>Play now</b></a> &middot;
   <a href="#features">Features</a> &middot;
   <a href="#run-it-yourself">Run it yourself</a> &middot;
   <a href="https://github.com/create4chris-source/arcane-gambit/issues">Report a problem</a>
@@ -17,7 +17,7 @@
 
 ---
 
-<a href="https://arcane-gambit.vercel.app"><img alt="Marble chess pieces beside a phone with an Arcane Gambit game in progress" src="public/share.jpg"></a>
+<a href="https://create4chris-source.github.io/arcane-gambit/"><img alt="Marble chess pieces beside a phone with an Arcane Gambit game in progress" src="public/share.jpg"></a>
 
 ## Why play here
 
@@ -49,7 +49,7 @@ It suits you if you are learning, playing for fun, or want a chess app whose cod
 
 ## Install it on your phone
 
-1. Open [arcane-gambit.vercel.app](https://arcane-gambit.vercel.app). If it does not load on your network, use [the copy on GitHub Pages](https://create4chris-source.github.io/arcane-gambit/).
+1. Open [the app on GitHub Pages](https://create4chris-source.github.io/arcane-gambit/). If it does not load on your network, use [the copy on Vercel](https://arcane-gambit.vercel.app).
 2. On Android, tap **Install app** in the Chrome menu. On an iPhone, tap **Share** in Safari, then **Add to Home Screen**.
 
 After the first visit it opens without a connection. Only live games, matching with a stranger and the weekly score lists need one.
@@ -96,4 +96,4 @@ Most puzzles come from the [Lichess puzzle database](https://database.lichess.or
 [checks-shield]: https://github.com/create4chris-source/arcane-gambit/actions/workflows/pages.yml/badge.svg?branch=main
 [checks-url]: https://github.com/create4chris-source/arcane-gambit/actions/workflows/pages.yml
 [pwa-shield]: https://img.shields.io/badge/works-offline-1b3a8a
-[play-url]: https://arcane-gambit.vercel.app
+[play-url]: https://create4chris-source.github.io/arcane-gambit/

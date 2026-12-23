@@ -16,7 +16,7 @@ const siteUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL
     ? `https://${owner}.github.io/${repo}/`
     : base;
 /** The address search engines should show. */
-const HOME = 'https://arcane-gambit.vercel.app/';
+const HOME = 'https://create4chris-source.github.io/arcane-gambit/';
 const commit = (process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.GITHUB_SHA ?? '').slice(0, 7);
 
 export default defineConfig(() => {
