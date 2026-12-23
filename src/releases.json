@@ -1,14 +1,23 @@
 [
   {
-    "version": "2.5.0",
-    "title": "A new look",
+    "version": "2.6.0",
+    "title": "Gold, dark blue and a carved chess set",
     "changes": [
-      "The whole app has a new design, in the same colours as before.",
-      "The board is bigger on most phones, and puzzles put it at the top of the screen.",
-      "You can read all of what the coach says without tapping.",
-      "In a game, both players have a bar with their name, clock and captured pieces.",
-      "A light square now shows what is chosen or switched on, and the main button is always gold.",
-      "The game picture you share now shows how the board looked at the end."
+      "The whole app has a new look in gold and dark blue, with carved marble pieces.",
+      "The 2D/3D button is now called Board. Tap it to choose 3D, Carved or Classic.",
+      "Classic is the plain green board with flat pieces, as in most chess apps.",
+      "Pieces are shorter, so they no longer hide the square behind them on the 2D board.",
+      "The 3D board has better light and shadows, and stays sharp on slower phones.",
+      "The app has a new icon. Your phone may take a few days to show it.",
+      "Your games, rating and progress are not affected."
+    ]
+  },
+  {
+    "version": "2.5.1",
+    "title": "The earlier design is back",
+    "changes": [
+      "Version 2.5.0 changed how the whole app looks. We have put the earlier design back.",
+      "Your games, rating and progress are not affected."
     ]
   },
   {
