@@ -6,7 +6,8 @@ import { useBackLayer } from '../../services/backButton';
 import { LoadErrorBoundary } from '../LazyMount';
 import { UpdateNotice } from '../UpdateNotice';
 import { ArcaneTitleCrest } from '../WizardAvatar';
-import { HOME_PLACES, HOME_TABS, type HomeSegment, type HomeTab } from './places';
+import { isDailyTooHard } from '../../chess/puzzles';
+import { HOME_PLACES, HOME_TABS, sectionsFor, type HomeTab } from './places';
 import { LanguageOffer } from './LanguageOffer';
 import { PlayTab } from './PlayTab';
 import type { HomeProps } from './types';
@@ -40,10 +41,10 @@ const showSegment = (button: HTMLButtonElement | null) => {
 };
 
 export const HomeScreen: React.FC<HomeProps> = (props) => {
-  const { place, onGo, profile, dailySolvedToday, dailyPuzzle, isLiveFriendWaiting } = props;
+  const { place, onGo, onUpdatePrefs, profile, dailySolvedToday, dailyPuzzle, isLiveFriendWaiting } = props;
   const { tab } = place;
   const segment = place.segments[tab];
-  const segments = Object.entries(HOME_PLACES[tab].segments) as [HomeSegment, string][];
+  const { shown: segments, hidden } = sectionsFor(tab, segment, profile);
   const { isInstalled } = usePWAInstall();
   useBackLayer(tab !== 'play', () => onGo('play'));
 
@@ -57,7 +58,7 @@ export const HomeScreen: React.FC<HomeProps> = (props) => {
   }, []);
 
   const news: Partial<Record<HomeTab, string>> = {
-    puzzles: dailyPuzzle && !dailySolvedToday ? 'New puzzle of the day' : undefined,
+    puzzles: dailyPuzzle && !dailySolvedToday && !isDailyTooHard(dailyPuzzle, profile.puzzleStats) ? 'New puzzle of the day' : undefined,
     friends: isLiveFriendWaiting ? 'A friend is waiting' : undefined,
   };
 
@@ -126,7 +127,7 @@ export const HomeScreen: React.FC<HomeProps> = (props) => {
             <button
               type="button"
               onClick={() => onGo('you', 'progress')}
-              aria-label={`Your rating is ${profile.elo}. Open your progress`}
+              aria-label={`Your training rating is ${profile.elo}. Open your progress`}
               className="ui-press min-h-[44px] px-2 text-[20px] font-bold tabular-nums text-ivory cursor-pointer"
             >
               {profile.elo}
@@ -134,12 +135,12 @@ export const HomeScreen: React.FC<HomeProps> = (props) => {
           </span>
         </header>
 
-        <div
-          role="tablist"
-          aria-label={HOME_PLACES[tab].label}
-          className="shrink-0 px-3 sm:px-6 pb-2.5 lg:pt-6 short:pt-2"
-        >
-          <div className="well mx-auto w-full max-w-[848px] p-1 flex overflow-x-auto overscroll-x-contain no-scrollbar">
+        <div className="shrink-0 px-3 sm:px-6 pb-2.5 lg:pt-6 short:pt-2 flex justify-center gap-2">
+          <div
+            role="tablist"
+            aria-label={HOME_PLACES[tab].label}
+            className="well min-w-0 w-full max-w-[848px] p-1 flex overflow-x-auto overscroll-x-contain no-scrollbar"
+          >
             {segments.map(([id, label]) => (
               <button
                 key={id}
@@ -157,6 +158,16 @@ export const HomeScreen: React.FC<HomeProps> = (props) => {
               </button>
             ))}
           </div>
+          {hidden > 0 && (
+            <button
+              type="button"
+              onClick={() => onUpdatePrefs({ showAll: true })}
+              data-testid="show-all"
+              className="ui-press shrink-0 min-h-[44px] px-3 text-[15px] font-semibold text-soft hover:text-ivory cursor-pointer"
+            >
+              More
+            </button>
+          )}
         </div>
 
         {tab === 'play' && <LanguageOffer />}

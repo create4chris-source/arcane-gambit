@@ -61,7 +61,6 @@ export interface CriticalPositionHint {
 export interface GrandPrixParticipant {
   id: string; // 'player' or BotTier.id
   name: string;
-  title: string;
   elo: number;
   isPlayer: boolean;
   botId?: string;
@@ -208,9 +207,7 @@ export interface BotTier {
   id: string;
   tier: number;
   name: string;
-  title: string;
   elo: number;
-  eloLabel: string;
   depth: number;
   timeBudgetMs: number;
   useQuiescence: boolean;
@@ -224,7 +221,6 @@ export interface BotTier {
   aggression: number;
   description: string;
   accentColor: string;
-  badgeName: string;
 }
 
 export interface EvaluatedMove {
@@ -404,6 +400,8 @@ export interface UserPreferences {
   moveSuggestions: boolean;
   /** Ask before a move that gives a piece away, in games against bots without a clock. */
   safetyCheck: boolean;
+  /** Show every section of the home screens, also to a new player. */
+  showAll?: boolean;
   timeControl: TimeControlId;
   /** The player picked their own clock. Until then every game starts with the usual ten minutes. */
   clockChosen?: boolean;

@@ -365,6 +365,10 @@ export function getDailyPuzzleForDate(dateKey: string = getLocalDateKey()): Tact
   return pool[(((dayNumber * 211) % size) + size) % size];
 }
 
+/** Everyone gets the same daily puzzle, which can be far above a newcomer. */
+export const isDailyTooHard = (puzzle: TacticalPuzzle, stats: Pick<PuzzleStats, 'rating'>): boolean =>
+  puzzle.rating > (stats.rating ?? START_PUZZLE_RATING) + 300;
+
 /**
  * Returns the side the player solves as (after optional setupMoveUci).
  */

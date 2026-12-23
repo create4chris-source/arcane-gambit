@@ -1,11 +1,10 @@
 import { say } from '../i18n/language';
 import React, { useEffect, useState } from 'react';
-import { Bell, Check, Copy, Loader2, MessageCircle, Search, Users, WifiOff } from './icons';
-import { TIME_CONTROLS, type TimeControlId } from '../chess/clock';
+import { Bell, Check, Copy, Loader2, MessageCircle, WifiOff } from './icons';
+import { TIME_CONTROLS } from '../chess/clock';
 import type { LiveGame, LiveSnapshot } from '../live/game';
-import { FIELD_CLASS, GOLD_BUTTON, QUIET_BUTTON, Section } from './home/ui';
+import { FIELD_CLASS, GOLD_BUTTON, QUIET_BUTTON } from './home/ui';
 import { Slab, SlabBody, SlabHead } from './Slab';
-import { TimeControlPicker } from './TimeControlPicker';
 
 function useBusy(action: () => Promise<void>) {
   const [busy, setBusy] = useState(false);
@@ -17,56 +16,6 @@ function useBusy(action: () => Promise<void>) {
   };
   return { busy, run };
 }
-
-interface LivePlayCardProps {
-  timeControl: TimeControlId;
-  onChangeTimeControl: (id: TimeControlId) => void;
-  onCreate: () => Promise<void>;
-  onFindOpponent: () => void;
-  error: string | null;
-  testId: string;
-}
-
-export const LivePlayCard: React.FC<LivePlayCardProps> = ({
-  timeControl,
-  onChangeTimeControl,
-  onCreate,
-  onFindOpponent,
-  error,
-  testId,
-}) => {
-  const { busy, run } = useBusy(onCreate);
-  return (
-    <div data-testid={testId}>
-      <Section
-        title="Play a friend live"
-        note={
-          timeControl === 'none'
-            ? 'No clock. Play now, or close the app and move when you like.'
-            : 'With a clock, you both need to be online at the same time.'
-        }
-      >
-        <TimeControlPicker value={timeControl} onChange={onChangeTimeControl} testId={`${testId}-clock`} />
-        <div className="mt-3 flex flex-col gap-2.5">
-          <button type="button" onClick={run} disabled={busy} data-testid={`${testId}-create`} className={GOLD_BUTTON}>
-            {busy ? <Loader2 className="w-6 h-6 animate-spin" /> : <Users className="w-7 h-7" />}
-            <span>Create a live invite</span>
-          </button>
-          <button type="button" onClick={onFindOpponent} data-testid={`${testId}-find`} className={QUIET_BUTTON}>
-            <Search className="w-6 h-6" />
-            <span>Find someone to play</span>
-          </button>
-        </div>
-        <p className="mt-2.5 text-[15px] text-mute leading-snug">A stranger, 10 minutes each. No names or chat, and your rating does not change.</p>
-        {error && (
-          <p role="alert" className="mt-2 text-[16px] text-danger-ink leading-snug">
-            {error}
-          </p>
-        )}
-      </Section>
-    </div>
-  );
-};
 
 interface LiveJoinSheetProps {
   open: boolean;

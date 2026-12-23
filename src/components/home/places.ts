@@ -1,4 +1,5 @@
-import type { TrapSpell } from '../../chess/types';
+import type { PlayerProfile, TrapSpell } from '../../chess/types';
+import { SHOW_WEEKLY_LISTS } from '../../audience';
 
 /** The five home screens and the sections inside each one. */
 export const HOME_PLACES = {
@@ -26,6 +27,21 @@ export const START_PLACE: HomePlace = {
   tab: 'play',
   segments: { play: 'bots', puzzles: 'solve', learn: 'openings', friends: 'live', you: 'progress' },
 };
+
+/** What a new player can do without. It all appears after a few games or puzzles, or with a tap on More. */
+const FOR_LATER: readonly HomeSegment[] = ['tower', 'tournament', 'practice', 'rush', 'themes', 'traps', 'attacks', 'vision'];
+
+const isGettingStarted = ({ gamesPlayed, puzzleStats, preferences }: PlayerProfile): boolean =>
+  !preferences.showAll && gamesPlayed < 3 && puzzleStats.totalSolved < 10;
+
+/** The sections of a tab to show, and how many are left out for now. The open one is always there. */
+export function sectionsFor(tab: HomeTab, open: HomeSegment, profile: PlayerProfile): { shown: [HomeSegment, string][]; hidden: number } {
+  const all = (Object.entries(HOME_PLACES[tab].segments) as [HomeSegment, string][]).filter(
+    ([id]) => id !== 'weekly' || id === open || SHOW_WEEKLY_LISTS || profile.board.name !== null,
+  );
+  const shown = isGettingStarted(profile) ? all.filter(([id]) => id === open || !FOR_LATER.includes(id)) : all;
+  return { shown, hidden: all.length - shown.length };
+}
 
 export function goTo(place: HomePlace, tab: HomeTab, segment?: HomeSegment): HomePlace {
   const known = segment && segment in HOME_PLACES[tab].segments;

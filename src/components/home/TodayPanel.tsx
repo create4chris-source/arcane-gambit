@@ -4,6 +4,7 @@ import march from '../../art/scenes/march.webp';
 import { getBotById, isMatchBot } from '../../chess/bots';
 import { getBasicsPath } from '../../chess/basics';
 import { findWeakMotif, pickTodayLesson } from '../../chess/today';
+import { isDailyTooHard } from '../../chess/puzzles';
 import { readToday, TODAY_PUZZLES } from '../../chess/todayRecord';
 import type { HomeProps } from './types';
 import { List, Page, PawnPath, PlayButton, Row, Scene } from './ui';
@@ -27,7 +28,7 @@ export function useTodayPlan(props: HomeProps): TodayTask[] {
   const bot = getBotById(botId);
   const waiting = mistakes.length + missedPuzzles.due.length;
 
-  const first: TodayTask =
+  const first: TodayTask | null =
     waiting > 0 || record.mistakes > 0
       ? {
           id: 'mistake',
@@ -37,7 +38,9 @@ export function useTodayPlan(props: HomeProps): TodayTask[] {
           done: record.mistakes > 0,
           start: () => (mistakes.length > 0 ? onPractiseMistakes() : waiting > 0 ? onRetryMissed() : onGo('puzzles', 'mistakes')),
         }
-      : {
+      : dailyPuzzle && !dailySolvedToday && isDailyTooHard(dailyPuzzle, profile.puzzleStats)
+        ? null
+        : {
           id: 'mistake',
           icon: 'target',
           title: 'Solve the puzzle of the day',
@@ -47,7 +50,7 @@ export function useTodayPlan(props: HomeProps): TodayTask[] {
         };
   const puzzles = Math.min(record.puzzles, TODAY_PUZZLES);
   const tasks: TodayTask[] = [
-    first,
+    ...(first ? [first] : []),
     {
       id: 'puzzles',
       icon: 'puzzle',

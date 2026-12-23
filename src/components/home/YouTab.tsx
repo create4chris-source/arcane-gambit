@@ -75,7 +75,7 @@ const Progress: React.FC<HomeProps> = ({ profile, matchHistory, playerName, onCh
         <NameField label="Your name" value={playerName} onChange={onChangePlayerName} placeholder="Your name" />
         <div className="mt-5 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <div className="text-[16px] text-mute">Rating</div>
+            <div className="text-[16px] text-mute">Training rating</div>
             <div className={`text-[72px] font-bold leading-[0.85] tabular-nums ${borderOn ? 'text-gold-hi' : 'text-ivory'}`}>{profile.elo}</div>
           </div>
           <div className="text-[15px] leading-snug tabular-nums text-soft">
@@ -85,6 +85,9 @@ const Progress: React.FC<HomeProps> = ({ profile, matchHistory, playerName, onCh
             <div className="text-mute">Puzzles {profile.puzzleStats.rated > 0 ? profile.puzzleStats.rating : 'not rated yet'}</div>
           </div>
         </div>
+        <p className="mt-3 max-w-[60ch] text-[15px] leading-snug text-mute text-pretty">
+          From games against bots, with help such as warnings allowed. A rating from games against people can differ.
+        </p>
         <RatingLine points={profile.eloHistory.map((h) => h.elo)} />
       </section>
 
@@ -153,7 +156,7 @@ const Progress: React.FC<HomeProps> = ({ profile, matchHistory, playerName, onCh
                 key={b.id}
                 lead={<WizardAvatar botId={b.id} size={60} className={won ? '' : 'opacity-40'} />}
                 title={b.name}
-                detail={won ? b.badgeName : `Rated ${b.elo}`}
+                detail={`Rated ${b.elo}`}
                 trail={won ? <Check className="w-7 h-7 text-win" aria-label={say('Beaten')} /> : <Lock className="w-5 h-5 text-mute" aria-label={say('Not yet')} />}
               />
             );

@@ -122,7 +122,7 @@ export async function shareOrDownloadDnaCard(
   const blob = await canvasToPngBlob(canvas);
   const filename = 'arcane-gambit-chess-dna.png';
 
-  const shareText = say('My chess style on Arcane Gambit is {0}, at a rating of {1}. What is yours?', say(report.archetype.title), profile.elo);
+  const shareText = say('My chess style on Arcane Gambit is {0}, at a training rating of {1}. What is yours?', say(report.archetype.title), profile.elo);
 
   if (blob && typeof File !== 'undefined' && typeof navigator !== 'undefined' && navigator.share) {
     try {

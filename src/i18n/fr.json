@@ -572,7 +572,6 @@
 "A friend is waiting": "Un ami attend",
 "Main": "Principal",
 "Tap the three dots": "Touchez les trois points",
-"Your rating is {0}. Open your progress": "Votre classement est {0}. Ouvrir vos progrès",
 "Play from memory": "Jouer de mémoire",
 "Opening traps": "Pièges d’ouverture",
 "Ways to attack the king": "Façons d’attaquer le roi",
@@ -651,7 +650,6 @@
 "Bots that play like people": "Bots qui jouent comme des personnes",
 "Needs a connection the first time (1.3 MB), then works offline.": "Demande une connexion la première fois (1,3 Mo), puis marche hors ligne.",
 "Help during the game": "Aide pendant la partie",
-"A game counts for your rating as long as you do not use suggestions or Rewind.": "Une partie compte pour votre classement tant que vous n’utilisez ni suggestions ni Reprendre.",
 "Asks before a careless move": "Demande avant un coup imprudent",
 "Shows a good move with an arrow on your turn": "Montre un bon coup avec une flèche à votre tour",
 "Take back a move and try again": "Annuler un coup et réessayer",
@@ -1520,5 +1518,11 @@
 "I know the rules": "Je connais les règles",
 "I play sometimes": "Je joue parfois",
 "I play often": "Je joue souvent",
-"{0} stopped playing": "{0} ne joue plus"
+"{0} stopped playing": "{0} ne joue plus",
+"More": "Plus",
+"Harder than your level, so take your time.": "Plus difficile que votre niveau, alors prenez votre temps.",
+"Training rating": "Classement d’entraînement",
+"From games against bots, with help such as warnings allowed. A rating from games against people can differ.": "Il vient de parties contre des bots, avec des aides comme les avertissements. Un classement contre de vraies personnes peut être différent.",
+"Your training rating is {0}. Open your progress": "Votre classement d’entraînement est de {0}. Ouvrir vos progrès",
+"A game counts for your training rating as long as you do not use suggestions or Rewind.": "Une partie compte pour votre classement d’entraînement tant que vous n’utilisez ni suggestions ni Reprendre."
 }

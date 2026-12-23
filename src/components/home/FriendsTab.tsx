@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Gold } from '../Art';
 import type { Color } from 'chess.js';
+import { SHOW_STRANGER_SEARCH } from '../../audience';
 import { SeatingChoice } from './SeatingChoice';
 import { MessageCircle, Smartphone, UserSearch, Users } from '../icons';
 import kings from '../../art/scenes/kings.webp';
@@ -82,13 +83,15 @@ const Live: React.FC<HomeProps> = (props) => {
       </div>
       <Section title="No friend around?">
         <List>
-          <Row
-            onClick={onFindOpponent}
-            testId="find-opponent"
-            lead={<Gold of="search" />}
-            title="Find someone to play"
-            detail="A stranger, 10 minutes each. No names or chat, and your rating stays the same."
-          />
+          {SHOW_STRANGER_SEARCH && (
+            <Row
+              onClick={onFindOpponent}
+              testId="find-opponent"
+              lead={<Gold of="search" />}
+              title="Find someone to play"
+              detail="A stranger, 10 minutes each. No names or chat, and your rating stays the same."
+            />
+          )}
           <Row
             onClick={() => onGo('friends', 'whatsapp')}
             lead={<Gold of="chat" />}

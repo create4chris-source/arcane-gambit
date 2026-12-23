@@ -3,6 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Chess } from 'chess.js';
 import { BOT_TIERS, getBotById, lastBotGame, suggestBotId, type LastBotGame } from './bots';
+import { SHOW_WEEKLY_LISTS } from '../audience';
+import { sectionsFor, type HomeSegment, type HomeTab } from '../components/home/places';
 import { asksForLevel, LEVEL_CHOICES, withLevel } from './level';
 import { DEFAULT_PROFILE, DEFAULT_PUZZLE_STATS } from '../services/storage';
 import { computeWizardDna, isForwardAttackMove } from './dna';
@@ -27,7 +29,7 @@ import {
 import { computeMaterialState } from './material';
 import { detectTacticalMotif } from './motifs';
 import { identifyOpening, isBookMoveInPosition, lookupBookMoves } from './openings';
-import { CURATED_PUZZLES } from './puzzles';
+import { CURATED_PUZZLES, isDailyTooHard } from './puzzles';
 import { computeThreatRadar } from './radar';
 import { calculateNewElo, computeReviewAnalytics, evalToWhitePercent, formatEvalLabel, gameAccuracy, SETTLING_GAMES } from './review';
 import {
@@ -953,4 +955,27 @@ test('the answer to "how well do you play" sets a rating with a fitting first bo
   assert.equal(withLevel(played, 'often'), played, 'a rating that was played for is never replaced');
   const solver = { ...fresh, puzzleStats: { ...DEFAULT_PUZZLE_STATS, rating: 1310, rated: 9 } };
   assert.equal(withLevel(solver, 'new').puzzleStats.rating, 1310);
+});
+
+test('a new player sees the main sections first, and the rest after a few games or a tap', () => {
+  const ids = (tab: HomeTab, open: HomeSegment, profile = DEFAULT_PROFILE) => sectionsFor(tab, open, profile).shown.map(([id]) => id);
+  assert.deepEqual(ids('play', 'bots'), ['today', 'bots']);
+  assert.deepEqual(ids('puzzles', 'solve'), ['solve', 'mistakes']);
+  assert.equal(sectionsFor('play', 'bots', DEFAULT_PROFILE).hidden, 3);
+  assert.deepEqual(ids('learn', 'vision'), ['basics', 'openings', 'endgames', 'vision'], 'a section opened from a lesson is there');
+  assert.deepEqual(ids('friends', 'live'), ['live', 'whatsapp', 'phone']);
+  const all = ['today', 'bots', 'tower', 'tournament', 'practice'];
+  assert.deepEqual(ids('play', 'bots', { ...DEFAULT_PROFILE, gamesPlayed: 3 }), all);
+  assert.deepEqual(ids('play', 'bots', withLevel(DEFAULT_PROFILE, 'often')), all);
+  // The weekly lists wait for people, except for someone who is already on them
+  const regular = { ...DEFAULT_PROFILE, gamesPlayed: 30 };
+  assert.equal(ids('puzzles', 'solve', regular).includes('weekly'), SHOW_WEEKLY_LISTS);
+  assert.ok(ids('puzzles', 'solve', { ...regular, board: { ...regular.board, name: 'Ada' } }).includes('weekly'));
+});
+
+test('the daily puzzle is only put first for those who can solve it', () => {
+  const puzzle = { ...CURATED_PUZZLES[0], rating: 1567 };
+  assert.equal(isDailyTooHard(puzzle, { rating: 600 }), true);
+  assert.equal(isDailyTooHard(puzzle, { rating: 1300 }), false);
+  assert.equal(isDailyTooHard({ ...puzzle, rating: 900 }, { rating: 600 }), false);
 });

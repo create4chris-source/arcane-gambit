@@ -22,6 +22,7 @@ export function withLevel(profile: PlayerProfile, id: LevelId): PlayerProfile {
   return {
     ...profile,
     levelChosen: true,
+    preferences: id === 'often' ? { ...profile.preferences, showAll: true } : profile.preferences,
     elo: level.elo,
     eloHistory: [{ dateIso: new Date().toISOString(), elo: level.elo }],
     puzzleStats: profile.puzzleStats.rated > 0 ? profile.puzzleStats : { ...profile.puzzleStats, rating: level.puzzles },

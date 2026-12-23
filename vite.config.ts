@@ -49,8 +49,8 @@ export default defineConfig(() => {
         ],
         manifest: {
           id: base,
-          name: "ARCANE GAMBIT: 3D Wizard's Chess",
-          short_name: 'ArcaneChess',
+          name: 'Arcane Gambit: chess with a coach',
+          short_name: 'Arcane Gambit',
           description:
             'Free chess on a 3D or classic board, with a coach that explains every move. No account, no ads, works offline.',
           theme_color: '#081132',

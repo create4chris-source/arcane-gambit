@@ -41,7 +41,6 @@ export function createGrandPrixTournament(
     return {
       id: bot.id,
       name: bot.name,
-      title: bot.title,
       elo: bot.elo,
       isPlayer: false,
       botId: bot.id,
@@ -51,7 +50,6 @@ export function createGrandPrixTournament(
   const playerParticipant: GrandPrixParticipant = {
     id: 'player',
     name: safeName,
-    title: 'Challenger',
     elo: safeElo,
     isPlayer: true,
   };

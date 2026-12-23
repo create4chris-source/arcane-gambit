@@ -1037,8 +1037,8 @@ export function getTrapPlayerProgress(
 }
 
 /**
- * Builds the glowing target-square overlay for Stage 1 ("Learn the Spell").
- * Returns null in Stage 2 ("Cast It Live") so ALL visual hints are strictly hidden!
+ * Builds the glowing target-square overlay for stage 1, where the lesson is shown.
+ * Returns null in stage 2 so ALL visual hints are strictly hidden!
  */
 export function computeGrimoireCoachGuide(
   trap: TrapSpell,

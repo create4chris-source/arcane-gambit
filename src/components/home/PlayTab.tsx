@@ -115,7 +115,7 @@ const TodayRow: React.FC<HomeProps> = (props) => {
   const tasks = useTodayPlan(props);
   const done = tasks.filter((t) => t.done).length;
   if (done === tasks.length) return null;
-  const isNew = profile.gamesPlayed === 0 && profile.puzzleStats.totalSolved === 0;
+  const isNew = profile.gamesPlayed === 0 && profile.puzzleStats.totalSolved === 0 && profile.elo < 1000;
   return (
     <List>
       <Row
@@ -269,7 +269,7 @@ const Bots: React.FC<HomeProps> = (props) => {
             </div>
           </div>
           {!isNew && <TodayRow {...props} />}
-          <Section title="Help during the game" note="A game counts for your rating as long as you do not use suggestions or Rewind.">
+          <Section title="Help during the game" note="A game counts for your training rating as long as you do not use suggestions or Rewind.">
             <List>
               <Switch
                 title="Warn me before I lose a piece"

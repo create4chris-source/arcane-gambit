@@ -126,3 +126,25 @@ test('two phones play a live game', async ({ browser, contextOptions }) => {
   await expect(host.getByTestId('live-rematch-bar')).toBeVisible();
   await Promise.all(contexts.map((c) => c.close()));
 });
+
+test('a new player sees less, gets a plan they can manage, and can open the rest', async ({ page }) => {
+  // 2026-12-23 had a puzzle of the day rated 1567
+  await page.clock.setFixedTime(new Date('2026-12-23T12:00:00'));
+  await openApp(page, { gamesPlayed: 0, wins: 0, losses: 0, elo: 600, levelChosen: true, puzzleStats: { rating: 600, rated: 0 } });
+  await expect(page.getByTestId('segment-tower')).toBeHidden();
+  await page.getByTestId('segment-today').click();
+  await expect(page.getByTestId('today-puzzles')).toBeVisible();
+  await expect(page.getByTestId('today-mistake')).toBeHidden();
+  await page.evaluate(() => localStorage.setItem('arcane_language_choice', 'es'));
+  await page.reload();
+  await page.getByTestId('tab-puzzles').click();
+  await expect(page.getByText('Es más difícil que tu nivel')).toBeVisible();
+  await page.getByTestId('show-all').click();
+  await expect(page.getByTestId('segment-rush')).toBeVisible();
+  await page.getByTestId('tab-play').click();
+  await expect(page.getByTestId('segment-tower')).toBeVisible();
+  await expect(page.getByTestId('show-all')).toBeHidden();
+  await page.getByTestId('tab-friends').click();
+  await expect(page.getByTestId('create-live')).toBeVisible();
+  await expect(page.getByTestId('find-opponent')).toBeHidden();
+});

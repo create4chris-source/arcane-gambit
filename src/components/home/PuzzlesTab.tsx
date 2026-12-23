@@ -7,9 +7,11 @@ import {
   getLocalDateKey,
   getPuzzlePlayerColor,
   getThemeProgress,
+  isDailyTooHard,
   isStreakAtRisk,
   LICHESS_MOTIF_NOTES,
 } from '../../chess/puzzles';
+import { SHOW_WEEKLY_LISTS } from '../../audience';
 import { RUSH_MODES } from '../../chess/rush';
 import type { RushMode, TacticalPuzzle } from '../../chess/types';
 import { BoardPanel } from './BoardPanel';
@@ -77,7 +79,13 @@ const Solve: React.FC<HomeProps> = ({ profile, dailyPuzzle, dailySolvedToday, ac
             ? 'Getting it ready…'
             : isStreakAtRisk(profile.puzzleStats, todayKey)
               ? 'You missed yesterday, but your streak is safe. One day off a week is fine. Solve this one to keep it.'
-              : `${sideName(dailyPuzzle)} to move and win. Rated ${dailyPuzzle.rating}.`
+              : (
+                  // An element of its own, so that it is translated by itself
+                  <>
+                    {`${sideName(dailyPuzzle)} to move and win. Rated ${dailyPuzzle.rating}.`}
+                    {isDailyTooHard(dailyPuzzle, profile.puzzleStats) && <span className="block">Harder than your level, so take your time.</span>}
+                  </>
+                )
         }
         aside={
           activeStreak > 0 ? (
@@ -162,15 +170,17 @@ const Rush: React.FC<HomeProps> = ({ profile, onStartRush, onGo }) => {
           ))}
         </List>
       </Section>
-      <List>
-        <Row
-          onClick={() => onGo('puzzles', 'weekly')}
-          testId="open-weekly"
-          lead={<Gold of="trophy" />}
-          title="This week’s best scores"
-          detail="See how you compare with other players"
-        />
-      </List>
+      {(SHOW_WEEKLY_LISTS || profile.board.name !== null) && (
+        <List>
+          <Row
+            onClick={() => onGo('puzzles', 'weekly')}
+            testId="open-weekly"
+            lead={<Gold of="trophy" />}
+            title="This week’s best scores"
+            detail="See how you compare with other players"
+          />
+        </List>
+      )}
       <p className="text-[15px] leading-snug text-mute">After a run you can send a friend the same puzzles and compare scores.</p>
     </Page>
   );

@@ -6,6 +6,7 @@ import { SideMark, Speech } from './GameParts';
 import { GOLD_BUTTON, List, QUIET_BUTTON, Row } from './home/ui';
 import { Slab, SlabBody, SlabHead } from './Slab';
 import { challengeHash, challengeText, packSize } from '../chess/challenge';
+import { SHOW_WEEKLY_LISTS } from '../audience';
 import { RUSH_MODES, RUSH_STRIKES, type RushRun } from '../chess/rush';
 import type { TacticalPuzzle } from '../chess/types';
 import { useAnimatedPresence } from '../hooks/useAnimatedPresence';
@@ -194,7 +195,7 @@ export const RushResultCard: React.FC<RushResultCardProps> = ({ run, onAgain, on
                 title={rival ? 'Send your score back' : 'Challenge a friend'}
                 detail={shareNote ? <span role="status">{shareNote}</span> : undefined}
               />
-              {run.counts && <Row onClick={onOpenBoard} testId="rush-weekly" lead={<Gold of="list" />} title={weekLine(run, board)} />}
+              {run.counts && (SHOW_WEEKLY_LISTS || board.joined) && <Row onClick={onOpenBoard} testId="rush-weekly" lead={<Gold of="list" />} title={weekLine(run, board)} />}
             </List>
           </div>
         )}
