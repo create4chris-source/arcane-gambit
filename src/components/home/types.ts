@@ -14,6 +14,7 @@ import type {
   TrapSpell,
   UserPreferences,
 } from '../../chess/types';
+import type { LevelId } from '../../chess/level';
 import type { HomePlace, HomeSegment, HomeTab } from './places';
 
 export interface HomeProps {
@@ -32,6 +33,7 @@ export interface HomeProps {
 
   botId: string;
   onSelectBot: (id: string) => void;
+  onChooseLevel: (level: LevelId) => void;
   playerColor: Color;
   onSelectColor: (color: Color) => void;
   onStartGame: (mode: GameMode, color: Color, startFen?: string | null, against?: string) => void;

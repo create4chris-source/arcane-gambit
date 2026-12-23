@@ -703,6 +703,8 @@ export interface PlayerProfile {
   profileBorder: ProfileBorderId;
   unlockedProfileBorders: ProfileBorderId[];
   gamesPlayed: number;
+  /** The player has said how well they play, which set the first rating. */
+  levelChosen?: boolean;
   wins: number;
   draws: number;
   losses: number;

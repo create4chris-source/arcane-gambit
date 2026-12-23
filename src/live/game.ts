@@ -36,6 +36,8 @@ export interface LiveSession {
   clock: { w: number; b: number };
   /** When the side to move started thinking, on this phone's clock. */
   turnStartedAt: number;
+  /** When I last moved, or when the game began. Missing in games saved by an older version. */
+  myMoveAt?: number;
   end: LiveEnd | null;
   updatedAt: number;
   /** Matched with someone unknown: no names, nothing kept on relays, no direct connection. */
@@ -97,6 +99,15 @@ const OFFLINE_AFTER_MS = 32_000;
 const CLAIM_AFTER_MS = 60_000;
 /** Without a clock the game may last for days, so only a friend who owes a move for this long has left. */
 const CLAIM_AFTER_UNTIMED_MS = 48 * 3600_000;
+/**
+ * How long this phone must have been asleep or offline before a friend may say that its player left. Shorter than
+ * CLAIM_AFTER_MS, because the friend counts from the last message, sent up to a heartbeat earlier.
+ */
+const AWAY_MS = 40_000;
+/** A claim made during the absence can still arrive this long after it. */
+const AWAY_GRACE_MS = 60_000;
+/** A friend whose app keeps saying that I left, though I did not, has stopped playing. */
+const STOPPED_AFTER_MS = 10_000;
 /** A friend whose phone has not confirmed a move by now has the app closed. */
 const ALERT_AFTER_MS = 6000;
 /** Time a move may still be on its way after the friend's clock reads zero. */
@@ -201,6 +212,12 @@ export class LiveGame {
   private resendTimer: ReturnType<typeof setTimeout> | null = null;
   private connected = 0;
   private lastHeardAt = 0;
+  /** When this phone was last awake and connected. */
+  private presentAt: number;
+  /** When its latest long absence ended. */
+  private backAt = 0;
+  /** Since when the friend has been saying, wrongly, that I left. */
+  private refusedAt = 0;
   private lastSentAt = 0;
   private sentCount = 0;
   private friendCount = 0;
@@ -225,12 +242,14 @@ export class LiveGame {
   ) {
     this.restored = session.moves.length > 0;
     this.lastHeardAt = Date.now();
+    this.presentAt = session.updatedAt;
     this.rebuild();
     this.snapshot = this.describe();
     transport.onMessage((text, kept) => this.receive(text, kept));
     transport.onStatus((connected) => {
       const gained = connected > this.connected;
       this.connected = connected;
+      this.notePresence();
       if (gained) this.send();
       this.publish();
     });
@@ -268,6 +287,7 @@ export class LiveGame {
     if (getTimeControl(this.session.timeControl) && left <= 0) return false;
     if (!this.push(uci)) return false;
     this.stopTurn(this.myColor, left);
+    this.session.myMoveAt = Date.now();
     this.restored = false;
     this.expectAnswer();
     this.changed();
@@ -408,9 +428,11 @@ export class LiveGame {
       moves: [],
       clock: { w: base, b: base },
       turnStartedAt: Date.now(),
+      myMoveAt: Date.now(),
       end: null,
     });
     this.chess = new Chess();
+    this.refusedAt = 0;
     this.myDraw = this.theirDraw = this.myRematch = this.theirRematch = false;
     this.restored = false;
   }
@@ -423,6 +445,7 @@ export class LiveGame {
   private receive(text: string, kept = false): void {
     const message = parseMessage(text);
     if (!message || message.from === this.session.myId) return;
+    this.notePresence();
     const isHost = this.session.role === 'host';
 
     if (isHost) {
@@ -532,12 +555,16 @@ export class LiveGame {
       }
     }
 
-    if (message.end && !this.session.end && (catchingUp || this.isFairEnd(message.end))) {
+    // Whether I left is something this phone always knows itself, even after a restart
+    const isTrusted = catchingUp && message.end?.reason !== 'left';
+    if (message.end && !this.session.end && (isTrusted || this.isFairEnd(message.end))) {
       const turn = this.chess.turn();
       this.session.clock = { ...this.session.clock, [turn]: this.timeLeft(turn) };
       this.session.end = message.end;
       updated = true;
     }
+    if (this.session.end || message.end?.reason !== 'left') this.refusedAt = 0;
+    else this.refusedAt ||= Date.now();
     if (!this.session.end && message.moves.length === this.session.moves.length) {
       if (message.draw !== this.theirDraw) {
         this.theirDraw = message.draw;
@@ -568,13 +595,29 @@ export class LiveGame {
         // Each phone calls its own flag, so the friend can only report running out themselves
         return end.winner !== friend;
       case 'left':
-        return end.winner === friend;
+        return end.winner === friend && this.wasAway();
       default:
         return false; // decided by the moves, which this phone replays itself
     }
   }
 
+  /** Called often. A gap between two calls means that the phone was asleep. */
+  private notePresence(): void {
+    if (this.connected === 0) return;
+    const now = Date.now();
+    if (now - this.presentAt > AWAY_MS) this.backAt = now;
+    this.presentAt = now;
+  }
+
+  /** Whether the friend had reason to think that I left, judged only by what this phone knows. */
+  private wasAway(): boolean {
+    const s = this.session;
+    if (getTimeControl(s.timeControl)) return Date.now() - this.backAt < AWAY_GRACE_MS;
+    return this.chess.turn() === this.myColor && Date.now() - (s.myMoveAt ?? s.turnStartedAt) > CLAIM_AFTER_UNTIMED_MS;
+  }
+
   private tick(): void {
+    this.notePresence();
     if (this.alertAt !== null && Date.now() > this.alertAt) this.sendAlert();
     const { phase } = this.snapshot;
     const quiet = Date.now() - this.lastSentAt;
@@ -649,6 +692,7 @@ export class LiveGame {
       isClockRunning(s.moves.length) &&
       this.chess.turn() === friend &&
       Date.now() - s.turnStartedAt > s.clock[friend] + FLAG_GRACE_MS;
+    const hasFriendStopped = this.refusedAt > 0 && Date.now() - this.refusedAt > STOPPED_AFTER_MS;
     return {
       phase,
       myColor: this.myColor,
@@ -663,9 +707,10 @@ export class LiveGame {
       canClaimWin:
         phase === 'playing' &&
         this.connected > 0 &&
-        (timed
-          ? silentFor > CLAIM_AFTER_MS || friendFlagged
-          : friendsTurn && Date.now() - s.turnStartedAt > CLAIM_AFTER_UNTIMED_MS),
+        (hasFriendStopped ||
+          (timed
+            ? silentFor > CLAIM_AFTER_MS || friendFlagged
+            : friendsTurn && Date.now() - s.turnStartedAt > CLAIM_AFTER_UNTIMED_MS)),
       drawOffer: this.theirDraw ? 'theirs' : this.myDraw ? 'mine' : null,
       rematch: this.myRematch ? 'mine' : this.theirRematch ? 'theirs' : null,
       stranger: Boolean(s.stranger),

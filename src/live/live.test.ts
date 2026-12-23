@@ -232,6 +232,69 @@ test('a friend cannot claim a result the game does not support', async () => {
   guest.close();
 });
 
+test('a friend cannot win by saying that I left while I am here', async () => {
+  const { host, guest } = await startGame({ tc: '5+0' });
+  assert.equal(host.play('e2e4'), true);
+  await until(() => guest.getSnapshot().moves.length === 1, 'first move');
+  const cheat = guest as unknown as { session: LiveSession; send: () => void };
+  cheat.session.end = { winner: 'b', reason: 'left' };
+  cheat.send();
+  await wait(700);
+  assert.equal(host.getSnapshot().end, null);
+  assert.equal(host.getSnapshot().phase, 'playing');
+  // The friend's app has stopped playing, so I can end the game instead of waiting for nothing
+  assert.equal(host.getSnapshot().canClaimWin, false);
+  (host as unknown as { refusedAt: number }).refusedAt -= 11_000;
+  await until(() => host.getSnapshot().canClaimWin, 'a way out');
+  host.claimWin();
+  assert.deepEqual(host.getSnapshot().end, { winner: 'w', reason: 'left' });
+  host.close();
+  guest.close();
+});
+
+test('a phone that really was away accepts that it lost', async () => {
+  for (const how of ['asleep', 'offline', 'closed'] as const) {
+    const { host, guest, secret, room, saved } = await startGame({ tc: '5+0' });
+    assert.equal(host.play('e2e4'), true);
+    await until(() => guest.getSnapshot().moves.length === 1, 'first move');
+    let me = host;
+    const inside = (game: LiveGame) => game as unknown as { presentAt: number; connected: number };
+    if (how === 'asleep') inside(host).presentAt = Date.now() - 70_000; // no timer ran in that time
+    if (how === 'offline') Object.assign(inside(host), { presentAt: Date.now() - 70_000, connected: 0 });
+    if (how === 'closed') {
+      host.close();
+      me = new LiveGame({ ...saved.host!, secret, updatedAt: Date.now() - 70_000 }, room.join());
+    }
+    if (how === 'offline') inside(me).connected = 1; // back again
+    const claimer = guest as unknown as { session: LiveSession; send: () => void };
+    claimer.session.end = { winner: 'b', reason: 'left' };
+    claimer.send();
+    await until(() => me.getSnapshot().phase === 'over', how);
+    assert.deepEqual(me.getSnapshot().end, { winner: 'b', reason: 'left' }, how);
+    me.close();
+    guest.close();
+  }
+});
+
+test('without a clock, only someone who has not moved for two days has left', async () => {
+  for (const [hours, accepted] of [[3, false], [49, true]] as const) {
+    const { host, guest, secret, room, saved } = await startGame({ tc: 'none' });
+    assert.equal(host.play('e2e4'), true);
+    assert.equal(await until(() => guest.getSnapshot().moves.length === 1, 'move').then(() => guest.play('e7e5')), true);
+    await until(() => host.getSnapshot().moves.length === 2, 'reply');
+    host.close();
+    const then = Date.now() - hours * 3600_000;
+    const me = new LiveGame({ ...saved.host!, secret, updatedAt: then, turnStartedAt: then, myMoveAt: then }, room.join());
+    const claimer = guest as unknown as { session: LiveSession; send: () => void };
+    claimer.session.end = { winner: 'b', reason: 'left' };
+    claimer.send();
+    await wait(60);
+    assert.equal(me.getSnapshot().phase, accepted ? 'over' : 'playing', `${hours} hours`);
+    me.close();
+    guest.close();
+  }
+});
+
 test('a connection that stops answering is replaced, and messages use the corrected time', async () => {
   const opened: FakeSocket[] = [];
   class FakeSocket {

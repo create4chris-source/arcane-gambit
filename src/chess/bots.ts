@@ -1,5 +1,5 @@
 import type { HumanLevel } from './maia/pick';
-import type { BotTier } from './types';
+import type { BotTier, MatchSummary } from './types';
 
 export const BOT_TIERS: BotTier[] = [
   {
@@ -118,10 +118,33 @@ export const BOT_TIERS: BotTier[] = [
   },
 ];
 
-/** A fair first opponent: the gentlest for a newcomer, otherwise the one nearest the player's rating. */
-export function suggestBotId(elo: number, gamesPlayed: number): string {
-  if (gamesPlayed === 0) return BOT_TIERS[0].id;
-  return BOT_TIERS.reduce((best, bot) => (Math.abs(bot.elo - elo) < Math.abs(best.elo - elo) ? bot : best)).id;
+export interface LastBotGame {
+  /** Rating of the bot. */
+  elo: number;
+  result: MatchSummary['result'];
+  /** Games lost in a row to a bot of this rating. */
+  losses: number;
+}
+
+/** After this many losses in a row to the same bot it is time for an easier one. */
+export const TOO_MANY_LOSSES = 3;
+
+/** The newest game against a bot. The list starts with the latest game. */
+export function lastBotGame(history: Pick<MatchSummary, 'mode' | 'botId' | 'botElo' | 'result'>[]): LastBotGame | null {
+  const games = history.filter((m) => m.botId && (m.mode === 'bot' || m.mode === 'tower'));
+  if (games.length === 0) return null;
+  const [{ botElo: elo, result }] = games;
+  const end = games.findIndex((m) => m.result !== 'loss' || m.botElo !== elo);
+  return { elo, result, losses: end === -1 ? games.length : end };
+}
+
+/** A fair next opponent: the bot nearest the player's rating, but after a loss never a stronger one, and after several an easier one. */
+export function suggestBotId(elo: number, last: LastBotGame | null = null): string {
+  const allowed = BOT_TIERS.filter(
+    (bot) => last?.result !== 'loss' || (last.losses >= TOO_MANY_LOSSES ? bot.elo < last.elo : bot.elo <= last.elo),
+  );
+  if (allowed.length === 0) return BOT_TIERS[0].id;
+  return allowed.reduce((best, bot) => (Math.abs(bot.elo - elo) < Math.abs(best.elo - elo) ? bot : best)).id;
 }
 
 export const MATCH_MIN = 250;

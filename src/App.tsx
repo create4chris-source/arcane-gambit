@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react';
 import { Chess, DEFAULT_POSITION, type Color, type Move, type PieceSymbol, type Square } from 'chess.js';
 import { AlertTriangle, Crosshair, Lock, Lightbulb, Swords, Timer } from './components/icons';
-import { getBotById, isHumanBot, isMatchBot, suggestBotId } from './chess/bots';
+import { getBotById, isHumanBot, isMatchBot, lastBotGame, suggestBotId, TOO_MANY_LOSSES } from './chess/bots';
+import { withLevel, type LevelId } from './chess/level';
 import {
   isPremoveSupportedMode,
   resolvePremoveTap,
@@ -656,7 +657,7 @@ export default function App() {
       ]);
       if (cancelled) return;
       setProfile(loadedProfile);
-      setBotId(suggestBotId(loadedProfile.elo, loadedProfile.gamesPlayed));
+      setBotId(suggestBotId(loadedProfile.elo, lastBotGame(loadedHistory)));
       // Someone new finds the basics first when they open Learn
       if (loadedProfile.gamesPlayed === 0) setHomePlace((prev) => ({ ...prev, segments: { ...prev.segments, learn: 'basics' } }));
       setProfileLoaded(true);
@@ -689,6 +690,13 @@ export default function App() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Back on the home screen after losing to the same bot again and again, an easier one is picked
+  useEffect(() => {
+    if (screen !== 'title') return;
+    const last = lastBotGame(matchHistoryRef.current);
+    if (last?.result === 'loss' && last.losses >= TOO_MANY_LOSSES) setBotId(suggestBotId(profileRef.current.elo, last));
+  }, [screen]);
 
   const peekedMove = useMemo(() => {
     if (peekPly === null || screen !== 'playing' || reviewSummary || peekPly >= moves.length) return null;
@@ -1198,7 +1206,7 @@ export default function App() {
 
       if (isVsBot) {
         if (!rewindUsedRef.current) {
-          const calc = calculateNewElo(profile.elo, activeBot.elo, result);
+          const calc = calculateNewElo(profile.elo, activeBot.elo, result, profile.gamesPlayed);
           eloAfter = calc.newElo;
           eloDelta = calc.delta;
         }
@@ -1658,7 +1666,8 @@ export default function App() {
       const chess = chessRef.current;
       const fenBefore = chess.fen();
 
-      if (safetyOnRef.current && !options?.isConfirmed && !options?.isPremove && !options?.isRemote) {
+      // A premove is asked about too: it was chosen before the bot's move that may have made it a mistake
+      if (safetyOnRef.current && !options?.isConfirmed && !options?.isRemote) {
         const risk = findMoveRisk(fenBefore, from, to, promotion);
         if (risk) {
           const session = gameSessionIdRef.current;
@@ -2540,7 +2549,7 @@ export default function App() {
     const bot = getBotById(game.botId);
     const { newElo, delta } = game.rewindUsed
       ? { newElo: profile.elo, delta: 0 }
-      : calculateNewElo(profile.elo, bot.elo, 'loss');
+      : calculateNewElo(profile.elo, bot.elo, 'loss', profile.gamesPlayed);
     const round = game.grandPrixRound ?? null;
     const isOpenRound =
       round !== null &&
@@ -2653,6 +2662,14 @@ export default function App() {
   const updatePrefsWithClick = (patch: Partial<PlayerProfile['preferences']>) => {
     updatePrefs(patch);
     audioEngine.playUiClick();
+  };
+
+  const handleChooseLevel = (level: LevelId) => {
+    audioEngine.playUiClick();
+    const next = withLevel(profileRef.current, level);
+    setProfile(next);
+    setBotId(suggestBotId(next.elo));
+    void saveProfile(next);
   };
 
   const handleVisionScore = (score: number) => {
@@ -3428,6 +3445,7 @@ export default function App() {
             audioEngine.playUiClick();
             setBotId(id);
           }}
+          onChooseLevel={handleChooseLevel}
           playerColor={playerColor}
           onSelectColor={setPlayerColor}
           onStartGame={(nextMode, color, startFen, against) =>

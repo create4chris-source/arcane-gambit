@@ -137,6 +137,9 @@ export function computeReviewAnalytics(moves: EvaluatedMove[]): ReviewAnalytics 
   };
 }
 
+/** The rating is a guess at first, so it moves in big steps for this many games. */
+export const SETTLING_GAMES = 10;
+
 /**
  * Standard Elo update for player vs Bot match.
  */
@@ -144,8 +147,9 @@ export function calculateNewElo(
   playerElo: number,
   opponentElo: number,
   result: 'win' | 'loss' | 'draw',
+  gamesPlayed = SETTLING_GAMES,
 ): { newElo: number; delta: number } {
-  const k = 32;
+  const k = gamesPlayed < SETTLING_GAMES ? 80 : 32;
   const expected = 1 / (1 + Math.pow(10, (opponentElo - playerElo) / 400));
   const actual = result === 'win' ? 1 : result === 'draw' ? 0.5 : 0;
   const delta = Math.round(k * (actual - expected));

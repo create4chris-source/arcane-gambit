@@ -43,7 +43,7 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   autoFlipPassAndPlay: true,
   facePlayers: false,
   trainingMode: true,
-  instantPremoves: true,
+  instantPremoves: false,
   touchMoveIronman: false,
   guidedPlayMode: 'off',
   boardColor: 'theme',
@@ -69,10 +69,15 @@ export const DEFAULT_PUZZLE_STATS: PuzzleStats = {
   restDay: null,
 };
 
+/** Low enough that the first bot is a fair match for someone who does not say how well they play. */
+const START_ELO = 600;
+/** What everyone started with before the app asked. */
+const OLD_START_ELO = 1000;
+
 export const DEFAULT_PROFILE: PlayerProfile = {
   displayName: 'You',
-  elo: 1000,
-  eloHistory: [{ dateIso: new Date().toISOString(), elo: 1000 }],
+  elo: START_ELO,
+  eloHistory: [{ dateIso: new Date().toISOString(), elo: START_ELO }],
   unlockedBadges: [],
   profileBorder: 'default',
   unlockedProfileBorders: ['default'],
@@ -268,6 +273,9 @@ export async function loadProfile(): Promise<PlayerProfile> {
         ? ARCHMAGE_PROFILE_BORDER_ID
         : 'default';
 
+  // Opened the app before it asked, but has not played: the old start says nothing about this player
+  const isUntouched = !stored.gamesPlayed && !stored.levelChosen && stored.elo === OLD_START_ELO;
+
   const rawGuided = stored.preferences?.guidedPlayMode;
   const safeGuidedPlayMode: GuidedPlayMode =
     rawGuided === 'nudge' || rawGuided === 'aura' || rawGuided === 'off'
@@ -277,6 +285,7 @@ export async function loadProfile(): Promise<PlayerProfile> {
   return {
     ...DEFAULT_PROFILE,
     ...stored,
+    ...(isUntouched ? { elo: DEFAULT_PROFILE.elo, eloHistory: DEFAULT_PROFILE.eloHistory } : {}),
     displayName: sanitizePlayerName(stored.displayName, 'You'),
     unlockedBadges: Array.from(badgeSet),
     profileBorder: safeBorder,

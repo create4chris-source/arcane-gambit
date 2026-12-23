@@ -85,6 +85,7 @@ function mergeTwo(base: PhoneSave, other: PhoneSave, joining: boolean): PhoneSav
       unlockedBadges: union(a.unlockedBadges, b.unlockedBadges),
       unlockedProfileBorders: union(a.unlockedProfileBorders, b.unlockedProfileBorders),
       gamesPlayed: a.gamesPlayed + counted.length,
+      levelChosen: Boolean(a.levelChosen || b.levelChosen),
       wins: a.wins + tally('win'),
       draws: a.draws + tally('draw'),
       losses: a.losses + tally('loss'),

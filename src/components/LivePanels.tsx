@@ -350,6 +350,8 @@ export const LiveGameBar: React.FC<LiveGameBarProps> = ({ snapshot, isMyTurn, ga
       ? `${friendName} offers a draw`
       : !friendOnline
         ? `${friendName} is away${friendAlert === 'sent' ? ', alert sent' : ''}`
+        : canClaimWin
+          ? `${friendName} stopped playing`
         : drawOffer === 'mine'
           ? 'Draw offered'
           : isMyTurn

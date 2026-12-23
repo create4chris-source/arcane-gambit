@@ -23,6 +23,7 @@ import {
   type StartId,
 } from '../../chess/startPositions';
 import { getPieceFinish, getTowerFloor, TOWER_FLOORS } from '../../chess/tower';
+import { asksForLevel, LEVEL_CHOICES } from '../../chess/level';
 import { hasTimeToThink } from '../../chess/clock';
 import { say } from '../../i18n/language';
 import { MiniBoard } from '../MiniBoard';
@@ -129,6 +130,20 @@ const TodayRow: React.FC<HomeProps> = (props) => {
   );
 };
 
+/** Asked once, before the first game, so that the first bots and puzzles are neither too hard nor too easy. */
+const LevelQuestion: React.FC<Pick<HomeProps, 'onChooseLevel'>> = ({ onChooseLevel }) => (
+  <section data-testid="level-question">
+    <h2 className="mb-2 text-[18px] font-semibold leading-tight text-ivory">How well do you play?</h2>
+    <div className="grid grid-cols-2 gap-2">
+      {LEVEL_CHOICES.map((level) => (
+        <button key={level.id} type="button" onClick={() => onChooseLevel(level.id)} data-testid={`level-${level.id}`} className={QUIET_BUTTON}>
+          {level.label}
+        </button>
+      ))}
+    </div>
+  </section>
+);
+
 const Bots: React.FC<HomeProps> = (props) => {
   const { profile, botId, onSelectBot, playerColor, onSelectColor, onStartGame, onUpdatePrefs, savedGame, savedLiveFriend } = props;
   const [side, setSide] = useState<Side>(playerColor);
@@ -169,7 +184,7 @@ const Bots: React.FC<HomeProps> = (props) => {
       <div className="md:grid md:grid-cols-2 md:gap-x-8 md:items-start">
         <div className="space-y-4">
           {(savedGame || savedLiveFriend !== null) && <Unfinished {...props} />}
-          {isNew && <TodayRow {...props} />}
+          {asksForLevel(profile) ? <LevelQuestion {...props} /> : isNew && <TodayRow {...props} />}
           <div className="scene bleed -mt-5 md:mt-0 h-[270px] sm:h-[320px] short:h-[210px]" data-testid="bot-stage">
             <img src={stage} alt="" className="scene-art object-[50%_60%]" />
             <img

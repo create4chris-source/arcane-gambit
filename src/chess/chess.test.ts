@@ -2,7 +2,9 @@ import { EMPTY_STANDING } from '../services/leaderboard';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Chess } from 'chess.js';
-import { BOT_TIERS, getBotById, suggestBotId } from './bots';
+import { BOT_TIERS, getBotById, lastBotGame, suggestBotId, type LastBotGame } from './bots';
+import { asksForLevel, LEVEL_CHOICES, withLevel } from './level';
+import { DEFAULT_PROFILE, DEFAULT_PUZZLE_STATS } from '../services/storage';
 import { computeWizardDna, isForwardAttackMove } from './dna';
 import {
   computeDojoCoachGuide,
@@ -27,7 +29,7 @@ import { detectTacticalMotif } from './motifs';
 import { identifyOpening, isBookMoveInPosition, lookupBookMoves } from './openings';
 import { CURATED_PUZZLES } from './puzzles';
 import { computeThreatRadar } from './radar';
-import { calculateNewElo, computeReviewAnalytics, evalToWhitePercent, formatEvalLabel, gameAccuracy } from './review';
+import { calculateNewElo, computeReviewAnalytics, evalToWhitePercent, formatEvalLabel, gameAccuracy, SETTLING_GAMES } from './review';
 import {
   buildWhatsAppDeepLink,
   buildWhatsAppShareText,
@@ -880,8 +882,75 @@ test('Tactical Motif Detector identifies Royal Fork, Double Attack, Absolute Pin
 
 
 test('a newcomer meets the gentlest bot, others one near their rating', () => {
-  assert.equal(suggestBotId(1000, 0), 'novice');
-  assert.equal(suggestBotId(1000, 4), 'tactician');
-  assert.equal(suggestBotId(1700, 40), 'enchanter');
-  assert.equal(suggestBotId(3000, 40), 'archmage');
+  assert.equal(suggestBotId(600), 'novice');
+  assert.equal(suggestBotId(1000), 'tactician');
+  assert.equal(suggestBotId(1700), 'enchanter');
+  assert.equal(suggestBotId(3000), 'archmage');
+});
+
+test('losing never leads to a stronger bot', () => {
+  assert.equal(suggestBotId(969, { elo: 450, result: 'loss', losses: 1 }), 'novice');
+  assert.equal(suggestBotId(2000, { elo: 1350, result: 'loss', losses: 1 }), 'scholar');
+  assert.equal(suggestBotId(700, { elo: 300, result: 'loss', losses: 1 }), 'novice', 'weaker than every named bot');
+  assert.equal(suggestBotId(700, { elo: 900, result: 'loss', losses: 1 }), 'tactician');
+  assert.equal(suggestBotId(500, { elo: 900, result: 'loss', losses: 1 }), 'novice', 'a weaker one is fine');
+  assert.equal(suggestBotId(969, { elo: 450, result: 'win', losses: 0 }), 'tactician');
+});
+
+test('the last bot game is found among other kinds of games', () => {
+  const game = (mode: string, botId: string | null, result: string, botElo = 900) => ({ mode, botId, result, botElo }) as never;
+  assert.equal(lastBotGame([]), null);
+  assert.equal(lastBotGame([game('live', null, 'win'), game('analysis', null, 'draw')]), null);
+  assert.deepEqual(lastBotGame([game('live', null, 'win'), game('bot', 'novice', 'loss', 450), game('tower', 'scholar', 'win', 1350)]), {
+    elo: 450,
+    result: 'loss',
+    losses: 1,
+  });
+  const lost = game('bot', 'tactician', 'loss');
+  assert.equal(lastBotGame([lost, game('live', null, 'win'), lost, lost, game('bot', 'tactician', 'win')])?.losses, 3);
+  assert.equal(lastBotGame([lost, game('bot', 'scholar', 'loss', 1350)])?.losses, 1);
+  assert.equal(suggestBotId(1000, { elo: 900, result: 'loss', losses: 3 }), 'novice');
+  assert.equal(suggestBotId(1000, { elo: 450, result: 'loss', losses: 9 }), 'novice');
+});
+
+test('a rating settles quickly over the first games, then moves in small steps', () => {
+  assert.equal(calculateNewElo(1000, 1000, 'loss', 0).delta, -40);
+  assert.equal(calculateNewElo(1000, 1000, 'loss', SETTLING_GAMES - 1).delta, -40);
+  assert.equal(calculateNewElo(1000, 1000, 'loss', SETTLING_GAMES).delta, -16);
+  assert.equal(calculateNewElo(1000, 1000, 'loss').delta, -16);
+
+  // Whoever loses again and again is back with the first bot within a few games, whatever they said at the start
+  for (const { elo: start } of LEVEL_CHOICES) {
+    let elo = start;
+    let last = null as LastBotGame | null;
+    let games = 0;
+    for (; games < 20; games++) {
+      const bot = getBotById(suggestBotId(elo, last));
+      if (games > 0) assert.ok(bot.elo <= last!.elo);
+      if (bot.id === 'novice') break;
+      elo = calculateNewElo(elo, bot.elo, 'loss', games).newElo;
+      const repeats = last?.elo === bot.elo ? last.losses : 0;
+      last = { elo: bot.elo, result: 'loss', losses: repeats + 1 };
+    }
+    assert.ok(games <= 6, `${start}: ${games} losses`);
+  }
+});
+
+test('the answer to "how well do you play" sets a rating with a fitting first bot', () => {
+  assert.deepEqual(LEVEL_CHOICES.map((l) => suggestBotId(l.elo)), ['novice', 'novice', 'tactician', 'scholar']);
+  // An answer is not an achievement
+  assert.ok(LEVEL_CHOICES.every((l) => l.elo < 1200));
+  const fresh = { ...DEFAULT_PROFILE, puzzleStats: { ...DEFAULT_PUZZLE_STATS } };
+  const chosen = withLevel(fresh, 'often');
+  assert.equal(chosen.elo, 1150);
+  assert.equal(chosen.levelChosen, true);
+  assert.deepEqual(chosen.eloHistory.map((h) => h.elo), [1150]);
+  assert.ok(chosen.puzzleStats.rating > withLevel(fresh, 'new').puzzleStats.rating);
+  assert.equal(asksForLevel(fresh), true);
+  assert.equal(asksForLevel(chosen), false);
+  const played = { ...fresh, gamesPlayed: 3, elo: 880 };
+  assert.equal(asksForLevel(played), false);
+  assert.equal(withLevel(played, 'often'), played, 'a rating that was played for is never replaced');
+  const solver = { ...fresh, puzzleStats: { ...DEFAULT_PUZZLE_STATS, rating: 1310, rated: 9 } };
+  assert.equal(withLevel(solver, 'new').puzzleStats.rating, 1310);
 });
