@@ -17,7 +17,8 @@ test('Stockfish agrees with every lesson and every drill start position', { time
     const chess = new Chess(spell.startFen);
     for (const { uci } of spell.steps) chess.move(uci);
     if (chess.isCheckmate()) continue;
-    const { lines } = await engine.search({ fen: chess.fen(), moveTimeMs: 250 });
+    // A fixed depth, not a fixed time: a busy machine would search less and misjudge the position
+    const { lines } = await engine.search({ fen: chess.fen(), moveTimeMs: 10_000, depth: 14 });
     const own = chess.turn() === spell.playsAs ? lines[0].cp : -lines[0].cp;
     assert.ok(own >= (MODEST_RESULTS[spell.id] ?? 200), `${spell.id} ends at ${own}`);
   }

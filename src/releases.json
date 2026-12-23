@@ -1,5 +1,16 @@
 [
   {
+    "version": "2.4.0",
+    "title": "Honest accuracy and 33 new traps",
+    "changes": [
+      "Accuracy scores are lower now, and closer to the truth. The old way let a long run of easy moves hide your blunders.",
+      "In our tests on real games, the new score was usually within 5 points of the one Chess.com gave.",
+      "Your saved games and averages were scored again the new way, so those numbers went down too. Your rating did not change.",
+      "33 new opening traps, 54 in all, including Scholar’s Mate, the Traxler and two for the London. Learn each one, then play it from memory.",
+      "The traps are now grouped by opening, under Learn, Traps."
+    ]
+  },
+  {
     "version": "2.3.0",
     "title": "Set up your own position",
     "changes": [
