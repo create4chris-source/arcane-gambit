@@ -1,5 +1,15 @@
 [
   {
+    "version": "2.8.1",
+    "title": "Lesson labels off the pieces",
+    "changes": [
+      "Words such as Bait and Queen in lessons no longer cover a piece.",
+      "A marked square no longer dims the piece on it.",
+      "Mate with king and queen no longer gives a wrong hint for your king.",
+      "Your games, rating and progress are not affected."
+    ]
+  },
+  {
     "version": "2.8.0",
     "title": "A bigger board and stronger colours",
     "changes": [
