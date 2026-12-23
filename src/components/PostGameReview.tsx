@@ -31,7 +31,8 @@ import {
   type MoveClassification,
   type PieceFinishId,
 } from '../chess/types';
-import { computeReviewAnalytics, getOwnResult, getResultTitle } from '../chess/review';
+import { computeReviewAnalytics, getOwnResult, getResultTitle, getWinner } from '../chess/review';
+import { GradeMark } from './GradeMark';
 import { useAnimatedPresence } from '../hooks/useAnimatedPresence';
 import { shareOrDownloadBattleCard } from '../services/battleCardExport';
 
@@ -47,20 +48,12 @@ const CLASS_ORDER: MoveClassification[] = [
   'blunder',
 ];
 
-/** The board square that stands for a grade. */
-const Grade: React.FC<{ of: MoveClassification; className?: string }> = ({ of, className = '' }) => (
-  <span
-    className={`shrink-0 grid place-items-center font-bold leading-none tabular-nums ${className}`}
-    style={{ backgroundColor: CLASSIFICATION_META[of].bgColor, color: CLASSIFICATION_META[of].textColor }}
-    aria-hidden="true"
-  >
-    {CLASSIFICATION_META[of].symbol}
-  </span>
-);
 
 interface PostGameReviewProps {
   summary: MatchSummary | null;
   hidden?: boolean;
+  /** On a phone: open folded, with the board in view. */
+  startOnBoard?: boolean;
   replayPly: number; // 0 = starting position, 1..N = move index
   highlightCount?: number;
   playerDisplayName?: string;
@@ -81,6 +74,7 @@ interface PostGameReviewProps {
 export const PostGameReview: React.FC<PostGameReviewProps> = ({
   summary,
   hidden = false,
+  startOnBoard = false,
   replayPly,
   highlightCount = 0,
   playerDisplayName = 'You',
@@ -99,7 +93,7 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
 }) => {
   /** On a phone: the sheet is folded down to the move controls. */
   const [onBoard, setOnBoard] = useState(false);
-  useEffect(() => setOnBoard(false), [summary?.id]);
+  useEffect(() => setOnBoard(startOnBoard), [summary?.id, startOnBoard, hidden]);
   const folded = onBoard && Boolean(summary) && !hidden;
   const foldedRef = useRef<HTMLDivElement>(null);
   // The board moves up to sit above the folded sheet
@@ -212,7 +206,7 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
   );
   const moveNote = activeMove && (
     <div className="slab mb-3 flex items-stretch min-h-[96px] overflow-hidden">
-      <Grade of={activeMove.classification} className="medal ml-3 self-center w-14 h-14 text-[26px]" />
+      <GradeMark of={activeMove.classification} className="shrink-0 ml-3 self-center w-11 h-11" />
       <div className="relative min-w-0 flex-1">
         <div className="absolute inset-0 overflow-y-auto no-scrollbar px-4 py-2.5 flex flex-col">
           <div className="my-auto">
@@ -264,7 +258,7 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
           className="w-20 shrink-0 grid place-items-center"
           aria-hidden="true"
         >
-          {own === 'win' ? <Gold of="trophy" className="w-[74px] h-[74px]" /> : <PieceArt type="k" color={activeSummary.playerColor} className="w-20 h-20" />}
+          {own === 'win' ? <Gold of="trophy" className="w-[74px] h-[74px]" /> : <PieceArt type="k" color={getWinner(activeSummary) ?? activeSummary.playerColor} className="w-20 h-20" />}
         </span>
         <div className="min-w-0 flex-1 px-4 py-3 flex flex-col justify-center">
           <h2 className="font-display text-[26px] font-bold leading-[1.1] text-ivory text-balance">{getResultTitle(activeSummary)}</h2>
@@ -294,9 +288,9 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
         <div className="px-4 pt-2 grid grid-cols-2 gap-3">
           {(['w', 'b'] as const).map((color) => (
             <div key={color} className={`relative min-w-0 px-4 py-4 rounded-[20px] overflow-hidden ${color === 'w' ? 'mark-pale' : 'mark-blue'}`}>
-              <PieceArt type="k" color={color} className="absolute -right-3 -bottom-3 w-24 h-24 max-[359px]:hidden" />
-              <div className="truncate text-[17px] font-semibold leading-tight">{nameOf(color)}</div>
-              <div className="mt-1 text-[40px] font-bold leading-none tabular-nums">
+              <PieceArt type="k" color={color} className="absolute -right-1 top-2 w-14 h-14 max-[359px]:hidden" />
+              <div className="truncate pr-10 text-[16px] font-semibold leading-tight">{nameOf(color)}</div>
+              <div className="mt-1.5 text-[34px] font-bold leading-none tabular-nums">
                 {(color === 'w' ? analytics.whiteMoves : analytics.blackMoves) === 0
                   ? '–'
                   : `${color === 'w' ? analytics.whiteAccuracy : analytics.blackAccuracy}%`}
@@ -458,7 +452,7 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
                   if (!canShare) return void window.open(waHref, '_blank', 'noopener');
                   navigator
                     .share({
-                      title: `Arcane Gambit · ${activeSummary.whiteName ?? 'White'} vs ${activeSummary.blackName ?? 'Black'}`,
+                      title: `Arcane Gambit: ${activeSummary.whiteName ?? 'White'} vs ${activeSummary.blackName ?? 'Black'}`,
                       text: shareText.replace(`\n${activeSummary.shareHashUrl}`, ''),
                       url: activeSummary.shareHashUrl,
                     })
@@ -486,10 +480,8 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
                     <span className="h-2.5 rounded-full overflow-hidden bg-[#050a1b]" aria-hidden="true">
                       <span className="block h-full origin-right" style={{ transform: `scaleX(${counts[0] / maxCount})`, backgroundColor: meta.color }} />
                     </span>
-                    <span className="flex items-center justify-center gap-2 leading-7 whitespace-nowrap text-soft">
-                      <span className="font-bold" style={{ color: meta.color }} aria-hidden="true">
-                        {meta.symbol}
-                      </span>
+                    <span className="flex items-center gap-2 leading-7 whitespace-nowrap text-soft">
+                      <GradeMark of={cls} className="shrink-0 w-6 h-6" />
                       {meta.label}
                     </span>
                     <span className="h-2.5 rounded-full overflow-hidden bg-[#050a1b]" aria-hidden="true">
@@ -512,7 +504,7 @@ export const PostGameReview: React.FC<PostGameReviewProps> = ({
                     key={tp.ply}
                     onClick={() => step(tp.ply)}
                     selected={replayPly === tp.ply}
-                    lead={<Grade of={tp.classification} className="medal w-12 h-12 text-[23px]" />}
+                    lead={<GradeMark of={tp.classification} className="w-10 h-10" />}
                     title={
                       <span className="tabular-nums" translate="no">
                         {tp.moveNumber}.{tp.color === 'b' ? '..' : ''} {tp.san}

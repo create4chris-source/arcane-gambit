@@ -12,7 +12,7 @@ export interface SafetyWarning {
   onPlay: () => void;
 }
 
-/** Asks before a move that loses a piece, or before every move for those who want that. It sits below the board, so the position stays in view. */
+/** Asks before a move that loses a piece, or before every move for those who want that. It stands above the board, so the position stays in view. */
 export const SafetyPrompt: React.FC<{ warning: SafetyWarning | null; onClose: () => void; onTurnOff: () => void }> = ({
   warning,
   onClose,
@@ -32,13 +32,14 @@ export const SafetyPrompt: React.FC<{ warning: SafetyWarning | null; onClose: ()
     <div onKeyDown={(e) => e.key === 'Escape' && onClose()}>
       <Slab
         shown={shown}
+        place="top"
         role="alertdialog"
         labelledBy="safety-title"
         testId="safety-prompt"
         zClass="z-[45]"
         actions={
           <div className="grid grid-cols-2 gap-2.5">
-            <button ref={backRef} type="button" onClick={onClose} data-testid="safety-back" className={text.body ? GOLD_BUTTON : `${QUIET_BUTTON} min-h-[56px]`}>
+            <button ref={backRef} type="button" onClick={onClose} data-testid="safety-back" className={text.body ? GOLD_BUTTON : QUIET_BUTTON}>
               Choose again
             </button>
             <button
@@ -48,7 +49,7 @@ export const SafetyPrompt: React.FC<{ warning: SafetyWarning | null; onClose: ()
                 onClose();
                 text.onPlay();
               }}
-              className={text.body ? `${QUIET_BUTTON} min-h-[56px]` : GOLD_BUTTON}
+              className={text.body ? QUIET_BUTTON : GOLD_BUTTON}
             >
               Play it
             </button>
@@ -60,7 +61,7 @@ export const SafetyPrompt: React.FC<{ warning: SafetyWarning | null; onClose: ()
           mark={
             text.body ? (
               <span className="grid place-items-center bg-[#E58F2A] text-void">
-                <ShieldAlert className="w-11 h-11" />
+                <ShieldAlert  />
               </span>
             ) : undefined
           }
@@ -69,7 +70,7 @@ export const SafetyPrompt: React.FC<{ warning: SafetyWarning | null; onClose: ()
             text.body && (
               <>
                 {text.body} Play it anyway?{' '}
-                <button type="button" onClick={onTurnOff} data-testid="safety-off" className="block min-h-[40px] pr-4 text-left font-semibold text-mute underline underline-offset-4 cursor-pointer">
+                <button type="button" onClick={onTurnOff} data-testid="safety-off" className="inline-block py-2 -my-2 font-semibold text-mute underline underline-offset-4 cursor-pointer">
                   Stop warning me
                 </button>
               </>

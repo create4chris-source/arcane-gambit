@@ -615,7 +615,7 @@ function detectTacticalMotifs(
     if (chessAfter.isCheck()) {
       return `Only move! Delivers a critical check with the ${pieceName} on ${playedMove.to} to keep full control.`;
     }
-    return `Critical find — the only move that preserves or turns the evaluation in your favor.`;
+    return `Critical find: the only move that preserves or turns the evaluation in your favor.`;
   }
 
   // Blunder / Mistake / Inaccuracy explanations
@@ -686,7 +686,7 @@ function detectTacticalMotifs(
   }
 
   if (classification === 'best') {
-    return `Engine's top choice — maximizes piece coordination and keeps maximum pressure.`;
+    return `Engine's top choice. It improves the pieces and keeps maximum pressure.`;
   }
   if (classification === 'excellent') {
     return `Strong, disciplined move that preserves your structural and tactical edge.`;

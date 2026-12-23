@@ -243,8 +243,8 @@ export const LiveWaitingCard: React.FC<LiveWaitingCardProps> = ({ snapshot, invi
   const text = say('Play me live at chess on Arcane Gambit ({0}). Open this link and tap Join: {1}', clockLabel, inviteUrl);
 
   return (
-    <div data-testid="live-waiting-card" data-phase={phase} className="absolute inset-0 z-30 flex items-center justify-center bg-black/65">
-      <div className="sheet w-full max-w-lg pb-4 mt-auto sm:my-auto" role="status">
+    <div data-testid="live-waiting-card" data-phase={phase} className="card-stage z-30 bg-[#03060f]/60">
+      <div className="card max-w-[22rem] pb-4" role="status">
         <SlabHead
           title={
             stranger

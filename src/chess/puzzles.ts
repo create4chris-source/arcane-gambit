@@ -98,7 +98,7 @@ export const CURATED_PUZZLES: TacticalPuzzle[] = [
   {
     id: 'puz-09-opera-house',
     title: 'The opera game',
-    motif: 'Queen Sacrifice · Mate in 2',
+    motif: 'Queen Sacrifice, Mate in 2',
     rating: 1210,
     fen: '4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 1 16',
     solutionUci: ['b3b8', 'd7b8', 'd1d8'],
@@ -134,7 +134,7 @@ export const CURATED_PUZZLES: TacticalPuzzle[] = [
   {
     id: 'puz-13-smothered-crown',
     title: 'Smothered mate',
-    motif: 'Smothered Mate · Mate in 2',
+    motif: 'Smothered Mate, Mate in 2',
     rating: 1360,
     fen: '5r1k/6pp/7N/8/8/1Q6/6PP/6K1 w - - 0 1',
     solutionUci: ['b3g8', 'f8g8', 'h6f7'],
@@ -143,7 +143,7 @@ export const CURATED_PUZZLES: TacticalPuzzle[] = [
   {
     id: 'puz-14-dark-smother',
     title: 'Smothered mate for Black',
-    motif: 'Smothered Mate · Mate in 2',
+    motif: 'Smothered Mate, Mate in 2',
     rating: 1410,
     fen: '6k1/5ppp/8/8/8/7n/5qPP/5R1K b - - 0 1',
     solutionUci: ['f2g1', 'f1g1', 'h3f2'],
@@ -152,7 +152,7 @@ export const CURATED_PUZZLES: TacticalPuzzle[] = [
   {
     id: 'puz-15-anastasia-corridor',
     title: 'Anastasia’s mate',
-    motif: 'Anastasia’s Mate · Mate in 2',
+    motif: 'Anastasia’s Mate, Mate in 2',
     rating: 1460,
     fen: '5rk1/4Nppp/8/4R2Q/8/8/5PPP/6K1 w - - 0 1',
     solutionUci: ['h5h7', 'g8h7', 'e5h5'],
@@ -161,7 +161,7 @@ export const CURATED_PUZZLES: TacticalPuzzle[] = [
   {
     id: 'puz-16-anastasia-mirror',
     title: 'Anastasia’s mate for Black',
-    motif: 'Anastasia’s Mate · Mate in 2',
+    motif: 'Anastasia’s Mate, Mate in 2',
     rating: 1510,
     fen: '6k1/5ppp/8/8/4r2q/8/4nPPP/5RK1 b - - 0 1',
     solutionUci: ['h4h2', 'g1h2', 'e4h4'],
@@ -170,7 +170,7 @@ export const CURATED_PUZZLES: TacticalPuzzle[] = [
   {
     id: 'puz-17-bodens-cross',
     title: 'Boden’s mate',
-    motif: 'Boden’s Mate · Mate in 2',
+    motif: 'Boden’s Mate, Mate in 2',
     rating: 1570,
     fen: '2kr4/pp1p1ppp/2p5/8/5B2/2Q5/PPP2PPP/2KR1B2 w - - 0 1',
     solutionUci: ['c3c6', 'b7c6', 'f1a6'],
@@ -188,7 +188,7 @@ export const CURATED_PUZZLES: TacticalPuzzle[] = [
   {
     id: 'puz-19-legals-trap',
     title: 'Légal’s mate',
-    motif: 'Queen Sacrifice · Mate in 3',
+    motif: 'Queen Sacrifice, Mate in 3',
     rating: 1680,
     fen: 'r2qkb1r/ppp2ppp/2np4/4p3/2B1P1b1/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 0 5',
     solutionUci: ['f3e5', 'g4d1', 'c4f7', 'e8e7', 'c3d5'],
@@ -206,7 +206,7 @@ export const CURATED_PUZZLES: TacticalPuzzle[] = [
   {
     id: 'puz-21-reti-double-check',
     title: 'Double check',
-    motif: 'Queen Sacrifice · Mate in 3',
+    motif: 'Queen Sacrifice, Mate in 3',
     rating: 1850,
     fen: '4kb2/pp2pppp/8/8/8/3Q4/PPPB1PPP/3R2K1 w - - 0 1',
     solutionUci: ['d3d8', 'e8d8', 'd2a5', 'd8c8', 'd1d8'],
@@ -215,7 +215,7 @@ export const CURATED_PUZZLES: TacticalPuzzle[] = [
   {
     id: 'puz-22-deflection-overloaded',
     title: 'Overloaded rook',
-    motif: 'Deflection · Mate in 2',
+    motif: 'Deflection, Mate in 2',
     rating: 1920,
     fen: '3r2k1/3q1ppp/8/1Q6/8/8/5PPP/4R1K1 w - - 0 1',
     solutionUci: ['b5d7', 'd8d7', 'e1e8'],
@@ -224,7 +224,7 @@ export const CURATED_PUZZLES: TacticalPuzzle[] = [
   {
     id: 'puz-23-gilded-clearance',
     title: 'Clear the square',
-    motif: 'Rook Sacrifice · Mate in 2',
+    motif: 'Rook Sacrifice, Mate in 2',
     rating: 2010,
     fen: '5rk1/5ppR/8/5QN1/8/8/5PPP/6K1 w - - 0 1',
     solutionUci: ['h7h8', 'g8h8', 'f5h7'],

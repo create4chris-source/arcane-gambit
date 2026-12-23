@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowRight, Check, Star, X } from './icons';
 import type { EndgameDrill } from '../chess/types';
+import { useBackLayer } from '../services/backButton';
 import { useAnimatedPresence } from '../hooks/useAnimatedPresence';
 import { GOLD_BUTTON, QUIET_BUTTON } from './home/ui';
 import { Fact, Slab, SlabBody, SlabHead } from './Slab';
@@ -19,6 +20,7 @@ interface DojoResultCardProps {
   onNextDrill: () => void;
   onRetry: () => void;
   onOpenDojoMenu: () => void;
+  onClose: () => void;
 }
 
 export const DojoResultCard: React.FC<DojoResultCardProps> = ({
@@ -34,8 +36,10 @@ export const DojoResultCard: React.FC<DojoResultCardProps> = ({
   onNextDrill,
   onRetry,
   onOpenDojoMenu,
+  onClose,
 }) => {
   const { mounted, shown } = useAnimatedPresence(open && Boolean(drill) && status !== 'playing', 240);
+  useBackLayer(open, onClose);
   if (!mounted || !drill) return null;
 
   const isWin = status === 'won';
@@ -45,6 +49,8 @@ export const DojoResultCard: React.FC<DojoResultCardProps> = ({
     <Slab
       modal
       shown={shown}
+      onClose={onClose}
+      closeLabel="Look at the board"
       label={title}
       testId="dojo-result-card"
       actions={
@@ -52,7 +58,7 @@ export const DojoResultCard: React.FC<DojoResultCardProps> = ({
           {isWin && hasNextDrill ? (
             <button type="button" onClick={onNextDrill} className={GOLD_BUTTON}>
               <span>Next endgame</span>
-              <ArrowRight className="w-6 h-6" />
+              <ArrowRight className="w-5 h-5" />
             </button>
           ) : (
             <button type="button" onClick={onRetry} className={GOLD_BUTTON}>
@@ -76,11 +82,11 @@ export const DojoResultCard: React.FC<DojoResultCardProps> = ({
         mark={
           isWin ? (
             <span className="grid place-items-center mark-green">
-              <Check className="w-12 h-12" />
+              <Check />
             </span>
           ) : (
             <span className="grid place-items-center bg-danger text-ivory">
-              <X className="w-12 h-12" />
+              <X />
             </span>
           )
         }
@@ -91,7 +97,7 @@ export const DojoResultCard: React.FC<DojoResultCardProps> = ({
         {isWin && stars && (
           <div className="flex gap-1" role="img" aria-label={`${stars} of 3 stars`} data-testid="dojo-earned-stars">
             {[1, 2, 3].map((n) => (
-              <Star key={n} className={`w-12 h-12 ${n <= stars ? 'text-gold' : 'text-slate'}`} />
+              <Star key={n} className={`w-9 h-9 ${n <= stars ? 'text-gold' : 'text-slate'}`} />
             ))}
           </div>
         )}

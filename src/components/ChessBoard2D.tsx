@@ -13,6 +13,7 @@ import {
 import { getBoardTheme } from '../services/themes';
 import { boardBackground, classicColor } from '../services/boardArt';
 import { BoardPiece, useClassicBoard } from './Art';
+import { GradeMark } from './GradeMark';
 import type { LastMoveVisual } from '../chess/types';
 import { useBoardDrag2D } from '../hooks/useBoardDrag2D';
 import { useBoardMotion2D } from '../hooks/useBoardMotion2D';
@@ -47,6 +48,8 @@ interface ChessBoard2DProps {
   voiceAmbiguousSquares?: Square[];
   voiceConfirmSquare?: { square: Square; nonce: number } | null;
   guidedAuraSquare?: Square | null;
+  /** Ends the checkmate finale and shows the plain final position. */
+  still?: boolean;
   onSquareClick: (sq: Square) => void;
 }
 
@@ -112,6 +115,7 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
   voiceAmbiguousSquares = [],
   voiceConfirmSquare = null,
   guidedAuraSquare = null,
+  still = false,
   onSquareClick,
 }) => {
   const classic = useClassicBoard();
@@ -129,6 +133,7 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
     orientation,
     (sq) => Boolean(fogOfWarEnabled && visibleSquares && !visibleSquares.has(sq)),
     drag.lastDrop,
+    still,
   );
   const ghostSquare = lastMove?.capturedPiece
     ? (lastMove.enPassantCapturedSquare ?? lastMove.to)
@@ -457,19 +462,14 @@ export const ChessBoard2D: React.FC<ChessBoard2DProps> = ({
                     <span className="legal-ring absolute inset-[3px] pointer-events-none z-15" />
                   )}
 
-                  {/* Floating Classification Badge on Destination Square */}
+                  {/* The grade, on the shoulder of the piece that moved */}
                   {badgeMeta && (
-                    <span
-                      key={lastMove?.nonce}
-                      className="badge-spring-pop absolute -top-1.5 -right-1.5 z-20 flex items-center justify-center w-6 h-6 sm:w-7 sm:h-7 rounded-full font-bold text-[13px] sm:text-[14px] border-2 border-void pointer-events-none"
-                      style={{
-                        animationDelay: lastMove?.isCheckmate ? '1800ms' : undefined,
-                        backgroundColor: badgeMeta.bgColor,
-                        color: badgeMeta.textColor,
-                      }}
-                    >
-                      {badgeMeta.symbol}
-                    </span>
+                    <GradeMark
+                      key={`${lastMove?.nonce}${badgeMeta.id}`}
+                      of={badgeMeta.id}
+                      className="badge-spring-pop grade-on-piece z-20 pointer-events-none"
+                      style={{ animationDelay: lastMove?.isCheckmate ? '1800ms' : undefined }}
+                    />
                   )}
                 </button>
               );

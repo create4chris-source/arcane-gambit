@@ -1,4 +1,5 @@
 import React from 'react';
+import { GradeMark } from './GradeMark';
 import { ArrowRight } from './icons';
 import { Choice, QUIET_BUTTON } from './home/ui';
 import { getNextDojoDrill, getTotalDojoStars, MAX_DOJO_STARS } from '../chess/dojo';
@@ -290,9 +291,7 @@ export const MatchChronicleSidebar: React.FC<MatchChronicleSidebarProps> = ({
       <li className={`px-3 py-1.5 flex items-baseline justify-between gap-2 rounded-lg font-semibold text-ivory ${isLast ? 'lit' : ''}`}>
         {move && <span>{move.san}</span>}
         {meta && (
-          <span className="text-[15px] font-bold" style={{ color: meta.color }}>
-            {meta.symbol}
-          </span>
+          <GradeMark of={meta.id} className="w-5 h-5 self-center" />
         )}
       </li>
     );

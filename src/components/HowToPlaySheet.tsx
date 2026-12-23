@@ -3,7 +3,7 @@ import { Chess, type Square } from 'chess.js';
 import { describePiece } from '../chess/describe';
 import { BoardPiece, useClassicBoard } from './Art';
 import { boardBackground } from '../services/boardArt';
-import { BottomSheet } from './BottomSheet';
+import { Dialog } from './Dialog';
 import { GOLD_BUTTON, QUIET_BUTTON } from './home/ui';
 
 interface Lesson {
@@ -124,13 +124,13 @@ export const HowToPlaySheet: React.FC<{
   const isLast = index === LESSONS.length - 1;
 
   return (
-    <BottomSheet
+    <Dialog
       open={open}
       onClose={onClose}
       ariaLabel="How the pieces move"
       testId="how-to-play"
       title="How the pieces move"
-      subtitle={`${index + 1} of ${LESSONS.length} · ${lesson.title}`}
+      subtitle={`${index + 1} of ${LESSONS.length}: ${lesson.title}`}
       footer={
         <div className="grid grid-cols-2 gap-2.5">
           <button
@@ -198,6 +198,6 @@ export const HowToPlaySheet: React.FC<{
           )}
         </div>
       </div>
-    </BottomSheet>
+    </Dialog>
   );
 };

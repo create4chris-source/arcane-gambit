@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react';
 import { Chess, DEFAULT_POSITION, type Color, type Move, type PieceSymbol, type Square } from 'chess.js';
-import { Crosshair, Lock, Lightbulb, Swords, Timer } from './components/icons';
+import { AlertTriangle, Crosshair, Lock, Lightbulb, Swords, Timer } from './components/icons';
 import { getBotById, isHumanBot, isMatchBot, suggestBotId } from './chess/bots';
 import {
   isPremoveSupportedMode,
@@ -13,7 +13,7 @@ import { createGrandPrixTournament, recordGrandPrixRound } from './chess/grandPr
 import { computeMaterialState } from './chess/material';
 import { identifyOpening } from './chess/openings';
 import { computeThreatRadar } from './chess/radar';
-import { calculateNewElo, computeReviewAnalytics } from './chess/review';
+import { calculateNewElo, computeReviewAnalytics, getWinner } from './chess/review';
 import {
   decodeWhatsAppMatchPayload,
   extractCompactMovetext,
@@ -29,6 +29,7 @@ import {
   findKingSquareOnBoard,
   getGradeHoldMs,
   getGameEndDelayMs,
+  getResultDelayMs,
   getSpecialMoveSfxKind,
 } from './chess/specialMoves';
 import { canSuggestMoves, isFriendMode } from './chess/help';
@@ -51,7 +52,7 @@ import { collectMistakes, getDueMistakes } from './chess/mistakes';
 import { describeRisk, findMoveRisk } from './chess/safety';
 import { noteToday } from './chess/todayRecord';
 import { rebuildLiveBoard } from './live/board';
-import { AppModalSheets } from './components/AppModalSheets';
+import { AppModalSheets, type EndView } from './components/AppModalSheets';
 import { BoardKeyboard } from './components/BoardKeyboard';
 import { TablePlayer } from './components/TablePlayer';
 import { SafetyPrompt, type SafetyWarning } from './components/SafetyPrompt';
@@ -61,10 +62,8 @@ import { BottomDock } from './components/BottomDock';
 import { ClassicBoard } from './components/Art';
 import { ChessBoard2D } from './components/ChessBoard2D';
 import type { LastMoveVisual } from './chess/types';
-import { CheckmateCinematic } from './components/CheckmateCinematic';
-import { MoveCallout } from './components/MoveCallout';
+import { CheckmateCinematic, CheckmateNotice } from './components/CheckmateCinematic';
 import { CoachPill } from './components/CoachPill';
-import { CriticalPositionPill } from './components/CriticalPositionPill';
 import {
   DojoChronicleSidebar,
   GrimoireChronicleSidebar,
@@ -78,7 +77,7 @@ import { GrimoireBanner } from './components/GrimoireBanner';
 import { GrimoireBottomDock } from './components/GrimoireBottomDock';
 import { HighlightReelOverlay } from './components/HighlightReelOverlay';
 import { GameActions, PlayerPlate, type PlateClock } from './components/PlayerPlate';
-import { BoardNote } from './components/GameParts';
+import { LessonMoves, Notice, NoticeContext } from './components/GameParts';
 import { PuzzleBanner } from './components/PuzzleBanner';
 import { PuzzleBottomDock } from './components/PuzzleBottomDock';
 import { getCustomStart } from './chess/startPositions';
@@ -86,6 +85,7 @@ import { ChallengeSheet } from './components/ChallengeSheet';
 import { HomeScreen } from './components/home/HomeScreen';
 import { goTo, lessonHome, START_PLACE, type HomePlace, type HomeSegment, type HomeTab } from './components/home/places';
 import { useMediaQuery } from './hooks/useMediaQuery';
+import { useAfterMove } from './hooks/useAfterMove';
 import { MoveStrip } from './components/MoveStrip';
 import { RushHud } from './components/RushPanels';
 import { TowerHudBanner } from './components/TowerHudBanner';
@@ -258,6 +258,10 @@ export default function App() {
   }, [profileLoaded, wants3D]);
   const isNarrow = useMediaQuery('(max-width: 639px) and (orientation: portrait)');
   const isShort = useMediaQuery('(orientation: landscape) and (max-height: 500px)');
+  /** On a phone a finished game first shows a small card. A larger screen has room for the report beside the board. */
+  const [endView, setEndView] = useState<EndView>('report');
+  const isPhoneRef = useRef(false);
+  isPhoneRef.current = isNarrow || isShort;
   const [homePlace, setHomePlace] = useState<HomePlace>(START_PLACE);
   const goHomeTab = useCallback((tab: HomeTab, segment?: HomeSegment) => {
     audioEngine.playUiClick();
@@ -501,7 +505,7 @@ export default function App() {
             : rivalry.rivalryWhiteName;
       finalizeGameRef.current(
         movesRef.current,
-        `${loserName} ran out of time${winnerCanMate ? '' : ' · draw, not enough pieces to win'}`,
+        `${loserName} ran out of time${winnerCanMate ? '' : '. Draw, not enough pieces to win'}`,
         winnerCanMate ? (winnerIsPlayer ? 'win' : 'loss') : 'draw',
       );
     },
@@ -1099,6 +1103,7 @@ export default function App() {
     (summary: MatchSummary) => {
       gameSessionIdRef.current++;
       setOrientation(summary.playerColor);
+      setEndView('report');
       setReviewSummary(summary);
       setReplayPly(summary.moves.length);
       setScreen('gameover');
@@ -1151,7 +1156,7 @@ export default function App() {
           // The heading above already says who won, except by name when two people share the phone
           reason =
             mode === 'pass_and_play'
-              ? `Checkmate · ${winsText(winner === 'w' ? rivalry.rivalryWhiteName : rivalry.rivalryBlackName)}`
+              ? `Checkmate. ${winsText(winner === 'w' ? rivalry.rivalryWhiteName : rivalry.rivalryBlackName)}`
               : 'Checkmate';
         } else if (chess.isStalemate()) {
           result = 'draw';
@@ -1310,10 +1315,10 @@ export default function App() {
         botId: isVsBot ? activeBot.id : null,
         botName:
           mode === 'tower'
-            ? `Floor ${tower.towerFloor} · ${activeBot.name}`
+            ? `Floor ${tower.towerFloor}: ${activeBot.name}`
             : mode === 'bot'
               ? grandPrixRound
-                ? `Tournament ${grandPrixRound} · ${activeBot.name}`
+                ? `Tournament ${grandPrixRound}: ${activeBot.name}`
                 : activeBot.name
               : mode === 'whatsapp_rivalry'
                 ? `${activeRivalName || 'Friend'} (WhatsApp)`
@@ -1365,6 +1370,7 @@ export default function App() {
         setSavedGame(null);
       }
 
+      setEndView(isPhoneRef.current ? 'card' : 'report');
       setReviewSummary(summary);
       setReplayPly(finalMoves.length);
       setScreen('gameover');
@@ -2376,7 +2382,7 @@ export default function App() {
         : liveEnd.reason === 'time'
           ? winner
             ? `${loser} ran out of time`
-            : 'Time ran out · draw, not enough pieces to win'
+            : 'Time ran out. Draw, not enough pieces to win'
           : liveEnd.reason === 'left'
             ? `${loser} left the game`
             : `${loser} resigned`;
@@ -2543,7 +2549,7 @@ export default function App() {
         dateIso: now,
         mode: game.mode,
         botId: bot.id,
-        botName: game.mode === 'tower' ? `Floor ${game.towerFloor ?? 1} · ${bot.name}` : bot.name,
+        botName: game.mode === 'tower' ? `Floor ${game.towerFloor ?? 1}: ${bot.name}` : bot.name,
         botElo: bot.elo,
         playerColor: game.playerColor,
         result: 'loss',
@@ -2786,6 +2792,8 @@ export default function App() {
           : rivalry.rivalryBlackName
         : undefined;
     const sideName = color === 'w' ? 'White' : 'Black';
+    const winner = reviewSummary ? getWinner(reviewSummary) : displayedLastMove?.isCheckmate ? displayedLastMove.color : undefined;
+    const outcome = winner === undefined ? null : winner === null ? 'Draw' : winner === color ? 'Won' : 'Lost';
     return (
       <PlayerPlate
         testId={color === orientation ? 'player-plate' : 'opponent-strip'}
@@ -2794,7 +2802,7 @@ export default function App() {
         name={isBot ? shownBot.name : typedName || sideName}
         botId={isBot ? shownBot.id : undefined}
         rating={isBot ? shownBot.elo : undefined}
-        status={isBot && isBotThinking ? 'Thinking…' : reviewSummary ? sideName : isTurn ? (own ? 'Your move' : `${sideName} to move`) : 'Waiting'}
+        status={isBot && isBotThinking ? 'Thinking…' : outcome ?? (isTurn ? (own ? 'Your move' : `${sideName} to move`) : 'Waiting')}
         isTurn={isTurn}
         material={material}
         clock={plateClock}
@@ -2835,6 +2843,64 @@ export default function App() {
         : screen === 'playing'
           ? `${mateWinner === 'w' ? 'White' : 'Black'} wins`
           : 'Well done';
+  // The result of a puzzle or lesson waits for the last move, and closes to leave the board in view
+  const hasResult =
+    (screen === 'puzzle' && !puzzle.rush && puzzle.puzzleFeedback === 'solved') ||
+    (screen === 'dojo' && dojo.dojoStatus !== 'playing') ||
+    (screen === 'grimoire' && grimoire.status !== 'playing');
+  const [isResultDue, showResultNow] = useAfterMove(hasResult, getResultDelayMs(Boolean(displayedLastMove?.isCheckmate)));
+  const [resultClosed, setResultClosed] = useState(false);
+  useEffect(() => setResultClosed(false), [hasResult]);
+  const closedResult = isResultDue && resultClosed;
+  const nextPuzzle = () => {
+    if (puzzle.activePuzzle?.mistake && openMistakes.length > 0) handlePractiseMistakes(openMistakes);
+    else if (puzzle.retrying && puzzle.missedPuzzles.due.length > 0) void puzzle.launchMissed();
+    else void puzzle.launchPractice(puzzle.isDailySession ? null : puzzle.practiceMotif);
+  };
+
+  const showsReview = Boolean(reviewSummary) && endView !== 'card';
+  const isLive = screen === 'playing' && !reviewSummary && !highlightReel.isPlaying;
+  const mateKey =
+    screen !== 'title' && !reviewSummary && !highlightReel.isPlaying && displayedLastMove?.isCheckmate ? displayedFen : null;
+  /** One piece of news at a time, the most pressing first. It stands in the strip above the board. */
+  const notice = mateKey ? (
+    <CheckmateNotice key={mateKey} tone={mateTone} move={latestMove?.isCheckmate ? latestMove.san : ''} headline={mateHeadline} />
+  ) : isLive && (voiceCommand.isListening || voiceCommand.feedbackMessage) ? (
+    <VoiceCommandHud
+      isListening={voiceCommand.isListening}
+      liveTranscript={voiceCommand.liveTranscript}
+      feedbackTone={voiceCommand.feedbackTone}
+      feedbackMessage={voiceCommand.feedbackMessage}
+      onStopListening={() => voiceCommand.stopListening(false)}
+    />
+  ) : helpNote && screen === 'playing' ? (
+    <Notice icon={Lightbulb}>{helpNote}</Notice>
+  ) : isLive && queuedPremove ? (
+    <Notice icon={Timer} tint="#FDA4AF" testId="premove-queued-pill">
+      Next: {queuedPremove.from} to {queuedPremove.to}. Tap to cancel
+    </Notice>
+  ) : isLive && touchMoveLockedSquare ? (
+    <Notice icon={Lock} testId="touch-move-lock-pill">
+      You must move the piece on {touchMoveLockedSquare}
+    </Notice>
+  ) : !reviewSummary && !highlightReel.isPlaying && enPassantBannerVisible && screen !== 'title' ? (
+    <Notice icon={Swords} testId="en-passant-banner">
+      En passant
+    </Notice>
+  ) : !reviewSummary && shownMotif && motifBannerVisible && screen !== 'title' ? (
+    <Notice
+      icon={shownMotif.type === 'absolute_pin' || shownMotif.type === 'skewer' ? Crosshair : Swords}
+      testId="tactical-motif-banner"
+    >
+      {shownMotif.label}
+    </Notice>
+  ) : isLive && criticalHint?.isCritical && profile.preferences.guidedPlayMode !== 'off' ? (
+    <Notice icon={AlertTriangle} testId="critical-position-pill">
+      Important moment. Take your time
+    </Notice>
+  ) : null;
+  const hasStrip = screen !== 'playing' ? !showsReview : !faceToFace && !friendSealed;
+
   // Whose pieces can be picked up by dragging
   const dragColor: Color | null =
     reviewSummary || highlightReel.isPlaying
@@ -2847,6 +2913,7 @@ export default function App() {
 
   return (
     <ClassicBoard.Provider value={profile.preferences.viewMode === 'classic'}>
+    <NoticeContext.Provider value={notice}>
     <div className="relative w-full h-[100dvh] overflow-hidden bg-void text-ivory flex flex-col">
       {/* Main Interactive Workspace */}
       <div className="relative flex-1 min-h-0 flex flex-col lg:flex-row">
@@ -2855,11 +2922,12 @@ export default function App() {
         <div
           data-flat={isFlat || undefined}
           data-quiet={!hasCoach || undefined}
-          data-review={Boolean(reviewSummary) || undefined}
+          data-review={showsReview || undefined}
           className={`game-column relative flex-1 min-w-0 min-h-0 flex flex-col short:flex-row ${
             reviewSummary && !highlightReel.isPlaying ? 'md:roomy:pr-[420px]' : ''
           }`}
         >
+          {notice && !hasStrip && <div className="notice-shelf slab game-row">{notice}</div>}
           {/* Top Compact HUD Bar: Match Coach vs Puzzle Banner vs Endgame Dojo Banner */}
           {screen === 'puzzle' && puzzle.rush ? (
             <RushHud run={puzzle.rush} playerColor={puzzle.puzzlePlayerColor} onQuit={() => puzzle.stopRush() || handleReturnToTitle(true)} />
@@ -2881,9 +2949,10 @@ export default function App() {
               onToggleMute={() => updatePrefs({ muted: !profile.preferences.muted })}
               onToggleRadar={() => {
                 audioEngine.playUiClick();
-                updatePrefs({ threatRadar: !profile.preferences.threatRadar });
+                updatePrefs({ threatRadar: !profile.preferences.threatRadar, threatsChosen: true });
               }}
               onRevealStep={puzzle.handlePuzzleRevealStep}
+              onNext={closedResult ? nextPuzzle : null}
               onBackToTitle={() => handleReturnToTitle(true)}
             />
           ) : screen === 'dojo' && dojo.activeDrill ? (
@@ -2897,6 +2966,7 @@ export default function App() {
               slip={dojo.dojoSlip}
               muted={profile.preferences.muted}
               onToggleMute={() => updatePrefs({ muted: !profile.preferences.muted })}
+              onResult={closedResult ? () => setResultClosed(false) : null}
               onBackToTitle={() => handleReturnToTitle(true)}
             />
           ) : screen === 'grimoire' && grimoire.activeTrap ? (
@@ -2913,6 +2983,7 @@ export default function App() {
               lastOpponentNote={grimoire.lastOpponentNote}
               muted={profile.preferences.muted}
               onToggleMute={() => updatePrefs({ muted: !profile.preferences.muted })}
+              onResult={closedResult ? () => setResultClosed(false) : null}
               onBackToTitle={() => handleReturnToTitle(true)}
             />
           ) : faceToFace ? (
@@ -2987,7 +3058,7 @@ export default function App() {
             data-board-stage
             className={`relative min-h-0 flex items-stretch justify-center ${isNarrow ? 'flex-col' : ''}`}
           >
-            {screen === 'playing' && !highlightReel.isPlaying && (
+            {(screen === 'playing' || (reviewSummary && !showsReview)) && !highlightReel.isPlaying && (
               <EvalBar
                 evalCp={latestMove ? latestMove.evalAfterCp : evalCp}
                 mateIn={latestMove ? latestMove.mateIn ?? null : mateIn}
@@ -3073,7 +3144,8 @@ export default function App() {
                   orientation={orientation}
                   facePlayers={faceToFace}
                   themeId={profile.preferences.theme}
-                    boardColor={profile.preferences.boardColor}
+                  boardColor={profile.preferences.boardColor}
+                  still={showsReview || closedResult}
                   dragColor={dragColor}
                   fogOfWarEnabled={Boolean(fogState)}
                   fogViewerColor={playerColor}
@@ -3144,116 +3216,14 @@ export default function App() {
                 />
               )}
 
-              {/* Live verdict on each move, the moment it is graded */}
-              <MoveCallout
-                latestMove={latestMove}
-                enabled={
-                  screen === 'playing' &&
-                  !friendSealed &&
-                  !reviewSummary &&
-                  !highlightReel.isPlaying &&
-                  !(fogState && latestMove && latestMove.color !== playerColor)
-                }
-                humanColor={mode === 'analysis' ? null : playerColor}
-                orientation={orientation}
-              />
-
-              <CheckmateCinematic
-                mateKey={
-                  screen !== 'title' &&
-                  !reviewSummary &&
-                  !highlightReel.isPlaying &&
-                  displayedLastMove?.isCheckmate
-                    ? displayedFen
-                    : null
-                }
-                tone={mateTone}
-                move={latestMove?.isCheckmate ? latestMove.san : ''}
-                headline={mateHeadline}
-                onSkip={skipGameEnd}
-              />
-
-              {/* Guided Play "Sixth-Sense" Critical Turning Point Alert Pill (above board, zero blur over WebGL) */}
-              <CriticalPositionPill
-                visible={Boolean(
-                  screen === 'playing' &&
-                    !reviewSummary &&
-                    !highlightReel.isPlaying &&
-                    criticalHint?.isCritical,
-                )}
-                mode={profile.preferences.guidedPlayMode}
-              />
-
-              {/* Wizard Voice Command Pulsing Gold Waveform Mic Pill & Ambiguity Toast */}
-              {screen === 'playing' && !reviewSummary && !highlightReel.isPlaying && (
-                <VoiceCommandHud
-                  isListening={voiceCommand.isListening}
-                  liveTranscript={voiceCommand.liveTranscript}
-                  feedbackTone={voiceCommand.feedbackTone}
-                  feedbackMessage={voiceCommand.feedbackMessage}
-                  onStopListening={() => voiceCommand.stopListening(false)}
-                />
-              )}
-
-              {helpNote && screen === 'playing' && (
-                <div
-                  role="status"
-                  className="pointer-events-none absolute bottom-0 left-1/2 -translate-x-1/2 z-30 w-max max-w-full"
-                >
-                  <BoardNote icon={Lightbulb}>{helpNote}</BoardNote>
-                </div>
-              )}
-
-              {/* A move waiting its turn, or a piece that has to move */}
-              {screen === 'playing' && !reviewSummary && (queuedPremove || touchMoveLockedSquare) && (
-                <div
-                  data-testid={queuedPremove ? 'premove-queued-pill' : 'touch-move-lock-pill'}
-                  aria-live="polite"
-                  className={`pointer-events-none absolute left-1/2 -translate-x-1/2 z-20 w-max max-w-full ${
-                    voiceCommand.isListening || voiceCommand.feedbackMessage ? 'bottom-12' : 'bottom-0'
-                  }`}
-                >
-                  {queuedPremove ? (
-                    <BoardNote icon={Timer} tint="#FDA4AF">
-                      Next: {queuedPremove.from} to {queuedPremove.to}. Tap to cancel
-                    </BoardNote>
-                  ) : touchMoveLockedSquare ? (
-                    <BoardNote icon={Lock}>You must move the piece on {touchMoveLockedSquare}</BoardNote>
-                  ) : null}
-                </div>
-              )}
-
-              {screen !== 'title' && !highlightReel.isPlaying && (
-                <div
-                  data-testid="en-passant-banner"
-                  aria-live="polite"
-                  className={`board-note absolute top-0 left-1/2 z-20 w-max max-w-full ${enPassantBannerVisible ? 'is-shown' : ''}`}
-                >
-                  <BoardNote>En passant</BoardNote>
-                </div>
-              )}
-
-              {/* The tactic just played: a fork, pin, skewer or discovered check */}
-              {screen !== 'title' && !reviewSummary && shownMotif && (
-                <div
-                  data-testid="tactical-motif-banner"
-                  data-motif-type={shownMotif.type}
-                  aria-live="polite"
-                  className={`board-note absolute left-1/2 z-20 w-max max-w-full ${enPassantBannerVisible ? 'top-11' : 'top-0'} ${
-                    motifBannerVisible ? 'is-shown' : ''
-                  }`}
-                >
-                  <BoardNote icon={shownMotif.type === 'absolute_pin' || shownMotif.type === 'skewer' ? Crosshair : Swords}>
-                    {shownMotif.label}
-                  </BoardNote>
-                </div>
-              )}
+              <CheckmateCinematic mateKey={mateKey} tone={mateTone} onSkip={screen === 'playing' ? skipGameEnd : showResultNow} />
             </div>
           </div>
 
           {/* The row under the board */}
           {screen === 'puzzle' && puzzle.rush ? null : screen === 'puzzle' && puzzle.activePuzzle ? (
             <footer className="relative z-20 pb-[env(safe-area-inset-bottom)] flex flex-col">
+              <LessonMoves moves={puzzle.puzzleMovesSan} />
               <PuzzleBottomDock
                 viewMode={profile.preferences.viewMode}
                 hintLevel={puzzle.puzzleHintLevel}
@@ -3276,6 +3246,7 @@ export default function App() {
             </footer>
           ) : screen === 'dojo' && dojo.activeDrill ? (
             <footer className="relative z-20 pb-[env(safe-area-inset-bottom)] flex flex-col">
+              <LessonMoves moves={dojo.dojoMovesSan} />
               <DojoBottomDock
                 viewMode={profile.preferences.viewMode}
                 coachOverlayEnabled={dojo.coachOverlayEnabled}
@@ -3296,6 +3267,7 @@ export default function App() {
             </footer>
           ) : screen === 'grimoire' && grimoire.activeTrap ? (
             <footer className="relative z-20 pb-[env(safe-area-inset-bottom)] flex flex-col">
+              <LessonMoves moves={grimoire.movesSan} />
               <GrimoireBottomDock
                 viewMode={profile.preferences.viewMode}
                 stage={grimoire.stage}
@@ -3314,7 +3286,7 @@ export default function App() {
             !highlightReel.isPlaying && (
               <footer className="relative z-20 pb-[env(safe-area-inset-bottom)] flex flex-col">
                 {!isShort && (faceToFace ? tablePlayer(orientation) : playerPlate(orientation))}
-                {!faceToFace && !reviewSummary && !fogState && (
+                {!faceToFace && !showsReview && !fogState && (
                   <MoveStrip moves={moves} ply={peekedMove ? peekPly : null} onLook={setPeekPly} />
                 )}
                 <BottomDock
@@ -3331,7 +3303,7 @@ export default function App() {
                   onToggleRadar={() => {
                     if (engineHelpSealed) return;
                     audioEngine.playUiClick();
-                    updatePrefs({ threatRadar: !profile.preferences.threatRadar });
+                    updatePrefs({ threatRadar: !profile.preferences.threatRadar, threatsChosen: true });
                   }}
                   onChooseView={chooseView}
                   onResetCamera={() => {
@@ -3454,7 +3426,7 @@ export default function App() {
           missedPuzzles={puzzle.missedPuzzles}
           todayKey={puzzle.todayKey}
           onPractiseMistakes={() => handlePractiseMistakes(openMistakes)}
-          onRetryMissed={() => void puzzle.launchMissed()}
+            onRetryMissed={() => void puzzle.launchMissed()}
           board={board}
           onOpenDrill={dojo.launchDojoDrill}
           onOpenLesson={grimoire.launchTrap}
@@ -3479,6 +3451,7 @@ export default function App() {
           onImported={(summary) => {
             saveMatchSummary(summary).then(setMatchHistory).catch(() => {});
             setOrientation(summary.playerColor);
+            setEndView('report');
             setReviewSummary(summary);
             setReplayPly(summary.moves.length);
             setScreen('gameover');
@@ -3512,10 +3485,14 @@ export default function App() {
         replayPly={replayPly}
         highlightReelPlaying={highlightReel.isPlaying}
         highlightCount={highlightReel.highlightCount}
+        resultReady={isResultDue && !resultClosed}
+        onCloseResult={() => setResultClosed(true)}
+        onNextPuzzle={nextPuzzle}
+        endView={endView}
+        onEndView={setEndView}
         onGoHome={openHome}
         onLeaveGame={() => handleReturnToTitle(false)}
         onUpdatePrefs={updatePrefsWithClick}
-        onPractiseMistakes={() => handlePractiseMistakes(openMistakes)}
         onPractiseReviewMistakes={() => handlePractiseMistakes(reviewMistakes)}
         onExecutePlayerMove={executePlayerMove}
         onCancelPromotion={() => setPendingPromotion(null)}
@@ -3592,6 +3569,7 @@ export default function App() {
         }}
       />
     </div>
+    </NoticeContext.Provider>
     </ClassicBoard.Provider>
   );
 }

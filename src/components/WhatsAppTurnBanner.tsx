@@ -72,7 +72,7 @@ export const WhatsAppTurnBanner: React.FC<WhatsAppTurnBannerProps> = ({
     if (!canUseWebShare) return;
     try {
       await navigator.share({
-        title: `Arcane Gambit · ${whiteName} vs ${blackName}`,
+        title: `Arcane Gambit: ${whiteName} vs ${blackName}`,
         text: shareText.replace(`\n${shareUrl}`, ''),
         url: shareUrl,
       });

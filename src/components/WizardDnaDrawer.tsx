@@ -11,7 +11,7 @@ import {
 import { ARCHMAGE_PROFILE_BORDER_ID } from '../chess/tower';
 import type { MatchSummary, PlayerProfile } from '../chess/types';
 import { shareOrDownloadDnaCard } from '../services/dnaCardExport';
-import { BottomSheet } from './BottomSheet';
+import { Dialog } from './Dialog';
 
 interface WizardDnaDrawerProps {
   open: boolean;
@@ -165,7 +165,7 @@ const TacticalRadarSvg: React.FC<RadarChartProps> = ({
               fontWeight="700"
               className="tabular-nums"
             >
-              {hasData ? axis.score : '—'}
+              {hasData ? axis.score : '–'}
             </text>
           </g>
         );
@@ -237,7 +237,7 @@ export const WizardDnaDrawer: React.FC<WizardDnaDrawerProps> = ({
   );
 
   return (
-    <BottomSheet
+    <Dialog
       open={open}
       onClose={onClose}
       ariaLabel="Strengths and weak spots"
@@ -252,7 +252,6 @@ export const WizardDnaDrawer: React.FC<WizardDnaDrawerProps> = ({
         </span>
       }
       footer={footer}
-      maxHeightClass="max-h-[88dvh]"
     >
       <div className="space-y-8">
         <section>
@@ -263,7 +262,7 @@ export const WizardDnaDrawer: React.FC<WizardDnaDrawerProps> = ({
           <p className="mt-2 text-[17px] leading-relaxed text-soft text-pretty">{report.archetype.subtitle}</p>
           <p className="mt-2 text-[15px] tabular-nums text-mute">
             {report.hasData
-              ? `${report.matchesAnalyzed} ${report.matchesAnalyzed === 1 ? 'game' : 'games'} · ${report.playerMovesAnalyzed} moves · ${report.overallAccuracy}% accuracy`
+              ? `${report.matchesAnalyzed} ${report.matchesAnalyzed === 1 ? 'game' : 'games'}, ${report.playerMovesAnalyzed} moves, ${report.overallAccuracy}% accuracy`
               : 'Worked out on your phone from the games you play'}
           </p>
         </section>
@@ -313,6 +312,6 @@ export const WizardDnaDrawer: React.FC<WizardDnaDrawerProps> = ({
           </ul>
         </Section>
       </div>
-    </BottomSheet>
+    </Dialog>
   );
 };

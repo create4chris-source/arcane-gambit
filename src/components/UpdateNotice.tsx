@@ -8,7 +8,7 @@ import {
   subscribeUpdateState,
 } from '../services/pwaUpdate';
 import { CURRENT_RELEASE, type Release } from '../services/releases';
-import { BottomSheet } from './BottomSheet';
+import { Dialog } from './Dialog';
 import { GOLD_BUTTON, QUIET_BUTTON } from './home/ui';
 
 const NO_NOTES: Release[] = [
@@ -69,7 +69,7 @@ export const UpdateNotice: React.FC<{ isReturningPlayer: boolean }> = ({ isRetur
         </div>
       )}
 
-      <BottomSheet
+      <Dialog
         open={sheetOpen}
         onClose={() => (isReady ? setSheetOpen(false) : dismiss())}
         ariaLabel="What’s new"
@@ -124,7 +124,7 @@ export const UpdateNotice: React.FC<{ isReturningPlayer: boolean }> = ({ isRetur
             </section>
           ))}
         </div>
-      </BottomSheet>
+      </Dialog>
     </>
   );
 };

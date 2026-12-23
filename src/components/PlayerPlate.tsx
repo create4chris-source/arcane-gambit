@@ -104,7 +104,7 @@ export const PlayerPlate: React.FC<PlayerPlateProps> = ({ color, name, own, botI
               {lead > 0 && <span className="shrink-0 text-[15px] font-bold leading-none tabular-nums text-ivory">+{lead}</span>}
             </>
           ) : (
-            <span className={`truncate text-[14px] leading-none ${isTurn ? 'text-soft' : 'text-mute'}`}>{status}</span>
+            <span className={`truncate text-[14px] leading-[18px] ${isTurn ? 'text-soft' : 'text-mute'}`}>{status}</span>
           )}
         </div>
       </div>

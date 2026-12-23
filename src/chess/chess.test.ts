@@ -806,7 +806,7 @@ test('Tactical Motif Detector identifies Royal Fork, Double Attack, Absolute Pin
   const royalMotif = detectTacticalMotif(royalBefore, 'b5c7', cRoyal.fen());
   assert.ok(royalMotif);
   assert.equal(royalMotif.type, 'royal_fork');
-  assert.equal(royalMotif.label, 'ROYAL FORK!');
+  assert.equal(royalMotif.label, 'Royal fork');
   assert.equal(royalMotif.attackerSquare, 'c7');
   assert.deepEqual(royalMotif.targetSquares, ['e8', 'd5']);
 
@@ -817,7 +817,7 @@ test('Tactical Motif Detector identifies Royal Fork, Double Attack, Absolute Pin
   const forkMotif = detectTacticalMotif(forkBefore, 'b5c7', cFork.fen());
   assert.ok(forkMotif);
   assert.equal(forkMotif.type, 'fork');
-  assert.equal(forkMotif.label, 'DOUBLE ATTACK!');
+  assert.equal(forkMotif.label, 'Double attack');
   assert.equal(forkMotif.attackerSquare, 'c7');
   assert.equal(forkMotif.targetSquares.length, 2);
   assert.ok(forkMotif.targetSquares.includes('a8'));
@@ -830,7 +830,7 @@ test('Tactical Motif Detector identifies Royal Fork, Double Attack, Absolute Pin
   const pinMotif = detectTacticalMotif(pinBefore, 'c4b5', cPin.fen());
   assert.ok(pinMotif);
   assert.equal(pinMotif.type, 'absolute_pin');
-  assert.equal(pinMotif.label, 'ABSOLUTE PIN!');
+  assert.equal(pinMotif.label, 'Pin');
   assert.equal(pinMotif.attackerSquare, 'b5');
   assert.deepEqual(pinMotif.targetSquares, ['c6', 'e8']);
 
@@ -841,7 +841,7 @@ test('Tactical Motif Detector identifies Royal Fork, Double Attack, Absolute Pin
   const skewerMotif = detectTacticalMotif(skewerBefore, 'a1e1', cSkewer.fen());
   assert.ok(skewerMotif);
   assert.equal(skewerMotif.type, 'skewer');
-  assert.equal(skewerMotif.label, 'SKEWER!');
+  assert.equal(skewerMotif.label, 'Skewer');
   assert.equal(skewerMotif.attackerSquare, 'e1');
   assert.deepEqual(skewerMotif.targetSquares, ['e5', 'e8']);
 
@@ -852,7 +852,7 @@ test('Tactical Motif Detector identifies Royal Fork, Double Attack, Absolute Pin
   const discMotif = detectTacticalMotif(discBefore, 'e5c6', cDisc.fen());
   assert.ok(discMotif);
   assert.equal(discMotif.type, 'discovered_check');
-  assert.equal(discMotif.label, 'DISCOVERED CHECK!');
+  assert.equal(discMotif.label, 'Discovered check');
   assert.equal(discMotif.attackerSquare, 'e1');
   assert.deepEqual(discMotif.targetSquares, ['e8']);
   assert.equal(discMotif.movedFromSquare, 'e5');

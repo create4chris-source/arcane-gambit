@@ -28,7 +28,7 @@ const describe = (id: TimeControlId): string => {
 
 export const TimeControlPicker: React.FC<TimeControlPickerProps> = ({ value, onChange, testId }) => (
   <div data-testid={testId}>
-    <p className="mb-2 text-[16px] font-semibold text-soft">Clock · {describe(value)}</p>
+    <p className="mb-2 text-[16px] font-semibold text-soft">Clock: {describe(value)}</p>
     <div role="group" aria-label="Clock" className="well p-1 grid grid-cols-5 gap-1">
       {TIME_CONTROLS.map(({ id }) => (
         <button

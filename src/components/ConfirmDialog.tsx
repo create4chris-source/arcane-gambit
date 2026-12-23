@@ -55,7 +55,7 @@ export const ConfirmDialog: React.FC<{ request: ConfirmRequest | null; onClose: 
       onOutside={onClose}
       actions={
         <div className="grid grid-cols-2 gap-2.5">
-          <button ref={cancelRef} type="button" onClick={onClose} className={`${QUIET_BUTTON} min-h-[60px]`}>
+          <button ref={cancelRef} type="button" onClick={onClose} className={QUIET_BUTTON}>
             {request.cancelLabel}
           </button>
           <button
@@ -66,7 +66,7 @@ export const ConfirmDialog: React.FC<{ request: ConfirmRequest | null; onClose: 
               onClose();
               request.onConfirm();
             }}
-            className={`${DANGER_BUTTON} min-h-[60px]`}
+            className={DANGER_BUTTON}
           >
             {request.confirmLabel}
           </button>

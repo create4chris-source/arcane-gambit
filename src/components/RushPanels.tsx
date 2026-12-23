@@ -49,15 +49,15 @@ export const RushHud: React.FC<{ run: RushRun; playerColor: Color; onQuit: () =>
               {run.score}
             </span>
           </div>
-          <div className="ml-3 flex items-center gap-1.5" role="img" aria-label={`${run.strikes} of ${RUSH_STRIKES} mistakes`}>
+          <div className="ml-2 min-[360px]:ml-3 flex items-center gap-1.5" role="img" aria-label={`${run.strikes} of ${RUSH_STRIKES} mistakes`}>
             {Array.from({ length: RUSH_STRIKES }, (_, i) => (
-              <span key={i} className={`w-9 h-9 rounded-full grid place-items-center ${i < run.strikes ? 'mark-red' : 'well'}`}>
+              <span key={i} className={`w-7 h-7 min-[360px]:w-9 min-[360px]:h-9 rounded-full grid place-items-center ${i < run.strikes ? 'mark-red' : 'well'}`}>
                 {i < run.strikes && <X className="w-6 h-6" aria-hidden="true" />}
               </span>
             ))}
           </div>
           <div
-            className={`ml-auto px-4 self-center text-[30px] font-bold leading-none tabular-nums ${left !== null && left <= 10 ? 'text-danger-ink' : 'text-ivory'}`}
+            className={`ml-auto px-2 min-[360px]:px-4 self-center text-[28px] min-[360px]:text-[30px] font-bold leading-none tabular-nums ${left !== null && left <= 10 ? 'text-danger-ink' : 'text-ivory'}`}
             role="timer"
           >
             {left === null ? 'Survival' : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`}
@@ -140,7 +140,7 @@ export const RushResultCard: React.FC<RushResultCardProps> = ({ run, onAgain, on
     >
       <SlabHead
         mark={
-          <span className="grid place-items-center mark-gold text-[44px] font-bold leading-none tabular-nums" data-testid="rush-total">
+          <span className="grid place-items-center mark-gold text-[25px] font-bold leading-none tabular-nums" data-testid="rush-total">
             <span className="rush-total">{run.score}</span>
           </span>
         }

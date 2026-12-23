@@ -2,6 +2,7 @@ import { Gold } from './Art';
 import React, { useRef } from 'react';
 import { ArrowRight, CalendarClock, Check, Flame } from './icons';
 import type { TacticalPuzzle } from '../chess/types';
+import { useBackLayer } from '../services/backButton';
 import { useAnimatedPresence } from '../hooks/useAnimatedPresence';
 import { GOLD_BUTTON, QUIET_BUTTON } from './home/ui';
 import { Slab, SlabBody, SlabHead } from './Slab';
@@ -22,6 +23,7 @@ interface PuzzleSolvedCardProps {
   onNext: () => void;
   onReplay: () => void;
   onHome: () => void;
+  onClose: () => void;
 }
 
 export const PuzzleSolvedCard: React.FC<PuzzleSolvedCardProps> = ({
@@ -38,11 +40,13 @@ export const PuzzleSolvedCard: React.FC<PuzzleSolvedCardProps> = ({
   onNext,
   onReplay,
   onHome,
+  onClose,
 }) => {
   const { mounted, shown } = useAnimatedPresence(open && Boolean(puzzle), 220);
   const lastPuzzleRef = useRef<TacticalPuzzle | null>(puzzle);
   if (puzzle) lastPuzzleRef.current = puzzle;
   const solved = puzzle ?? lastPuzzleRef.current;
+  useBackLayer(open && Boolean(puzzle), onClose);
   if (!mounted || !solved) return null;
 
   const clean = wrongCount === 0 && hintsUsed === 0;
@@ -58,11 +62,14 @@ export const PuzzleSolvedCard: React.FC<PuzzleSolvedCardProps> = ({
       labelledBy="solved-title"
       testId="puzzle-solved-card"
       zClass="z-[45]"
+      modal
+      onClose={onClose}
+      closeLabel="Look at the board"
       actions={
         <>
           <button type="button" onClick={onNext} data-testid="puzzle-next-practice" className={GOLD_BUTTON}>
             {solved.mistake && mistakesLeft > 0 ? 'Next mistake' : 'Next puzzle'}
-            <ArrowRight className="w-6 h-6" aria-hidden="true" />
+            <ArrowRight className="w-5 h-5" aria-hidden="true" />
           </button>
           <div className="grid grid-cols-2 gap-2.5">
             <button type="button" onClick={onReplay} data-testid="puzzle-replay-line" className={QUIET_BUTTON}>
@@ -79,31 +86,36 @@ export const PuzzleSolvedCard: React.FC<PuzzleSolvedCardProps> = ({
         titleId="solved-title"
         mark={
           <span className="grid place-items-center mark-green">
-            <Check className="w-12 h-12" />
+            <Check />
           </span>
         }
         title={title}
         detail={
           <>
-            {solved.motif}
-            {effort.length > 0 && `, with ${effort.join(' and ')}`}
+            {!solved.explanation.startsWith(solved.motif) && solved.motif}
+            {effort.length > 0 && (solved.explanation.startsWith(solved.motif) ? `With ${effort.join(' and ')}` : `, with ${effort.join(' and ')}`)}
           </>
-        }
-        aside={
-          solved.mistake ? (
-            <span className="text-[17px] font-semibold text-soft">{mistakesLeft} left</span>
-          ) : ratingChange !== 0 ? (
-            <>
-              <span className="text-[26px] font-bold leading-none text-ivory">{rating}</span>
-              <span data-testid="rating-change" className={`mt-1 text-[17px] font-bold leading-none ${ratingChange > 0 ? 'text-win' : 'text-danger-ink'}`}>
-                {ratingChange > 0 ? `+${ratingChange}` : ratingChange}
-              </span>
-            </>
-          ) : undefined
         }
       />
       <SlabBody>
         <p className="text-pretty">{solved.explanation}</p>
+        {(solved.mistake || ratingChange !== 0) && (
+          <p className="well px-3.5 py-2.5 flex items-baseline justify-between gap-3 tabular-nums">
+            {solved.mistake ? (
+              <span className="font-semibold text-ivory">{mistakesLeft} left</span>
+            ) : (
+              <>
+                <span className="text-mute">Your rating</span>
+                <span className="text-[20px] font-bold leading-none text-ivory">
+                  {rating}{' '}
+                  <span data-testid="rating-change" className={`text-[16px] ${ratingChange > 0 ? 'text-win' : 'text-danger-ink'}`}>
+                    {ratingChange > 0 ? `+${ratingChange}` : ratingChange}
+                  </span>
+                </span>
+              </>
+            )}
+          </p>
+        )}
         {isDaily && currentStreak > 0 && (
           <p className="flex items-center gap-2 font-semibold text-ivory">
             <Gold of="flame" className="w-8 h-8" /> {currentStreak} {currentStreak === 1 ? 'day' : 'days'}

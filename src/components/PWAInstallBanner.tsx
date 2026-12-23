@@ -58,7 +58,7 @@ export const PWAInstallBanner: React.FC<PWAInstallBannerProps> = ({ compact = fa
       {guide.mounted && (
         <div
           data-state={guide.shown ? 'open' : 'closed'}
-          className="ui-backdrop-fast fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+          className="ui-backdrop card-stage z-50 bg-[#03060f]/70"
           role="dialog"
           aria-modal="true"
           aria-labelledby="pwa-guide-title"
@@ -66,13 +66,12 @@ export const PWAInstallBanner: React.FC<PWAInstallBannerProps> = ({ compact = fa
         >
           <div
             data-state={guide.shown ? 'open' : 'closed'}
-            style={{ '--popover-offset-y': '6px' } as React.CSSProperties}
-            className="ui-popover origin-bottom sheet !rounded-[26px] w-full max-w-sm p-5"
+            className="ui-card card max-w-[22rem] p-5"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h3 id="pwa-guide-title" className="font-display text-[23px] font-bold leading-tight text-ivory">
+                <h3 id="pwa-guide-title" className="font-display text-[21px] font-bold leading-tight text-ivory">
                   Install Arcane Gambit
                 </h3>
                 <p className="text-[15px] text-mute mt-0.5">
@@ -89,7 +88,7 @@ export const PWAInstallBanner: React.FC<PWAInstallBannerProps> = ({ compact = fa
               </button>
             </div>
 
-            <ol className="mt-4 space-y-3 text-[17px] text-ivory list-decimal pl-5">
+            <ol className="mt-3 space-y-2.5 text-[16px] text-ivory list-decimal pl-5">
               {(isIOS
                 ? ['Tap the Share button in Safari', 'Scroll down and tap “Add to Home Screen”', 'Tap “Add”']
                 : ['Open the menu of your browser', 'Tap “Install app” or “Add to Home Screen”']

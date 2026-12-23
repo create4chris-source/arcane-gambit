@@ -132,7 +132,7 @@ export async function shareOrDownloadDnaCard(
 
       if (canShareFiles) {
         await navigator.share({
-          title: `Arcane Gambit · ${report.archetype.title}`,
+          title: `Arcane Gambit: ${report.archetype.title}`,
           text: shareText,
           files: [file],
         });

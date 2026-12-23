@@ -1,6 +1,6 @@
 import React from 'react';
 import type { Color } from 'chess.js';
-import { Check, Eye, Flame, Radar, X } from './icons';
+import { ArrowRight, Check, Eye, Flame, Radar, X } from './icons';
 import { IconButton, LessonHead, SideMark, Speech, SPEECH_ACTION } from './GameParts';
 import type { TacticalPuzzle } from '../chess/types';
 
@@ -24,6 +24,8 @@ interface PuzzleBannerProps {
   onToggleRadar: () => void;
   onRevealStep: () => void;
   onBackToTitle: () => void;
+  /** Set when the result was closed to look at the board. */
+  onNext: (() => void) | null;
 }
 
 export const PuzzleBanner: React.FC<PuzzleBannerProps> = ({
@@ -43,6 +45,7 @@ export const PuzzleBanner: React.FC<PuzzleBannerProps> = ({
   onToggleRadar,
   onRevealStep,
   onBackToTitle,
+  onNext,
 }) => {
   const totalPlayerMoves = Math.ceil(puzzle.solutionUci.length / 2);
   const currentPlayerMoveNum = Math.min(totalPlayerMoves, Math.floor(stepIndex / 2) + 1);
@@ -103,7 +106,7 @@ export const PuzzleBanner: React.FC<PuzzleBannerProps> = ({
                     : 'Keep going!'
                   : puzzle.mistake
                     ? 'Find a better move'
-                    : `${sideLabel} to move. Find the winning line`}
+                    : `${sideLabel} to move`}
           </span>
         }
         action={
@@ -118,6 +121,11 @@ export const PuzzleBanner: React.FC<PuzzleBannerProps> = ({
               <Eye className="w-6 h-6" />
               <span>Reveal</span>
             </button>
+          ) : onNext ? (
+            <button type="button" onClick={onNext} data-testid="puzzle-next" className={`${SPEECH_ACTION} metal`}>
+              <ArrowRight className="w-6 h-6" />
+              <span>Next</span>
+            </button>
           ) : undefined
         }
       >
@@ -130,10 +138,10 @@ export const PuzzleBanner: React.FC<PuzzleBannerProps> = ({
               : hintLevel === 1
                 ? 'Move the highlighted piece.'
                 : totalPlayerMoves > 1
-                  ? `Step ${currentPlayerMoveNum} of ${totalPlayerMoves}`
+                  ? `Find the winning line, step ${currentPlayerMoveNum} of ${totalPlayerMoves}`
                   : puzzle.mistake
-                    ? `${sideLabel} to move · any good move counts`
-                    : 'One move to find'}
+                    ? `${sideLabel} to move. Any good move counts`
+                    : 'Find the one winning move'}
       </Speech>
     </header>
   );

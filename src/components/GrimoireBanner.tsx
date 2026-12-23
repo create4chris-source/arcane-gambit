@@ -1,5 +1,5 @@
 import React from 'react';
-import { LessonHead, SideMark, Speech } from './GameParts';
+import { LessonHead, ResultButton, SideMark, Speech } from './GameParts';
 import type { GrimoireStage, TrapSpell, TrapStep } from '../chess/types';
 import type {
   GrimoireFeedback,
@@ -22,6 +22,8 @@ interface GrimoireBannerProps {
   muted: boolean;
   onToggleMute: () => void;
   onBackToTitle: () => void;
+  /** Set when the result was closed to look at the board. */
+  onResult: (() => void) | null;
 }
 
 export const GrimoireBanner: React.FC<GrimoireBannerProps> = ({
@@ -38,6 +40,7 @@ export const GrimoireBanner: React.FC<GrimoireBannerProps> = ({
   muted,
   onToggleMute,
   onBackToTitle,
+  onResult,
 }) => {
   const isLearn = stage === 'learn';
 
@@ -62,6 +65,7 @@ export const GrimoireBanner: React.FC<GrimoireBannerProps> = ({
         <Speech
           testId="grimoire-learn-card"
           live
+          long
           tone={wrong ? 'warn' : 'plain'}
           mark={<SideMark color={trap.playsAs} />}
           title={wrong ? 'Not that move. Follow the arrow.' : ownStep && !isOpponentMoving ? ownStep.headline : 'Opponent is replying…'}
@@ -80,6 +84,7 @@ export const GrimoireBanner: React.FC<GrimoireBannerProps> = ({
         <Speech
           testId="grimoire-cast-card"
           live
+          long
           tone={wrong ? 'warn' : 'plain'}
           mark={<SideMark color={trap.playsAs} />}
           title={wrong ? (isMoveShown ? 'This is the move' : 'Not the move here') : 'From memory'}
@@ -91,6 +96,18 @@ export const GrimoireBanner: React.FC<GrimoireBannerProps> = ({
                 ? 'Try once more, then it is shown.'
                 : 'Try to remember what came next.'
               : (reply ?? 'Hints are off. Play the whole line.')}
+        </Speech>
+      )}
+      {status !== 'playing' && (
+        <Speech
+          live
+          long
+          tone="good"
+          mark={<SideMark color={trap.playsAs} />}
+          title={isLearn ? 'You know the moves' : 'Lesson mastered'}
+          action={onResult && <ResultButton onClick={onResult} />}
+        >
+          {currentStep?.explanation ?? reply}
         </Speech>
       )}
     </header>

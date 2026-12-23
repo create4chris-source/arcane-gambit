@@ -18,7 +18,7 @@ export class LoadErrorBoundary extends React.Component<{ children: React.ReactNo
       <button
         type="button"
         onClick={() => window.location.reload()}
-        className="fixed inset-x-4 bottom-4 z-50 min-h-[48px] px-4 slab text-[14px] text-ivory cursor-pointer"
+        className="fixed inset-x-4 top-[calc(env(safe-area-inset-top)+1rem)] z-50 min-h-[52px] px-4 slab text-[15px] text-ivory cursor-pointer"
       >
         This screen did not load. Tap to reload the app.
       </button>

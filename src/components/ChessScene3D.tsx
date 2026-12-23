@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
+import { GradeMark } from './GradeMark';
 import {
   CLASSIFICATION_META,
   type BoardColorId,
@@ -153,8 +154,8 @@ const TRAVEL: Record<
 > = {
   p: { style: 'pawn_step', duration: 0.32, arcHeight: 0.2 },
   n: { style: 'knight_hop', duration: 0.52, arcHeight: 1.25 },
-  b: { style: 'bishop_glide', duration: 0.54, arcHeight: 0.3, trailHex: 0x35d6cc, trailWidth: 0.3 },
-  r: { style: 'rook_roll', duration: 0.5, arcHeight: 0, trailHex: 0xe08a3c, trailWidth: 0.52 },
+  b: { style: 'bishop_glide', duration: 0.54, arcHeight: 0.3 },
+  r: { style: 'rook_roll', duration: 0.95, arcHeight: 0 },
   q: { style: 'queen_sweep', duration: 0.64, arcHeight: 0.52, trailHex: 0xf0c04a, trailWidth: 0.44 },
   k: { style: 'king_march', duration: 0.56, arcHeight: 0.13 },
 };
@@ -228,8 +229,6 @@ interface PromoDissolveEffect {
 const GRADE_LIFT: Partial<Record<MoveClassification, { duration: number; height: number; turns: number }>> = {
   brilliant: { duration: 1.3, height: 1.15, turns: 2 },
   great: { duration: 0.95, height: 0.7, turns: 1 },
-  best: { duration: 0.75, height: 0.42, turns: 1 },
-  excellent: { duration: 0.65, height: 0.3, turns: 0 },
 };
 
 type CinematicCamPhase = 'idle' | 'mate_approach' | 'zoom_in' | 'hold' | 'checkmate_orbit' | 'return';
@@ -1953,12 +1952,10 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
           spawnParticles(x, 0.35, z, 0x8cc4f2, 22, 2.4, 2.8, 0, 0, 0, 0.6, 3.4, 0.85);
           break;
         case 'best':
-          triggerShockwave(mv.to, 0x96bc4b, 2.4, 0.62, 0xe4f7b8);
-          spawnParticles(x, 0.3, z, 0xf6d365, 22, 2.0, 2.8, 0, 0, 0, 0.55, 3.0, 0.9);
+          triggerShockwave(mv.to, 0x9cc63c, 1.6, 0.55, 0xe4f7b8);
           break;
         case 'excellent':
-          triggerShockwave(mv.to, 0x9ccc4a, 2.4, 0.62, 0xe6f7bd);
-          spawnParticles(x, 0.3, z, 0xb4e05c, 20, 1.6, 3.0, 0, 0, 0, 0.55, 3.0, 0.9);
+          triggerShockwave(mv.to, 0x3fa874, 1.6, 0.55, 0xc9f2dc);
           break;
         case 'good':
           triggerShockwave(mv.to, 0x96af8b, 1.1, 0.42, 0xc8d6c0);
@@ -2751,7 +2748,7 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
               arcHeight = 1.68;
             } else if (lm.piece === 'r') {
               style = 'rook_charge';
-              duration = 0.34;
+              duration = 0.7 + Math.min(7, len) * 0.05;
               arcHeight = 0.02;
             } else if (lm.piece === 'b' || lm.piece === 'q') {
               style = 'beam_strike';
@@ -3505,8 +3502,8 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
             triggerCaptureImpact(anim);
           }
         } else if (anim.style === 'rook_charge') {
-          const ease = t < 0.16 ? (t / 0.16) * 0.04 : 0.04 + Math.pow((t - 0.16) / 0.84, 2.15) * 0.96;
-          anim.group.position.lerpVectors(anim.from, anim.to, Math.min(1, ease));
+          // Slow to start, then it does not stop
+          anim.group.position.lerpVectors(anim.from, anim.to, Math.pow(t, 1.9));
           anim.group.position.y += Math.sin(t * Math.PI) * anim.arcHeight;
           const ramLean = Math.sin(t * Math.PI) * 0.16;
           anim.group.rotation.x = anim.dirZ * ramLean;
@@ -3578,20 +3575,17 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
           anim.group.position.y += Math.sin(t * Math.PI) * anim.arcHeight;
           const lean = Math.sin(t * Math.PI) * 0.24;
           anim.group.rotation.set(anim.dirZ * lean, 0, -anim.dirX * lean);
-          emitTrailSpark(anim, simDt, 0.03, 0x7ff5ec, -0.5);
         } else if (anim.style === 'rook_roll') {
-          // Heavy stone: slow to start, unstoppable, stops dead
-          anim.group.position.lerpVectors(anim.from, anim.to, Math.pow(t, 1.9));
-          const grind = Math.sin(t * 58) * 0.018;
-          anim.group.rotation.set(anim.dirZ * 0.07 + grind, 0, -anim.dirX * 0.07 + grind);
-          emitTrailSpark(anim, simDt, 0.028, Math.random() > 0.5 ? 0xb0997c : 0xe08a3c, 4.5);
+          // Heavy stone: one long, level slide
+          const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+          anim.group.position.lerpVectors(anim.from, anim.to, ease);
         } else if (anim.style === 'queen_sweep') {
-          // Rises, turns once, and descends trailing gold and violet
+          // Rises, turns once, and descends trailing gold
           const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
           anim.group.position.lerpVectors(anim.from, anim.to, ease);
           anim.group.position.y += Math.sin(t * Math.PI) * anim.arcHeight;
           anim.group.rotation.y = ease * Math.PI * 2;
-          emitTrailSpark(anim, simDt, 0.022, Math.random() > 0.45 ? 0xf6d365 : 0xb58cff, 0.6);
+          emitTrailSpark(anim, simDt, 0.022, 0xf6d365, 0.6);
         } else if (anim.style === 'king_march') {
           // Two measured, swaying steps
           const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
@@ -4295,16 +4289,7 @@ export const ChessScene3D: React.FC<ChessScene3DProps> = ({
                 }}
               />
             )}
-            <div
-              className="flex items-center justify-center w-8 h-8 rounded-full font-mono-chess font-bold text-xs shadow-lg border-2 border-[#0B132B]"
-              style={{
-                backgroundColor: activeBadgeMeta.bgColor,
-                color: activeBadgeMeta.textColor,
-              }}
-              aria-label={`Move classified as ${activeBadgeMeta.label}`}
-            >
-              {activeBadgeMeta.symbol}
-            </div>
+            <GradeMark of={activeBadgeMeta.id} className="w-8 h-8 shadow-lg" />
           </div>
         </div>
       )}

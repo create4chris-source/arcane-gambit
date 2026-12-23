@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowRight, BookOpen, Check } from './icons';
 import type { TrapSpell } from '../chess/types';
+import { useBackLayer } from '../services/backButton';
 import { useAnimatedPresence } from '../hooks/useAnimatedPresence';
 import { GOLD_BUTTON, QUIET_BUTTON } from './home/ui';
 import { Fact, Slab, SlabBody, SlabHead } from './Slab';
@@ -20,6 +21,7 @@ interface GrimoireResultCardProps {
   onNextTrap: () => void;
   onReplay: () => void;
   onOpenGrimoireMenu: () => void;
+  onClose: () => void;
 }
 
 export const GrimoireResultCard: React.FC<GrimoireResultCardProps> = ({
@@ -35,8 +37,10 @@ export const GrimoireResultCard: React.FC<GrimoireResultCardProps> = ({
   onNextTrap,
   onReplay,
   onOpenGrimoireMenu,
+  onClose,
 }) => {
   const { mounted, shown } = useAnimatedPresence(open && Boolean(trap) && status !== 'playing', 240);
+  useBackLayer(open, onClose);
   if (!mounted || !trap) return null;
 
   const isMastered = status === 'mastered';
@@ -46,6 +50,8 @@ export const GrimoireResultCard: React.FC<GrimoireResultCardProps> = ({
     <Slab
       modal
       shown={shown}
+      onClose={onClose}
+      closeLabel="Look at the board"
       label={isMastered ? 'Lesson mastered' : 'Lesson learned'}
       testId="grimoire-result-card"
       actions={
@@ -58,7 +64,7 @@ export const GrimoireResultCard: React.FC<GrimoireResultCardProps> = ({
             hasNextTrap && (
               <button type="button" onClick={onNextTrap} data-testid="grimoire-next-trap-btn" className={GOLD_BUTTON}>
                 <span>{!line ? 'Next lesson' : line.next === 'due' ? 'Next line to repeat' : 'Learn the next line'}</span>
-                <ArrowRight className="w-6 h-6" />
+                <ArrowRight className="w-5 h-5" />
               </button>
             )
           )}
@@ -77,11 +83,11 @@ export const GrimoireResultCard: React.FC<GrimoireResultCardProps> = ({
         mark={
           isMastered ? (
             <span className="grid place-items-center mark-green">
-              <Check className="w-12 h-12" />
+              <Check />
             </span>
           ) : (
             <span className="grid place-items-center mark-gold">
-              <BookOpen className="w-11 h-11" />
+              <BookOpen />
             </span>
           )
         }

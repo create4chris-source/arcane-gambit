@@ -49,7 +49,7 @@ export const MORE_TRAPS: LessonSource[] = [
   {
     id: 'tarrasch-trap',
     title: 'Tarrasch trap',
-    openingFamily: 'Ruy Lopez · Open',
+    openingFamily: 'Ruy Lopez, Open',
     playsAs: 'w',
     hook: 'Black’s knight sits proudly on e4. Remove one defender and it falls, because the d-pawn cannot move.',
     finisherLabel: 'Piece won',
@@ -85,7 +85,7 @@ export const MORE_TRAPS: LessonSource[] = [
   {
     id: 'dresden-trap',
     title: 'Dresden trap',
-    openingFamily: 'Ruy Lopez · Steinitz',
+    openingFamily: 'Ruy Lopez, Steinitz',
     playsAs: 'w',
     hook: 'Black castles one move too early and runs into a long chain of trades that ends badly.',
     finisherLabel: 'Material won',
@@ -127,7 +127,7 @@ export const MORE_TRAPS: LessonSource[] = [
   {
     id: 'ruy-exchange-h5',
     title: 'Poisoned bishop on g4',
-    openingFamily: 'Ruy Lopez · Exchange',
+    openingFamily: 'Ruy Lopez, Exchange',
     playsAs: 'b',
     hook: 'White attacks your bishop with h3. Leave it there. Taking it opens the h-file onto the king.',
     finisherLabel: 'King hunt',
@@ -156,7 +156,7 @@ export const MORE_TRAPS: LessonSource[] = [
   {
     id: 'greco-italian',
     title: 'Greco’s trap',
-    openingFamily: 'Italian Game · Giuoco Piano',
+    openingFamily: 'Italian Game, Giuoco Piano',
     playsAs: 'w',
     hook: 'Let Black eat two pawns and a rook. While the bishop is busy in the corner, you mate the king.',
     finisherLabel: 'Checkmate',
@@ -207,7 +207,7 @@ export const MORE_TRAPS: LessonSource[] = [
   {
     id: 'philidor-qd5',
     title: 'Philidor queen strike',
-    openingFamily: 'Philidor Defence · Hanham',
+    openingFamily: 'Philidor Defence, Hanham',
     playsAs: 'w',
     hook: 'Black blocks in the pieces with ...Nd7. Your queen lands on d5 and there is no good way to guard f7.',
     finisherLabel: 'Piece won',
@@ -231,7 +231,7 @@ export const MORE_TRAPS: LessonSource[] = [
   {
     id: 'traxler-mate',
     title: 'Traxler counter-attack',
-    openingFamily: 'Italian Game · Two Knights',
+    openingFamily: 'Italian Game, Two Knights',
     playsAs: 'b',
     hook: 'White forks your queen and rook on f7. Ignore it, give a bishop and a rook, and mate on move ten.',
     finisherLabel: 'Checkmate',
@@ -287,7 +287,7 @@ export const MORE_TRAPS: LessonSource[] = [
   {
     id: 'berlin-discovery',
     title: 'Berlin discovered check',
-    openingFamily: 'Ruy Lopez · Berlin',
+    openingFamily: 'Ruy Lopez, Berlin',
     playsAs: 'w',
     hook: 'Black grabs your bishop on b5. The e-file is open, and your knight takes the queen.',
     finisherLabel: 'Queen won',
@@ -369,7 +369,7 @@ export const MORE_TRAPS: LessonSource[] = [
   {
     id: 'milner-barry-trap',
     title: 'Milner-Barry trap',
-    openingFamily: 'French Defence · Advance',
+    openingFamily: 'French Defence, Advance',
     playsAs: 'w',
     hook: 'You leave the d4 pawn hanging. Black takes it once too often and loses the queen to a bishop check.',
     finisherLabel: 'Queen won',
@@ -401,7 +401,7 @@ export const MORE_TRAPS: LessonSource[] = [
   {
     id: 'caro-advance-cage',
     title: 'Cage the bishop',
-    openingFamily: 'Caro-Kann · Advance',
+    openingFamily: 'Caro-Kann, Advance',
     playsAs: 'w',
     hook: 'Black develops the bishop to f5 and shuts the door behind it. Your pawns do the rest.',
     finisherLabel: 'Bishop trapped',
@@ -459,7 +459,7 @@ export const MORE_TRAPS: LessonSource[] = [
   {
     id: 'sicilian-smothered',
     title: 'Sicilian smothered mate',
-    openingFamily: 'Sicilian Defence · Open',
+    openingFamily: 'Sicilian Defence, Open',
     playsAs: 'w',
     hook: 'Six moves. Black develops a knight to a sensible square and is checkmated on the spot.',
     finisherLabel: 'Smothered mate',
@@ -481,7 +481,7 @@ export const MORE_TRAPS: LessonSource[] = [
   {
     id: 'sicilian-qa4',
     title: 'Sicilian queen fork',
-    openingFamily: 'Sicilian Defence · Quiet lines',
+    openingFamily: 'Sicilian Defence, Quiet lines',
     playsAs: 'w',
     hook: 'Leave the e4 pawn undefended. If the knight takes it, a queen check on a4 picks the knight up.',
     finisherLabel: 'Knight won',
@@ -503,7 +503,7 @@ export const MORE_TRAPS: LessonSource[] = [
   {
     id: 'magnus-smith-trap',
     title: 'Magnus Smith trap',
-    openingFamily: 'Sicilian Defence · Sozin',
+    openingFamily: 'Sicilian Defence, Sozin',
     playsAs: 'w',
     hook: 'Push e5 and offer a pawn. If Black takes it, a bishop sacrifice on f7 wins the queen.',
     finisherLabel: 'Queen won',
@@ -533,7 +533,7 @@ export const MORE_TRAPS: LessonSource[] = [
   {
     id: 'morra-queen-win',
     title: 'Smith-Morra queen trap',
-    openingFamily: 'Sicilian · Smith-Morra Gambit',
+    openingFamily: 'Sicilian, Smith-Morra Gambit',
     playsAs: 'w',
     hook: 'In the Smith-Morra your e-pawn runs to e5. If the knight takes it, Black loses the queen.',
     finisherLabel: 'Queen won',
@@ -563,7 +563,7 @@ export const MORE_TRAPS: LessonSource[] = [
   {
     id: 'dragon-ne6',
     title: 'Fischer’s knight on e6',
-    openingFamily: 'Sicilian · Accelerated Dragon',
+    openingFamily: 'Sicilian, Accelerated Dragon',
     playsAs: 'w',
     hook: 'Bobby Fischer caught Samuel Reshevsky with this in 1958. The knight on e6 leaves the queen no way out.',
     finisherLabel: 'Queen won',
@@ -759,7 +759,7 @@ export const MORE_TRAPS: LessonSource[] = [
   {
     id: 'fajarowicz-trap',
     title: 'Fajarowicz trap',
-    openingFamily: 'Budapest Gambit · Fajarowicz',
+    openingFamily: 'Budapest Gambit, Fajarowicz',
     playsAs: 'b',
     hook: 'White makes a tidy move with the g-pawn. Your knight takes on f2 and the queen on d1 falls.',
     finisherLabel: 'Queen won',
@@ -854,7 +854,7 @@ export const MORE_TRAPS: LessonSource[] = [
   {
     id: 'dutch-bg6',
     title: 'Dutch Defence mate',
-    openingFamily: 'Dutch Defence · Hopton Attack',
+    openingFamily: 'Dutch Defence, Hopton Attack',
     playsAs: 'w',
     hook: 'Black chases your bishop with pawns. When they have all moved, there is nobody left to guard the king.',
     finisherLabel: 'Queen sacrifice mate',

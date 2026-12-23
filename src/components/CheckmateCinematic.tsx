@@ -5,11 +5,11 @@ interface CheckmateCinematicProps {
   /** Changes for every new checkmate; null when the position is not mate. */
   mateKey: string | null;
   tone: 'win' | 'loss';
-  /** The mating move, such as Qh7# */
-  move: string;
-  headline: string;
   onSkip?: () => void;
 }
+
+/** The tap that plays the mate also lands here, and the finale should be seen. Only a later tap skips the rest. */
+const SKIP_AFTER_MS = 2800;
 
 const LETTERS = [...'CHECKMATE'];
 const COLORS = {
@@ -109,14 +109,16 @@ function runFlecks(canvas: HTMLCanvasElement, tone: 'win' | 'loss'): () => void 
 }
 
 /**
- * The finale laid over the board: a slow, closing approach, the strike, the army falling, and the
- * word itself hammered in letter by letter. Tapping skips to the result.
+ * What plays on the board itself: a heartbeat, the strike and the confetti. Nothing dark lies over the pieces.
+ * Tapping skips to the result.
  */
-export const CheckmateCinematic: React.FC<CheckmateCinematicProps> = ({ mateKey, tone, move, headline, onSkip }) => {
+export const CheckmateCinematic: React.FC<CheckmateCinematicProps> = ({ mateKey, tone, onSkip }) => {
   const [playing, setPlaying] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const startedAt = useRef(0);
 
   useEffect(() => {
+    startedAt.current = performance.now();
     setPlaying(Boolean(mateKey));
     if (!mateKey) return;
     const timer = window.setTimeout(() => setPlaying(false), CHECKMATE_CINEMATIC_MS + 500);
@@ -142,35 +144,38 @@ export const CheckmateCinematic: React.FC<CheckmateCinematicProps> = ({ mateKey,
       data-tone={tone}
       className="mate-cinematic absolute inset-0 z-40 overflow-hidden cursor-pointer"
       onClick={() => {
+        if (performance.now() - startedAt.current < SKIP_AFTER_MS) return;
         setPlaying(false);
         onSkip?.();
       }}
     >
-      <span className="mate-vignette absolute inset-0" />
       <span className="mate-heartbeat absolute inset-0" />
-      <span className="mate-bar absolute inset-x-0 top-0 h-[9%] bg-black" />
-      <span className="mate-bar mate-bar-bottom absolute inset-x-0 bottom-0 h-[9%] bg-black" />
       <span className="mate-flash absolute inset-0" />
       <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 w-full h-full" />
-      <div
-        role="status"
-        aria-label={`Checkmate. ${headline}`}
-        className="mate-title absolute inset-x-0 bottom-[13%] flex flex-col items-center text-center"
-      >
-        <span aria-hidden="true" className="mate-word font-display font-bold leading-none flex">
-          {LETTERS.map((letter, i) => (
-            <span key={i} className="mate-letter" style={{ '--i': i } as React.CSSProperties}>
-              {letter}
-            </span>
-          ))}
-        </span>
-        <span aria-hidden="true" className="mate-line" />
-        <span aria-hidden="true" className="mate-sub text-[18px] sm:text-[21px] font-semibold text-ivory">
-          <b className="tabular-nums">{move}</b>
-          <span>{headline}</span>
-        </span>
-      </div>
-      <span className="mate-skip absolute right-3 top-[11%] text-[15px] text-ivory">Tap to skip</span>
     </div>
   );
 };
+
+/** The word itself, hammered in letter by letter in the strip above the board. */
+export const CheckmateNotice: React.FC<{
+  tone: 'win' | 'loss';
+  /** The mating move, such as Qh7# */
+  move: string;
+  headline: string;
+}> = ({ tone, move, headline }) => (
+  <div className="notice mate-notice" data-tone={tone} data-testid="checkmate-notice" role="status" aria-label={`Checkmate. ${headline}`}>
+    <div className="flex flex-col items-center" aria-hidden="true">
+      <span className="mate-word font-display font-bold leading-none flex">
+        {LETTERS.map((letter, i) => (
+          <span key={i} className="mate-letter" style={{ '--i': i } as React.CSSProperties}>
+            {letter}
+          </span>
+        ))}
+      </span>
+      <span className="mate-sub text-[16px] leading-tight text-ivory">
+        {move && <b className="tabular-nums">{move}</b>}
+        <span>{headline}</span>
+      </span>
+    </div>
+  </div>
+);

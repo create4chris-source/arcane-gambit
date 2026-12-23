@@ -339,7 +339,7 @@ export function useVoiceCommand({
       const code = event.error;
       if (code === 'not-allowed' || code === 'service-not-allowed') {
         setFeedbackTone('error');
-        setFeedbackMessage('Microphone permission denied — allow mic access to use voice');
+        setFeedbackMessage('Microphone permission denied. Allow the microphone to use your voice');
         stopListening(true);
         scheduleFeedbackReset(4200);
         return;

@@ -115,36 +115,36 @@ export const CLASSIFICATION_META: Record<MoveClassification, ClassificationMeta>
     id: 'brilliant',
     label: 'Brilliant',
     symbol: '!!',
-    color: '#1BADA6',
-    bgColor: '#1BADA6',
-    textColor: '#051A19',
+    color: '#2CC6BE',
+    bgColor: '#22BDB5',
+    textColor: '#04201E',
     order: 0,
   },
   great: {
     id: 'great',
     label: 'Great Move',
     symbol: '!',
-    color: '#5C8BB0',
-    bgColor: '#5C8BB0',
-    textColor: '#FFFFFF',
+    color: '#7FB2DC',
+    bgColor: '#5F9ACB',
+    textColor: '#05121F',
     order: 1,
   },
   best: {
     id: 'best',
     label: 'Best',
     symbol: '★',
-    color: '#96BC4B',
-    bgColor: '#96BC4B',
-    textColor: '#0E1A04',
+    color: '#A9D34E',
+    bgColor: '#9CC63C',
+    textColor: '#14210A',
     order: 2,
   },
   excellent: {
     id: 'excellent',
     label: 'Excellent',
     symbol: '✓',
-    color: '#96BC4B',
-    bgColor: '#7FA33D',
-    textColor: '#FFFFFF',
+    color: '#5CC48D',
+    bgColor: '#3FA874',
+    textColor: '#04190F',
     order: 3,
   },
   good: {
@@ -390,6 +390,8 @@ export interface UserPreferences {
   muted: boolean;
   showEvalBar: boolean;
   threatRadar: boolean;
+  /** The player switched threats themselves. Until then they stay off, also for saves from when they were on by default. */
+  threatsChosen?: boolean;
   autoFlipPassAndPlay: boolean;
   /** Same phone, flat on the table: the far player's pieces and name are upside down for the near one. */
   facePlayers: boolean;

@@ -135,9 +135,19 @@
   .game-column:has(.lesson-head) {
     --column: 100%;
   }
-  /* A flat board takes the full width and the coach takes the rest */
+  /* The coach is a strip at the top. A flat board takes the full width, and what is left goes under the moves. */
   .game-column[data-flat] > header {
-    flex: 1 1 0%;
+    flex: 1000 1 auto;
+    max-height: calc(env(safe-area-inset-top) + 7.25rem + 4.5rem);
+  }
+  .game-column[data-flat] > header:has([data-testid='tower-hud-banner']) {
+    max-height: calc(env(safe-area-inset-top) + 7.25rem + 7.5rem);
+  }
+  .game-column[data-flat] > footer {
+    flex: 1 0 auto;
+  }
+  .game-column[data-flat] > footer > nav {
+    margin-top: auto;
   }
   .game-column[data-flat] > [data-board-stage] {
     flex: 0 1 100vw;
@@ -145,30 +155,32 @@
   .game-column[data-flat] > [data-board-stage]:has([data-eval]) {
     flex-basis: calc(100vw + 1.25rem);
   }
-  /* Puzzles and lessons: the board right under the title, what to do under the board */
-  .game-column > header:has(.lesson-head) {
-    display: contents;
-  }
-  .game-column > .lesson-head,
-  .game-column > header > .lesson-head {
-    padding-top: env(safe-area-inset-top);
-  }
-  .game-column > header:has(.lesson-head) ~ [data-board-stage] {
-    order: 1;
+  /* Puzzles and lessons: title, what to do, the board in the middle of what is left, the moves */
+  .game-column > header:has(.lesson-head),
+  .game-column[data-flat] > header:has(.lesson-head) {
+    flex: 0 1 auto;
+    max-height: none;
   }
   .game-column > header > .lesson-head ~ .speech {
-    order: 2;
-    max-height: 13rem;
+    flex: 0 1 auto;
+    height: 4.75rem;
+    min-height: 4.25rem;
+  }
+  .game-column > header > .lesson-head ~ .speech.is-long {
+    /* All the room the board, the moves and the buttons leave */
+    height: clamp(5rem, 100dvh - 100vw - 14rem, 11rem);
+    min-height: 5rem;
+  }
+  .game-column[data-flat] > header:has(.lesson-head) ~ [data-board-stage] {
     margin-block: auto;
   }
-  .game-column > header:has(.lesson-head) ~ footer {
-    order: 3;
-  }
-  .game-column:not([data-flat]) > header > .lesson-head ~ .speech {
+  .game-column[data-flat] > header:has(.lesson-head) ~ footer {
     flex: none;
   }
   /* No coach: the board sits in the middle, between its two players */
   .game-column[data-flat][data-quiet] > header {
+    flex: 1 1 0%;
+    max-height: none;
     justify-content: flex-end;
   }
   .game-column[data-flat][data-quiet] > footer {
@@ -181,7 +193,9 @@
   .game-column[data-review] {
     padding-bottom: var(--review-sheet, 0px);
   }
-  .game-column[data-review] > header {
+  .game-column[data-flat][data-review] > header {
+    flex: 1 1 0%;
+    max-height: none;
     justify-content: flex-end;
   }
   .game-column[data-review] > header .speech,
@@ -254,86 +268,97 @@
 }
 .speech-square {
   align-self: center;
-  width: 3.25rem;
-  height: 3.25rem;
+  width: 2.75rem;
+  height: 2.75rem;
   margin-left: 0.75rem;
 }
-.speech-square > * {
+.speech-square > :not(.grade-mark) {
   overflow: hidden;
   border-radius: 28%;
 }
 .speech-square > [class*='mark-'],
-.speech-square > [style] {
+.speech-square > [style]:not(.grade-mark) {
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.45),
     0 4px 8px -2px rgba(0, 0, 0, 0.6);
 }
 .speech-mark {
-  width: 2.25rem;
-  height: 2.25rem;
+  width: 1.875rem;
+  height: 1.875rem;
 }
 .speech-piece {
   width: 100%;
   height: 100%;
   scale: 1.12;
 }
-.speech-symbol {
-  font-size: 1.625rem;
-}
 .speech-title {
-  font-size: 1.125rem;
+  font-size: 1.0625rem;
 }
 .speech-text {
-  margin-top: 0.25rem;
-  font-size: 1rem;
+  margin-top: 0.125rem;
+  font-size: 0.96875rem;
 }
 /* Only when there is a line to spare */
 .speech-extra {
   display: none;
 }
-@container (min-height: 8rem) {
+@container (min-height: 7rem) {
   .speech-extra {
     display: block;
   }
 }
-@container (min-height: 10rem) {
-  .speech-square {
-    width: 5.25rem;
-    height: 5.25rem;
-  }
-  .speech-mark {
-    width: 3.5rem;
-    height: 3.5rem;
-  }
-  .speech-symbol {
-    font-size: 2.5rem;
-  }
-  .speech-title {
-    font-size: 1.375rem;
-  }
-  .speech-text {
-    margin-top: 0.375rem;
-    font-size: 1.125rem;
-  }
-}
 
-/* A line that drops onto the edge of the board and leaves again */
-.board-note {
-  pointer-events: none;
-  opacity: 0;
-  transform: translate(-50%, -100%);
-  transition:
-    transform 180ms var(--ease-out-quint),
-    opacity 120ms linear;
+/* Short news stands in the coach's strip, over the words, and leaves again. It never lies on the board. */
+.notice {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0 0.75rem;
+  background: linear-gradient(#22397a, #17285a);
+  color: var(--color-ivory);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.25;
+  animation: notice-in 200ms var(--ease-out-quint);
 }
-.board-note.is-shown {
-  opacity: 1;
-  transform: translate(-50%, 0);
+@keyframes notice-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+.notice-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 28%;
+  color: var(--color-void);
+}
+/* Screens without a coach have no strip, so it gets one of its own at the very top */
+.notice-shelf {
+  position: absolute;
+  z-index: 30;
+  top: calc(env(safe-area-inset-top) + 6px);
+  left: 0;
+  right: 0;
+  height: 4.25rem;
+  overflow: hidden;
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .notice-shelf {
+    right: auto;
+    left: calc(env(safe-area-inset-left) + 8px);
+    width: 15rem;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .board-note {
-    transform: translate(-50%, 0);
-    transition: opacity 120ms linear;
+  .notice {
+    animation: none;
   }
 }
 
@@ -513,18 +538,63 @@
   }
 }
 
-/* Solid gold numbers and names of victories are set in this colour, never in a gradient */
-.sheet {
-  border-radius: 28px 28px 0 0;
-  background: linear-gradient(#182a59, #0c1530 220px);
-  box-shadow:
-    inset 0 1px 0 rgba(185, 206, 255, 0.35),
-    0 -18px 40px rgba(0, 0, 0, 0.55);
+/* A card in the middle of the screen: results, questions, menus */
+.card-stage {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(env(safe-area-inset-top) + 1rem) 1.25rem calc(env(safe-area-inset-bottom) + 1rem);
 }
-@media (min-width: 640px) {
-  .sheet {
-    border-radius: 28px;
+.card-stage.is-top {
+  align-items: flex-start;
+  padding: calc(env(safe-area-inset-top) + 0.5rem) 0.5rem 0;
+}
+.card-stage.is-top > .card {
+  max-width: 26rem;
+}
+/* Beside the board, over the coach, when the phone is held sideways */
+@media (orientation: landscape) and (max-height: 500px) {
+  .card-stage.is-top {
+    justify-content: flex-start;
   }
+  .card-stage.is-top > .card {
+    max-width: 15.5rem;
+  }
+}
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: min(86dvh, 40rem);
+  overflow: hidden;
+}
+.card,
+.card-face {
+  border-radius: 22px;
+  background: linear-gradient(#182a59, #0d1735 200px);
+  box-shadow:
+    0 0 0 1px rgba(227, 179, 65, 0.5),
+    inset 0 2px 0 rgba(185, 206, 255, 0.16),
+    0 24px 48px -8px rgba(0, 0, 0, 0.8);
+}
+.card .metal {
+  min-height: 50px;
+  font-size: 17px;
+  border-radius: 15px;
+}
+.card .stone,
+.card .ruby {
+  min-height: 46px;
+  padding-inline: 0.625rem;
+  font-size: 15px;
+  line-height: 1.15;
+  border-radius: 14px;
+}
+.card.has-close .slab-head {
+  padding-right: 3.25rem;
 }
 
 /* The page itself, darker towards the bottom */
@@ -655,27 +725,30 @@
   transform: none;
 }
 
-/* A slab comes up from the edge it stands on. On a larger screen it is in the middle, so it only settles. */
-.ui-sheet,
+/* A card settles where it stands */
+.ui-card {
+  opacity: 0;
+  transform: scale(0.94);
+  transition:
+    transform 160ms var(--ease-out-quint),
+    opacity 120ms linear;
+}
+.ui-card[data-state='open'] {
+  opacity: 1;
+  transform: none;
+  transition-duration: 260ms, 140ms;
+}
+
+/* The report of a game comes up over the whole screen, or in from the side beside the board */
 .ui-review-sheet {
   transform: translate3d(0, 100%, 0);
   transition: transform 200ms var(--ease-out-quint);
 }
-.ui-sheet[data-state='open'],
 .ui-review-sheet[data-state='open'] {
   transform: none;
   transition-duration: var(--dur-sheet);
 }
 @media (min-width: 640px) {
-  .ui-sheet:not([data-state='open']) {
-    opacity: 0;
-    transform: translate3d(0, 16px, 0);
-  }
-  .ui-sheet {
-    transition:
-      transform 200ms var(--ease-out-quint),
-      opacity 160ms var(--ease-out-quint);
-  }
   .ui-review-sheet:not([data-state='open']) {
     transform: translate3d(100%, 0, 0);
   }
@@ -814,65 +887,19 @@
   --verdict-delay: 380ms;
 }
 
-/* Live move verdict over the board */
-@keyframes move-callout {
-  0% {
-    opacity: 0;
-    transform: translate3d(-50%, 10px, 0) scale(0.7);
-  }
-  9% {
-    opacity: 1;
-    transform: translate3d(-50%, 0, 0) scale(1.08);
-  }
-  15%,
-  88% {
-    opacity: 1;
-    transform: translate3d(-50%, 0, 0) scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: translate3d(-50%, -8px, 0) scale(0.98);
-  }
-}
-
-.move-callout {
-  background: var(--color-void);
-  transform: translate3d(-50%, 0, 0);
-  /* The grade is often ready before the piece has landed, so hold it back a moment */
-  animation: move-callout var(--callout-ms) linear var(--verdict-delay) both;
-}
-
 /* Checkmate finale. The strike lands at --mate-hit, matching the slowed mating move. */
-.mate-cinematic {
+.mate-cinematic,
+.mate-notice {
   --mate-hit: 1.8s;
   --mate-ink: #f6d365;
   --mate-glow: rgba(246, 211, 101, 0.55);
   --mate-flash: rgba(255, 201, 74, 0.95);
 }
-.mate-cinematic[data-tone='loss'] {
+.mate-cinematic[data-tone='loss'],
+.mate-notice[data-tone='loss'] {
   --mate-ink: #f0605a;
   --mate-glow: rgba(202, 52, 49, 0.6);
   --mate-flash: rgba(240, 96, 90, 0.9);
-}
-@keyframes mate-fade {
-  0%,
-  100% {
-    opacity: 0;
-  }
-  18%,
-  92% {
-    opacity: 1;
-  }
-}
-@keyframes mate-bar {
-  0%,
-  100% {
-    transform: translateY(var(--bar-off, -100%));
-  }
-  14%,
-  93% {
-    transform: none;
-  }
 }
 @keyframes mate-heartbeat {
   0%,
@@ -911,84 +938,72 @@
     transform: none;
   }
 }
-@keyframes mate-thud {
-  0%,
-  100% {
-    transform: none;
-  }
-  25% {
-    transform: translateY(5px);
-  }
-  60% {
-    transform: translateY(-2px);
-  }
-}
-@keyframes mate-line {
-  from {
-    transform: scaleX(0);
-  }
-}
 @keyframes mate-sub {
   from {
     opacity: 0;
     transform: translateY(10px);
   }
 }
-.mate-vignette {
-  background: radial-gradient(circle at 50% 46%, transparent 36%, rgba(3, 7, 22, 0.88) 100%);
-  animation: mate-fade 6.6s ease both;
-}
 .mate-heartbeat {
   opacity: 0;
-  box-shadow: inset 0 0 90px 24px var(--mate-glow);
+  box-shadow: inset 0 0 44px 8px var(--mate-glow);
   animation: mate-heartbeat 0.58s ease-out 0.35s 2 both;
-}
-.mate-bar {
-  animation: mate-bar 6.6s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.mate-bar-bottom {
-  --bar-off: 100%;
 }
 .mate-flash {
   opacity: 0;
   background: radial-gradient(circle at 50% 50%, #ffffff, var(--mate-flash) 22%, transparent 74%);
-  animation: mate-flash 620ms ease-out var(--mate-hit) both;
+  animation: mate-flash 480ms ease-out var(--mate-hit) both;
 }
-.mate-title {
-  padding: 1.4rem 0 1.2rem;
-  background: rgba(6, 7, 12, 0.9);
-  animation: mate-fade 3.7s ease calc(var(--mate-hit) + 1.05s) both;
+/* The word is hammered into the strip above the board, so the board stays in full view */
+.mate-notice {
+  container-type: inline-size;
+  justify-content: center;
+  opacity: 0;
+  background: linear-gradient(#1c2f68, #0d1735);
+  animation: mate-in 240ms ease-out calc(var(--mate-hit) + 0.35s) both;
+}
+@keyframes mate-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 .mate-word {
   color: var(--mate-ink);
-  font-size: clamp(36px, 11.5vw, 84px);
+  font-size: clamp(24px, 10.5cqi, 40px);
   letter-spacing: 0.03em;
-  animation: mate-thud 0.12s linear calc(var(--mate-hit) + 1.35s) 6;
 }
 .mate-letter {
   display: inline-block;
-  animation: mate-letter 0.36s cubic-bezier(0.2, 0.9, 0.3, 1) calc(var(--mate-hit) + 1.2s + var(--i) * 75ms) both;
-}
-.mate-line {
-  margin: 0.7rem 0 0.6rem;
-  height: 2px;
-  width: min(64%, 420px);
-  background: var(--mate-ink);
-  animation: mate-line 0.5s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--mate-hit) + 2.15s) both;
+  animation: mate-letter 0.34s cubic-bezier(0.2, 0.9, 0.3, 1) calc(var(--mate-hit) + 0.5s + var(--i) * 70ms) both;
 }
 .mate-sub {
   display: flex;
-  gap: 0.6rem;
-  animation: mate-sub 0.45s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--mate-hit) + 2.35s) both;
+  gap: 0.5rem;
+  margin-top: 0.375rem;
+  animation: mate-sub 0.4s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--mate-hit) + 1.35s) both;
 }
 .mate-sub b {
   color: var(--mate-ink);
 }
-.mate-skip {
-  animation: mate-fade 6.6s ease both;
+
+/* The round sign of a grade. On the board it sits on the shoulder of the piece. */
+.grade-mark {
+  display: block;
+  border-radius: 50%;
+}
+.grade-on-piece {
+  position: absolute;
+  top: -15%;
+  right: -15%;
+  width: 54%;
+  height: 54%;
+  box-shadow: 0 2px 4px rgba(2, 5, 16, 0.55);
 }
 
-/* The symbol of a strong move */
+/* The sign lands just after its piece */
 @keyframes grade-medal {
   0% {
     transform: scale(0.6);
@@ -1017,8 +1032,8 @@
 
   .ui-popover,
   .ui-popover[data-state='open'],
-  .ui-sheet,
-  .ui-sheet[data-state='open'],
+  .ui-card,
+  .ui-card[data-state='open'],
   .ui-review-sheet,
   .ui-review-sheet[data-state='open'],
   .ui-badge-enter,
@@ -1031,14 +1046,13 @@
     transform: none !important;
   }
 
-  .move-callout,
   .grade-medal,
-  .mate-title,
-  .mate-title * {
+  .mate-notice,
+  .mate-notice * {
     animation: none !important;
+    opacity: 1;
   }
 
-  .mate-bar,
   .mate-flash,
   .mate-heartbeat {
     display: none !important;
@@ -1440,13 +1454,16 @@
   flex: none;
   display: grid;
   place-items: stretch;
-  width: 68px;
-  height: 68px;
-  margin-right: 14px;
+  width: 46px;
+  height: 46px;
+}
+.slab-mark svg:not(.grade-mark) {
+  width: 64%;
+  height: 64%;
 }
 .slab-mark > * {
   overflow: hidden;
-  border-radius: 20px;
+  border-radius: 14px;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.45),
     0 4px 8px -2px rgba(0, 0, 0, 0.6);

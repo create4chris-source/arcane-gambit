@@ -311,7 +311,7 @@ export function detectTacticalMotif(
         ) {
           return {
             type: 'discovered_check',
-            label: 'DISCOVERED CHECK!',
+            label: 'Discovered check',
             attackerSquare: cell.square,
             targetSquares: [enemyKingAfter.sq],
             movedFromSquare: from,
@@ -338,7 +338,7 @@ export function detectTacticalMotif(
     if (kingTarget && majorTarget) {
       return {
         type: 'royal_fork',
-        label: 'ROYAL FORK!',
+        label: 'Royal fork',
         attackerSquare: to,
         targetSquares: [kingTarget.sq, majorTarget.sq],
         movedFromSquare: from,
@@ -351,7 +351,7 @@ export function detectTacticalMotif(
     if (higherValueTargets.length >= 2) {
       return {
         type: 'fork',
-        label: 'DOUBLE ATTACK!',
+        label: 'Double attack',
         attackerSquare: to,
         targetSquares: [higherValueTargets[0].sq, higherValueTargets[1].sq],
         movedFromSquare: from,
@@ -364,7 +364,7 @@ export function detectTacticalMotif(
     if (kingTarget && minorTarget) {
       return {
         type: 'fork',
-        label: 'DOUBLE ATTACK!',
+        label: 'Double attack',
         attackerSquare: to,
         targetSquares: [kingTarget.sq, minorTarget.sq],
         movedFromSquare: from,
@@ -404,7 +404,7 @@ export function detectTacticalMotif(
         if (isKingSkewer || isQueenSkewer) {
           return {
             type: 'skewer',
-            label: 'SKEWER!',
+            label: 'Skewer',
             attackerSquare: to,
             targetSquares: [front.sq, behind.sq],
             movedFromSquare: from,
@@ -431,7 +431,7 @@ export function detectTacticalMotif(
       if (pinnedCell && pinnedCell.type !== 'k') {
         return {
           type: 'absolute_pin',
-          label: 'ABSOLUTE PIN!',
+          label: 'Pin',
           attackerSquare: to,
           targetSquares: [pinnedSq, enemyKingAfter.sq],
           movedFromSquare: from,
@@ -476,7 +476,7 @@ export function detectTacticalMotif(
       if (prevPinned !== pinnedSq) {
         return {
           type: 'absolute_pin',
-          label: 'ABSOLUTE PIN!',
+          label: 'Pin',
           attackerSquare: cell.square,
           targetSquares: [pinnedSq, enemyKingAfter.sq],
           movedFromSquare: from,

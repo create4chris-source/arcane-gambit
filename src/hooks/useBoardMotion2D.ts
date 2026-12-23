@@ -9,12 +9,17 @@ import { CLASSIFICATION_META, type LastMoveVisual, type MoveClassification } fro
  */
 
 const MATE_SLIDE_MS = 1700;
-const DURATION: Record<PieceSymbol, number> = { p: 230, n: 430, b: 420, r: 400, q: 520, k: 460 };
-const TRAIL: Partial<Record<PieceSymbol, string>> = {
-  b: 'rgba(76, 234, 217, 0.85)',
-  r: 'rgba(224, 138, 60, 0.8)',
-  q: 'rgba(240, 192, 74, 0.95)',
+/** Time for the first square, and what every further square adds. A rook is heavy, so it takes its time. */
+const PACE: Record<PieceSymbol, [number, number]> = {
+  p: [220, 30],
+  n: [430, 0],
+  b: [360, 24],
+  r: [560, 68],
+  q: [500, 40],
+  k: [440, 0],
 };
+/** The part of the way after which a piece touches what stands on its square. */
+const TOUCH: Record<PieceSymbol, number> = { p: 0.88, n: 0.84, b: 0.88, r: 0.72, q: 0.74, k: 0.88 };
 
 const square = (sq: Square, orientation: Color) => {
   const file = sq.charCodeAt(0) - 97;
@@ -51,7 +56,6 @@ function ring(layer: HTMLElement, sq: Square, o: Color, color: string, scale: nu
       height: '12.5%',
       borderRadius: '50%',
       border: `3px solid ${color}`,
-      boxShadow: `0 0 14px ${color}`,
     },
     [
       { transform: 'translate(-50%,-50%) scale(0.4)', opacity: 1 },
@@ -118,17 +122,13 @@ function travelFrames(piece: PieceSymbol, dx: number, dy: number): Keyframe[] {
         { transform: at(0.5, 0.06, `scale(1.1) rotate(${lean * 14}deg)`), easing: 'cubic-bezier(0.33,1,0.68,1)' },
         { transform: at(1) },
       ];
-    case 'r': // slow start, dead stop
+    case 'r': // one long, level slide that never leaves the board
+      return [{ transform: at(0), easing: 'cubic-bezier(0.5,0,0.2,1)' }, { transform: at(1) }];
+    case 'q': // rises and sweeps in, with her train behind her (see train)
       return [
-        { transform: at(0), offset: 0, easing: 'cubic-bezier(0.7,0,0.9,0.5)' },
-        { transform: at(1, 0, 'scale(1.08, 0.9)'), offset: 0.84 },
-        { transform: at(1, 0, 'scale(0.97, 1.05)'), offset: 0.92 },
-        { transform: at(1), offset: 1 },
-      ];
-    case 'q': // rises, sweeps, settles
-      return [
-        { transform: at(0), offset: 0, easing: 'cubic-bezier(0.45,0,0.55,1)' },
-        { transform: at(0.5, 0.2, 'scale(1.34)'), offset: 0.5, easing: 'cubic-bezier(0.45,0,0.55,1)' },
+        { transform: at(0), offset: 0, easing: 'ease-out' },
+        { transform: at(0.04, 0.1, 'scale(1.14)'), offset: 0.2, easing: 'cubic-bezier(0.45,0,0.15,1)' },
+        { transform: at(1, 0.1, 'scale(1.14)'), offset: 0.8, easing: 'cubic-bezier(0.5,0,0.3,1)' },
         { transform: at(1), offset: 1 },
       ];
     case 'k': // two measured steps
@@ -151,16 +151,25 @@ function landing(layer: HTMLElement, piece: PieceSymbol, to: Square, o: Color, d
   if (piece === 'n') {
     ring(layer, to, o, 'rgba(201,178,122,0.9)', 1.5, 340, delay);
     shards(layer, to, o, ['#C4D1F0', '#96A6D1'], 8, 34, 380, delay);
-  } else if (piece === 'b') {
-    ring(layer, to, o, 'rgba(76,234,217,0.9)', 1.35, 420, delay);
-  } else if (piece === 'r') {
-    ring(layer, to, o, 'rgba(224,138,60,0.85)', 1.4, 300, delay);
-    shards(layer, to, o, ['#96A6D1', '#E3B341'], 10, 38, 400, delay);
   } else if (piece === 'q') {
-    ring(layer, to, o, 'rgba(246,211,101,0.95)', 2, 520, delay);
-    shards(layer, to, o, ['#F6D365', '#8CB0FF'], 14, 52, 620, delay);
-  } else if (piece === 'k') {
-    ring(layer, to, o, 'rgba(212,175,55,0.85)', 1.3, 420, delay);
+    ring(layer, to, o, 'rgba(227,179,65,0.9)', 1.7, 520, delay);
+  }
+}
+
+/** The queen's train: two fading copies that follow her across the board. */
+function train(layer: HTMLElement, el: HTMLElement | null, to: Square, o: Color, dx: number, dy: number, duration: number) {
+  const figure = el?.firstElementChild;
+  if (!figure) return;
+  const { left, top } = centre(to, o);
+  for (const [lag, opacity] of [[70, 0.4], [140, 0.2]]) {
+    const copy = document.createElement('span');
+    Object.assign(copy.style, { position: 'absolute', display: 'grid', left, top, width: '12.5%', height: '12.5%', margin: '-6.25% 0 0 -6.25%' });
+    copy.appendChild(figure.cloneNode(true));
+    layer.prepend(copy);
+    const path = travelFrames('q', dx, dy).map((frame, i) => ({ ...frame, opacity: [0, opacity, opacity, 0][i] }));
+    const animation = copy.animate(path, { duration, delay: lag, fill: 'both' });
+    animation.onfinish = () => copy.remove();
+    animation.oncancel = () => copy.remove();
   }
 }
 
@@ -168,33 +177,18 @@ function gradeEffect(layer: HTMLElement, board: HTMLElement, grade: MoveClassifi
   const color = CLASSIFICATION_META[grade].color;
   switch (grade) {
     case 'brilliant':
-      hoist(board, sq, 1.5, 360, 1250);
-      beam(layer, sq, o, '#38E8DA', 1150);
-      sweep(layer, 'rgba(56,232,218,0.34)', 900);
-      ring(layer, sq, o, '#38E8DA', 5.2, 1000, 420);
-      ring(layer, sq, o, '#F6D365', 3.6, 900, 560);
-      ring(layer, sq, o, '#E6FFFC', 2.2, 800, 700);
-      stars(layer, sq, o, ['#38E8DA', '#F6D365', '#E6FFFC'], 22, 135, 1300, 420);
+      hoist(board, sq, 1.4, 360, 1150);
+      ring(layer, sq, o, color, 3.4, 900, 420);
+      ring(layer, sq, o, '#F6D365', 2.2, 800, 540);
+      stars(layer, sq, o, [color, '#F6D365'], 12, 90, 1100, 420);
       break;
     case 'great':
-      hoist(board, sq, 1.32, 0, 850);
-      beam(layer, sq, o, '#8CC4F2', 800);
-      ring(layer, sq, o, '#8CC4F2', 3.6, 800, 260);
-      ring(layer, sq, o, '#FFFFFF', 2.2, 700, 380);
-      stars(layer, sq, o, ['#8CC4F2', '#FFFFFF'], 14, 90, 950, 260);
+      hoist(board, sq, 1.24, 0, 760);
+      ring(layer, sq, o, color, 2.4, 700, 260);
       break;
     case 'best':
-      hoist(board, sq, 1.24, 0, 640);
-      ring(layer, sq, o, color, 2.8, 640, 160);
-      stars(layer, sq, o, ['#F6D365', '#B6DC6A', '#E4F7B8'], 12, 66, 800, 160);
-      break;
     case 'excellent':
-      hoist(board, sq, 1.18, 0, 560);
-      ring(layer, sq, o, '#B4E05C', 2.4, 600, 140);
-      stars(layer, sq, o, ['#B4E05C', '#E6F7BD'], 8, 52, 720, 140);
-      break;
-    case 'good':
-      ring(layer, sq, o, color, 1.4, 420);
+      ring(layer, sq, o, color, 1.7, 520);
       break;
     case 'inaccuracy':
       ring(layer, sq, o, '#F0C15C', 1.5, 480);
@@ -205,7 +199,7 @@ function gradeEffect(layer: HTMLElement, board: HTMLElement, grade: MoveClassifi
       break;
     case 'blunder':
       ring(layer, sq, o, '#E0322E', 3.2, 640);
-      shards(layer, sq, o, ['#CA3431', '#5A0F0E'], 18, 84, 720);
+      shards(layer, sq, o, ['#CA3431', '#5A0F0E'], 12, 64, 640);
       shake(board, 7);
       break;
   }
@@ -224,48 +218,6 @@ function hoist(board: HTMLElement, sq: Square, scale: number, turn: number, ms: 
       { transform: `rotateY(${turn}deg)`, offset: 1 },
     ],
     { duration: ms, easing: 'cubic-bezier(0.33,1,0.68,1)' },
-  );
-}
-
-/** A column of light over the square. */
-function beam(layer: HTMLElement, sq: Square, o: Color, color: string, ms: number) {
-  const { left, top } = centre(sq, o);
-  spawn(
-    layer,
-    {
-      left,
-      top: '0',
-      width: '10%',
-      height: top,
-      transformOrigin: '50% 100%',
-      background: `linear-gradient(to top, ${color}, transparent)`,
-      mixBlendMode: 'screen',
-      borderRadius: '99px 99px 0 0',
-    },
-    [
-      { transform: 'translateX(-50%) scale(0.2, 0)', opacity: 0 },
-      { transform: 'translateX(-50%) scale(1, 1)', opacity: 0.9, offset: 0.28 },
-      { transform: 'translateX(-50%) scale(0.7, 1)', opacity: 0.6, offset: 0.65 },
-      { transform: 'translateX(-50%) scale(0, 1)', opacity: 0 },
-    ],
-    { duration: ms, easing: 'ease-out' },
-  );
-}
-
-/** One band of light travelling over the whole board. */
-function sweep(layer: HTMLElement, color: string, ms: number) {
-  spawn(
-    layer,
-    {
-      top: '-25%',
-      left: '0',
-      width: '34%',
-      height: '150%',
-      background: `linear-gradient(90deg, transparent, ${color}, transparent)`,
-      mixBlendMode: 'screen',
-    },
-    [{ transform: 'translateX(-140%) rotate(18deg)' }, { transform: 'translateX(340%) rotate(18deg)' }],
-    { duration: ms, easing: 'cubic-bezier(0.45,0,0.55,1)' },
   );
 }
 
@@ -361,6 +313,8 @@ export function useBoardMotion2D(
   hiddenSquares: (sq: Square) => boolean,
   /** "e2e4" right after a piece was dropped there by hand */
   lastDrop?: RefObject<string>,
+  /** Ends the finale and stands the beaten pieces up again, to look at the final position. */
+  still = false,
 ) {
   const previousFen = useRef(fen);
   const landsAt = useRef(0);
@@ -405,41 +359,18 @@ export function useBoardMotion2D(
       ? 1
       : mate
       ? MATE_SLIDE_MS
-      : DURATION[piece] * (piece === 'n' ? 1 : 0.84 + Math.min(7, distance) * 0.05);
-    const impact = duration * (piece === 'n' ? 0.84 : piece === 'r' ? 0.84 : 0.88);
+      : PACE[piece][0] + PACE[piece][1] * (Math.max(Math.abs(dx), Math.abs(dy)) - 1);
+    const impact = duration * TOUCH[piece];
     landsAt.current = performance.now() + duration;
 
     run(pieceEl(to), travelFrames(piece, dx, dy), { duration, easing: 'linear' });
 
-    const trail = TRAIL[piece];
-    if (trail && !dropped) {
-      const start = square(from, orientation);
-      const length = distance * 12.5;
-      spawn(
-        layer,
-        {
-          left: `${start.col * 12.5 + 6.25}%`,
-          top: `${start.row * 12.5 + 6.25}%`,
-          width: `${length}%`,
-          height: piece === 'r' ? '5%' : piece === 'q' ? '3.6%' : '2.4%',
-          borderRadius: '99px',
-          transformOrigin: '0 50%',
-          background: `linear-gradient(90deg, transparent, ${trail})`,
-          boxShadow: piece === 'q' ? '0 0 16px rgba(181,140,255,0.8)' : 'none',
-        },
-        ['0', '1', '1'].map((scale, i) => ({
-          transform: `translateY(-50%) rotate(${Math.atan2(-dy, -dx)}rad) scaleX(${scale})`,
-          opacity: i === 2 ? 0 : 0.95,
-          offset: [0, 0.62, 1][i],
-        })),
-        { duration: duration / 0.62, easing: piece === 'r' ? 'ease-in' : 'ease-in-out' },
-      );
-    }
+    if (piece === 'q' && !dropped) train(layer, pieceEl(to), to, orientation, dx, dy, duration);
 
     if (lastMove.isCastle && lastMove.castleRookFrom && lastMove.castleRookTo) {
       const r = offset(lastMove.castleRookFrom, lastMove.castleRookTo);
       run(pieceEl(lastMove.castleRookTo), travelFrames('r', r.dx, r.dy), {
-        duration: DURATION.r,
+        duration: PACE.r[0] + PACE.r[1],
         delay: 140,
         fill: 'backwards',
       });
@@ -461,8 +392,7 @@ export function useBoardMotion2D(
         ],
         { duration: impact * 2, easing: 'linear' },
       );
-      shards(layer, victimSq, orientation, ['#EEF3FF', '#E3B341', '#2D4A90'], 14, 60, 560, impact);
-      ring(layer, victimSq, orientation, 'rgba(255,255,255,0.85)', 1.9, 380, impact);
+      shards(layer, victimSq, orientation, lastMove.color === 'w' ? ['#2D4A90', '#1B2442'] : ['#EEF3FF', '#C4D1F0'], 9, 48, 480, impact);
     } else {
       landing(layer, piece, to, orientation, impact);
     }
@@ -470,16 +400,14 @@ export function useBoardMotion2D(
     if (mate && lastMove.defeatedKingSquare) {
       const kingSq = lastMove.defeatedKingSquare;
       const k = square(kingSq, orientation);
-      // Push in on the king during the slow approach and hold there
+      // Lean in on the king a little. Every square stays in view.
       board.style.transformOrigin = `${k.col * 12.5 + 6.25}% ${k.row * 12.5 + 6.25}%`;
       run(
         board,
         [
           { transform: 'scale(1)', offset: 0, easing: 'cubic-bezier(0.4,0,0.2,1)' },
-          { transform: 'scale(1.32)', offset: 0.4 },
-          { transform: 'scale(1.42)', offset: 0.5, easing: 'cubic-bezier(0.4,0,0.2,1)' },
-          { transform: 'scale(1.04)', offset: 0.68 },
-          { transform: 'scale(1.04)', offset: 0.92, easing: 'ease-in-out' },
+          { transform: 'scale(1.04)', offset: 0.32 },
+          { transform: 'scale(1.04)', offset: 0.6, easing: 'ease-in-out' },
           { transform: 'scale(1)', offset: 1 },
         ],
         { duration: 5400 },
@@ -527,12 +455,20 @@ export function useBoardMotion2D(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fen]);
 
+  useLayoutEffect(() => {
+    if (!still) return;
+    running.current.forEach((a) => a.cancel());
+    running.current = [];
+  }, [still]);
+
   // The grade arrives slightly after the move. Wait for the piece to land, then show the verdict.
   const grade = lastMove?.classification;
   const gradeSquare = lastMove?.to;
   const moveKey = lastMove ? `${fen}|${lastMove.from}${lastMove.to}` : '';
   const isMate = Boolean(lastMove?.isCheckmate);
   useLayoutEffect(() => {
+    // The sign on the piece and the coach's sign wait for the piece too
+    document.documentElement.style.setProperty('--verdict-delay', `${Math.max(120, Math.round(landsAt.current - performance.now()))}ms`);
     if (!grade || !gradeSquare || isMate || hiddenSquares(gradeSquare)) return;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     gradeTimer.current = window.setTimeout(

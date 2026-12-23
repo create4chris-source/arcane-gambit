@@ -70,7 +70,7 @@ export const ViewButtons: React.FC<{
 
   return (
     <>
-      <span data-view-key tabIndex={-1} className="flex flex-1 min-w-[52px]">
+      <span data-view-key tabIndex={-1} className="flex flex-1 min-w-0">
         <DockButton
           icon={viewMode === '3d' ? Box : Grid2X2}
           text="Board"
@@ -87,7 +87,7 @@ export const ViewButtons: React.FC<{
           aria-label="Choose the board"
           data-state={shown ? 'open' : 'closed'}
           style={{ '--popover-offset-y': '8px' } as React.CSSProperties}
-          className="ui-popover sheet !rounded-[24px] absolute bottom-full inset-x-2 mb-2 mx-auto max-w-[420px] p-2 origin-bottom short:inset-x-auto short:right-full short:bottom-1 short:mr-2 short:mb-0 short:w-[330px] short:origin-right grid grid-flow-col auto-cols-fr gap-2"
+          className="ui-popover card-face absolute bottom-full inset-x-2 mb-2 mx-auto max-w-[420px] p-2 origin-bottom short:inset-x-auto short:right-full short:bottom-1 short:mr-2 short:mb-0 short:w-[330px] short:origin-right grid grid-flow-col auto-cols-fr gap-2"
         >
           {VIEWS.filter((view) => !(flatOnly && view.id === '3d')).map((view) => (
             <button

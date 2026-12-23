@@ -3,7 +3,8 @@ import { Gold } from './Art';
 import { Eye, EyeOff, RotateCcw } from './icons';
 import { CLASSIFICATION_META, type EvaluatedMove } from '../chess/types';
 import { formatEvalLabel } from '../chess/review';
-import { BottomSheet } from './BottomSheet';
+import { Dialog } from './Dialog';
+import { GradeMark } from './GradeMark';
 import { Speech, SPEECH_ACTION } from './GameParts';
 import { Fact } from './Slab';
 import { DANGER_BUTTON, QUIET_BUTTON } from './home/ui';
@@ -63,12 +64,8 @@ export const CoachPill: React.FC<CoachPillProps> = ({
         buttonTestId="coach-pill-toggle"
         mark={
           meta ? (
-            <span
-              data-testid="coach-move-badge"
-              className="grid speech-symbol place-items-center font-bold leading-none tabular-nums"
-              style={{ backgroundColor: meta.bgColor, color: meta.textColor }}
-            >
-              {meta.symbol}
+            <span data-testid="coach-move-badge" data-grade={meta.id} className="grade-mark grid place-items-stretch">
+              <GradeMark key={`${graded!.ply}${meta.id}`} of={meta.id} className="grade-medal w-full h-full" />
             </span>
           ) : (
             <span className="grid place-items-center">
@@ -86,7 +83,7 @@ export const CoachPill: React.FC<CoachPillProps> = ({
               data-testid="time-turner-rewind"
               className={`${SPEECH_ACTION} ruby text-ivory`}
             >
-              <RotateCcw className="w-6 h-6" />
+              <RotateCcw className="w-5 h-5" />
               <span>Rewind</span>
             </button>
           ) : undefined
@@ -104,19 +101,19 @@ export const CoachPill: React.FC<CoachPillProps> = ({
         )}
       </Speech>
 
-      <BottomSheet open={expanded} onClose={onCloseExpand} ariaLabel="Coach Move Analysis" testId="coach-explainer-panel" title={heading}>
-        <p className="text-[18px] leading-relaxed text-ivory text-pretty">
+      <Dialog open={expanded} onClose={onCloseExpand} ariaLabel="Coach Move Analysis" testId="coach-explainer-panel" title={heading}>
+        <p className="text-[16px] leading-relaxed text-ivory text-pretty">
           {latestMove ? latestMove.explanation : 'Play your first move. The coach rates it, says why and can show the best one.'}
         </p>
         {openingName && latestMove && <p className="mt-2 text-[16px] text-mute">{openingName}</p>}
         {graded && !evalSealed && (
-          <dl className="mt-6 grid grid-cols-3 gap-4">
+          <dl className="mt-4 grid grid-cols-3 gap-4">
             <Fact name="Eval" value={formatEvalLabel(graded.evalAfterCp, graded.mateIn ?? null)} />
             <Fact name="Accuracy" value={`${graded.accuracy}%`} />
             <Fact name="Pawns lost" value={(graded.cpLoss / 100).toFixed(1)} />
           </dl>
         )}
-        <div className="mt-6 flex flex-col gap-2 empty:hidden">
+        <div className="mt-4 flex flex-col gap-2 empty:hidden">
           {latestMove?.bestMoveUci && !evalSealed && (
             <button
               type="button"
@@ -148,7 +145,7 @@ export const CoachPill: React.FC<CoachPillProps> = ({
             </button>
           )}
         </div>
-      </BottomSheet>
+      </Dialog>
     </>
   );
 };

@@ -20,6 +20,7 @@ import type { useDojoSession } from '../hooks/useDojoSession';
 import type { useGrimoireSession } from '../hooks/useGrimoireSession';
 import type { AppScreenState, usePuzzleSession } from '../hooks/usePuzzleSession';
 import { DojoResultCard } from './DojoResultCard';
+import { GameOverCard } from './GameOverCard';
 import { GrimoireResultCard } from './GrimoireResultCard';
 import type { HomeSegment, HomeTab } from './home/places';
 import { LazyMount } from './LazyMount';
@@ -33,6 +34,9 @@ const PostGameReview = lazy(() => import('./PostGameReview').then((m) => ({ defa
 const WizardDnaDrawer = lazy(() => import('./WizardDnaDrawer').then((m) => ({ default: m.WizardDnaDrawer })));
 
 type MoveHandler = (from: Square, to: Square, promotion?: PieceSymbol) => void;
+
+/** A small card first; then the full report, or the board with the move controls. */
+export type EndView = 'card' | 'report' | 'board';
 
 export interface AppModalSheetsProps {
   screen: AppScreenState;
@@ -58,10 +62,16 @@ export interface AppModalSheetsProps {
   replayPly: number;
   highlightReelPlaying: boolean;
   highlightCount: number;
+  /** The last move of a puzzle or lesson has finished on the board, and the result was not closed. */
+  resultReady: boolean;
+  onCloseResult: () => void;
+  onNextPuzzle: () => void;
+  /** How a finished game is shown on a phone. */
+  endView: EndView;
+  onEndView: (view: EndView) => void;
   onGoHome: (tab: HomeTab, segment?: HomeSegment) => void;
   onLeaveGame: () => void;
   onUpdatePrefs: (patch: Partial<UserPreferences>) => void;
-  onPractiseMistakes: () => void;
   onPractiseReviewMistakes: () => void;
   onExecutePlayerMove: MoveHandler;
   onCancelPromotion: () => void;
@@ -104,10 +114,14 @@ export const AppModalSheets: React.FC<AppModalSheetsProps> = ({
   replayPly,
   highlightReelPlaying,
   highlightCount,
+  resultReady,
+  onCloseResult,
+  onNextPuzzle,
+  endView,
+  onEndView,
   onGoHome,
   onLeaveGame,
   onUpdatePrefs,
-  onPractiseMistakes,
   onPractiseReviewMistakes,
   onExecutePlayerMove,
   onCancelPromotion,
@@ -135,7 +149,7 @@ export const AppModalSheets: React.FC<AppModalSheetsProps> = ({
   return (
     <>
       <PuzzleSolvedCard
-        open={screen === 'puzzle' && !rush && Boolean(activePuzzle) && puzzle.puzzleFeedback === 'solved'}
+        open={screen === 'puzzle' && !rush && Boolean(activePuzzle) && puzzle.puzzleFeedback === 'solved' && resultReady}
         puzzle={activePuzzle}
         isDaily={puzzle.isDailySession}
         wrongCount={puzzle.puzzleWrongCount}
@@ -145,11 +159,8 @@ export const AppModalSheets: React.FC<AppModalSheetsProps> = ({
         ratingChange={puzzle.ratingChange}
         mistakesLeft={mistakesLeft}
         comesBack={activePuzzle ? comesBackIn(profile.reviewPlan[activePuzzle.id], puzzle.todayKey) : null}
-        onNext={() => {
-          if (activePuzzle?.mistake && mistakesLeft > 0) onPractiseMistakes();
-          else if (puzzle.retrying && puzzle.missedPuzzles.due.length > 0) void puzzle.launchMissed();
-          else void puzzle.launchPractice(puzzle.isDailySession ? null : puzzle.practiceMotif);
-        }}
+        onNext={onNextPuzzle}
+        onClose={onCloseResult}
         onReplay={() => activePuzzle && puzzle.launchPuzzle(activePuzzle, puzzle.isDailySession)}
         onHome={() => onGoHome('puzzles')}
       />
@@ -165,7 +176,8 @@ export const AppModalSheets: React.FC<AppModalSheetsProps> = ({
       />
 
       <DojoResultCard
-        open={screen === 'dojo' && Boolean(activeDrill) && dojo.dojoStatus !== 'playing'}
+        open={screen === 'dojo' && Boolean(activeDrill) && dojo.dojoStatus !== 'playing' && resultReady}
+        onClose={onCloseResult}
         drill={activeDrill}
         status={dojo.dojoStatus}
         reason={dojo.dojoResultReason}
@@ -180,7 +192,8 @@ export const AppModalSheets: React.FC<AppModalSheetsProps> = ({
       />
 
       <GrimoireResultCard
-        open={screen === 'grimoire' && Boolean(activeTrap) && grimoire.status !== 'playing'}
+        open={screen === 'grimoire' && Boolean(activeTrap) && grimoire.status !== 'playing' && resultReady}
+        onClose={onCloseResult}
         trap={activeTrap}
         status={grimoire.status}
         wrongAttemptCount={grimoire.wrongAttemptCount}
@@ -252,10 +265,19 @@ export const AppModalSheets: React.FC<AppModalSheetsProps> = ({
         />
       </LazyMount>
 
+      <GameOverCard
+        summary={reviewSummary}
+        open={endView === 'card' && !highlightReelPlaying}
+        onReview={() => onEndView('report')}
+        onLookAtBoard={() => onEndView('board')}
+        onPlayAgain={onStartNewMatch}
+      />
+
       <LazyMount when={Boolean(reviewSummary)}>
         <PostGameReview
           summary={reviewSummary}
-          hidden={highlightReelPlaying}
+          hidden={highlightReelPlaying || endView === 'card'}
+          startOnBoard={endView === 'board'}
           replayPly={replayPly}
           highlightCount={highlightCount}
           playerDisplayName={playerName || profile.displayName}

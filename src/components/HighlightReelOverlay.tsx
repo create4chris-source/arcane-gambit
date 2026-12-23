@@ -1,5 +1,6 @@
 import React from 'react';
 import { ArrowLeft } from './icons';
+import { GradeMark } from './GradeMark';
 import { QUIET_BUTTON } from './home/ui';
 import type { HighlightMoment } from '../chess/highlights';
 
@@ -38,13 +39,8 @@ export const HighlightReelOverlay: React.FC<HighlightReelOverlayProps> = ({
           ))}
         </div>
         <div className="mx-auto w-full max-w-3xl min-h-[84px] flex items-stretch">
-          <span
-            data-testid="highlight-reel-badge"
-            className="w-20 shrink-0 grid place-items-center text-[30px] font-bold leading-none tabular-nums"
-            style={{ backgroundColor: active.badgeBg, color: active.badgeTextColor }}
-            aria-label={active.badgeLabel}
-          >
-            {active.badgeSymbol}
+          <span data-testid="highlight-reel-badge" className="shrink-0 self-center pl-3">
+            <GradeMark of={active.move.classification} className="w-12 h-12" />
           </span>
           <div className="min-w-0 flex-1 px-4 py-3 flex flex-col justify-center">
             <p className="font-display text-[21px] font-bold leading-tight" style={{ color: active.badgeColor }}>

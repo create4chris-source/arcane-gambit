@@ -58,7 +58,7 @@ export function parseImportedGame(text: string): ImportedGame {
     blackName,
     result: winner === 'w' ? 'win' : winner === 'b' ? 'loss' : 'draw',
     resultReason: winner
-      ? `${chess.isCheckmate() ? 'Checkmate · ' : ''}${winner === 'w' ? whiteName : blackName} wins`
+      ? `${chess.isCheckmate() ? 'Checkmate. ' : ''}${winner === 'w' ? whiteName : blackName} wins`
       : decided
         ? 'Draw'
         : 'Unfinished game',

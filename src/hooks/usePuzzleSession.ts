@@ -472,8 +472,8 @@ export function usePuzzleSession({
         setPuzzleFeedback('wrong');
         setPuzzleFeedbackNote(
           check.san
-            ? `${check.san} doesn’t keep the winning advantage — try another move.`
-            : 'That move isn’t the winning continuation — try again.',
+            ? `${check.san} doesn’t keep the winning advantage. Try another move.`
+            : 'That move isn’t the winning move. Try again.',
         );
         return;
       }

@@ -183,6 +183,14 @@ export function getOwnResult(summary: Pick<MatchSummary, 'id' | 'playerColor' | 
   return summary.result === 'win' ? 'loss' : 'win';
 }
 
+/** The colour that won, or null for a draw. An imported game keeps its result from White's side. */
+export function getWinner(summary: Pick<MatchSummary, 'id' | 'mode' | 'playerColor' | 'result'>): 'w' | 'b' | null {
+  if (summary.result === 'draw') return null;
+  const fromWhite = summary.id.startsWith('import_') || summary.mode === 'pass_and_play' || summary.mode === 'analysis';
+  const side = fromWhite ? 'w' : summary.playerColor;
+  return summary.result === 'win' ? side : side === 'w' ? 'b' : 'w';
+}
+
 /** Headline for a finished game. Two people on one phone get a winner, not a "Defeat". */
 export function getResultTitle(summary: Pick<MatchSummary, 'mode' | 'result'>): string {
   if (summary.result === 'draw') return 'Draw';

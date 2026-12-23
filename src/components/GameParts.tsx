@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { createContext, useContext, useEffect, useRef } from 'react';
 import type { Color } from 'chess.js';
-import { ArrowLeft, Volume2, VolumeX, type Icon } from './icons';
+import { ArrowLeft, ArrowRight, Volume2, VolumeX, type Icon } from './icons';
 import { PieceArt } from './Art';
 
 /** The parts every screen with a board is built from, so a game, a puzzle and a lesson work the same way. */
@@ -10,6 +10,28 @@ export const SideMark: React.FC<{ color: Color; piece?: 'p' | 'k' }> = ({ color,
   <span className={`grid place-items-center ${color === 'w' ? 'mark-blue' : 'mark-pale'}`}>
     <PieceArt type={piece} color={color} className="speech-piece" />
   </span>
+);
+
+/** News that takes the place of the coach's words for a moment. */
+export const NoticeContext = createContext<React.ReactNode>(null);
+
+export const Notice: React.FC<{
+  icon?: Icon;
+  mark?: React.ReactNode;
+  tint?: string;
+  testId?: string;
+  action?: React.ReactNode;
+  children: React.ReactNode;
+}> = ({ icon: Icon, mark, tint = '#E3B341', testId, action, children }) => (
+  <div className="notice" role="status" data-testid={testId}>
+    {(mark || Icon) && (
+      <span className="notice-mark" style={{ backgroundColor: tint }} aria-hidden="true">
+        {mark ?? (Icon && <Icon className="w-7 h-7" />)}
+      </span>
+    )}
+    <span className="min-w-0 flex-1 text-pretty">{children}</span>
+    {action}
+  </div>
 );
 
 const TONES = {
@@ -34,10 +56,13 @@ interface SpeechProps {
   testId?: string;
   buttonTestId?: string;
   live?: boolean;
+  /** Lessons explain more, so their strip is taller. */
+  long?: boolean;
 }
 
-/** What the coach has to say. On a phone it takes all the room the board leaves. Its text never sets its height, so the board stays put. */
-export const Speech: React.FC<SpeechProps> = ({ mark, title, children, tone = 'plain', action, onClick, expanded, label, testId, buttonTestId, live }) => {
+/** What the coach has to say: a strip above the board. Its text never sets its height, so the board stays put. */
+export const Speech: React.FC<SpeechProps> = ({ mark, title, children, tone = 'plain', action, onClick, expanded, label, testId, buttonTestId, live, long }) => {
+  const notice = useContext(NoticeContext);
   const body = (
     <>
       <span className="speech-square shrink-0 self-stretch grid place-items-stretch" aria-hidden={onClick ? undefined : 'true'}>
@@ -57,7 +82,7 @@ export const Speech: React.FC<SpeechProps> = ({ mark, title, children, tone = 'p
     <div
       data-testid={testId}
       role={live ? 'status' : undefined}
-      className={`slab speech game-row min-h-[84px] sm:h-[92px] fold:flex-1 fold:h-auto flex items-stretch overflow-hidden ${TONES[tone]}`}
+      className={`slab speech relative game-row min-h-[76px] sm:h-[92px] fold:flex-1 fold:h-auto flex items-stretch overflow-hidden ${long ? 'is-long' : ''} ${TONES[tone]}`}
     >
       {onClick ? (
         <button
@@ -74,13 +99,22 @@ export const Speech: React.FC<SpeechProps> = ({ mark, title, children, tone = 'p
         <div className="min-w-0 flex-1 flex items-stretch">{body}</div>
       )}
       {action}
+      {notice}
     </div>
   );
 };
 
 /** The button at the end of a speech box. */
 export const SPEECH_ACTION =
-  'shrink-0 min-w-[76px] px-3 flex flex-col items-center justify-center gap-1 m-2 text-[15px] font-semibold leading-none whitespace-nowrap cursor-pointer';
+  'shrink-0 self-center min-w-[68px] min-h-[52px] px-2.5 flex flex-col items-center justify-center gap-1 mr-2.5 text-[14px] font-semibold leading-none whitespace-nowrap cursor-pointer';
+
+/** Brings back a result that was closed to look at the board. */
+export const ResultButton: React.FC<{ onClick: () => void }> = ({ onClick }) => (
+  <button type="button" onClick={onClick} data-testid="reopen-result" className={`${SPEECH_ACTION} metal`}>
+    <ArrowRight className="w-6 h-6" />
+    <span>Next</span>
+  </button>
+);
 
 export const IconButton: React.FC<{
   icon: Icon;
@@ -158,7 +192,7 @@ export const DockButton: React.FC<DockButtonProps> = ({ icon: Icon, text, label,
     aria-pressed={toggle ? Boolean(active) : undefined}
     aria-expanded={expanded}
     data-testid={testId}
-    className={`slab slab-press flex-1 min-w-[52px] min-h-[58px] px-0.5 flex flex-col items-center justify-center gap-1 text-[13px] font-semibold leading-none whitespace-nowrap short:whitespace-normal ${
+    className={`slab slab-press flex-1 min-w-0 min-h-[58px] px-0 flex flex-col items-center justify-center gap-1 text-[13px] font-semibold leading-[1.05] text-balance ${
       active && !disabled ? 'lit' : 'text-soft'
     } ${disabled ? 'opacity-45 cursor-default' : 'cursor-pointer'}`}
   >
@@ -173,14 +207,30 @@ export const Dock: React.FC<{ label: string; children: React.ReactNode }> = ({ l
   </nav>
 );
 
-/** A short line of text laid over the edge of the board. */
-export const BoardNote: React.FC<{ icon?: Icon; tint?: string; children: React.ReactNode }> = ({ icon: Icon, tint = '#E3B341', children }) => (
-  <span className="slab inline-flex items-stretch max-w-full overflow-hidden text-ivory">
-    {Icon && (
-      <span className="w-10 shrink-0 grid place-items-center text-void" style={{ backgroundColor: tint }} aria-hidden="true">
-        <Icon className="w-6 h-6" />
-      </span>
-    )}
-    <span className="min-h-10 px-3 py-2 flex items-center text-[16px] font-semibold leading-tight">{children}</span>
-  </span>
-);
+/** The moves of a puzzle or lesson so far, on one line under the board. */
+export const LessonMoves: React.FC<{ moves: string[] }> = ({ moves }) => {
+  const rail = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // scrollTo gives a promise in new browsers, which must not become the clean-up
+    rail.current?.scrollTo({ left: rail.current.scrollWidth });
+  }, [moves.length]);
+  return (
+    <div
+      ref={rail}
+      data-testid="lesson-moves"
+      className="game-row lg:hidden short:hidden h-10 flex items-center overflow-x-auto no-scrollbar text-[16px] font-semibold tabular-nums whitespace-nowrap text-soft"
+    >
+      {moves.length === 0 ? (
+        <span className="mx-auto text-[15px] font-normal text-mute">The moves you play show here</span>
+      ) : (
+        <span className="mx-auto flex gap-1.5" translate="no">
+          {moves.map((san, i) => (
+            <span key={i} className={`px-2.5 py-1.5 leading-none rounded-[10px] ${i === moves.length - 1 ? 'lit' : ''}`}>
+              {san}
+            </span>
+          ))}
+        </span>
+      )}
+    </div>
+  );
+};

@@ -1,6 +1,6 @@
 import React from 'react';
 import { AlertTriangle, Star } from './icons';
-import { LessonHead, SideMark, Speech } from './GameParts';
+import { LessonHead, ResultButton, SideMark, Speech } from './GameParts';
 import type { DojoCoachGuide, EndgameDrill } from '../chess/types';
 import type { DojoSessionStatus } from '../hooks/useDojoSession';
 
@@ -16,6 +16,8 @@ interface DojoBannerProps {
   muted: boolean;
   onToggleMute: () => void;
   onBackToTitle: () => void;
+  /** Set when the result was closed to look at the board. */
+  onResult: (() => void) | null;
 }
 
 export const DojoBanner: React.FC<DojoBannerProps> = ({
@@ -29,6 +31,7 @@ export const DojoBanner: React.FC<DojoBannerProps> = ({
   muted,
   onToggleMute,
   onBackToTitle,
+  onResult,
 }) => {
   const [threeMax, twoMax] = drill.starThresholds;
   const projectedStars: 1 | 2 | 3 =
@@ -67,6 +70,7 @@ export const DojoBanner: React.FC<DojoBannerProps> = ({
       <Speech
         testId={slipping ? 'dojo-slip' : tip ? 'dojo-coach-tip' : undefined}
         live
+        long
         tone={slipping || ros?.kingInside ? 'warn' : 'plain'}
         mark={
           slipping ? (
@@ -77,7 +81,8 @@ export const DojoBanner: React.FC<DojoBannerProps> = ({
             <SideMark color={drill.playerColor} piece="k" />
           )
         }
-        title={isThinking ? 'Thinking…' : drill.objectiveLabel}
+        title={status === 'won' ? 'Endgame solved' : status !== 'playing' ? 'Not this time' : isThinking ? 'Thinking…' : drill.objectiveLabel}
+        action={onResult && <ResultButton onClick={onResult} />}
       >
         {slipping ? slip : (tip ?? drill.subtitle)}
       </Speech>

@@ -3,8 +3,8 @@ import type { LastMoveVisual, MoveClassification } from './types';
 
 const BOARD_FILES = 'abcdefgh';
 
-/** Length of the full checkmate sequence: slow final approach, strike, falling army, title card. */
-export const CHECKMATE_CINEMATIC_MS = 6300;
+/** Length of the full checkmate sequence: slow final approach, strike, falling army. */
+export const CHECKMATE_CINEMATIC_MS = 5600;
 /** When the mating piece arrives, on both boards. The CSS uses the same moment. */
 export const CHECKMATE_IMPACT_MS = 1800;
 
@@ -151,6 +151,12 @@ export function getSpecialMoveSfxKind(move: {
   if (move.isCheck) return 'check';
   if (move.captured) return 'capture';
   return 'slide';
+}
+
+/** How long the last move of a puzzle or lesson is left alone before its result is shown. */
+export function getResultDelayMs(isCheckmate: boolean): number {
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return isCheckmate ? 1600 : 500;
+  return isCheckmate ? CHECKMATE_CINEMATIC_MS : 1500;
 }
 
 /**

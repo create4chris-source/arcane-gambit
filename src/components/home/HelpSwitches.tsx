@@ -41,7 +41,7 @@ export const HelpSwitches: React.FC<HelpSwitchesProps> = ({ preferences, onUpdat
         detail="Marks pieces that are in danger"
         locked={locks.board}
         on={preferences.threatRadar}
-        onChange={(threatRadar) => onUpdatePrefs({ threatRadar })}
+        onChange={(threatRadar) => onUpdatePrefs({ threatRadar, threatsChosen: true })}
         testId="settings-threats"
       />
       <Switch

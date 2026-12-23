@@ -4,7 +4,7 @@ import { ArrowLeft, Flag, FlipVertical2, RefreshCw } from './icons';
 import type { GameMode, PlayerProfile, UserPreferences } from '../chess/types';
 import { isFriendMode } from '../chess/help';
 import { SeatingChoice } from './home/SeatingChoice';
-import { BottomSheet } from './BottomSheet';
+import { Dialog } from './Dialog';
 import { HelpSwitches } from './home/HelpSwitches';
 import { LookPanel } from './home/LookPanel';
 import { List, Row, Section, Switch } from './home/ui';
@@ -47,7 +47,7 @@ export const GameMenu: React.FC<GameMenuProps> = ({
     onClose();
   };
   return (
-    <BottomSheet open={open} onClose={onClose} ariaLabel="Game menu" testId="menu-bottom-sheet" title="Game menu">
+    <Dialog open={open} onClose={onClose} ariaLabel="Game menu" testId="menu-bottom-sheet" title="Game menu">
       <div className="space-y-6">
         <List>
           <Row
@@ -102,6 +102,6 @@ export const GameMenu: React.FC<GameMenuProps> = ({
 
         <LookPanel profile={profile} onUpdatePrefs={onUpdatePrefs} compact />
       </div>
-    </BottomSheet>
+    </Dialog>
   );
 };

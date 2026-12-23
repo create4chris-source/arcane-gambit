@@ -50,7 +50,7 @@ const OPENINGS: LessonSource[] = [
   {
     id: 'stop-fried-liver',
     title: 'How to stop the Fried Liver',
-    openingFamily: 'Italian Game · Two Knights',
+    openingFamily: 'Italian Game, Two Knights',
     playsAs: 'b',
     hook: 'The defence every 1...e5 player needs: give up a pawn, chase White’s pieces and take over the centre.',
     finisherLabel: 'Attack defused',
@@ -144,7 +144,7 @@ const OPENINGS: LessonSource[] = [
   {
     id: 'fishing-pole',
     title: 'Fishing pole trap',
-    openingFamily: 'Ruy Lopez · Berlin',
+    openingFamily: 'Ruy Lopez, Berlin',
     playsAs: 'b',
     hook: 'Leave a knight hanging on g4. If White takes it, the h-file opens straight onto the castled king.',
     finisherLabel: 'Open-file mate',
@@ -174,7 +174,7 @@ const OPENINGS: LessonSource[] = [
   {
     id: 'mortimer-trap',
     title: 'Mortimer trap',
-    openingFamily: 'Ruy Lopez · Berlin',
+    openingFamily: 'Ruy Lopez, Berlin',
     playsAs: 'b',
     hook: 'Retreat a knight, let White grab e5, then win a piece with one queen check.',
     finisherLabel: 'Piece won',
@@ -231,7 +231,7 @@ const OPENINGS: LessonSource[] = [
   {
     id: 'siberian-trap',
     title: 'Siberian trap',
-    openingFamily: 'Sicilian · Smith-Morra Gambit',
+    openingFamily: 'Sicilian, Smith-Morra Gambit',
     playsAs: 'b',
     hook: 'Against the Smith-Morra, one careless h3 lets you mate on h2 by move eleven.',
     finisherLabel: 'Mate on h2',
@@ -286,7 +286,7 @@ const OPENINGS: LessonSource[] = [
   {
     id: 'tennison-gambit',
     title: 'Tennison Gambit queen trap',
-    openingFamily: 'Scandinavian · Tennison Gambit',
+    openingFamily: 'Scandinavian, Tennison Gambit',
     playsAs: 'w',
     hook: 'Give two pawns and two pieces, then take the queen that was left alone on d8.',
     finisherLabel: 'Queen won',
@@ -427,7 +427,7 @@ const ATTACKS: LessonSource[] = [
   {
     id: 'back-rank-deflection',
     title: 'Back-rank mate',
-    openingFamily: 'Pattern · Deflection',
+    openingFamily: 'Pattern, Deflection',
     playsAs: 'w',
     startFen: '3r2k1/5ppp/8/4Q3/8/8/q4PPP/4R1K1 w - - 0 1',
     hook: 'Three unmoved pawns trap their own king. Give up the queen to pull the last guard away.',
@@ -443,7 +443,7 @@ const ATTACKS: LessonSource[] = [
   {
     id: 'smothered-mate',
     title: 'Smothered mate',
-    openingFamily: 'Pattern · Philidor’s Legacy',
+    openingFamily: 'Pattern, Philidor’s Legacy',
     playsAs: 'w',
     startFen: '3r2k1/pp4pp/8/6N1/8/8/2Q2PPP/6K1 w - - 0 1',
     hook: 'Queen and knight force the king into the corner, then its own rook seals it in.',
@@ -465,7 +465,7 @@ const ATTACKS: LessonSource[] = [
   {
     id: 'anastasia-mate',
     title: 'Anastasia’s mate',
-    openingFamily: 'Pattern · Knight and Rook',
+    openingFamily: 'Pattern, Knight and Rook',
     playsAs: 'w',
     startFen: '5rk1/1b3ppp/8/2RN4/4Q3/8/5PPP/6K1 w - - 0 1',
     hook: 'A knight on e7 locks two escape squares. Then the h-file opens with a queen sacrifice.',
@@ -482,7 +482,7 @@ const ATTACKS: LessonSource[] = [
   {
     id: 'arabian-mate',
     title: 'Arabian mate',
-    openingFamily: 'Pattern · Knight and Rook',
+    openingFamily: 'Pattern, Knight and Rook',
     playsAs: 'w',
     startFen: 'r6k/1R5p/8/3N4/8/6P1/5P1P/6K1 w - - 0 1',
     hook: 'One of the oldest mates on record. The knight guards the rook and the only escape square.',
@@ -497,7 +497,7 @@ const ATTACKS: LessonSource[] = [
   {
     id: 'boden-mate',
     title: 'Boden’s mate',
-    openingFamily: 'Pattern · Crossed Bishops',
+    openingFamily: 'Pattern, Crossed Bishops',
     playsAs: 'w',
     startFen: '2kr3r/pp1n1ppp/2p1pn2/8/1b3B2/2N2Q2/PPP1BPPP/2KR3R w - - 0 1',
     hook: 'Two bishops on crossing diagonals finish a king that castled queenside.',
@@ -512,7 +512,7 @@ const ATTACKS: LessonSource[] = [
   {
     id: 'opera-mate',
     title: 'The Opera game finish',
-    openingFamily: 'Morphy · Paris 1858',
+    openingFamily: 'Morphy, Paris 1858',
     playsAs: 'w',
     startFen: '4kb1r/p2r1ppp/4qn2/1B2p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 0 1',
     hook: 'Paul Morphy’s most famous ending: every piece joins in, then only two are needed.',
@@ -529,7 +529,7 @@ const ATTACKS: LessonSource[] = [
   {
     id: 'greek-gift',
     title: 'The Greek gift',
-    openingFamily: 'Attack · Bxh7+',
+    openingFamily: 'Attack, Bxh7+',
     playsAs: 'w',
     startFen: 'r1bq1rk1/ppp1nppp/2n1p3/3pP3/1b1P4/2NB1N2/PPP2PPP/R1BQK2R w KQ - 0 1',
     hook: 'The classic bishop sacrifice against a castled king. Learn when it works and how to follow up.',
@@ -557,7 +557,7 @@ const ATTACKS: LessonSource[] = [
   {
     id: 'royal-fork',
     title: 'Queen sacrifice into a fork',
-    openingFamily: 'Tactic · Petrosian’s Idea',
+    openingFamily: 'Tactic, Petrosian’s Idea',
     playsAs: 'w',
     startFen: '6k1/p4p1p/3N2p1/6q1/8/8/1Q3PPP/6K1 w - - 0 1',
     hook: 'Give up the queen for one move, then win it back with a knight fork and a won endgame.',

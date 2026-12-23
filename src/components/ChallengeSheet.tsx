@@ -48,7 +48,7 @@ export const ChallengeSheet: React.FC<ChallengeSheetProps> = ({ ready, onAccept 
       zClass="z-50"
       actions={
         <div className="grid grid-cols-[1fr_2fr] gap-2.5">
-          <button type="button" onClick={close} className={`${QUIET_BUTTON} min-h-[60px]`}>
+          <button type="button" onClick={close} className={QUIET_BUTTON}>
             Not now
           </button>
           <button
@@ -69,9 +69,9 @@ export const ChallengeSheet: React.FC<ChallengeSheetProps> = ({ ready, onAccept 
         </div>
       }
     >
-      <div className="flex items-stretch gap-4 px-4 pt-4">
-        <p className="min-w-28 px-4 py-3 rounded-[22px] grid place-items-center mark-gold text-[72px] font-bold leading-none tabular-nums">{challenge.score}</p>
-        <h2 id="challenge-title" className="px-4 py-6 font-display text-[23px] font-bold leading-[1.15] text-ivory text-balance">
+      <div className="flex items-center gap-3.5 px-4 pt-4">
+        <p className="min-w-16 h-16 px-2 rounded-2xl grid place-items-center mark-gold text-[36px] font-bold leading-none tabular-nums">{challenge.score}</p>
+        <h2 id="challenge-title" className="font-display text-[20px] font-bold leading-[1.15] text-ivory text-balance">
           <bdi>{challenge.name}</bdi> challenges you to beat this
         </h2>
       </div>
