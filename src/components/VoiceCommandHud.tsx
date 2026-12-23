@@ -89,7 +89,7 @@ export const VoiceCommandHud: React.FC<VoiceCommandHudProps> = ({
         {/* Live Recognized Transcript / Disambiguation Prompt */}
         <span
           data-testid="voice-command-text"
-          className="text-[13px] font-medium leading-snug truncate"
+          className="min-w-0 text-[13px] font-medium leading-snug line-clamp-2"
         >
           {displayText}
         </span>

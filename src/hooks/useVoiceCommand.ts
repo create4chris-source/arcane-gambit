@@ -48,6 +48,11 @@ interface SpeechRecognitionInstance extends EventTarget {
   onerror: ((this: SpeechRecognitionInstance, ev: SpeechRecognitionErrorEventLike) => void) | null;
 }
 
+/** Speech is turned into words by an online service. This many failures in a row are more than a hiccup. */
+const MAX_FAILURES = 3;
+const RESTART_MS = 240;
+const RETRY_MS = 1000;
+
 type SpeechRecognitionConstructor = new () => SpeechRecognitionInstance;
 
 function getSpeechRecognitionCtor(): SpeechRecognitionConstructor | null {
@@ -96,6 +101,8 @@ export function useVoiceCommand({
   const feedbackTimerRef = useRef<number | null>(null);
   const confirmTimerRef = useRef<number | null>(null);
   const confirmNonceRef = useRef<number>(1);
+  /** Errors since the microphone was turned on or last understood something. */
+  const failuresRef = useRef<number>(0);
 
   // Keep latest reactive chess context in refs so SpeechRecognition event handlers never go stale
   const ctxRef = useRef({
@@ -302,6 +309,7 @@ export function useVoiceCommand({
 
     rec.onresult = (event: SpeechRecognitionEventLike) => {
       if (!desiredListeningRef.current) return;
+      failuresRef.current = 0;
       let latestInterim = '';
       for (let i = event.resultIndex; i < event.results.length; i++) {
         const result = event.results[i];
@@ -343,7 +351,18 @@ export function useVoiceCommand({
         scheduleFeedbackReset(3600);
         return;
       }
-      // 'no-speech' and 'aborted' are normal silence events in continuous mode; onend handles gentle restart
+      // Silence is normal in continuous mode; onend handles the gentle restart
+      if (code === 'no-speech' || code === 'aborted') return;
+      failuresRef.current++;
+      if (code !== 'language-not-supported' && failuresRef.current < MAX_FAILURES) return;
+      setFeedbackTone('error');
+      setFeedbackMessage(
+        code === 'network'
+          ? 'Voice needs the internet. Turn it on again when you are online'
+          : 'Voice does not work in this browser',
+      );
+      stopListening(true);
+      scheduleFeedbackReset(4200);
     };
 
     rec.onend = () => {
@@ -360,7 +379,7 @@ export function useVoiceCommand({
         if (desiredListeningRef.current && ctxRef.current.enabled) {
           startRecognitionInstance();
         }
-      }, 240);
+      }, failuresRef.current > 0 ? RETRY_MS : RESTART_MS);
     };
 
     recognitionRef.current = rec;
@@ -382,6 +401,7 @@ export function useVoiceCommand({
     }
     if (!ctxRef.current.enabled) return;
     desiredListeningRef.current = true;
+    failuresRef.current = 0;
     setIsListening(true);
     setLiveTranscript('');
     setFeedbackTone('listening');

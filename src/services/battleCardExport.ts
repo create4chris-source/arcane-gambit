@@ -1,3 +1,4 @@
+import { fitText } from './cardText';
 import { say } from '../i18n/language';
 import { shouldAwardIronmanLaurel } from '../chess/competitiveRules';
 import type { MatchSummary } from '../chess/types';
@@ -289,14 +290,16 @@ export function renderWhatsAppBattleCardCanvas(
 
   const playerLabel = playerDisplayName.trim() || 'You';
   const opponentLabel = summary.rivalName || summary.botName;
+  // Half of the card, less the margin and the room for "VS"
+  const nameWidth = cardW / 2 - 42 - 46;
+  const nameFont = (size: number) => `700 ${size}px "Inter", system-ui, sans-serif`;
 
   ctx.textAlign = 'left';
   ctx.fillStyle = '#9AA3B5';
   ctx.font = '600 22px "Inter", system-ui, sans-serif';
   ctx.fillText(summary.playerColor === 'w' ? 'WHITE' : 'BLACK', cardX + 42, nextY + 56);
   ctx.fillStyle = '#F4EFE6';
-  ctx.font = '700 38px "Inter", system-ui, sans-serif';
-  ctx.fillText(playerLabel.slice(0, 16), cardX + 42, nextY + 108);
+  ctx.fillText(fitText(ctx, playerLabel, nameWidth, 38, 24, nameFont), cardX + 42, nextY + 108);
   ctx.fillStyle = '#D4AF37';
   ctx.font = '600 24px "Inter", system-ui, sans-serif';
   ctx.fillText(`${playerAcc}% accuracy`, cardX + 42, nextY + 154);
@@ -311,8 +314,7 @@ export function renderWhatsAppBattleCardCanvas(
   ctx.font = '600 22px "Inter", system-ui, sans-serif';
   ctx.fillText(summary.playerColor === 'w' ? 'BLACK' : 'WHITE', cardX + cardW - 42, nextY + 56);
   ctx.fillStyle = '#F4EFE6';
-  ctx.font = '700 38px "Inter", system-ui, sans-serif';
-  ctx.fillText(opponentLabel.slice(0, 16), cardX + cardW - 42, nextY + 108);
+  ctx.fillText(fitText(ctx, opponentLabel, nameWidth, 38, 24, nameFont), cardX + cardW - 42, nextY + 108);
   ctx.fillStyle = '#9AA3B5';
   ctx.font = '600 24px "Inter", system-ui, sans-serif';
   ctx.fillText(`${oppAcc}% accuracy`, cardX + cardW - 42, nextY + 154);

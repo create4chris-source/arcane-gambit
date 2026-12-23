@@ -130,3 +130,36 @@ test('returns illegal status for invalid moves and respects Touch-Move Ironman l
   assert.equal(allowed.status, 'matched');
   assert.equal(allowed.move.san, 'Nf3');
 });
+
+test('a piece named after the last square is what the pawn becomes', () => {
+  const promoFen = '8/4P3/8/8/k7/8/8/4K3 w - - 0 1';
+  const said = (words: string, fen = promoFen) => {
+    const answer = parseVoiceCommand(fen, words);
+    return answer.status === 'matched' ? answer.move.san : answer.status;
+  };
+  assert.equal(said('E7 to E8 Knight'), 'e8=N');
+  assert.equal(said('e7 e8 rook'), 'e8=R');
+  assert.equal(said('e8 knight'), 'e8=N');
+  assert.equal(said('e8 queen'), 'e8=Q+');
+  assert.equal(said('pawn to e8'), 'e8=Q+');
+
+  // The sentence the app itself suggests when two pawns can promote
+  const twoPawns = '8/2P1P3/8/8/k7/8/8/4K3 w - - 0 1';
+  const asked = parseVoiceCommand(twoPawns, 'promote to knight');
+  assert.equal(asked.status, 'ambiguous');
+  assert.equal(said(asked.prompt.match(/'(.+)'/)![1], twoPawns), 'c8=N');
+
+  // Nothing changes for moves that are no promotion
+  assert.equal(said('f3 knight', 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'), 'Nf3');
+});
+
+test('one word is enough while the app asks what the pawn becomes', () => {
+  const promoFen = '8/4P3/8/8/k7/8/8/4K3 w - - 0 1';
+  for (const [words, piece] of [['knight', 'n'], ['a queen please', 'q'], ['rook', 'r']]) {
+    const answer = parseVoiceCommand(promoFen, words, { hasPendingPromotion: true });
+    assert.equal(answer.status, 'promotion_choice');
+    assert.equal(answer.promotion, piece);
+  }
+  assert.equal(parseVoiceCommand(promoFen, 'king', { hasPendingPromotion: true }).status, 'unrecognized');
+  assert.equal(parseVoiceCommand(promoFen, 'knight').status, 'unrecognized');
+});

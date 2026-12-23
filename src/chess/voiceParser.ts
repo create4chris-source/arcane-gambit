@@ -288,6 +288,8 @@ interface ParsedIntent {
   fromFile?: string;
   fromRank?: string;
   promotion?: PieceSymbol;
+  /** The only piece named came after the squares, as in "e8 knight". */
+  pieceIsLast?: boolean;
   hasPromotionKeyword: boolean;
   sanCandidate?: string;
 }
@@ -393,6 +395,7 @@ function extractMoveIntent(normalized: string): ParsedIntent {
         inPromotionZone = false;
       } else if (!intent.piece) {
         intent.piece = pieceSym;
+        intent.pieceIsLast = intent.squares.length > 0;
       } else if (intent.squares.length > 0 && PROMOTABLE_PIECES.has(pieceSym)) {
         // e.g. "pawn to e8 queen" without explicit "promote"
         intent.promotion = pieceSym;
@@ -523,6 +526,22 @@ export function parseVoiceCommand(
   }
 
   const intent = extractMoveIntent(normalized);
+  const { piece, squares } = intent;
+
+  if (piece && PROMOTABLE_PIECES.has(piece) && !intent.promotion) {
+    if (options.hasPendingPromotion && squares.length === 0) {
+      // The question "which piece?" is on the screen, so its name is a full answer
+      intent.promotion = piece;
+      intent.hasPromotionKeyword = true;
+    } else if (
+      intent.pieceIsLast &&
+      legalMoves.some((m) => m.promotion && m.to === squares[squares.length - 1] && (squares.length === 1 || m.from === squares[0]))
+    ) {
+      // "e7 to e8 knight" names what the pawn becomes, not what moves
+      intent.promotion = piece;
+      intent.piece = 'p';
+    }
+  }
 
   // 1. Standalone promotion reply (e.g., "Promote to Queen" while promotion dialog is open OR only 1 pawn can promote)
   if (intent.hasPromotionKeyword && intent.promotion && intent.squares.length === 0) {

@@ -1,3 +1,4 @@
+import { wrapText } from './cardText';
 import { say } from '../i18n/language';
 import type { WizardDnaReport } from '../chess/dna';
 import { ARCHMAGE_PROFILE_BORDER_ID, CAMPAIGN_COMPLETION_BADGE_ID } from '../chess/tower';
@@ -19,36 +20,6 @@ function drawRoundedRect(
   ctx.arcTo(x, y + h, x, y, radius);
   ctx.arcTo(x, y, x + w, y, radius);
   ctx.closePath();
-}
-
-function wrapText(
-  ctx: CanvasRenderingContext2D,
-  text: string,
-  maxWidth: number,
-  maxLines = 2,
-): string[] {
-  const words = text.split(/\s+/);
-  const lines: string[] = [];
-  let current = '';
-
-  for (const word of words) {
-    const candidate = current ? `${current} ${word}` : word;
-    if (ctx.measureText(candidate).width <= maxWidth) {
-      current = candidate;
-    } else {
-      if (current) lines.push(current);
-      current = word;
-      if (lines.length === maxLines - 1) break;
-    }
-  }
-  if (current && lines.length < maxLines) {
-    lines.push(current);
-  }
-  if (lines.length === maxLines && words.join(' ').length > lines.join(' ').length + 2) {
-    const last = lines[maxLines - 1];
-    lines[maxLines - 1] = last.length > 3 ? `${last.slice(0, -1)}…` : `${last}…`;
-  }
-  return lines;
 }
 
 /**
@@ -146,8 +117,8 @@ export function renderWizardDnaCardCanvas(
 
   // 4. High-DPI 5-Axis Tactical Radar Chart
   const cx = W / 2;
-  const cy = 695;
-  const radius = 225;
+  const cy = 712;
+  const radius = 208;
   const axes = report.axes;
   const count = axes.length;
 
