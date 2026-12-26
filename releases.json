@@ -1,0 +1,267 @@
+[
+  {
+    "version": "2.10.1",
+    "title": "Resign in two taps",
+    "changes": [
+      "Resigning against a bot now takes two taps instead of three.",
+      "In a live game, the menu asks before you resign, so one slip no longer loses the game.",
+      "Your games, rating and progress are not affected."
+    ]
+  },
+  {
+    "version": "2.10.0",
+    "title": "A fairer start",
+    "changes": [
+      "If you have not played yet, the app asks how well you play and picks a bot to match.",
+      "After a loss you are never offered a stronger bot. After three losses in a row you get an easier one.",
+      "Your rating moves faster in your first ten games, so it fits you sooner.",
+      "The warning before you lose a piece now also covers a move you chose while the bot was thinking.",
+      "In live games, a friend can no longer win by saying you left when you did not.",
+      "New players see fewer sections at first. Tap More to see them all.",
+      "The rating is now called a training rating, because the app can help you while you play bots.",
+      "The weekly lists and the search for a stranger are hidden until more people play.",
+      "Your games, rating and progress are not affected."
+    ]
+  },
+  {
+    "version": "2.9.0",
+    "title": "Download app button",
+    "changes": [
+      "The home screen now has a Download app button that puts Arcane Gambit on your phone.",
+      "On an iPhone, or inside apps such as Facebook, it shows the steps to follow.",
+      "The button goes away once the app is installed.",
+      "Your games, rating and progress are not affected."
+    ]
+  },
+  {
+    "version": "2.8.2",
+    "title": "Arrows under the pieces",
+    "changes": [
+      "The green arrow now lies under the pieces and no longer covers them.",
+      "When a piece can be taken, the arrow stops beside it.",
+      "The arrow is brighter, so it is easier to see on a green board.",
+      "Fork, pin and check lines also run under the pieces.",
+      "Your games, rating and progress are not affected."
+    ]
+  },
+  {
+    "version": "2.8.1",
+    "title": "Lesson labels off the pieces",
+    "changes": [
+      "Words such as Bait and Queen in lessons no longer cover a piece.",
+      "A marked square no longer dims the piece on it.",
+      "Mate with king and queen no longer gives a wrong hint for your king.",
+      "Your games, rating and progress are not affected."
+    ]
+  },
+  {
+    "version": "2.8.0",
+    "title": "A bigger board and stronger colours",
+    "changes": [
+      "On a phone held upright, the board now fills the full width of the screen.",
+      "The coach, player names, clocks, moves and buttons take up less room.",
+      "Tap a long message to read all of it.",
+      "Colours are stronger and the pictures are sharper.",
+      "The board stays still when a message changes.",
+      "Your games, rating and progress are not affected."
+    ]
+  },
+  {
+    "version": "2.7.0",
+    "title": "Clocks, a clear board and calmer screens",
+    "changes": [
+      "Games against bots now have a clock. Pick your time before you start, or choose No clock.",
+      "Messages stay at the top of the screen and never cover the board.",
+      "Checkmate plays to the end before the result opens.",
+      "Every move grade has its own sign on the piece.",
+      "The rook and the queen have their own way of moving.",
+      "You can offer a bot a draw from the game menu.",
+      "Threats are now off until you turn them on.",
+      "Your games, rating and progress are not affected."
+    ]
+  },
+  {
+    "version": "2.6.0",
+    "title": "Gold, dark blue and a carved chess set",
+    "changes": [
+      "The whole app has a new look in gold and dark blue, with carved marble pieces.",
+      "The 2D/3D button is now called Board. Tap it to choose 3D, Carved or Classic.",
+      "Classic is the plain green board with flat pieces, as in most chess apps.",
+      "Pieces are shorter, so they no longer hide the square behind them on the 2D board.",
+      "The 3D board has better light and shadows, and stays sharp on slower phones.",
+      "The app has a new icon. Your phone may take a few days to show it.",
+      "Your games, rating and progress are not affected."
+    ]
+  },
+  {
+    "version": "2.5.1",
+    "title": "The earlier design is back",
+    "changes": [
+      "Version 2.5.0 changed how the whole app looks. We have put the earlier design back.",
+      "Your games, rating and progress are not affected."
+    ]
+  },
+  {
+    "version": "2.4.2",
+    "title": "Voice moves and shared pictures repaired",
+    "changes": [
+      "Say \"e7 to e8 knight\" and you get a knight. Before, voice always gave you a queen.",
+      "When the app asks what your pawn becomes, one word such as \"rook\" is enough.",
+      "Voice tells you when it needs the internet. Before, it kept saying it was listening.",
+      "Long names are no longer cut off on the game picture you share.",
+      "The picture of your playing style is easy to read again, and shows the whole tip."
+    ]
+  },
+  {
+    "version": "2.4.1",
+    "title": "Fair scores in WhatsApp games and 12 other repairs",
+    "changes": [
+      "WhatsApp games now grade every move for real. Before, most moves got the same fixed score. Games you finished earlier keep their old number.",
+      "Opening a finished WhatsApp link again no longer adds another win or loss, and reloading your own link keeps you on your side.",
+      "Puzzle Rush keeps your score when you press Back.",
+      "Leaving while the checkmate is still playing counts the result, so a win stays a win.",
+      "Rewind no longer freezes a game as Black, and it keeps your tournament round.",
+      "Old games show the opponent you really played, and Play again starts a game against that one.",
+      "An unfinished game is no longer lost when you open a WhatsApp link or start from Your strengths."
+    ]
+  },
+  {
+    "version": "2.4.0",
+    "title": "Honest accuracy and 33 new traps",
+    "changes": [
+      "Accuracy scores are lower now, and closer to the truth. The old way let a long run of easy moves hide your blunders.",
+      "In our tests on real games, the new score was usually within 5 points of the one Chess.com gave.",
+      "Your saved games and averages were scored again the new way, so those numbers went down too. Your rating did not change.",
+      "33 new opening traps, 54 in all, including Scholar’s Mate, the Traxler and two for the London. Learn each one, then play it from memory.",
+      "The traps are now grouped by opening, under Learn, Traps."
+    ]
+  },
+  {
+    "version": "2.3.0",
+    "title": "Set up your own position",
+    "changes": [
+      "Set up any position by tapping pieces onto a board. It is under Play, Practice, Your own position.",
+      "Stop at any move in a review and tap Play from here to play on against a bot.",
+      "Two new settings: ask before every move in live games, and always promote to a queen.",
+      "A move lost to a weak connection in a live game is sent again within seconds.",
+      "WhatsApp games no longer call your friend “You”.",
+      "On tablets and computers the review stands beside the board and no longer covers it.",
+      "Lessons, coach notes and results are written in simpler English.",
+      "The other five languages now cover the review, the Tower and Your strengths."
+    ]
+  },
+  {
+    "version": "2.2.1",
+    "title": "English first",
+    "changes": [
+      "The app always opens in English now, whatever language your phone is set to.",
+      "To use another language, go to You, Settings, Language. If you had already picked one, please pick it again."
+    ]
+  },
+  {
+    "version": "2.2.0",
+    "title": "A daily plan, an opening trainer and six languages",
+    "changes": [
+      "A plan for each day under Play, Today: about fifteen minutes, picked from what you need most.",
+      "Opening trainer: learn 16 openings from the replies people really play, then repeat them from memory on the days you are about to forget.",
+      "Your mistakes come back after 1, 3, 7 and 21 days until you know them.",
+      "A warning before you give a piece away to a bot. You can turn it off in Settings.",
+      "Three bots that play like people do on Lichess. They need a connection the first time (1.3 MB each).",
+      "New to chess? Ten steps take you from the rules to your first win.",
+      "Two players, one phone: lay it flat and each side’s pieces, name and clock face their own player.",
+      "Español, Português, Français, Bahasa Indonesia and हिन्दी. Choose under You, Settings.",
+      "Miss one day a week and your daily puzzle streak stays alive.",
+      "With the phone sideways, the Menu button is back on screen."
+    ]
+  },
+  {
+    "version": "2.1.0",
+    "title": "Weekly lists and challenges",
+    "changes": [
+      "Weekly lists for Puzzle Rush and puzzle rating. Pick a nickname to join. Everything else still works offline.",
+      "Send a friend the same Rush puzzles after a run and see who solves more.",
+      "Set a bot to any level from 250 to 2500.",
+      "Puzzles you got wrong wait under Mistakes until you solve them cleanly, and last week’s daily puzzles are open to play.",
+      "Game review shows the board while you step through the moves on a phone.",
+      "The bot answers your first move within a couple of seconds, even while the engine is still downloading.",
+      "Moves give a short buzz. You can turn it off in Settings."
+    ]
+  },
+  {
+    "version": "2.0.0",
+    "title": "A new home for everything",
+    "changes": [
+      "Five clear tabs: Play, Puzzles, Learn, Friends and You. Each one has its own sections",
+      "Puzzle Rush: 3 minutes, 5 minutes or Survival, with your best scores",
+      "2,400 puzzles picked for your level, with a puzzle rating and 10+ themes to practise",
+      "16 board colours, in 2D and 3D",
+      "A new checkmate finale, and new effects for brilliant, great and excellent moves",
+      "No hints, suggestions or move grades when you play a friend. Against bots you can turn suggestions on",
+      "Start from shuffled pieces, a pawn battle or your own position",
+      "Look back at earlier moves during a game, drag pieces on the 2D board, and more clock choices",
+      "Your statistics, openings and 16 achievements in one place"
+    ]
+  },
+  {
+    "version": "1.6.1",
+    "title": "Alerts on more networks",
+    "changes": [
+      "\"Your move\" alerts now go out from networks that cannot reach Vercel"
+    ]
+  },
+  {
+    "version": "1.6.0",
+    "title": "Find opponents, play over days, sync your phones",
+    "changes": [
+      "Find someone to play: get matched with a stranger for a 10-minute game, under Rivals",
+      "Live games without a clock can last for days. Close the app and move when you like",
+      "Get an alert on your phone when your friend joins or moves",
+      "Keep the same progress on all your phones with a private link, in Settings",
+      "Live games connect phone to phone where the network allows it, so they keep going if a server fails",
+      "Starting a new game instead of finishing one against a bot now counts as a loss"
+    ]
+  },
+  {
+    "version": "1.5.0",
+    "title": "Sturdier, and easier to start",
+    "changes": [
+      "The phone's Back button now closes the menu or goes back to the title, instead of closing the app",
+      "New to chess? Learn how every piece moves on small practice boards",
+      "Turn your phone sideways and the board fills the screen",
+      "Resigning, ending a game or replacing an unfinished one now asks first",
+      "Ending a bot game early always counts as a loss. The Review button used to record a draw",
+      "Live games recover faster when your connection drops, and work even if your phone's clock is wrong",
+      "The daily puzzle changes at midnight even if you never close the app"
+    ]
+  },
+  {
+    "version": "1.4.0",
+    "title": "Play a friend live, with clocks",
+    "changes": [
+      "Play a friend live: create an invite under Rivals and send the link. No account needed",
+      "Chess clocks from 3 to 30 minutes, for bots, pass and play, and live games",
+      "Practise your own mistakes: positions where you slipped come back as puzzles",
+      "The Arcane Master was far stronger than its rating said, so it now plays closer to it",
+      "The 3D board works with a keyboard and with screen readers"
+    ]
+  },
+  {
+    "version": "1.3.0",
+    "title": "Lighter, and nothing locked",
+    "changes": [
+      "Smoother 3D: about a quarter of the drawing work it needed before",
+      "New Lite graphics in Settings, for older phones and low battery",
+      "Review games from Chess.com or Lichess for free: paste the PGN in Settings, under Chronicle",
+      "Back up your progress to a file and restore it on another phone or link",
+      "You now see what is new before an update starts, and choose when to restart"
+    ]
+  },
+  {
+    "version": "1.2.0",
+    "title": "Install and update buttons",
+    "changes": [
+      "Install the app from the title screen",
+      "Check for updates from Settings"
+    ]
+  }
+]
