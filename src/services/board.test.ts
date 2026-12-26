@@ -103,6 +103,22 @@ test('the server refuses what cannot be right', async () => {
   assert.equal(items.size, 0);
 });
 
+test('other websites cannot send scores, and a failure gives nothing away', async (t) => {
+  const { items, store } = memoryStore();
+  const body = JSON.stringify({ secret: ADA, name: 'Ada', week: WEEK, scores: { three: 5 } });
+  const send = (origin: string) =>
+    handleBoard(new Request('https://x.test/api/board', { method: 'POST', body, headers: { origin } }), store, TUESDAY);
+  assert.equal((await send('https://evil.example')).status, 403);
+  assert.equal(items.size, 0);
+  assert.equal((await send('https://create4chris-source.github.io')).status, 200);
+
+  t.mock.method(console, 'error', () => {});
+  const broken = { ...store, list: async () => Promise.reject(new Error('private detail')) };
+  const failed = await handleBoard(new Request('https://x.test/api/board'), broken, TUESDAY);
+  assert.equal(failed.status, 500);
+  assert.equal(await failed.text(), '{"error":"server"}');
+});
+
 test('the phone counts its own week, online or not', () => {
   let board = noteRush(EMPTY_STANDING, 'three', 8, TUESDAY);
   board = noteRush(board, 'three', 5, TUESDAY);

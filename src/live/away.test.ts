@@ -205,3 +205,30 @@ test('alerts are signed correctly and go only to push services', async () => {
     globalThis.fetch = original;
   }
 });
+
+test('the alert relay turns away other websites and anyone who sends too much', async () => {
+  const address = await target();
+  const body = JSON.stringify({ url: address.url, authorization: await signPush(address) });
+  const call = async (headers: Record<string, string>) =>
+    (await POST(new Request('https://x/api/push', { method: 'POST', body, headers }))).status;
+  const original = globalThis.fetch;
+  let passedOn = 0;
+  globalThis.fetch = (async () => {
+    passedOn++;
+    return new Response(null, { status: 201 });
+  }) as typeof fetch;
+  try {
+    for (const origin of ['https://evil.example', 'null', 'https://create4chris-source.github.io.evil.example', 'http://arcane-gambit.vercel.app']) {
+      assert.equal(await call({ origin }), 403, origin);
+    }
+    assert.equal(passedOn, 0);
+    for (const origin of ['https://create4chris-source.github.io', 'https://arcane-gambit.vercel.app', 'http://localhost:3000']) {
+      assert.equal(await call({ origin }), 204, origin);
+    }
+    for (let i = 0; i < 60; i++) assert.equal(await call({ 'x-real-ip': '192.0.2.1' }), 204);
+    assert.equal(await call({ 'x-real-ip': '192.0.2.1' }), 429);
+    assert.equal(await call({ 'x-real-ip': '192.0.2.2' }), 204, 'others are not held up');
+  } finally {
+    globalThis.fetch = original;
+  }
+});

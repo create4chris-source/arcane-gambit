@@ -4,6 +4,7 @@
  * One listing therefore returns the whole week already sorted, and two players saving at the same
  * moment cannot overwrite each other. Nothing else about a player is kept, and old weeks are deleted.
  */
+import { isForeignPage } from '../api/push';
 import {
   BOARD_IDS,
   BOARD_ROWS,
@@ -79,6 +80,16 @@ async function deleteOldWeeks(store: BoardStore, week: string): Promise<void> {
 }
 
 export async function handleBoard(request: Request, store: BoardStore, now = Date.now()): Promise<Response> {
+  try {
+    return await answerBoard(request, store, now);
+  } catch (error) {
+    // The sender only learns that it failed. The details stay in the server's log
+    console.error(error);
+    return answer({ error: 'server' }, 500);
+  }
+}
+
+async function answerBoard(request: Request, store: BoardStore, now: number): Promise<Response> {
   const week = weekOf(now);
   if (request.method === 'GET') {
     const [items, before] = await Promise.all([readWeek(store, week), readWeek(store, weekBefore(week))]);
@@ -89,6 +100,7 @@ export async function handleBoard(request: Request, store: BoardStore, now = Dat
     });
   }
   if (request.method !== 'POST') return answer({ error: 'method' }, 405);
+  if (isForeignPage(request)) return answer({ error: 'origin' }, 403);
 
   const text = await request.text();
   if (text.length > 1000) return answer({ error: 'size' }, 413);

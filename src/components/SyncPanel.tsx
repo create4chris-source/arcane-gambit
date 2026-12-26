@@ -111,6 +111,7 @@ export const SyncPanel: React.FC<SyncPanelProps> = ({ sync, currentElo, gamesHer
               ? ` This phone has ${gamesHere} at ${currentElo} Elo. They will be combined, and the rating from the phone with more games is kept.`
               : ' Bring it to this phone?'}
           </p>
+          <p className="text-[15px] text-mute">Only use a link from your own phone. Whoever made it can see your progress.</p>
           <div className="grid grid-cols-2 gap-2.5">
             <button
               type="button"

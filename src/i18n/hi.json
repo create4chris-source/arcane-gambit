@@ -447,6 +447,7 @@
 "Found {0} {1}, {2} Elo.{3}": "मिला: {0} {1}, {2} Elo।{3}",
 "This phone has {0} at {1} Elo. They will be combined, and the rating from the phone with more games is kept.": "इस फ़ोन पर {0} है, {1} Elo के साथ। दोनों जोड़ दिए जाएँगे, और जिस फ़ोन पर ज़्यादा बाज़ियाँ हैं उसकी रेटिंग रहेगी।",
 "Bring it to this phone?": "इसे इस फ़ोन पर लाएँ?",
+"Only use a link from your own phone. Whoever made it can see your progress.": "सिर्फ़ अपने ही फ़ोन का लिंक इस्तेमाल करें। जिसने लिंक बनाया है वह आपकी प्रगति देख सकता है।",
 "Sync": "सिंक करें",
 "Link from your other phone": "आपके दूसरे फ़ोन का लिंक",
 "Paste the link from your other phone": "दूसरे फ़ोन का लिंक चिपकाएँ",

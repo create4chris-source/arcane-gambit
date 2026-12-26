@@ -447,6 +447,7 @@
 "Found {0} {1}, {2} Elo.{3}": "Ditemukan: {0} {1}, {2} Elo.{3}",
 "This phone has {0} at {1} Elo. They will be combined, and the rating from the phone with more games is kept.": "Ponsel ini punya {0} dengan {1} Elo. Keduanya akan digabung, dan rating dari ponsel dengan partai terbanyak yang dipakai.",
 "Bring it to this phone?": "Bawa ke ponsel ini?",
+"Only use a link from your own phone. Whoever made it can see your progress.": "Gunakan hanya tautan dari ponsel Anda sendiri. Pembuat tautan bisa melihat kemajuan Anda.",
 "Sync": "Sinkronkan",
 "Link from your other phone": "Tautan dari ponsel Anda yang lain",
 "Paste the link from your other phone": "Tempel tautan dari ponsel Anda yang lain",

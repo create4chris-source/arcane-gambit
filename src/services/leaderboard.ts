@@ -16,7 +16,7 @@ import {
   type WeeklyBoards,
 } from './boardRules';
 
-const SERVER = 'https://arcane-gambit-alerts.netlify.app/api/board';
+export const BOARD_SERVER = 'https://arcane-gambit-alerts.netlify.app/api/board';
 const CACHE_KEY = 'arcane_gambit_v1_weekly_board';
 const SENT_KEY = 'arcane_gambit_v1_weekly_sent';
 
@@ -94,7 +94,7 @@ function isBoards(value: unknown): value is WeeklyBoards {
 }
 
 async function ask(init?: RequestInit): Promise<WeeklyBoards> {
-  const response = await fetch(SERVER, { ...init, signal: AbortSignal.timeout(12_000), credentials: 'omit', referrerPolicy: 'no-referrer' });
+  const response = await fetch(BOARD_SERVER, { ...init, signal: AbortSignal.timeout(12_000), credentials: 'omit', referrerPolicy: 'no-referrer' });
   if (!response.ok) throw new Error(`Leaderboard answered ${response.status}`);
   const boards: unknown = await response.json();
   if (!isBoards(boards)) throw new Error('Leaderboard sent something else');

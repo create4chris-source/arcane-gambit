@@ -14,7 +14,7 @@ export interface PushTarget {
 
 const SITE = 'https://create4chris-source.github.io/arcane-gambit/';
 /** Copies of api/push.ts, tried in order. Some networks cut off Vercel. */
-const RELAYS = ['https://arcane-gambit-alerts.netlify.app/api/push', 'https://arcane-gambit.vercel.app/api/push'];
+export const PUSH_RELAYS = ['https://arcane-gambit-alerts.netlify.app/api/push', 'https://arcane-gambit.vercel.app/api/push'];
 const PUSH_HOSTS = /^(fcm\.googleapis\.com|jmt17\.google\.com|web\.push\.apple\.com|[a-z0-9.-]+\.push\.services\.mozilla\.com|[a-z0-9.-]+\.notify\.windows\.com)$/;
 
 export function isPushUrl(value: unknown): value is string {
@@ -76,7 +76,7 @@ export async function sendAlert(target: PushTarget): Promise<boolean> {
   } catch {
     return false;
   }
-  for (const relay of RELAYS) {
+  for (const relay of PUSH_RELAYS) {
     try {
       const response = await fetch(relay, {
         method: 'POST',

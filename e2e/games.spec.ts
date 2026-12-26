@@ -247,3 +247,28 @@ test('the Back button leaves a lesson for the home screen', async ({ page }) => 
   await page.goBack();
   await expect(page.getByTestId('home')).toBeVisible();
 });
+
+test('the page runs only its own code and contacts only known servers', async ({ page }) => {
+  const refused: string[] = [];
+  page.on('console', (message) => {
+    if (message.text().includes('Content Security Policy')) refused.push(message.text());
+  });
+  await openApp(page, { preferences: { viewMode: '3d' } });
+  await startBotGame(page);
+  await move(page, 'e2', 'e4');
+  await myTurn(page);
+  expect(refused, 'a game needs nothing that is blocked').toEqual([]);
+
+  const attack = await page.evaluate(async () => {
+    const image = document.createElement('div');
+    image.innerHTML = '<img src="data:," onerror="window.hacked = true">';
+    const script = document.createElement('script');
+    script.textContent = 'window.hacked = true';
+    document.body.append(image, script);
+    const sent = await fetch('https://example.com/').then(() => true, () => false);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    return { hacked: 'hacked' in window, sent };
+  });
+  expect(attack).toEqual({ hacked: false, sent: false });
+  expect(refused.some((text) => text.includes('example.com')), 'it was the policy that stopped the request').toBe(true);
+});

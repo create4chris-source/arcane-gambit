@@ -447,6 +447,7 @@
 "Found {0} {1}, {2} Elo.{3}": "Encontrado: {0} {1}, {2} Elo.{3}",
 "This phone has {0} at {1} Elo. They will be combined, and the rating from the phone with more games is kept.": "Este teléfono tiene {0} con {1} Elo. Se combinarán y se conserva la puntuación del teléfono con más partidas.",
 "Bring it to this phone?": "¿Traerlo a este teléfono?",
+"Only use a link from your own phone. Whoever made it can see your progress.": "Usa solo un enlace de tu propio teléfono. Quien lo creó puede ver tu progreso.",
 "Sync": "Sincronizar",
 "Link from your other phone": "Enlace de tu otro teléfono",
 "Paste the link from your other phone": "Pega el enlace de tu otro teléfono",

@@ -4,6 +4,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 import fs from 'fs';
 import path from 'path';
 import { defineConfig } from 'vite';
+import { CONTENT_POLICY } from './src/services/contentPolicy.ts';
 
 // GitHub Pages serves the app from a subfolder; Vercel serves it from the root
 const base = process.env.BASE_PATH ?? '/';
@@ -155,6 +156,14 @@ export default defineConfig(() => {
               offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
             }),
           },
+        ],
+      },
+      // In the page itself, because GitHub Pages cannot send headers. Development needs scripts this would block
+      {
+        name: 'content-policy',
+        apply: 'build' as const,
+        transformIndexHtml: () => [
+          { tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: CONTENT_POLICY }, injectTo: 'head-prepend' as const },
         ],
       },
       // Served beside the app so an older version can read what a waiting update brings

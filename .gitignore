@@ -9,3 +9,11 @@ coverage/
 dev-dist/
 test-results/
 playwright-report/
+
+# Signing keys and the hosting tools' own files
+*.keystore
+*.jks
+*.pem
+signing-key-info.txt
+.netlify/
+.vercel/
