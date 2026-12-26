@@ -102,7 +102,7 @@ export default defineConfig(() => {
           importScripts: ['sw-update.js'],
           globPatterns: ['**/*.{js,css,html,ico,png,webp,svg,woff,woff2}'],
           // Stockfish is most of the download; keeping it out lets updates install on slow networks
-          globIgnores: ['engine/**', 'sw-update.js', 'assets/aistudio/**', 'screenshots/**', 'pwa-*512x512.png', 'share.jpg', '**/*devanagari*'],
+          globIgnores: ['engine/**', 'sw-update.js', 'screenshots/**', 'pwa-*512x512.png', 'share.jpg', '**/*devanagari*'],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           runtimeCaching: [
             {
